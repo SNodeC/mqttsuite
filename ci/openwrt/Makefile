@@ -47,7 +47,7 @@ define Package/mqttsuite/Default
 endef
 
 define Package/mqttsuite/config
-  source "$(SOURCE)/Config.in"
+  source "$(CURDIR)/Config.in"
 endef
 
 # Dependency conditions must survive DUMP=1, where .config is not loaded.
