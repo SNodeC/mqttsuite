@@ -27,7 +27,8 @@
       "libbluetooth-dev",
       "libmariadb-dev",
       "libncurses-dev",
-      "libpcre2-dev"
+      "libpcre2-dev",
+      "python3"
     ],
     "rpm": [
       "cmake",
@@ -40,7 +41,8 @@
       "bluez-libs-devel",
       "mariadb-connector-c-devel",
       "ncurses-devel",
-      "pcre2-devel"
+      "pcre2-devel",
+      "python3"
     ],
     "openwrt": [
       "nlohmannjson",
