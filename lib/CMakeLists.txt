@@ -73,6 +73,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     set(DISABLED_WARNINGS
         "${DISABLED_WARNINGS} -Wno-unused-const-variable -Wno-unused-member-function -Wno-reserved-identifier -Wno-old-style-cast -Wno-documentation -Wno-extra-semi -Wno-unused-const-variable -Wno-missing-variable-declarations -Wno-deprecated-copy-with-dtor -Wno-unreachable-code-return"
     )
+elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    set(DISABLED_WARNINGS "-Wno-restrict")
 endif()
 
 set_target_properties(
