@@ -6,7 +6,7 @@
   "depends_on": [
     {
       "package": "snodec",
-      "version": ">=4.0.0,<5"
+      "version": ">=5.0.0,<6.0.0"
     }
   ],
   "build": {

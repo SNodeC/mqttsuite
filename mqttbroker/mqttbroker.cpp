@@ -121,24 +121,21 @@ static void upgrade APPLICATION(req, res) {
                                                                     req->cookies,
                                                                     std::vector<char>());
 
-    if (req->get("sec-websocket-protocol").find("mqtt") != std::string::npos) {
-        res->upgrade(req, [req, res, connectionName](const std::string& name) {
+    const std::string requestedProtocols = req->get("sec-websocket-protocol");
+    if (requestedProtocols.find("mqtt") != std::string::npos) {
+        res->upgrade(req, [connectionName, requestedProtocols, upgrade = req->get("upgrade")](const std::string& name) {
             if (!name.empty()) {
                 mqttsuite::log::brokerLog().debug() << connectionName << ": Successful upgrade:";
                 mqttsuite::log::brokerLog().debug() << connectionName << ":    Selected: " << name;
-                mqttsuite::log::brokerLog().debug() << connectionName << ":   Requested: " << req->get("sec-websocket-protocol");
-
-                res->end();
+                mqttsuite::log::brokerLog().debug() << connectionName << ":   Requested: " << requestedProtocols;
             } else {
-                mqttsuite::log::brokerLog().debug() << connectionName << ": Can not upgrade to any of '" << req->get("upgrade") << "'";
-
-                res->sendStatus(404);
+                mqttsuite::log::brokerLog().debug() << connectionName << ": Can not upgrade to any of '" << upgrade << "'";
             }
         });
     } else {
         mqttsuite::log::brokerLog().debug() << connectionName << ": Unsupported subprotocol(s):";
         mqttsuite::log::brokerLog().debug() << "    Expected: mqtt";
-        mqttsuite::log::brokerLog().debug() << "   Requested: " << req->get("sec-websocket-protocol");
+        mqttsuite::log::brokerLog().debug() << "   Requested: " << requestedProtocols;
 
         res->sendStatus(404);
     }
