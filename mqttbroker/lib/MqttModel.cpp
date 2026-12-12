@@ -47,6 +47,7 @@
 #include <express/Response.h>
 #include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/server/broker/Broker.h>
+#include <iot/mqtt/types/String.h>
 #include <net/SocketAddress.h>
 #include <nlohmann/json.hpp>
 #include <web/http/server/SocketContext.h>
@@ -70,6 +71,15 @@ struct tm;
 
 namespace mqtt::mqttbroker::lib {
 
+    static void setMessage(nlohmann::json& event, const std::string& field, const std::string& message) {
+        if (iot::mqtt::types::String::isValidUtf8(message)) {
+            event[field] = message;
+        } else {
+            event[field] = "[binary payload]";
+            event[field + "Binary"] = true;
+        }
+    }
+
     /*
         {
             "clientId": "sensor-01",
@@ -83,7 +93,7 @@ namespace mqtt::mqttbroker::lib {
             "connectFlags": 194,
             "username": "sensor_user",
             "usernameFlag": true,
-            "password": "secret123",
+            "password": "********",
             "passwordFlag": true,
             "keepAlive": 60,
             "protocolLevel": 4,
@@ -102,13 +112,12 @@ namespace mqtt::mqttbroker::lib {
              {"connectFlags", mqtt->getConnectFlags()},
              {"username", mqtt->getUsername()},
              {"usernameFlag", mqtt->getUsernameFlag()},
-             {"password", mqtt->getPassword()},
+             {"password", mqtt->getPasswordFlag() ? "********" : ""},
              {"passwordFlag", mqtt->getPasswordFlag()},
              {"keepAlive", mqtt->getKeepAlive()},
              {"protocol", mqtt->getProtocol()},
              {"protocolLevel", mqtt->getLevel()},
              {"loopPrevention", !mqtt->getReflect()},
-             {"willMessage", mqtt->getWillMessage()},
              {"willTopic", mqtt->getWillTopic()},
              {"willQoS", mqtt->getWillQoS()},
              {"willFlag", mqtt->getWillFlag()},
@@ -117,6 +126,7 @@ namespace mqtt::mqttbroker::lib {
              {"duration", mqtt->getMqttContext()->getSocketConnection()->getSocketContext()->getOnlineDuration()},
              {"localAddress", mqtt->getMqttContext()->getSocketConnection()->getLocalAddress().toString()},
              {"remoteAddress", mqtt->getMqttContext()->getSocketConnection()->getRemoteAddress().toString()}};
+        setMessage(j, "willMessage", mqtt->getWillMessage());
     }
 
     struct subscribe {
@@ -138,22 +148,10 @@ namespace mqtt::mqttbroker::lib {
         j = {{"clientId", unsubscribe.clientId}, {"topic", unsubscribe.topic}};
     }
 
-    struct retaine {
-        const std::string& topic;
-        const std::string& message;
-        uint8_t qoS;
-    };
-
-    static void to_json(nlohmann::json& j, const retaine& retaine) {
-        j = {{"topic", retaine.topic}, {"message", retaine.message}, {"qos", retaine.qoS}};
-    }
-
-    struct release {
-        const std::string& topic;
-    };
-
-    static void to_json(nlohmann::json& j, const release& release) {
-        j = {{"topic", release.topic}};
+    static nlohmann::json retainedMessage(const std::string& topic, const std::string& message, uint8_t qoS) {
+        nlohmann::json event = {{"topic", topic}, {"qos", qoS}, {"size", message.size()}};
+        setMessage(event, "message", message);
+        return event;
     }
 
     MqttModel::EventReceiver::EventReceiver(std::uint64_t id, const std::shared_ptr<express::Response>& response)
@@ -243,7 +241,7 @@ namespace mqtt::mqttbroker::lib {
         }
 
         for (const auto& [topic, retained] : broker->getRetainTree()) {
-            sendJsonEvent(response, retaine{topic, retained.first, retained.second}, "retained-message-set", std::to_string(id++));
+            sendJsonEvent(response, retainedMessage(topic, retained.first, retained.second), "retained-message-set", std::to_string(id++));
         }
     }
 
@@ -272,9 +270,9 @@ namespace mqtt::mqttbroker::lib {
     void MqttModel::publishMessage(const std::string& topic, const std::string& message, uint8_t qoS, bool retain) {
         if (retain) {
             if (!message.empty()) {
-                sendJsonEvent(retaine{topic, message, qoS}, "retained-message-set", std::to_string(id++));
+                sendJsonEvent(retainedMessage(topic, message, qoS), "retained-message-set", std::to_string(id++));
             } else {
-                sendJsonEvent(release{topic}, "retained-message-deleted", std::to_string(id++));
+                sendJsonEvent({{"topic", topic}}, "retained-message-deleted", std::to_string(id++));
             }
         }
     }

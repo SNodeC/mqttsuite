@@ -1,7 +1,10 @@
 """Exercise the real broker over MQTT 3.1.1 without third-party clients."""
 import contextlib
+import http.client
+import json
 from pathlib import Path
 import re
+import signal
 import socket
 import struct
 import subprocess
@@ -48,28 +51,39 @@ def receive(connection):
     raise AssertionError("invalid MQTT remaining length")
 
 
-def connect(port, name):
+def connect(port, name, flags=0x02, fields=b""):
     connection = socket.create_connection(("127.0.0.1", port), timeout=2)
     try:
-        send(connection, 0x10, text("MQTT") + b"\x04\x02\x00\x1e" + text(name))
+        send(connection, 0x10, text("MQTT") + bytes((4, flags, 0, 30)) + text(name) + fields)
         assert receive(connection) == (0x20, b"\x00\x00"), "CONNECT refused"
-        return connection
     except BaseException:
         connection.close()
         raise
+    return connection
 
 
-def subscribe(connection):
-    send(connection, 0x82, b"\x00\x01" + text("snodec/ci/smoke") + b"\x00")
-    assert receive(connection) == (0x90, b"\x00\x01\x00"), "SUBSCRIBE refused"
+TOPIC = text("snodec/ci/smoke")
 
 
-def main():
+def subscribe(connection, retained=None):
+    send(connection, 0x82, b"\x00\x01" + TOPIC + b"\x00")
+    # A broker may deliver retained messages before SUBACK.
+    replies = [receive(connection)]
+    if retained is not None:
+        replies.append(receive(connection))
+        assert (0x31, TOPIC + retained) in replies, "retained publish was not delivered"
+    assert (0x90, b"\x00\x01\x00") in replies, "SUBSCRIBE refused"
+
+
+@contextlib.contextmanager
+def broker(directory):
     executable = str(Path(sys.argv[1]).resolve())
-    with socket.socket() as reservation:
+    with socket.socket() as reservation, socket.socket() as web:
         reservation.bind(("127.0.0.1", 0))
         port = reservation.getsockname()[1]
-    with tempfile.TemporaryDirectory() as directory:
+        web.bind(("127.0.0.1", 0))
+        http_port = web.getsockname()[1]
+    with tempfile.TemporaryFile() as log:
         # Isolate configuration, session persistence and all other listeners.
         configuration = Path(directory) / "broker.conf"
         configuration.write_text("")
@@ -79,52 +93,153 @@ def main():
         instances = re.findall(r"^  ([a-z0-9-]+)\n       Configuration for server instance",
                                help_output.stdout, flags=re.M)
         assert "in-mqtt" in instances, "IPv4 broker listener unavailable"
+        assert "in-http" in instances, "IPv4 dashboard listener unavailable"
+        command += ["broker", "--mqtt-session-store", "session.json",
+                    "--html-root", str(Path(__file__).resolve().parents[1] / "mqttbroker/html")]
         for instance in instances:
-            if instance != "in-mqtt":
+            if instance not in ("in-mqtt", "in-http"):
                 command += [instance, "--disabled=true"]
         command += ["in-mqtt", "local", "--host", "127.0.0.1", "--port", str(port)]
-        with tempfile.TemporaryFile() as log:
-            process = subprocess.Popen(command, cwd=directory, stdout=log, stderr=log)
-            try:
-                deadline = time.monotonic() + 10
-                while True:
-                    if process.poll() is not None:
-                        raise AssertionError("broker exited before accepting clients")
-                    try:
-                        client = connect(port, "snodec-ci-publisher")
-                        break
-                    except ConnectionRefusedError:
-                        if time.monotonic() >= deadline:
-                            raise
-                        time.sleep(0.05)
-                with contextlib.closing(client):
-                    subscribe(client)
-                    payload = text("snodec/ci/smoke") + b"first success"
-                    send(client, 0x31, payload)  # QoS 0, retained publish.
-                    assert receive(client) == (0x30, payload), "live publish was not delivered"
-                    send(client, 0xc0, b"")
-                    assert receive(client) == (0xd0, b""), "PINGRESP missing"
-                    with contextlib.closing(connect(port, "snodec-ci-retained")) as reader:
-                        send(reader, 0x82, b"\x00\x01" + text("snodec/ci/smoke") + b"\x00")
-                        # A broker may deliver retained messages before SUBACK.
-                        replies = [receive(reader), receive(reader)]
-                        assert (0x90, b"\x00\x01\x00") in replies, "SUBSCRIBE refused"
-                        assert (0x31, payload) in replies, "retained publish was not delivered"
-                        send(reader, 0xe0, b"")
-                    send(client, 0xe0, b"")
-                assert process.poll() is None, "broker died during publish/subscribe"
-                print("MQTT CONNECT, SUBSCRIBE, live/retained PUBLISH, PING and DISCONNECT passed")
-            except BaseException:
-                log.seek(0)
-                sys.stderr.write(log.read().decode(errors="replace"))
-                raise
-            finally:
-                process.terminate()
+        command += ["in-http", "local", "--host", "127.0.0.1", "--port", str(http_port)]
+        process = subprocess.Popen(command, cwd=directory, stdout=log, stderr=log)
+        try:
+            deadline = time.monotonic() + 10
+            client = None
+            while client is None:
+                if process.poll() is not None:
+                    raise AssertionError("broker exited before accepting clients")
                 try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait()
+                    client = connect(port, "snodec-ci-publisher")
+                except ConnectionRefusedError:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.05)
+            with client:
+                yield client, port, http_port
+            assert process.poll() is None, "broker died during publish/subscribe"
+        except BaseException:
+            log.seek(0)
+            sys.stderr.write(log.read().decode(errors="replace"))
+            raise
+        finally:
+            process.terminate()
+            try:
+                status = process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+                raise
+            assert status >= 0, f"broker terminated by signal {-status}"
+
+
+@contextlib.contextmanager
+def dashboard(port, path="/api/mqtt/events"):
+    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=4)) as http_client:
+        http_client.request("GET", "/clients/index.html")
+        page = http_client.getresponse()
+        assert page.status == 200 and b"mqtt-dashboard.js" in page.read()
+        http_client.request("GET", path, headers={"Accept": "text/event-stream"})
+        with http_client.getresponse() as stream:
+            assert stream.status == 200 and stream.headers.get_content_type() == "text/event-stream"
+            assert event(stream, "ui-initialize")["title"] == "MQTTBroker"
+            assert event(stream, "client-connected")["clientId"] == "snodec-ci-publisher"
+            yield stream
+
+
+def event(stream, expected):
+    fields = {}
+    line = stream.readline()
+    while line.strip():
+        key, value = line.decode().rstrip().split(":", 1)
+        fields[key] = value.strip()
+        line = stream.readline()
+    assert line and fields.get("event") == expected, (expected, fields.get("event"))
+    return json.loads(fields["data"])
+
+
+def retained(stream, payload):
+    if payload:
+        data = event(stream, "retained-message-set")
+        assert data["topic"] == "snodec/ci/smoke" and data["qos"] == 0
+        assert data["size"] == len(payload)
+        try:
+            value = payload.decode()
+        except UnicodeDecodeError:
+            assert data["messageBinary"] is True and data["message"] == "[binary payload]"
+        else:
+            assert data["message"] == value and "messageBinary" not in data
+    else:
+        assert event(stream, "retained-message-deleted") == {"topic": "snodec/ci/smoke"}
+
+
+def display(directory):
+    binary = bytes(range(256)) * 256 + b"\xff"
+    with broker(directory) as (publisher, port, http_port):
+        # Even without an event listener the broker serializes its log message.
+        send(publisher, 0x31, TOPIC + binary)
+        send(publisher, 0xc0, b"")
+        assert receive(publisher) == (0xd0, b"")
+        with dashboard(http_port) as stream:
+            retained(stream, binary)
+            # Clean session with a binary Will, a username and a binary password.
+            fields = text("snodec/ci/will") + b"\x00\x01\xff" + text("fixture") + b"\x00\x01\xfe"
+            with connect(port, "observer", 0xc6, fields) as reader:
+                client = event(stream, "client-connected")
+                assert client["willMessage"] == "[binary payload]" and client["willMessageBinary"] is True
+                assert client["passwordFlag"] and client["password"] == "********"
+                subscribe(reader, binary)
+                assert event(stream, "client-subscribed")["clientId"] == "observer"
+                for payload in (b"", b"ASCII", "Grüße".encode(), b"a\x00b", b"[binary payload]",
+                                b"\xff", b"\xc3", b"\xed\xa0\x80", b"text again", b"x" * 65537, binary):
+                    for header in (0x30, 0x31):
+                        send(publisher, header, TOPIC + payload)
+                        assert receive(reader) == (0x30, TOPIC + payload)
+                    retained(stream, payload)
+                send(reader, 0xe0, b"")
+            assert event(stream, "client-disconnected")["willMessageBinary"] is True
+            with connect(port, "text-will", 0x06, text("snodec/ci/will") + text("Grüße")) as sender:
+                client = event(stream, "client-connected")
+                assert client["willMessage"] == "Grüße" and "willMessageBinary" not in client
+                send(sender, 0xe0, b"")
+        send(publisher, 0xe0, b"")
+
+    with broker(directory) as (client, port, http_port):
+        with dashboard(http_port, "/sse") as stream:
+            retained(stream, binary)
+            subscribe(client, binary)
+            assert event(stream, "client-subscribed")["clientId"] == "snodec-ci-publisher"
+            send(client, 0x31, TOPIC + b"restored")
+            assert receive(client) == (0x30, TOPIC + b"restored")
+            retained(stream, b"restored")
+            with contextlib.closing(http.client.HTTPConnection("127.0.0.1", http_port, timeout=4)) as admin:
+                admin.request("POST", "/api/mqtt/release", json.dumps({"topic": "snodec/ci/smoke"}),
+                              {"Content-Type": "application/json"})
+                result = admin.getresponse()
+                assert result.status == 200 and json.load(result)["success"]
+            retained(stream, b"")
+            send(client, 0xe0, b"")
+    print("Binary MQTT delivery, display events, snapshot and restart passed")
+
+
+def main():
+    # Allow orderly shutdown and persistence even if the test runner blocked SIGTERM.
+    if hasattr(signal, "pthread_sigmask"):
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
+    with tempfile.TemporaryDirectory() as directory:
+        with broker(directory) as (client, port, _):
+            subscribe(client)
+            payload = TOPIC + b"first success"
+            send(client, 0x31, payload)  # QoS 0, retained publish.
+            assert receive(client) == (0x30, payload), "live publish was not delivered"
+            send(client, 0xc0, b"")
+            assert receive(client) == (0xd0, b""), "PINGRESP missing"
+            with connect(port, "snodec-ci-retained") as reader:
+                subscribe(reader, b"first success")
+                send(reader, 0xe0, b"")
+            send(client, 0xe0, b"")
+        print("MQTT CONNECT, SUBSCRIBE, live/retained PUBLISH, PING and DISCONNECT passed")
+    with tempfile.TemporaryDirectory() as directory:
+        display(directory)
 
 
 if __name__ == "__main__":
