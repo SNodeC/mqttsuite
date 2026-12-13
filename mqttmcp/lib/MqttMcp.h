@@ -14,7 +14,13 @@
 
 #include <core/timer/Timer.h>
 #include <iot/mqtt/Mqtt.h>
-#include <mcp/server/Server.h>
+#include <mcp/Types.h>
+#include <mcp/server/Reply.h>
+#include <mcp/server/Request.h>
+
+namespace mcp::server {
+    class Server;
+}
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
@@ -24,6 +30,7 @@
 #include <list>
 #include <map>
 #include <memory>
+#include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
 

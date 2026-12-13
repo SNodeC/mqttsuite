@@ -247,6 +247,7 @@ def controlled(directory):
                 send(peer, 0x20, b"\0\0")
                 header, packet = receive(peer)
                 assert header == 0x82 and packet[2:] == text("in/#") + b"\0"
+                send(peer, 0x30, text("other/private") + b"secret")
                 send(peer, 0x31, text("in/retained") + b"before")
                 send(peer, 0x90, packet[:2] + b"\0")
                 early = client.read(waiting)["result"]["structuredContent"]["message"]
@@ -354,6 +355,11 @@ def exercise(directory, transport, revision):
             assert client.call("tools/call", {"name": name, "arguments": args})["isError"]
         assert client.tool("mqtt_subscribe", filter="in/+", qos=1)["grantedQos"] == 1
         assert state("in/+") == "active"
+        if client.port:
+            for method, params in [("resources/read", {"uri": "mqtt://latest/topic-in%2F%25%3F%20%C3%A4"}),
+                                   ("tools/call", {"name": "mqtt_unsubscribe", "arguments": {"filter": "in/+"}})]:
+                with contextlib.closing(client.http({"method": method, "params": params}, "second")) as denied:
+                    assert denied.getresponse().status == 401
 
         send(peer, 0x82, b"\0\1" + text("out/#") + b"\0")
         assert receive(peer) == (0x90, b"\0\1\0")

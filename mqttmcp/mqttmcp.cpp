@@ -17,14 +17,18 @@
 #include <core/EventReceiver.h>
 #include <core/SNodeC.h>
 #include <core/file/File.h>
-#include <express/Request.h>
+#include <core/socket/stream/stdio/DescriptorOwnership.h>
 #include <express/legacy/in/WebApp.h>
 #include <express/tls/in/WebApp.h>
+#include <mcp/Types.h>
+#include <mcp/server/Server.h>
 #include <mcp/server/SocketContextFactory.h>
 #include <mcp/server/http/Router.h>
 #include <net/in/stream/legacy/SocketClient.h>
 #include <net/in/stream/tls/SocketClient.h>
+#include <net/stdio/config/ConfigAddress.h>
 #include <net/stdio/stream/Server.h>
+#include <net/stdio/stream/config/ConfigServer.h>
 #include <utils/Config.h>
 #include <web/http/ConfigHttpParser.h>
 #include <web/http/server/ConfigHttpServer.h>
@@ -33,8 +37,12 @@
 
 #include "lib/Log.h"
 
+#include <cstdio>
+#include <exception>
 #include <fcntl.h>
 #include <fstream>
+#include <nlohmann/json.hpp>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <sys/stat.h>

@@ -20,15 +20,21 @@
 #include <iot/mqtt/types/String.h>
 #include <mcp/server/Reply.h>
 #include <mcp/server/Results.h>
+#include <mcp/server/Server.h>
 #include <utils/base64.h>
 #include <web/http/http_utils.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include <algorithm>
+#include <compare>
 #include <optional>
+#include <ranges>
 #include <stdexcept>
 #include <utility>
+#include <variant>
+
+// IWYU pragma: no_include <nlohmann/detail/json_ref.hpp>
 
 #endif
 

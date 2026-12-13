@@ -22,6 +22,12 @@
 #include <iot/mqtt/packets/Suback.h>
 #include <iot/mqtt/packets/Unsuback.h>
 
+#ifndef DOXYGEN_SHOULD_SKIP_THIS
+
+#include <list>
+
+#endif
+
 namespace mqtt::mqttmcp::lib {
 
     Mqtt::Mqtt(const std::string& connectionName, MqttMcp& mqttMcp, const ConfigSession& configSession)

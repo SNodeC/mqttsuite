@@ -11,8 +11,6 @@
 
 #include "ConfigSections.h"
 
-#include <utils/CLI11.hpp>
-
 namespace mqtt::mqttmcp::lib {
 
     ConfigSession::ConfigSession(utils::SubCommand* parent)
