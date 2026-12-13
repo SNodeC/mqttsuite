@@ -52,6 +52,10 @@ namespace mqtt::mqttmcp::lib {
         mqttMcp.disconnected(*this);
     }
 
+    void Mqtt::onPublish(const iot::mqtt::packets::Publish& publish) {
+        mqttMcp.published(publish);
+    }
+
     void Mqtt::onPuback(const iot::mqtt::packets::Puback& packet) {
         mqttMcp.acknowledged(packet.getPacketIdentifier());
     }

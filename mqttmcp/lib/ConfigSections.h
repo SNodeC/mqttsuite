@@ -66,6 +66,9 @@ namespace mqtt::mqttmcp::lib {
         [[nodiscard]] std::vector<std::string> getSubscribe() const;
         [[nodiscard]] bool getAllowRetain() const;
         [[nodiscard]] unsigned getAckTimeout() const;
+        [[nodiscard]] std::size_t getMaxMessages() const;
+        [[nodiscard]] std::size_t getMaxBytes() const;
+        [[nodiscard]] unsigned getMaxWait() const;
 
     private:
         CLI::Option* transportOpt;
@@ -76,6 +79,9 @@ namespace mqtt::mqttmcp::lib {
         CLI::Option* subscribeOpt;
         CLI::Option* allowRetainOpt;
         CLI::Option* ackTimeoutOpt;
+        CLI::Option* maxMessagesOpt;
+        CLI::Option* maxBytesOpt;
+        CLI::Option* maxWaitOpt;
     };
 
 } // namespace mqtt::mqttmcp::lib

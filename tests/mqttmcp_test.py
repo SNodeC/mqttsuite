@@ -177,6 +177,18 @@ def wait_until(predicate):
         time.sleep(0.02)
 
 
+def deadlines(directory):
+    with socket.socket() as offline:
+        offline.bind(("127.0.0.1", 0))
+        port = offline.getsockname()[1]
+        with application(directory, port, "stdio", MODERN, ["--deadline-ms", "120"]) as client:
+            response = client.call("tools/call", {"name": "mqtt_wait", "arguments": {"timeoutMs": 4000}})
+            assert response["isError"] and "deadline" in response["content"][0]["text"].lower()
+            assert client.tool("mqtt_status")["waits"] == 0
+            client.submit("tools/call", {"name": "mqtt_wait"})
+            assert client.tool("mqtt_status")["waits"] == 1
+
+
 def controlled(directory):
     # Hold, reject and reorder acknowledgements at the MQTT wire boundary.
     with socket.socket() as listener:
@@ -228,12 +240,15 @@ def controlled(directory):
                 send(peer, 0x20, b"\0\0")
                 header, packet = receive(peer)
                 assert header == 0x82 and packet[2:] == text("in/#") + b"\0"
+                send(peer, 0x31, text("in/retained") + b"before")
                 send(peer, 0x90, packet[:2] + b"\0")
                 wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
+                early = client.tool("mqtt_receive")["message"]
+                assert early["retained"] and early["payload"] == "before"
 
 
 def exercise(directory, transport, revision):
-    options = ["--subscribe", "start", "--allow-subscribe", "in/+", "--allow-publish", "out/#"]
+    options = ["--max-messages", "2", "--max-bytes", "768", "--subscribe", "start", "--allow-subscribe", "in/+", "--allow-publish", "out/#"]
     with broker(directory) as (peer, port, _), application(directory, port, transport, revision, options) as client:
         tools = {item["name"] for item in client.call("tools/list")["tools"]}
         assert {"mqtt_status", "mqtt_publish", "mqtt_subscribe", "mqtt_unsubscribe", "mqtt_subscriptions"} <= tools
@@ -257,15 +272,52 @@ def exercise(directory, transport, revision):
                                  payload=base64.b64encode(data).decode() if qos else data.decode())
             assert result["status"] == ("acknowledged" if qos else "submitted")
             assert receive(peer) == (0x30, text("out/x") + data)
+        assert {"mqtt_peek", "mqtt_receive", "mqtt_wait"} <= tools
+        assert client.tool("mqtt_receive")["status"] == "empty"
+        assert client.tool("mqtt_wait", timeoutMs=30)["status"] == "timeout"
+
+        def wait():
+            return client.submit("tools/call", {"name": "mqtt_wait", "arguments": {"filter": "in/+"}})
+
+        def publish(data):
+            send(peer, 0x30, text("in/x") + data)
+
+        if not client.port:
+            cancelled = wait()
+            client.submit("notifications/cancelled", {"requestId": cancelled[0]}, notify=True)
+            assert client.tool("mqtt_status")["waits"] == 0
+        first = wait()
+        wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+        second = wait()
+        wait_until(lambda: client.tool("mqtt_status")["waits"] == 2)
+        publish("Grüße\0".encode())
+        publish(b"\0\xff")
+        message = client.read(first)["result"]["structuredContent"]["message"]
+        assert message["payload"] == "Grüße\0" and message["encoding"] == "utf8" and message["bytes"] == 8
+        binary = client.read(second)["result"]["structuredContent"]["message"]
+        assert binary["id"] > message["id"] and binary["encoding"] == "base64" and binary["bytes"] == 2
+        assert base64.b64decode(binary["payload"]) == b"\0\xff"
+        client.tool("mqtt_publish", topic="out/x", encoding="base64", payload=binary["payload"], qos=2)
+        assert receive(peer) == (0x30, text("out/x") + b"\0\xff")
+
+        for payload in (b"old", b"one", b"two", b"x" * 800):
+            publish(payload)
+        wait_until(lambda: client.tool("mqtt_status")["dropped"] == 2)
+        assert client.tool("mqtt_status")["buffered"] == 2
+        peek = client.tool("mqtt_peek")
+        assert peek["message"]["payload"] == "one" and peek == client.tool("mqtt_receive")
+        assert client.tool("mqtt_wait")["message"]["payload"] == "two"
+        assert client.tool("mqtt_status")["bytes"] == 0
         assert client.tool("mqtt_unsubscribe", filter="in/+")["status"] == "acknowledged"
         assert state("in/+") == "inactive"
-        print(transport, revision, "text and binary publishes QoS 0/1/2, SUBACK and UNSUBACK")
+        print(transport, revision, "bidirectional text and binary, QoS 0/1/2, concurrent waits and overflow")
 
 
 if __name__ == "__main__":
     signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
     with tempfile.TemporaryDirectory() as work:
         if sys.argv[3] == "controlled":
+            deadlines(Path(work))
             controlled(Path(work))
         else:
             exercise(Path(work), *sys.argv[3:5])

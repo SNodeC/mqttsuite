@@ -18,11 +18,13 @@
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
+#include <list>
 #include <map>
 #include <memory>
 #include <string>
-#include <vector>
 
 #endif
 
@@ -38,6 +40,7 @@ namespace mqtt::mqttmcp::lib {
         void connected(Mqtt& client);
         void rejected(std::uint8_t code);
         void disconnected(const Mqtt& client);
+        void published(const iot::mqtt::packets::Publish& publish);
         void acknowledged(std::uint16_t packetIdentifier, std::uint8_t code = 0);
 
     private:
@@ -57,6 +60,22 @@ namespace mqtt::mqttmcp::lib {
             core::timer::Timer timeout;
         };
 
+        struct Publication {
+            mcp::Json value;
+            std::size_t size;
+        };
+
+        struct Wait {
+            std::string filter;
+            Reply reply;
+            std::chrono::steady_clock::time_point deadline;
+            core::timer::Timer timeout;
+        };
+
+        void enqueue(const std::string& topic, Publication publication);
+        void receive(const mcp::server::ToolCall& call, const Reply& reply, bool peek, unsigned timeout);
+        bool deliver(const Reply& reply, const mcp::Json& publication) const;
+        void endWait(const mcp::server::ToolReply* request, bool expired);
         void submitted(Submission submission, Subscription* subscription, const Reply& reply, const mcp::server::RequestContext* context);
         void subscribe(const std::string& filter,
                        Subscription& subscription,
@@ -64,6 +83,12 @@ namespace mqtt::mqttmcp::lib {
                        std::uint8_t qoS,
                        const Reply& reply = {},
                        const mcp::server::RequestContext* context = nullptr);
+
+        std::list<Publication> inbox;
+        std::list<Wait> waits;
+        std::uint64_t received = 0;
+        std::uint64_t dropped = 0;
+        std::size_t bufferedBytes = 0;
 
         const ConfigMcp& config;
         Mqtt* mqtt = nullptr;

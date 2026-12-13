@@ -108,6 +108,13 @@ namespace mqtt::mqttmcp::lib {
                                          true))
         , ackTimeoutOpt(setConfigurable(
               addOption("--ack-timeout-ms", "Maximum wait for a broker acknowledgement", "milliseconds", 10000, CLI::Range(1, 300000)),
+              true))
+        , maxMessagesOpt(setConfigurable(
+              addOption("--max-messages", "Inbox publication count limit (oldest dropped first)", "count", 256, CLI::Range(1, 4096)), true))
+        , maxBytesOpt(setConfigurable(
+              addOption("--max-bytes", "Inbox limit in serialized publication bytes", "bytes", 1048576, CLI::Range(1, 67108864)), true))
+        , maxWaitOpt(setConfigurable(
+              addOption("--max-wait-ms", "Maximum and default wait for a publication", "milliseconds", 10000, CLI::Range(1, 300000)),
               true)) {
     }
 
@@ -143,6 +150,18 @@ namespace mqtt::mqttmcp::lib {
 
     unsigned ConfigMcp::getAckTimeout() const {
         return ackTimeoutOpt->as<unsigned>();
+    }
+
+    std::size_t ConfigMcp::getMaxMessages() const {
+        return maxMessagesOpt->as<std::size_t>();
+    }
+
+    std::size_t ConfigMcp::getMaxBytes() const {
+        return maxBytesOpt->as<std::size_t>();
+    }
+
+    unsigned ConfigMcp::getMaxWait() const {
+        return maxWaitOpt->as<unsigned>();
     }
 
 } // namespace mqtt::mqttmcp::lib
