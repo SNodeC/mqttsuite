@@ -17,4 +17,5 @@ if Path(sys.argv[1]).name == "mqttmcp":
     options = " ".join(help_mcp.stdout.split())
     assert "Select mqtt or mqtts (instances in-mqtt or in-mqtts)" in options
     assert "Select stdio, http or https (instances mcp-stdio, mcp-http or mcp-https)" in options
+    assert "--claude-channel" in options and "--claude-min-interval-ms" in options
     assert "--max-incoming-payload-bytes" in options and "--max-outgoing-payload-bytes" in options

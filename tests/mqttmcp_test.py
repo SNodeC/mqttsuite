@@ -403,6 +403,21 @@ def incoming_session(directory, revision=MODERN):
                         assert message["payload"] == ("original" if resumed else "current"), message
                         snapshot = client.call("resources/read", {"uri": "mqtt://latest/topic-resume"})
                         assert json.loads(snapshot["contents"][0]["text"])["message"] == message
+                    if index == 2 and revision == LEGACY:
+                        # Bypass broker-side filtering. Even a late packet acknowledged by
+                        # MQTT must be invisible to all three application delivery paths.
+                        request = client.submit("tools/call", {"name": "mqtt_unsubscribe", "arguments": {"filter": "resume"}})
+                        header, packet = receive(peer)
+                        assert header == 0xa2 and packet[2:] == text("resume")
+                        send(peer, 0xb0, packet[:2])
+                        assert client.read(request)["result"]["structuredContent"]["status"] == "acknowledged"
+                        assert client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "inactive"
+                        send(peer, 0x32, text("resume") + b"\0\x09late")
+                        assert receive(peer) == (0x40, b"\0\x09")
+                        assert client.tool("mqtt_peek")["status"] == "empty"
+                        assert client.tool("mqtt_status")["claudeRejected"] == 0
+                        snapshot = client.call("resources/read", {"uri": "mqtt://latest/topic-resume"})
+                        assert json.loads(snapshot["contents"][0]["text"])["message"] == message
                     if index < 2:
                         publish(b"obsolete" if index else b"original")
                         assert client.tool("mqtt_peek")["status"] == "empty"

@@ -88,13 +88,13 @@ def exercise(stream, peer, subscriber, model, directory):
     print("Observer denied, previous wait still completed and was discarded")
     assert result(tool("mqtt_wait", filter="test/in", timeoutMs=30))["status"] == "timeout"
     outputs = []
-    for payload in [b"sensor", b"\x00\xff"]:
+    for payload, encoding, encoded in [(b"probe-1738", "utf8", "probe-1738"), (b"\x00\xff", "base64", "AP8=")]:
         pending = tool("mqtt_wait", filter="test/in", timeoutMs=5000)
         wait_until(lambda: result(tool("mqtt_status"))["waits"] == 1)
         send(peer, 0x30, text("test/in") + payload)
         observed = result(pending)["message"]
         assert observed["topic"] == "test/in" and not observed["retained"]
-        assert observed["payload"] == ("sensor" if payload == b"sensor" else "AP8=")
+        assert observed["payload"] == encoded and observed["encoding"] == encoding and observed["bytes"] == len(payload)
         outputs.append({"name": "mqtt_wait", "namespace": "mqtt", "output": json.dumps(observed)})
     assert result(tool("mqtt_peek"))["status"] == "empty"
     print("Idle asynchronous wait, independent status response, text and binary receipt confirmed")
@@ -104,15 +104,23 @@ def exercise(stream, peer, subscriber, model, directory):
     response(request("thread/inject_items", threadId=thread, items=[context]))
     assert not any(n["method"] == "turn/started" for n in notifications)
     turn = response(request("turn/start", threadId=thread, input=[], toolOutput=outputs[1]))["turn"]
+    while not any(n["method"] == "turn/started" for n in notifications):
+        read()
+    started = next(n["params"] for n in notifications if n["method"] == "turn/started")
+    assert started["threadId"] == thread and started["turn"]["id"] == turn["id"]
+    assert started["turn"]["status"] == "inProgress"
     # Hold the model response while the same connection receives during a turn.
     pending = tool("mqtt_wait", filter="test/in", timeoutMs=5000)
     wait_until(lambda: result(tool("mqtt_status"))["waits"] == 1)
     send(peer, 0x30, text("test/in") + b"active")
     assert result(pending)["message"]["payload"] == "active"
+    assert not any(n["method"] == "turn/completed" for n in notifications)
     model.handle_request()
     external = [item for item in model.inputs if item.get("type") == "function_call_output"]
     assert len(external) == 2 and external[0]["id"] != external[1]["id"]
+    roles = json.dumps([i for i in model.inputs if "role" in i or i.get("type") == "message"])
     for item, expected in zip(external, outputs):
+        assert json.loads(expected["output"])["payload"] not in roles
         assert {k: item[k] for k in expected} == expected
         assert "call_id" not in item
     while not any(n["method"] == "turn/completed" for n in notifications):
