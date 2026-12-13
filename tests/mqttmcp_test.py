@@ -679,12 +679,34 @@ def channels(directory):
             assert client.tool("mqtt_wait")["message"]["payload"] == "per request"
             assert client.tool("mqtt_status")["claudeRejected"] == 1
 
-        # A refused extension envelope must leave a live transport and normal inbox.
-        with application(directory, port, "stdio", LEGACY, options + ["--maximum-output-bytes", "2048"]) as client:
-            assert client.tool("mqtt_wait")["message"]["retained"]
-            send(peer, 0x30, text("in/next") + b"x" * 2500)
-            wait_until(lambda: client.tool("mqtt_status")["claudeRejected"] == 1)
-            assert client.tool("mqtt_status")["buffered"] == 1
+        # A local rejection, before or after escaping, leaves the next offer eligible.
+        # A valid body refused by the actual writer spends the same interval as a successful offer.
+        limits = options[:-1] + ["60000", "--allow-subscribe", topic]
+        for payload, refused in [(b"x" * 8192, False), (b"<" * 1500, False), (b"x" * 2500, True)]:
+            extra = ["--maximum-output-bytes", "2048"] if refused else []
+            with application(directory, port, "stdio", LEGACY, limits + extra) as client:
+                assert client.tool("mqtt_wait")["message"]["retained"]
+                send(peer, 0x30, text("in/next") + payload)
+                wait_until(lambda: client.tool("mqtt_status")["claudeRejected"] == 1)
+                assert client.tool("mqtt_status")["buffered"] == 1
+                if not refused:
+                    message = client.tool("mqtt_receive")["message"]
+                    assert message["payload"] == payload.decode()
+                    body = json.dumps(message, separators=(",", ":"))
+                    assert (len(body) <= 8192) == (b"<" in payload)
+                    assert len(body.replace("<", "\\u003c")) > 8192
+                pending = client.submit("tools/call", {"name": "mqtt_wait", "arguments": {"filter": topic}})
+                wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+                send(peer, 0x30, text(topic) + b"eligible")
+                actual = client.read(pending)["result"]["structuredContent"]["message"]
+                assert actual["payload"] == "eligible"
+                barrier = client.submit("tools/call", {"name": "mqtt_status"})
+                if not refused:
+                    assert channel_event(client) == actual
+                status = client.read(barrier)["result"]["structuredContent"]
+                assert status["claudeRejected"] == 1 + refused and status["buffered"] == int(refused)
+                snapshot = client.call("resources/read", {"uri": uri})
+                assert json.loads(snapshot["contents"][0]["text"])["message"] == actual
 
     for extra in [["--claude-channel", "private"], ["--claude-channel", "in/+"],
                   ["--claude-channel", "in/a", "--transport", "http"],

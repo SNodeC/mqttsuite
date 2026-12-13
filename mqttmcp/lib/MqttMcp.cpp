@@ -450,11 +450,9 @@ namespace mqtt::mqttmcp::lib {
     void MqttMcp::offerClaude(const std::string& topic, const std::string& content) {
         const auto& channels = config.getClaudeChannel();
         if (std::ranges::find(channels, topic) != channels.end()) {
-            const auto now = std::chrono::steady_clock::now();
             bool accepted = false;
             constexpr std::size_t limit = 8192;
-            if (claude && now >= nextClaudeOffer && content.size() <= limit) {
-                nextClaudeOffer = now + std::chrono::milliseconds(config.getClaudeMinInterval());
+            if (claude && std::chrono::steady_clock::now() >= nextClaudeOffer && content.size() <= limit) {
                 // Keep untrusted topic and payload text inside the channel tag without changing the decoded JSON.
                 std::string body;
                 for (const char byte : content) {
@@ -464,8 +462,10 @@ namespace mqtt::mqttmcp::lib {
                         body += byte;
                     }
                 }
-                accepted = body.size() <= limit &&
-                           claude(claudeMethod, {{"content", std::move(body)}, {"meta", {{"event_id", std::to_string(received)}}}});
+                if (body.size() <= limit) {
+                    nextClaudeOffer = std::chrono::steady_clock::now() + std::chrono::milliseconds(config.getClaudeMinInterval());
+                    accepted = claude(claudeMethod, {{"content", std::move(body)}, {"meta", {{"event_id", std::to_string(received)}}}});
+                }
             }
             if (!accepted) {
                 ++claudeRejected;
