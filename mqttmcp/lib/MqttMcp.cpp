@@ -559,13 +559,13 @@ namespace mqtt::mqttmcp::lib {
                     subscription.state = "unavailable";
                 }
             }
-            for (auto& [id, operation] : pending) {
+            // Completing a reply may synchronously run a deadline or cancellation observer.
+            for (auto& [id, operation] : std::exchange(pending, {})) {
                 operation.timeout.cancel();
                 if (const auto reply = std::move(operation.reply)) {
                     reply->result(ToolResult::json({{"status", "disconnected_unknown"}, {"packetId", id}}));
                 }
             }
-            pending.clear();
         }
     }
 

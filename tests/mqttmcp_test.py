@@ -245,8 +245,17 @@ def controlled(directory):
                 wait_until(lambda: client.tool("mqtt_status")["pending"] == 0)
                 waiting = client.submit("tools/call", {"name": "mqtt_wait"})
                 assert client.tool("mqtt_status")["waits"] == 1
-                request, _ = publish()
-            assert client.read(request)["result"]["structuredContent"]["status"] == "disconnected_unknown"
+                cancelled, _ = publish()
+                client.submit("notifications/cancelled", {"requestId": cancelled[0]}, notify=True)
+                outstanding = {}
+                for _ in range(2):
+                    request, identifier = publish()
+                    outstanding[request[0]] = int.from_bytes(identifier, "big")
+                assert client.tool("mqtt_status")["pending"] == 3
+            while outstanding:
+                response = json.loads(client.process.stdout.readline())
+                assert response["result"]["structuredContent"] == {
+                    "status": "disconnected_unknown", "packetId": outstanding.pop(response["id"])}
             with accept() as peer:
                 send(peer, 0x20, b"\0\0")
                 header, packet = receive(peer)
