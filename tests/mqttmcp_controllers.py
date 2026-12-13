@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import socket
 import subprocess
@@ -57,6 +58,53 @@ tool_timeout_sec = 15
     return env
 
 
+def generic_ui(directory, env, log, process):
+    # The unmodified UI is a generic peer. Exercise an explicit bridge transfer
+    # without any observation configuration, conversation selection or UI hooks.
+    endpoint = str(directory / "run" / "codex-bridge.sock")
+    command = [str(Path(sys.argv[5]).resolve(strict=True)), "--config-file", "/dev/null",
+               "codex-ui-unix", "--disabled=false", "remote", "--sun-path", endpoint]
+    ui_env = dict(env, QT_QPA_PLATFORM="offscreen", LANG="C.UTF-8")
+    ui_log = directory / "ui.log"
+    with socket.socket(socket.AF_UNIX) as peer, peer.makefile("rb") as stream, ui_log.open("w") as output:
+        peer.settimeout(8)
+        peer.connect(endpoint)
+
+        def controller():
+            event = json.loads(stream.readline())
+            while event["kind"] != "bridge.controller":
+                event = json.loads(stream.readline())
+            return event["controllerConnectionId"]
+
+        owner = json.loads(stream.readline())
+        assert owner["role"] == "observer" and controller() is None
+        peer.sendall(b'{"kind":"bridge.controller","action":"claim"}\n')
+        assert controller() == owner["connectionId"]
+        start = len(log.read_text())
+        ui = subprocess.Popen(command, env=ui_env, cwd=directory, stdout=output, stderr=output)
+        try:
+            def connections():
+                return re.findall(r"frontend connected connection=(frontend-\d+)", log.read_text()[start:])
+
+            wait_until(lambda: connections() or ui.poll() is not None)
+            assert ui.poll() is None, ui_log.read_text()[-1500:]
+            assert controller() == owner["connectionId"]  # The UI joined as an observer.
+            target, = connections()
+            peer.sendall(json.dumps({"kind": "bridge.controller", "action": "transfer",
+                                     "targetConnectionId": target}).encode() + b"\n")
+            assert controller() == target
+            os.kill(process.pid, signal.SIGUSR2)
+            wait_until(lambda: "controller restart failed" in log.read_text()[start:])
+            assert "controller exited before readiness (1)" in log.read_text()[start:]
+            assert controller() == target and process.poll() is None and ui.poll() is None
+        finally:
+            if ui.poll() is None:
+                ui.terminate()
+            ui.wait(timeout=8)
+        assert controller() is None and "discard-" not in ui_log.read_text()
+    print("Explicit transfer to generic CodexUI, occupied restart refused and control released on disconnect")
+
+
 def exercise(directory, peer, model, port, log, process, env):
     runtime = directory / "run"
     client = Client(None, port, None, MODERN)
@@ -88,6 +136,8 @@ def exercise(directory, peer, model, port, log, process, env):
         event = json.loads(outputs[-1]["output"])
         assert outputs[-1]["name"] == "mqtt_wait" and outputs[-1]["namespace"] == "mqtt"
         assert event["topic"] == "test/in" and event["payload"] == payload and "call_id" not in outputs[-1]
+        assert (event["encoding"], event["bytes"]) == (("base64", 2) if payload == "AP8=" else ("utf8", len(payload)))
+        assert all(payload not in json.dumps(item) for item in model.inputs if "role" in item)
 
     ready()
     thread = latest()["conversation"]
@@ -95,13 +145,13 @@ def exercise(directory, peer, model, port, log, process, env):
     assert len(client.call("tools/list")["tools"]) == 8
     wait_until(lambda: latest().get("timeouts", 0) > 0)
     ready()
-    publish(b"first")
+    publish(b"first-7291")
     wait_until(lambda: latest().get("started") == 1)
     ready()
     publish(b"\0\xff")
     wait_until(lambda: latest().get("deferred") == 1)
     assert client.tool("mqtt_status")["waits"] == 0
-    complete("first")
+    complete("first-7291")
     complete("AP8=")
     wait_until(lambda: latest().get("completed") == 2)
     assert client.tool("mqtt_peek")["status"] == "empty"
@@ -136,51 +186,56 @@ def exercise(directory, peer, model, port, log, process, env):
     wait_until(lambda: client.tool("mqtt_status")["waits"] == 0)
     assert "discard-" not in log.read_text() and "AP8=" not in log.read_text()
     print("Suspension, revocation, stale consumption, reauthorization and independent controller stop")
-    if len(sys.argv) > 5:
-        manager, shell = [str(Path(p).resolve(strict=True)) for p in sys.argv[5:7]]
-        ui_env = dict(env, CODEXUI_OBSERVATION_SHELL=shell, CODEXUI_OBSERVATION_THREAD=thread,
-                      QT_QPA_PLATFORM="offscreen", QT_SCALE_FACTOR_ROUNDING_POLICY="PassThrough", LANG="C.UTF-8")
-        for key in ["DISPLAY", "XAUTHORITY", "QT_SCALE_FACTOR", "CODEXUI_OBSERVATION_LARGE", "CODEXUI_OBSERVATION_CAPTURES"]:
-            if key in os.environ:
-                ui_env[key] = os.environ[key]
-        ui_log = directory / "ui.log"
-        with ui_log.open("w") as output:
-            ui = subprocess.Popen([manager, "observationHandover"], env=ui_env, cwd=directory, stdout=output, stderr=output)
-            try:
-                wait_until(lambda: "interactive ready" in ui_log.read_text() or ui.poll() is not None)
-                assert ui.poll() is None
-                wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
-                os.kill(process.pid, signal.SIGUSR2)
-                wait_until(lambda: "controller restart failed" in log.read_text())
-                assert process.poll() is None and "controller exited before readiness (1)" in log.read_text()
-                publish(b"interactive-input")
-                wait_until(lambda: "interactive released" in ui_log.read_text() or ui.poll() is not None)
-                assert ui.poll() is None
-                wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
-                publish(b"discard-interactive")
-                assert ui.wait(timeout=20) == 0
-                assert "discard-interactive" not in ui_log.read_text()
-            finally:
-                if ui.poll() is None:
-                    ui.terminate()
-                    ui.wait(timeout=5)
-                print(ui_log.read_text()[:6000])
-        wait_until(lambda: client.tool("mqtt_status")["waits"] == 0)
     config = directory / "client.conf"
     config.write_text(config.read_text().replace('event-thread="new"', 'event-thread="' + thread + '"'))
     assert thread in config.read_text()
+    # A new client needs its own grant, even for the same conversation.
+    context = directory / "context.conf"
+    context.write_text(config.read_text().replace('event-policy="turn"', 'event-policy="context"'))
+    secondary = directory / "context.log"
+    with secondary.open("w") as output:
+        owner = subprocess.Popen(["codex-bridge-client", "--config-file", str(context)], env=env, cwd=directory,
+                                 stdin=subprocess.PIPE, stdout=output, stderr=output, text=True)
+        try:
+            wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+            assert thread in secondary.read_text() and '"policy":"context"' in secondary.read_text()
+            os.kill(process.pid, signal.SIGUSR2)
+            wait_until(lambda: "controller restart failed" in log.read_text())
+            assert process.poll() is None and "controller exited before readiness (1)" in log.read_text()
+            publish(b"context-input")
+            wait_until(lambda: '"inserted":1' in secondary.read_text())
+            wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+            before = len(secondary.read_text())
+            owner.stdin.write("release\n")
+            owner.stdin.flush()
+            wait_until(lambda: '"controllerConnectionId":null' in secondary.read_text()[before:])
+            assert '"reason":"controller released"' in secondary.read_text()[before:]
+            assert client.tool("mqtt_status")["waits"] == 1
+            publish(b"discard-context")
+            wait_until(lambda: '"stale":1' in secondary.read_text())
+            assert "discard-" not in secondary.read_text() and '"started":1' not in secondary.read_text()
+        finally:
+            owner.stdin.close()
+            owner.terminate()
+            owner.wait(timeout=5)
+    wait_until(lambda: client.tool("mqtt_status")["waits"] == 0)
+    if len(sys.argv) > 5:
+        generic_ui(directory, env, log, process)
+        assert client.tool("mqtt_status")["waits"] == 0
     os.kill(process.pid, signal.SIGUSR2)
     wait_until(lambda: log.read_text().count("controller ready") == 2)
     ready()
     assert latest()["conversation"] == thread
     print("Controller restart on the same thread and running bridge")
-    if len(sys.argv) > 5:
-        publish(b"after-handover")
-        complete("after-handover")
-        assert "interactive-input" in json.dumps(model.inputs) and "discard-" not in json.dumps(model.inputs)
-        wait_until(lambda: latest().get("completed") == 1)
-        ready()
-        print("Inserted interactive context reached the next request without revoked content")
+    publish(b"after-handover")
+    complete("after-handover")
+    assert "discard-" not in json.dumps(model.inputs)
+    context_items = [item for item in model.inputs if "context-input" in json.dumps(item)]
+    assert len(context_items) == 1 and context_items[0]["type"] == "function_call_output"
+    assert context_items[0]["name"] == "mqtt_wait" and "call_id" not in context_items[0]
+    wait_until(lambda: latest().get("completed") == 1)
+    ready()
+    print("Inserted CLI context reached the next request without revoked content")
     duplicate = subprocess.run(["codex-bridge-client", "--config-file", str(config)], stdin=subprocess.DEVNULL,
                                env=env, cwd=directory, capture_output=True, timeout=6)
     assert duplicate.returncode and b"controller" in duplicate.stdout + duplicate.stderr, duplicate
