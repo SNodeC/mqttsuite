@@ -189,8 +189,13 @@ def display(directory):
                 assert client["passwordFlag"] and client["password"] == "********"
                 subscribe(reader, binary)
                 assert event(stream, "client-subscribed")["clientId"] == "observer"
-                for payload in (b"", b"ASCII", "Grüße".encode(), b"a\x00b", b"[binary payload]",
-                                b"\xff", b"\xc3", b"\xed\xa0\x80", b"text again", b"x" * 65537, binary):
+                label = b"[binary payload]"
+                for payload in (b"", b"ASCII", "Grüße".encode(), b"a\x00b",
+                                # Same display string and byte count, different binary flags.
+                                label, b"\x80" * len(label),
+                                b"\xff", b"\xc3", b"\xed\xa0\x80", b"text again", b"x" * 65537,
+                                # Validate UTF-8 across and beyond the 65,535-byte boundary.
+                                b"x" * 65534 + "€".encode(), b"x" * 65536 + b"\xff", binary):
                     for header in (0x30, 0x31):
                         send(publisher, header, TOPIC + payload)
                         assert receive(reader) == (0x30, TOPIC + payload)
