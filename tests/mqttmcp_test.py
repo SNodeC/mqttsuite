@@ -121,7 +121,7 @@ def application(directory, broker_port, transport, revision, extra=(), failure=F
     config.touch()
     command = [sys.argv[2], "--config-file", str(config), "session", "--client-id", "mqttmcp-test",
                "in-mqtt", "remote", "--host", "127.0.0.1", "--port", str(broker_port),
-               "mcp", "--transport", transport, *extra]
+               "mcp", "--transport", transport]
     port = tls = None
     if transport != "stdio":
         token = directory / "token"
@@ -129,7 +129,10 @@ def application(directory, broker_port, transport, revision, extra=(), failure=F
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             port = reservation.getsockname()[1]
-        command += ["--token-file", str(token), "mcp-" + transport, "local", "--port", str(port)]
+        command += ["--token-file", str(token)]
+    command += extra
+    if port:
+        command += ["mcp-" + transport, "local", "--port", str(port)]
         if transport == "https":
             cert, key = certificate(directory)
             command += ["tls", "--cert", cert, "--cert-key", key]
@@ -424,6 +427,33 @@ def subscription_restart(directory):
             assert subscriptions() == {"configured": 0}
 
 
+def payload_budgets(directory):
+    options = ["--subscribe", "in", "--allow-publish", "out/#", "--max-incoming-payload-bytes", "80000",
+               "--max-outgoing-payload-bytes", "800000", "--maximum-message-bytes", "1200000",
+               "mcp-http", "http", "parser", "--maximum-body-bytes", "1200000"]
+    with broker(directory) as (peer, port, _), application(directory, port, "http", LEGACY, options) as client:
+        wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
+        for payload in (b"\0" * 65536, b"\xff" * 80000):
+            send(peer, 0x30, text("in") + payload)
+            result = client.tool("mqtt_wait")
+            message = result["message"]
+            actual = message["payload"].encode() if message["encoding"] == "utf8" else base64.b64decode(message["payload"])
+            assert actual == payload and message["bytes"] == len(payload)
+        send(peer, 0x30, text("in") + b"x" * 80001)
+        wait_until(lambda: client.tool("mqtt_status")["dropped"] == 1)
+        send(peer, 0x82, b"\0\1" + text("out/#") + b"\0")
+        assert receive(peer) == (0x90, b"\0\1\0")
+        topic = "out/" + "π" * 300
+        payload = b"\xff" * 800000
+        # The encoded input exceeds the old 1 MiB JSON-RPC default.
+        args = {"topic": topic, "payload": base64.b64encode(payload).decode(), "encoding": "base64"}
+        assert client.tool("mqtt_publish", **args)["status"] == "submitted"
+        assert receive(peer) == (0x30, text(topic) + payload)
+        args["payload"] = base64.b64encode(payload + b"x").decode()
+        refused = client.call("tools/call", {"name": "mqtt_publish", "arguments": args})
+        assert refused["isError"] and "outgoing byte limit" in refused["content"][0]["text"]
+
+
 def result_acceptance(directory):
     options = ["--subscribe", "in", "--maximum-output-bytes", "16384"]
     with broker(directory) as (peer, port, _), application(directory, port, "http", LEGACY, options) as client:
@@ -629,5 +659,6 @@ if __name__ == "__main__":
             exercise(Path(work), *sys.argv[3:5])
             if sys.argv[3:5] == ["http", LEGACY]:
                 result_acceptance(Path(work))
+                payload_budgets(Path(work))
             if sys.argv[3:5] == ["stdio", MODERN]:
                 subscription_restart(Path(work))

@@ -68,6 +68,8 @@ namespace mqtt::mqttmcp::lib {
         [[nodiscard]] unsigned getAckTimeout() const;
         [[nodiscard]] std::size_t getMaxMessages() const;
         [[nodiscard]] std::size_t getMaxBytes() const;
+        [[nodiscard]] std::size_t getMaxIncomingPayloadBytes() const;
+        [[nodiscard]] std::size_t getMaxOutgoingPayloadBytes() const;
         [[nodiscard]] unsigned getMaxWait() const;
         [[nodiscard]] std::vector<std::string> getResource() const;
 
@@ -82,6 +84,8 @@ namespace mqtt::mqttmcp::lib {
         CLI::Option* ackTimeoutOpt;
         CLI::Option* maxMessagesOpt;
         CLI::Option* maxBytesOpt;
+        CLI::Option* maxIncomingPayloadBytesOpt;
+        CLI::Option* maxOutgoingPayloadBytesOpt;
         CLI::Option* maxWaitOpt;
         CLI::Option* resourceOpt;
     };

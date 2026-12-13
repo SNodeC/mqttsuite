@@ -111,6 +111,12 @@ namespace mqtt::mqttmcp::lib {
               addOption("--max-messages", "Inbox publication count limit (oldest dropped first)", "count", 256, CLI::Range(1, 4096)), true))
         , maxBytesOpt(setConfigurable(
               addOption("--max-bytes", "Inbox limit in serialized publication bytes", "bytes", 1048576, CLI::Range(1, 67108864)), true))
+        , maxIncomingPayloadBytesOpt(setConfigurable(
+              addOption("--max-incoming-payload-bytes", "Decoded payload limit per observation", "bytes", 65536, CLI::Range(0, 16777216)),
+              true))
+        , maxOutgoingPayloadBytesOpt(setConfigurable(
+              addOption("--max-outgoing-payload-bytes", "Decoded payload limit per publish", "bytes", 65536, CLI::Range(0, 16777216)),
+              true))
         , maxWaitOpt(setConfigurable(
               addOption("--max-wait-ms", "Maximum and default wait for a publication", "milliseconds", 10000, CLI::Range(1, 300000)), true))
         , resourceOpt(setConfigurable(addOption("--resource",
@@ -161,6 +167,14 @@ namespace mqtt::mqttmcp::lib {
 
     std::size_t ConfigMcp::getMaxBytes() const {
         return maxBytesOpt->as<std::size_t>();
+    }
+
+    std::size_t ConfigMcp::getMaxIncomingPayloadBytes() const {
+        return maxIncomingPayloadBytesOpt->as<std::size_t>();
+    }
+
+    std::size_t ConfigMcp::getMaxOutgoingPayloadBytes() const {
+        return maxOutgoingPayloadBytesOpt->as<std::size_t>();
     }
 
     unsigned ConfigMcp::getMaxWait() const {

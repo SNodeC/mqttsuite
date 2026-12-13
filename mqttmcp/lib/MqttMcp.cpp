@@ -107,7 +107,7 @@ namespace mqtt::mqttmcp::lib {
         const Json boolean = {{"type", "boolean"}};
         const Json integer = {{"type", "integer"}};
         const Json string = {{"type", "string"}};
-        const Json filterSchema = {{"type", "string"}, {"minLength", 1}, {"maxLength", 256}};
+        const Json nonempty = {{"type", "string"}, {"minLength", 1}};
         const Json qos = {{"type", "integer"}, {"minimum", 0}, {"maximum", 2}};
         const Json encoding = {{"type", "string"}, {"enum", {"utf8", "base64"}}};
         const Json readOnly = {{"readOnlyHint", true}, {"openWorldHint", false}};
@@ -140,7 +140,7 @@ namespace mqtt::mqttmcp::lib {
              .description = "Publish UTF-8 text or canonical Base64 bytes to a permitted topic. QoS 0 reports local submission. QoS 1 and "
                             "2 wait for broker acknowledgement only. Do not retry unknown outcomes automatically.",
              .inputSchema =
-                 objectSchema({{"topic", filterSchema}, {"payload", string}, {"encoding", encoding}, {"qos", qos}, {"retain", boolean}},
+                 objectSchema({{"topic", nonempty}, {"payload", string}, {"encoding", encoding}, {"qos", qos}, {"retain", boolean}},
                               {"topic", "payload"}),
              .outputSchema = outcome,
              .annotations = {{"readOnlyHint", false}, {"destructiveHint", true}, {"idempotentHint", false}, {"openWorldHint", true}}},
@@ -161,7 +161,7 @@ namespace mqtt::mqttmcp::lib {
                     reply->result(ToolResult::toolError("Invalid or unauthorized publication"));
                 } else if (binary && (!ascii || encode(bytes) != payload)) {
                     reply->result(ToolResult::toolError("Expected canonical Base64"));
-                } else if (bytes.size() > 65536) {
+                } else if (bytes.size() > config.getMaxOutgoingPayloadBytes()) {
                     reply->result(ToolResult::toolError("Decoded payload exceeds outgoing byte limit"));
                 } else if (mqtt == nullptr) {
                     reply->result(ToolResult::toolError("NotReady"));
@@ -201,7 +201,7 @@ namespace mqtt::mqttmcp::lib {
                         reply->result(ToolResult::json({{"subscriptions", std::move(entries)}}));
                     });
         for (const bool desired : {true, false}) {
-            Json properties = {{"filter", filterSchema}};
+            Json properties = {{"filter", nonempty}};
             if (desired) {
                 properties["qos"] = qos;
             }
@@ -245,7 +245,7 @@ namespace mqtt::mqttmcp::lib {
         for (const std::string name : {"mqtt_peek", "mqtt_receive", "mqtt_wait"}) {
             const bool peek = name == "mqtt_peek";
             const bool wait = name == "mqtt_wait";
-            Json properties = {{"filter", filterSchema}};
+            Json properties = {{"filter", nonempty}};
             if (wait) {
                 properties["timeoutMs"] = {{"type", "integer"}, {"minimum", 1}, {"maximum", config.getMaxWait()}};
             }
@@ -363,7 +363,7 @@ namespace mqtt::mqttmcp::lib {
         if (interested) {
             auto payload = publish.getMessage();
             const auto bytes = payload.size();
-            if (bytes + topic.size() > 65536) {
+            if (bytes > config.getMaxIncomingPayloadBytes()) {
                 ++dropped;
             } else {
                 const bool text = iot::mqtt::types::String::isValidUtf8(payload);
@@ -377,19 +377,14 @@ namespace mqtt::mqttmcp::lib {
                               {"dup", publish.getDup()},
                               {"receivedMs", timestamp()}};
                 const auto size = value.dump().size();
-                // ToolResult::json sends structured content plus its escaped text representation.
-                if (size * 3 + 2048 > std::min(config.getMaximumMessageBytes(), config.getMaximumOutputBytes())) {
-                    ++dropped;
-                } else {
-                    if (!resources.empty() && topic.size() <= 256) {
-                        const auto it = resources.find(resourceUri(topic));
-                        if (it != resources.end()) {
-                            it->second = value;
-                            server.resourceUpdated(it->first);
-                        }
+                if (!resources.empty() && topic.size() <= 256) {
+                    const auto it = resources.find(resourceUri(topic));
+                    if (it != resources.end()) {
+                        it->second = value;
+                        server.resourceUpdated(it->first);
                     }
-                    enqueue(topic, {std::move(value), size});
                 }
+                enqueue(topic, {std::move(value), size});
             }
         }
     }
