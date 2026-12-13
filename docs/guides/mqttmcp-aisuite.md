@@ -59,6 +59,23 @@ tool_timeout_sec = 15
 
 [Codex MCP configuration](https://developers.openai.com/codex/mcp) also supports Streamable HTTP. A plugin can package MCP configuration. Neither registration route confers hosted-app privileges. The [SDK](https://developers.openai.com/codex/sdk) exposes application-driven thread runs. Using it to manage another session would duplicate AISuite's ownership.
 
+### Standalone HTTP and conversation handover
+
+A separate loopback check used the same Codex 0.162.1 app-server, AISuite bridge and synthetic Responses provider with an independently started MQTTMCP. Start the broker and server as in the [Streamable HTTP example](mqttmcp.md#bidirectional-example-over-streamable-http). Supply the test token to the process launching the bridge in `MCP_BEARER_TOKEN` and select the HTTP endpoint in the isolated Codex profile. Replace the stdio entry for this server. Configuring both would start another consumer.
+
+```toml
+[mcp_servers.mqtt]
+url = "http://127.0.0.1:3337/mcp"
+bearer_token_env_var = "MCP_BEARER_TOKEN"
+tool_timeout_sec = 15
+```
+
+The check discovered all eight tools on the loaded thread and observed `mqtt_status.connected` through the bridge. An unauthenticated GET returned HTTP 401. This distinguishes a reachable listener from authenticated MCP readiness. It does not establish that the controller owns the conversation or has permission to process observations.
+
+Preserve the exact thread ID returned by the runtime. In the isolated check a freshly created non-ephemeral thread was readable and idle, but `thread/resume` reported no rollout before the first turn. After a turn with only a named external tool output, `thread/loaded/list` included its ID and both `thread/read` and `thread/resume` succeeded. The ordinary `thread/list` result was empty even after setting a name. The manager probe connected and the Qt shell obtained control, but its browser could not select the missing row. A separate conversation with a genuine user prompt was selectable in the same setup.
+
+Use the authorized ID to resolve a handover. Check whether the runtime already has the conversation loaded before attempting resumption. Verify the returned ID and fail closed if the target is unavailable. Neither list membership nor knowledge of an ID grants event authority. Never fabricate a user prompt to make a thread appear in the browser. These checks used test frontends and a synthetic endpoint. They establish neither authenticated inference nor completed production controller handover.
+
 ### Why use a wait
 
 The [0.162.1 handler](https://github.com/openai/codex/blob/rust-v0.162.1/codex-rs/app-server/src/request_processors/mcp_event_stream.rs), [0.177.4 handler](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/app-server/src/request_processors/mcp_event_stream.rs) and [inspected main](https://github.com/openai/codex/blob/ef5c0178b76343c8727a907f4ea56066b95fc2a7/codex-rs/app-server/src/request_processors/mcp_event_stream.rs) restrict experimental `mcpServer/event/stream/start` to hosted apps. The real request for server `mqtt` was refused. Do not register an external server under the reserved identity.
