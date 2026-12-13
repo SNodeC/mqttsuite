@@ -179,14 +179,16 @@ Use standard `tools/list` to retrieve the schemas and annotations. Invoke a name
 
 | Tool | Arguments | Successful structured content |
 | --- | --- | --- |
-| `mqtt_status` | `{}` | `connected`, last CONNACK `rejection` (0 after acceptance), `pending` MQTT transactions, `buffered`, inbox `bytes`, cumulative `dropped`, pending `waits` |
+| `mqtt_status` | `{}` | `connected`, last CONNACK `rejection` (0 after acceptance), `pending` active sender transactions (including replay, 0 offline), `buffered`, inbox `bytes`, cumulative `dropped`, pending `waits` |
 | `mqtt_publish` | Required `topic` and string `payload`. Optional `encoding` (`utf8` or `base64`), integer `qos` (0–2), boolean `retain`. Defaults are UTF-8, 0 and false. | `{"status":"submitted"}` at QoS 0 or an acknowledgement outcome below |
-| `mqtt_subscribe` | Required `filter`, optional integer `qos` (0–2) | `{"status":"acknowledged","packetId":1,"grantedQos":1}` after SUBACK |
+| `mqtt_subscribe` | Required `filter`, optional integer `qos` (0–2, defaults to `session --qos`) | `{"status":"acknowledged","packetId":1,"grantedQos":1}` after SUBACK |
 | `mqtt_unsubscribe` | Required `filter` | `{"status":"acknowledged","packetId":2}` after UNSUBACK |
 | `mqtt_subscriptions` | `{}` | `{"subscriptions":[{"filter":"demo/in","desired":true,"qos":1,"state":"active","grantedQos":1}]}` |
 | `mqtt_receive` | Optional authorized `filter` | Consume oldest match or return `{"status":"empty","dropped":0}` |
 | `mqtt_peek` | Optional authorized `filter` | Same result without consuming |
-| `mqtt_wait` | Optional authorized `filter` and integer `timeoutMs` from 1 through `--max-wait-ms` | Consume oldest match now or defer until a match or `{"status":"timeout","dropped":0}` |
+| `mqtt_wait` | Optional authorized `filter` and integer `timeoutMs` from 1 through `--max-wait-ms` (also the default) | Consume oldest match now or defer until a match or `{"status":"timeout","dropped":0}` |
+
+Discovery reports effective defaults, retention permission and the configured publish and acknowledgement limits. A decoded payload limit error requires a smaller payload or a configuration change. A local `Busy` error means temporary admission pressure. The broker outcome of an already submitted request can remain unknown after a timeout or disconnect. Check current subscription state before changing it again.
 
 Send bytes `00 ff` with `{"name":"mqtt_publish","arguments":{"topic":"demo/out","payload":"AP8=","encoding":"base64","qos":2}}`. Base64 must be canonical, including necessary padding. Empty payloads are valid. By default each direction permits 65536 decoded payload bytes. Concrete publication topics follow MQTT’s separate 65535-byte UTF-8 limit and must match a grant. A successful reception looks like this.
 

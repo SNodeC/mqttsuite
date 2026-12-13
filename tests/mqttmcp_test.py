@@ -488,11 +488,16 @@ def tls_session(directory):
         args = [sys.argv[2], "--config-file", str(saved), "-w", str(saved), "session", "--client-id", "mqttmcp-test",
                 "--retain-session", "--session-store", str(store), "--username", "fixture", "--password", "example",
                 "mcp", "--broker", "mqtts", "--subscribe", "resume", "--allow-publish", "out", "--allow-retain",
+                "--max-incoming-payload-bytes", "90001", "--max-outgoing-payload-bytes", "90002",
                 "in-mqtts", "remote", "--host", "127.0.0.1", "--port", str(port),
                 "tls", "--ca-cert", cert, "--sni", "localhost"]
         result = subprocess.run(args, capture_output=True, timeout=4)
         assert result.returncode == 2 and "resume" in saved.read_text(), result
+        assert "90001" in saved.read_text() and "90002" in saved.read_text()
         with application(directory, port, "stdio", MODERN) as client:
+            publish = next(t for t in client.call("tools/list")["tools"] if t["name"] == "mqtt_publish")
+            assert "90002" in publish["description"]
+            assert "Allowed" in publish["inputSchema"]["properties"]["retain"]["description"]
             for resumed in (False, True):
                 peer, _ = listener.accept()
                 peer.settimeout(5)
@@ -558,10 +563,26 @@ def resources(client, peer):
 
 def exercise(directory, transport, revision):
     options = ["--max-messages", "2", "--max-bytes", "768", "--resource", "in//%? ä", "--resource", "in/%? ä",
-               "--subscribe", "in//+", "--subscribe", "start", "--allow-subscribe", "in/+", "--allow-publish", "out/#"]
+               "--max-wait-ms", "15432", "--subscribe", "in//+", "--subscribe", "start", "--allow-subscribe", "in/+", "--allow-publish", "out/#"]
     with broker(directory) as (peer, port, _), application(directory, port, transport, revision, options) as client:
-        tools = {item["name"] for item in client.call("tools/list")["tools"]}
-        assert {"mqtt_status", "mqtt_publish", "mqtt_subscribe", "mqtt_unsubscribe", "mqtt_subscriptions"} <= tools
+        tools = {item["name"]: item for item in client.call("tools/list")["tools"]}
+        assert set(tools) == {"mqtt_status", "mqtt_publish", "mqtt_subscribe", "mqtt_unsubscribe", "mqtt_subscriptions",
+                              "mqtt_peek", "mqtt_receive", "mqtt_wait"}
+        publish_args = tools["mqtt_publish"]["inputSchema"]["properties"]
+        assert [publish_args[key]["default"] for key in ("encoding", "qos", "retain")] == ["utf8", 0, False]
+        assert "disabled" in publish_args["retain"]["description"]
+        assert tools["mqtt_subscribe"]["inputSchema"]["properties"]["qos"]["default"] == 0
+        assert "qos" not in tools["mqtt_unsubscribe"]["inputSchema"]["properties"]
+        timeout = tools["mqtt_wait"]["inputSchema"]["properties"]["timeoutMs"]
+        assert timeout["default"] == timeout["maximum"] == 15432
+        assert tools["mqtt_peek"]["annotations"]["readOnlyHint"]
+        assert tools["mqtt_receive"]["annotations"]["destructiveHint"]
+        outcomes = {"acknowledged", "timeout_unknown", "disconnected_unknown"}
+        for tool in ("mqtt_subscribe", "mqtt_unsubscribe", "mqtt_publish"):
+            statuses = tools[tool]["outputSchema"]["properties"]["status"]["enum"]
+            assert set(statuses) == (outcomes | {"submitted"} if tool == "mqtt_publish" else outcomes)
+        items = tools["mqtt_subscriptions"]["outputSchema"]["properties"]["subscriptions"]["items"]
+        assert set(items["properties"]["state"]["enum"]) == {"unavailable", "pending", "rejected", "active", "inactive"}
 
         def state(topic):
             return next(s["state"] for s in client.tool("mqtt_subscriptions")["subscriptions"] if s["filter"] == topic)
@@ -587,7 +608,6 @@ def exercise(directory, transport, revision):
                                  payload=base64.b64encode(data).decode() if qos else data.decode())
             assert result["status"] == ("acknowledged" if qos else "submitted")
             assert receive(peer) == (0x30, text("out/x") + data)
-        assert {"mqtt_peek", "mqtt_receive", "mqtt_wait"} <= tools
         assert client.tool("mqtt_receive")["status"] == "empty"
         assert client.tool("mqtt_wait", timeoutMs=30)["status"] == "timeout"
 
