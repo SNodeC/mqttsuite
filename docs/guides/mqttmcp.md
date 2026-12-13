@@ -10,7 +10,7 @@ Use one process per independent consumer. Local stdio gives the launching client
 
 ## Build from the matching sources
 
-Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Use SNode.C development revision `6c125829ca3a4a003b86bdf48d91f43dfe96f03d` or a compatible successor. Released 5.0.1 lacks required interfaces. The development SDK still reports 5.0.1 and includes ABI changes. CMake checks compilation and linkage of MQTT submission, occupancy, persistence error reporting and MCP completion. Rebuild applications and plugins together. Keep the stage private to the revision and toolchain.
+Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Until the coordinated 5.1.0 release, build SNode.C from revision `7d8bfc97c8f14b9ea8ae7445281ee9bdaca601ba` or a compatible successor. The development tree still reports 5.0.1. The released 5.0.1 SDK lacks the required MQTT and MCP interfaces. Rebuild applications and plugins together. Keep the stage private to the revision and toolchain.
 
 From the MQTTSuite root, build into a fresh sibling directory. The SNode.C applications include the example MCP client used below.
 

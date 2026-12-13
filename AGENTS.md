@@ -1,5 +1,7 @@
 # MQTTSuite versioning policy
 
+The next coordinated release of MQTTSuite and SNode.C is `v5.1.0`. The framework change is B-level and consumers are expected to rebuild. Use a matching development stage until release preparation updates VERSION, SOVERSION and ordinary version-based dependencies. Keep dependency discovery in the existing `find_package()` calls.
+
 Use semantic release versions `MAJOR.MINOR.PATCH`:
 
 - Increment **major** for a backward-incompatible public API or ABI change.

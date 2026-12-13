@@ -25,7 +25,7 @@ Build and install on the Linux machine that will run the software.
 
 Install **SNode.C before configuring MQTTSuite**. Use [SNode.C’s prebuilt DEB/RPM packages](https://github.com/SNodeC/Packages#banner) (which include headers and CMake files), or follow the [SNode.C → Build → Native Linux build](https://github.com/SNodeC/snode.c#banner). OpenWrt runtime packages do not provide the development files needed for a native build.
 
-For this development branch, [build a matching SNode.C stage](mqttmcp.md#build-from-the-matching-sources) with MQTT and MCP support. MQTTMCP checks the development interfaces at configure time. The historical 5.0.1 release lacks these interfaces even though the version number matches. Keep headers and libraries together from the same build.
+For this development branch, [build a matching SNode.C stage](mqttmcp.md#build-from-the-matching-sources) with MQTT and MCP support. The released 5.0.1 SDK lacks the MQTT and MCP interfaces used by this branch. Keep headers and libraries together from the same build.
 
 The suite requires C++20 and CMake 3.18+. The full build also needs the SNode.C components for the chosen transports and MariaDB integration. On Debian/Ubuntu:
 
