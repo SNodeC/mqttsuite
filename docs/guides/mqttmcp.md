@@ -247,7 +247,7 @@ A consuming wait admitted before controller release can still complete afterward
 
 ### Claude Code Channels
 
-[Channels](https://code.claude.com/docs/en/channels) entered research preview with [Claude Code 2.1.80](https://code.claude.com/docs/en/changelog). The installed 2.1.331 client connected to MQTTMCP in an isolated MCP health check. Delivering to a running session requires Anthropic authentication through claude.ai or a Console key, feature-flag access, applicable organization approval and explicit session selection. Team and Enterprise administrators must enable channels. Bedrock, Google Cloud's Agent Platform and Microsoft Foundry are outside this preview. A successful health check alone does not establish a channel listener.
+[Channels](https://code.claude.com/docs/en/channels) entered research preview with [Claude Code 2.1.80](https://code.claude.com/docs/en/changelog). Delivering to a running session requires Anthropic authentication through claude.ai or a Console key, feature-flag access, applicable organization approval and explicit session selection. Team and Enterprise administrators must enable channels. Bedrock, Google Cloud's Agent Platform and Microsoft Foundry are outside this preview. A successful health check alone does not establish a channel listener.
 
 Use a separate local stdio process for the trusted launching session. Keep broker input restricted to trusted publishers with broker ACLs or an isolated broker. MQTT 3.1.1 PUBLISH carries no authenticated publisher identity for MQTTMCP to verify. Never use a sender name inside a payload as proof of identity. Even an authorized source supplies untrusted data.
 
@@ -263,7 +263,17 @@ claude mcp add --scope local mqtt -- "$(command -v mqttmcp)" --config-file "$PWD
 claude mcp list
 ```
 
-The configuration write exits with 2. A normal MCP session can use the tools without enabling Claude's event handling. The [Channels reference](https://code.claude.com/docs/en/channels-reference) describes `--channels` for approved channels. MQTTMCP is a custom server. Only in an authorized local development session where Anthropic and workspace policy permit custom channels, use the documented preview selector `claude --dangerously-load-development-channels server:mqtt` and review the prompt. It skips the approved channel list. Do not use this flag for production or to override a restriction. No channel permission relay is declared.
+The configuration write exits with 2. A normal MCP session can use the tools without enabling Claude's event handling.
+
+In the tested environment, Claude Code 2.1.331 negotiated MCP 2026-07-28 by default over stdio. All eight standard MQTTMCP tools were available, but Claude Code could not register the channel under that revision. Setting [`MCP_PROTOCOL_NEGOTIATION=legacy`](https://code.claude.com/docs/en/mcp) selected the required MCP 2025-11-25 initialization handshake. This setting applies to every MCP server in the launched Claude Code process. Check the negotiated revision with `/mcp` when using a different client version.
+
+The [Channels reference](https://code.claude.com/docs/en/channels-reference) describes `--channels` for approved channels. MQTTMCP is a custom server. Where Anthropic and workspace policy permit local development, start an interactive session and explicitly confirm `server:mqtt` at the prompt.
+
+```sh
+MCP_PROTOCOL_NEGOTIATION=legacy claude --dangerously-load-development-channels server:mqtt
+```
+
+The development flag skips the approved channel list for the selected server. Do not use it for production or to override a restriction. Existing permissions and tool approvals still apply, including for `mqtt_publish`. MQTTMCP declares no channel permission relay.
 
 Wait for the session's channel notice and confirm `mqtt_subscriptions` shows active interest. Use these commands in two other terminals with the same test broker, starting the subscriber first.
 
@@ -278,6 +288,12 @@ mqttcli --config-file /dev/null in-mqtt --disabled=false remote --port 18883 \
 ```
 
 An authorized listener can present the observation in the open session. To test a reply, explicitly request and approve a fixed `mqtt_publish` with `{"topic":"reply/out","payload":"ack","qos":1}`. The observer should receive `ack`. The publication supplies no permission to reply, execute a command or change sandbox settings. Restart the session without the channel selector to stop harness handling. Remove the server grant and restart MQTTMCP to stop outgoing events.
+
+#### Authenticated qualification with Claude Code 2.1.331
+
+On 2026-12-13, an idle, authenticated Claude Code session received `notifications/claude/channel` for an independent MQTT publication and automatically attempted to start inference without another user prompt. Claude Code immediately reported “You've hit your weekly limit”. Successful model execution remains unverified. The limit stopped the run before the separate test of a model-selected `mqtt_publish` and independent reply receipt. The run demonstrated no MQTTMCP defect.
+
+The local qualification record for MQTTSuite `e70550e1dac1` is in `$root/mqttsuite/mqttmcp-gcc/Testing/ClaudeChannels-20261213T2115Z/` on the test host. `acceptance.md` records the terminal observations, `stdio-metadata.jsonl` and `broker-observations.log` correlate the notification and publication, and `artifacts.sha256` identifies the tested binaries.
 
 ### Channel wire contract
 
