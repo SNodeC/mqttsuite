@@ -12,27 +12,64 @@
 #ifndef MQTTMCP_LIB_MQTTMCP_H
 #define MQTTMCP_LIB_MQTTMCP_H
 
+#include <core/timer/Timer.h>
+#include <iot/mqtt/Mqtt.h>
 #include <mcp/server/Server.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include <cstdint>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
 
 #endif
 
 namespace mqtt::mqttmcp::lib {
     class Mqtt;
+    class ConfigMcp;
 
     class MqttMcp {
     public:
-        void registerTools(mcp::server::Server& server);
+        explicit MqttMcp(const ConfigMcp& config);
+
+        void registerTools(mcp::server::Server& server, std::uint8_t defaultQoS);
         void connected(Mqtt& client);
         void rejected(std::uint8_t code);
         void disconnected(const Mqtt& client);
+        void acknowledged(std::uint16_t packetIdentifier, std::uint8_t code = 0);
 
     private:
+        using Reply = std::shared_ptr<mcp::server::ToolReply>;
+        using Submission = iot::mqtt::Mqtt::Submission;
+
+        struct Subscription {
+            bool desired = false;
+            std::uint8_t qoS = 0;
+            std::string state = "inactive";
+            std::uint8_t granted = 0;
+        };
+
+        struct Pending {
+            Subscription* subscription = nullptr;
+            Reply reply;
+            core::timer::Timer timeout;
+        };
+
+        void submitted(Submission submission, Subscription* subscription, const Reply& reply, const mcp::server::RequestContext* context);
+        void subscribe(const std::string& filter,
+                       Subscription& subscription,
+                       bool desired,
+                       std::uint8_t qoS,
+                       const Reply& reply = {},
+                       const mcp::server::RequestContext* context = nullptr);
+
+        const ConfigMcp& config;
         Mqtt* mqtt = nullptr;
         std::uint8_t rejection = 0;
+        std::map<std::string, Subscription> subscriptions;
+        std::map<std::uint16_t, Pending> pending;
     };
 
 } // namespace mqtt::mqttmcp::lib

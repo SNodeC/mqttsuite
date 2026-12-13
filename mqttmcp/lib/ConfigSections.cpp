@@ -33,7 +33,8 @@ namespace mqtt::mqttmcp::lib {
               addOption("--session-store", "Private session file for this persistent MQTT client", "filename", !CLI::ExistingDirectory),
               true))
         , usernameOpt(setConfigurable(addOption("--username", "MQTT username", "string", CLI::TypeValidator<std::string>()), true))
-        , passwordOpt(setConfigurable(addOption("--password", "MQTT password", "string", CLI::TypeValidator<std::string>()), true)) {
+        , passwordOpt(setConfigurable(addOption("--password", "MQTT password", "string", CLI::TypeValidator<std::string>()), true))
+        , qoSOpt(setConfigurable(addOption("--qos", "Default subscription QoS", "uint8_t", "0", CLI::Range(0, 2)), true)) {
     }
 
     ConfigSession::~ConfigSession() = default;
@@ -62,6 +63,10 @@ namespace mqtt::mqttmcp::lib {
         return passwordOpt->as<std::string>();
     }
 
+    std::uint8_t ConfigSession::getQoS() const {
+        return qoSOpt->as<std::uint8_t>();
+    }
+
     ConfigMcp::ConfigMcp(utils::SubCommand* parent)
         : mcp::server::Config(parent)
         , transportOpt(setConfigurable(addOption("--transport",
@@ -76,7 +81,34 @@ namespace mqtt::mqttmcp::lib {
                                                  "File containing the single consumer bearer token (required for HTTP and HTTPS)",
                                                  "filename",
                                                  CLI::ExistingFile),
-                                       true)) {
+                                       true))
+        , allowPublishOpt(setConfigurable(addOption("--allow-publish",
+                                                    "Permit publishing concrete topics matching this MQTT filter (repeatable)",
+                                                    "filter",
+                                                    CLI::TypeValidator<std::string>()),
+                                          true)
+                              ->take_all())
+        , allowSubscribeOpt(setConfigurable(addOption("--allow-subscribe",
+                                                      "Permit exactly this subscription filter, including its wildcards (repeatable)",
+                                                      "filter",
+                                                      CLI::TypeValidator<std::string>()),
+                                            true)
+                                ->take_all())
+        , subscribeOpt(setConfigurable(addOption("--subscribe",
+                                                 "Permit and subscribe to this filter on startup (repeatable)",
+                                                 "filter",
+                                                 CLI::TypeValidator<std::string>()),
+                                       true)
+                           ->take_all())
+        , allowRetainOpt(setConfigurable(addFlag("--allow-retain{true}",
+                                                 "Allow retained publication on permitted topics",
+                                                 "bool",
+                                                 "false",
+                                                 CLI::IsMember({"true", "false"})),
+                                         true))
+        , ackTimeoutOpt(setConfigurable(
+              addOption("--ack-timeout-ms", "Maximum wait for a broker acknowledgement", "milliseconds", 10000, CLI::Range(1, 300000)),
+              true)) {
     }
 
     ConfigMcp::~ConfigMcp() = default;
@@ -91,6 +123,26 @@ namespace mqtt::mqttmcp::lib {
 
     std::string ConfigMcp::getTokenFile() const {
         return tokenFileOpt->as<std::string>();
+    }
+
+    std::vector<std::string> ConfigMcp::getAllowPublish() const {
+        return allowPublishOpt->results();
+    }
+
+    std::vector<std::string> ConfigMcp::getAllowSubscribe() const {
+        return allowSubscribeOpt->results();
+    }
+
+    std::vector<std::string> ConfigMcp::getSubscribe() const {
+        return subscribeOpt->results();
+    }
+
+    bool ConfigMcp::getAllowRetain() const {
+        return allowRetainOpt->as<bool>();
+    }
+
+    unsigned ConfigMcp::getAckTimeout() const {
+        return ackTimeoutOpt->as<unsigned>();
     }
 
 } // namespace mqtt::mqttmcp::lib

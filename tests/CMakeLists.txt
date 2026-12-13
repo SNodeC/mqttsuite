@@ -56,3 +56,14 @@ if(TARGET mqttmcp
         endforeach()
     endforeach()
 endif()
+
+if(TARGET mqttmcp)
+    add_test(
+        NAME mqttmcp_acknowledgements
+        COMMAND
+            ${Python3_EXECUTABLE} -B
+            ${CMAKE_CURRENT_SOURCE_DIR}/mqttmcp_test.py unused
+            $<TARGET_FILE:mqttmcp> controlled
+    )
+    set_tests_properties(mqttmcp_acknowledgements PROPERTIES TIMEOUT 35)
+endif()

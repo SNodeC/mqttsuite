@@ -37,6 +37,11 @@ namespace mqtt::mqttmcp::lib {
         void onConnack(const iot::mqtt::packets::Connack& connack) final;
         void onConnackRejected(const iot::mqtt::packets::Connack& connack) final;
 
+        void onPuback(const iot::mqtt::packets::Puback& packet) final;
+        void onPubcomp(const iot::mqtt::packets::Pubcomp& packet) final;
+        void onSuback(const iot::mqtt::packets::Suback& packet) final;
+        void onUnsuback(const iot::mqtt::packets::Unsuback& packet) final;
+
         MqttMcp& mqttMcp;
         const ConfigSession& configSession;
     };

@@ -17,6 +17,10 @@
 
 #include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/packets/Connack.h>
+#include <iot/mqtt/packets/Puback.h>
+#include <iot/mqtt/packets/Pubcomp.h>
+#include <iot/mqtt/packets/Suback.h>
+#include <iot/mqtt/packets/Unsuback.h>
 
 namespace mqtt::mqttmcp::lib {
 
@@ -46,6 +50,22 @@ namespace mqtt::mqttmcp::lib {
 
     void Mqtt::onDisconnected() {
         mqttMcp.disconnected(*this);
+    }
+
+    void Mqtt::onPuback(const iot::mqtt::packets::Puback& packet) {
+        mqttMcp.acknowledged(packet.getPacketIdentifier());
+    }
+
+    void Mqtt::onPubcomp(const iot::mqtt::packets::Pubcomp& packet) {
+        mqttMcp.acknowledged(packet.getPacketIdentifier());
+    }
+
+    void Mqtt::onSuback(const iot::mqtt::packets::Suback& packet) {
+        mqttMcp.acknowledged(packet.getPacketIdentifier(), packet.getReturnCodes().front());
+    }
+
+    void Mqtt::onUnsuback(const iot::mqtt::packets::Unsuback& packet) {
+        mqttMcp.acknowledged(packet.getPacketIdentifier());
     }
 
     bool Mqtt::onSignal(int signum) {

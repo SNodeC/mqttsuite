@@ -41,6 +41,7 @@ namespace mqtt::mqttmcp::lib {
         [[nodiscard]] std::string getSessionStore() const;
         [[nodiscard]] std::string getUsername() const;
         [[nodiscard]] std::string getPassword() const;
+        [[nodiscard]] std::uint8_t getQoS() const;
 
     private:
         CLI::Option* clientIdOpt;
@@ -49,6 +50,7 @@ namespace mqtt::mqttmcp::lib {
         CLI::Option* sessionStoreOpt;
         CLI::Option* usernameOpt;
         CLI::Option* passwordOpt;
+        CLI::Option* qoSOpt;
     };
 
     class ConfigMcp : public mcp::server::Config {
@@ -59,11 +61,21 @@ namespace mqtt::mqttmcp::lib {
         [[nodiscard]] std::string getTransport() const;
         [[nodiscard]] std::string getBroker() const;
         [[nodiscard]] std::string getTokenFile() const;
+        [[nodiscard]] std::vector<std::string> getAllowPublish() const;
+        [[nodiscard]] std::vector<std::string> getAllowSubscribe() const;
+        [[nodiscard]] std::vector<std::string> getSubscribe() const;
+        [[nodiscard]] bool getAllowRetain() const;
+        [[nodiscard]] unsigned getAckTimeout() const;
 
     private:
         CLI::Option* transportOpt;
         CLI::Option* brokerOpt;
         CLI::Option* tokenFileOpt;
+        CLI::Option* allowPublishOpt;
+        CLI::Option* allowSubscribeOpt;
+        CLI::Option* subscribeOpt;
+        CLI::Option* allowRetainOpt;
+        CLI::Option* ackTimeoutOpt;
     };
 
 } // namespace mqtt::mqttmcp::lib

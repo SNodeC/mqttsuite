@@ -1,4 +1,5 @@
 """Run MQTTMCP against an isolated MQTTBroker and independent MQTT clients."""
+import base64
 import contextlib
 import http.client
 import json
@@ -169,18 +170,102 @@ def application(directory, broker_port, transport, revision, extra=()):
                 process.wait()
 
 
+def wait_until(predicate):
+    until = time.monotonic() + 6
+    while not predicate():
+        assert time.monotonic() < until, "state transition timed out"
+        time.sleep(0.02)
+
+
+def controlled(directory):
+    # Hold, reject and reorder acknowledgements at the MQTT wire boundary.
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        listener.settimeout(7)
+        with application(directory, listener.getsockname()[1], "stdio", MODERN,
+                         ["--allow-subscribe", "in/#", "--allow-publish", "out", "--ack-timeout-ms", "500"]) as client:
+            def accept():
+                peer, _ = listener.accept()
+                peer.settimeout(3)
+                assert receive(peer)[0] == 0x10
+                return peer
+
+            with accept() as peer:
+                send(peer, 0x20, b"\0\x05")
+                wait_until(lambda: client.tool("mqtt_status")["rejection"] == 5)
+            with accept() as peer:
+                send(peer, 0x20, b"\0\0")
+                wait_until(lambda: client.tool("mqtt_status")["connected"])
+                request = client.submit("tools/call", {"name": "mqtt_subscribe", "arguments": {"filter": "in/#"}})
+                header, packet = receive(peer)
+                assert header == 0x82
+                assert client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "pending"
+                send(peer, 0x90, packet[:2] + b"\x80")
+                assert client.read(request)["result"]["isError"]
+                assert client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "rejected"
+
+                def publish():
+                    request = client.submit("tools/call", {"name": "mqtt_publish", "arguments": {
+                        "topic": "out", "qos": 1, "payload": "ack"}})
+                    header, packet = receive(peer)
+                    assert header == 0x32 and packet.startswith(text("out"))
+                    return request, packet[5:7]
+
+                a, b = publish(), publish()
+                assert a[1] != b[1]
+                for request, identifier in (b, a):
+                    send(peer, 0x40, identifier)
+                    assert client.read(request)["result"]["structuredContent"] == {
+                        "status": "acknowledged", "packetId": int.from_bytes(identifier, "big")}
+                request, identifier = publish()
+                assert client.read(request)["result"]["structuredContent"]["status"] == "timeout_unknown"
+                send(peer, 0x40, identifier)
+                wait_until(lambda: client.tool("mqtt_status")["pending"] == 0)
+                request, _ = publish()
+            assert client.read(request)["result"]["structuredContent"]["status"] == "disconnected_unknown"
+            with accept() as peer:
+                send(peer, 0x20, b"\0\0")
+                header, packet = receive(peer)
+                assert header == 0x82 and packet[2:] == text("in/#") + b"\0"
+                send(peer, 0x90, packet[:2] + b"\0")
+                wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
+
+
 def exercise(directory, transport, revision):
-    with broker(directory) as (peer, port, _), application(directory, port, transport, revision) as client:
+    options = ["--subscribe", "start", "--allow-subscribe", "in/+", "--allow-publish", "out/#"]
+    with broker(directory) as (peer, port, _), application(directory, port, transport, revision, options) as client:
         tools = {item["name"] for item in client.call("tools/list")["tools"]}
-        assert "mqtt_status" in tools
-        until = time.monotonic() + 5
-        while not client.tool("mqtt_status")["connected"]:
-            assert time.monotonic() < until
-            time.sleep(0.02)
-        print(transport, revision, "authorized MCP and accepted MQTT session")
+        assert {"mqtt_status", "mqtt_publish", "mqtt_subscribe", "mqtt_unsubscribe", "mqtt_subscriptions"} <= tools
+
+        def state(topic):
+            return next(s["state"] for s in client.tool("mqtt_subscriptions")["subscriptions"] if s["filter"] == topic)
+
+        wait_until(lambda: state("start") == "active")
+        assert client.tool("mqtt_status")["connected"]
+        for name, args in [("mqtt_subscribe", {"filter": "in/#"}), ("mqtt_publish", {"topic": "private", "payload": ""}),
+                           ("mqtt_publish", {"topic": "out/x", "payload": "!", "encoding": "base64"}),
+                           ("mqtt_publish", {"topic": "out/x", "payload": "", "retain": True})]:
+            assert client.call("tools/call", {"name": name, "arguments": args})["isError"]
+        assert client.tool("mqtt_subscribe", filter="in/+", qos=1)["grantedQos"] == 1
+        assert state("in/+") == "active"
+
+        send(peer, 0x82, b"\0\1" + text("out/#") + b"\0")
+        assert receive(peer) == (0x90, b"\0\1\0")
+        for qos, data in enumerate((b"hello", b"\0\xff", bytes(range(256)))):
+            result = client.tool("mqtt_publish", topic="out/x", qos=qos, encoding="base64" if qos else "utf8",
+                                 payload=base64.b64encode(data).decode() if qos else data.decode())
+            assert result["status"] == ("acknowledged" if qos else "submitted")
+            assert receive(peer) == (0x30, text("out/x") + data)
+        assert client.tool("mqtt_unsubscribe", filter="in/+")["status"] == "acknowledged"
+        assert state("in/+") == "inactive"
+        print(transport, revision, "text and binary publishes QoS 0/1/2, SUBACK and UNSUBACK")
 
 
 if __name__ == "__main__":
     signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
     with tempfile.TemporaryDirectory() as work:
-        exercise(Path(work), *sys.argv[3:5])
+        if sys.argv[3] == "controlled":
+            controlled(Path(work))
+        else:
+            exercise(Path(work), *sys.argv[3:5])
