@@ -28,6 +28,7 @@
       "libmariadb-dev",
       "libncurses-dev",
       "libpcre2-dev",
+      "openssl",
       "python3"
     ],
     "rpm": [
@@ -42,6 +43,7 @@
       "mariadb-connector-c-devel",
       "ncurses-devel",
       "pcre2-devel",
+      "openssl",
       "python3"
     ],
     "openwrt": [

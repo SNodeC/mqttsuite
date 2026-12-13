@@ -9,7 +9,7 @@ PKG_LICENSE_FILES:=LICENSE
 PKG_BUILD_DEPENDS:=nlohmannjson pcre2 snode.c
 PKG_BUILD_PARALLEL:=1
 
-MQTTSUITE_APPS:=broker integrator bridge cli store
+MQTTSUITE_APPS:=broker integrator bridge cli store mcp
 MQTTSUITE_TRANSPORTS:=TCP_IPV4 TLS_IPV4 TCP_IPV6 TLS_IPV6 UNIX UNIX_TLS WS WSS
 PKG_CONFIG_DEPENDS:=$(foreach app,$(MQTTSUITE_APPS),CONFIG_PACKAGE_mqttsuite-$(app)) \
   $(foreach app,BROKER INTEGRATOR BRIDGE CLI STORE,$(foreach transport,$(MQTTSUITE_TRANSPORTS),CONFIG_MQTTSUITE_$(app)_$(transport)))
@@ -133,12 +133,20 @@ define Package/mqttsuite-store
     +MQTTSUITE_STORE_WSS:snodec-mqtt-client-websocket
 endef
 
+define Package/mqttsuite-mcp
+  $(call Package/mqttsuite/Default)
+  TITLE:=MQTT MCP server
+  DEPENDS:=+snodec-mqtt-client +snodec-net-in-stream-legacy +snodec-net-in-stream-tls \
+    +snodec-net-stdio-stream +snodec-mcp-server-http \
+    +snodec-http-server-express-legacy-in +snodec-http-server-express-tls-in
+endef
+
 # Install a plugin only when its transport is compiled. Keep ABI symlinks;
 # SNode.C's loader uses .so.2 although MQTTSuite's file version is 1.0.1.
 define Package/mqttsuite/install-app
 	$(INSTALL_DIR) $(1)/usr/bin $(1)/usr/lib
 	$(CP) $(PKG_INSTALL_DIR)/usr/bin/mqtt$(2) $(1)/usr/bin/
-	$(CP) $(PKG_INSTALL_DIR)/usr/lib/libmqtt-$(2).so.* $(1)/usr/lib/
+	$(if $(filter-out mcp,$(2)),$(CP) $(PKG_INSTALL_DIR)/usr/lib/libmqtt-$(2).so.* $(1)/usr/lib/)
 	$(if $(CONFIG_MQTTSUITE_$(3)_WS),$(INSTALL_DIR) $(1)/usr/lib/snode.c/web/http/upgrade/websocket/mqtt$(2))
 	$(if $(CONFIG_MQTTSUITE_$(3)_WS),$(CP) $(PKG_INSTALL_DIR)/usr/lib/snode.c/web/http/upgrade/websocket/mqtt$(2)/*.so.* $(1)/usr/lib/snode.c/web/http/upgrade/websocket/mqtt$(2)/)
 	$(if $(filter broker bridge integrator,$(2)),$(INSTALL_DIR) $(1)/usr/var/www/mqttsuite/mqtt$(2))
@@ -166,6 +174,10 @@ endef
 
 define Package/mqttsuite-store/install
 	$(call Package/mqttsuite/install-app,$(1),store,STORE)
+endef
+
+define Package/mqttsuite-mcp/install
+	$(call Package/mqttsuite/install-app,$(1),mcp,MCP)
 endef
 
 define MQTTSuiteMappingPlugin
