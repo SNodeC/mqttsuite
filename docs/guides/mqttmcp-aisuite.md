@@ -4,15 +4,15 @@
 
 ## What works today
 
-One controller of the existing AISuite Codex bridge can wait on an idle thread's configured MQTTMCP server. The model does no polling. The controller can supply the result as external tool output for later context, or explicitly start a turn with it. These are separate operations. The opt-in [acceptance test](../../tests/mqttmcp_aisuite.py) exercises them through AISuite, the installed Codex app-server and a loopback Responses fixture. The test controls the conversation and reply. A user-configurable policy and its UI remain Phase 5 work.
+Phase 5 will reuse the asynchronous path verified by the [Phase 4 acceptance test](../../tests/mqttmcp_aisuite.py). The authorized controller sends `mcpServer/tool/call` through AISuite's existing `codex-bridge` and app-server connection. The loaded thread's MCP connection carries `mqtt_wait` to MQTTMCP. An MQTT publication can complete that request while the thread is idle or a turn is active. The model does no polling. No additional MCP connection is needed.
 
-```text
-CodexUI        → AISuite agent operations → Codex backend → app-server
-                                                              ↕ stdio MCP
-broker         ↔                  MQTTMCP (one consumer per process)
-```
+| Evidence | What Phase 4 established |
+| --- | --- |
+| Protocol interoperability | A Python test controller used the real AISuite bridge executable, Codex app-server, MQTTMCP, broker and independent MQTT clients. It received observations, submitted external context, explicitly started one turn and sent a fixed host acknowledgement. |
+| Synthetic model endpoint | The loopback Responses fixture observed two distinct named tool outputs in the outgoing Codex request and returned a synthetic completion. This verifies construction of the model input and the turn lifecycle. |
+| Authenticated inference | No live model interpreted an event or chose a reply in this test. Authenticated inference and both [production deployments](#production-deployments) remain to be qualified in Phase 5. |
 
-The upper line shows the intended application boundary. Today's rich CodexUI connection uses the Codex-specific bridge envelope. The agent facade is provider-neutral. There is no separate provider-neutral event protocol on that socket.
+The sequence below shows the verified controller operations. The controller decides separately whether to supply context or request a turn.
 
 ```mermaid
 sequenceDiagram
@@ -108,6 +108,38 @@ Expect a timeout followed by two idle waits completed by text and binary publica
 
 ## Phase 5 handover
 
+The following deployment and ownership decisions apply to Phase 5. Only the protocol path above has been exercised. The common event handling, unattended controller mode and launcher are future work.
+
+### Production deployments
+
+```mermaid
+flowchart TD
+    Manager["codex-manager"] --> UI["CodexUI controller"]
+    Script["Unattended shell launcher"] --> CLI["codex-bridge-client as controller"]
+    UI --> Shared["Shared AISuite observation handling"]
+    CLI --> Shared
+    Shared --> Backend["Existing Codex frontend and typed SDK"]
+    Backend --> Bridge["codex-bridge"]
+    Bridge --> Codex["Codex app-server"]
+    Codex <-->|Existing MCP connection| MQTTMCP
+    MQTTMCP <--> Broker
+```
+
+These are alternative controllers for a given bridge. Only the current controller with an explicit event grant may arm a consuming wait for event handling. An observer must never start a competing wait. The shared implementation runs in the controlling application and uses its existing AISuite frontend connection.
+
+**Interactive.** Keep profile configuration, local or remote startup, readiness checks, opening CodexUI and managed shutdown in `codex-manager`. CodexUI selects the authorized conversation and disposition, presents external data, loss and revocation through its existing graph and projections, and retains its approval UI. Preserve native and browser semantics. Never render a publication as a locally authored prompt. The manager's diagnostic client remains a probe. Neither the probe nor the unattended launcher should run event handling for this session.
+
+**Unattended.** Extend `codex-bridge-client` with an explicitly selected headless controller mode. It is the natural host because it already owns a frontend connection, controller commands, thread and turn operations, reconnect and shutdown. Its current command loop exits on stdin EOF. Phase 5 must allow unattended operation without an open command pipe while preserving the existing interactive EOF behavior and the manager's JSON probe. Use an explicitly configured conversation and grant. Confirm actual controller ownership before arming. If control is held elsewhere, report the conflict without taking over. If a required approval cannot be obtained, suspend the action and report it. No independent responsibility has been identified for another executable.
+
+**Unattended launcher.** A new shell script will compose the existing applications for unattended operation only.
+
+1. Validate configuration and pass the designated profile, endpoint and protected configuration paths to the applications. Respect existing ownership. For the verified stdio layout, the bridge starts its app-server and Codex starts the configured MQTTMCP process. Do not start duplicate children or reproduce the manager's interactive launch sequence.
+2. Start the components the script owns and wait within a bounded startup period for application-reported readiness. The controller checks provider readiness, control, conversation authorization, MQTTMCP discovery and confirmed MQTT interest before reporting reception ready. A running process or open socket alone is insufficient.
+3. Report startup failures, readiness loss and unexpected exits with the failing component and exit status. Propagate termination signals, let the controller disarm and close first, then stop and reap remaining owned processes in dependency order. Leave externally managed services alone. Apply the same cleanup after partial startup.
+4. Keep JSON-RPC, MQTT, wait renewal, conversation selection, turn decisions and approvals in the applications. The script must never drive the client's `raw` command, parse protocol traffic or turn publications into shell commands.
+
+### Existing source and ownership
+
 Paths below are relative to AISuite at `74c504285a1717e4a7fde713adba50b9bb22b711` and CodexUI at `20f36e0c4bf5da10a267457d20a2878585da8118` in the canonical local checkouts. Local commits may precede publication.
 
 | Existing owner | Evidence and responsibility |
@@ -118,14 +150,26 @@ Paths below are relative to AISuite at `74c504285a1717e4a7fde713adba50b9bb22b711
 | Protocol and routing | `protocol/Envelope.cpp` and `protocol/JsonLineFramer.cpp` implement framing and messages. `bridge/CodexBridge.cpp` registers frontends, enforces controller and observer roles, translates IDs, routes approvals to an owner, broadcasts notifications and fails pending requests on disconnect. Roles alone do not authenticate users. |
 | Typed operations | `protocol/generated/manifest.json` pins the schema. `ProtocolTypes.h` registers threadStart, threadResume, mcpServerStatusList, mcpServerToolCall, threadInjectItems, turnStart, turnSteer and turnInterrupt. `frontend/CodexBridge.{h,cpp}` provides typed callbacks, provider readiness and generation tracking. The TypeScript frontend lives in `packages/codex-frontend/src/CodexBridgeClient.ts`. |
 | CodexUI controller | `src/codex/ClientRuntime.cpp` handles provider events, resume, creation, turn submission, interruption and pending server requests. `PendingRequestPolicy.cpp` classifies approvals and elicitation. `nodegraph/ProtocolCatalog.cpp` lists the MCP operations. `nodegraph/ProtocolUpdater.cpp` projects server notifications by subscription or server and tracks turn status. This projection does not bind MQTT observations to conversations. |
+| Interactive startup | CodexUI `src/manager/LaunchPlan.cpp` builds the profile's backend, probe and UI commands. `src/manager/ProfileRuntime.cpp` handles startup, provider readiness, probe control release, UI activation and shutdown. |
+| Headless host | AISuite `src/apps/codex-bridge-client/main.cpp` constructs the frontend SDK, connection and session. `ClientSession.cpp` claims and releases control and invokes typed thread and turn operations. `StdinReader.cpp` handles EOF and `Presenter.cpp` reports bridge and client events. |
 
-### Implementation order
+### Shared handling and provider boundary
 
-1. On AISuite's application side of the agent facade establish opt-in per consumer and conversation. Include allowed topic, disposition, expiry and bounds. Associate with the selected provider generation and authorized controller. A normalized observation carries source, reception identity, exact topic, encoding, payload, byte count, time and MQTT flags. Keep request, thread and turn IDs internal to the backend. The existing text and tool-activity events cannot carry this meaning.
-2. In the existing Codex frontend backend, use its typed bridge callbacks for discovery and one outstanding consuming wait per assigned interest. Keep the bridge router free of conversation state. On timeout rearm only while authorized. On errors suspend and reconcile, avoiding an immediate retry loop. Treat process restart as a new reception ID scope. Check current subscriptions before changing them and unsubscribe only interest owned by this binding.
-3. In AISuite check recipient, topic, size, age, retention and current authorization before dispatch. Suppress retained startup data. Bound queue count, bytes and activation rate, and report drops. Use display-only by default. Deduplication across reconnects requires an application identity supplied by a trusted producer. Neither packet ID nor DUP proves uniqueness.
-4. In CodexUI present the source, external-data label, policy state, loss and revocation through the existing graph and projections. Select the conversation explicitly and keep existing controller, sandbox and approval flows. Use the same semantics in native and web clients. Do not render an incoming publication as a locally authored prompt.
-5. Qualify against a controlled account after testing reconnect, revocation, contention, cancellation and shutdown. Test every enabled provider's handling of external outputs independently. The local Responses fixture establishes the Codex wire request only.
+Implement observation handling once on the application side of AISuite's existing agent facade. Both controllers must use that implementation for grants, wait ownership, validation, disposition, expiry, bounded deferral, activation limits, loss reporting and revocation. Keep each controller's configuration and presentation local. A normalized observation carries source, reception identity, exact topic, encoding, payload, byte count, time and MQTT flags. An explicit grant associates the consumer and permitted topics with an application conversation and permitted actions. Default to display only. Context, turn activation and publication each require authorization under the existing sandbox and approval policy. Publication contents cannot select a destination or grant authority.
+
+Keep Codex thread resolution, typed discovery, tool calls, named external outputs and turn operations inside the existing Codex implementation. Reuse the frontend SDK's role, provider readiness, generation and request correlation. The rich bridge envelope is Codex-specific. Keep its wire types out of the provider-neutral interface. Preserve `codex-bridge` as a stateless router for conversations and observations. It retains its existing connection roles, transient request ownership and approval routing. It acquires no event policy, inbox, replay log or turn state.
+
+Use one consuming wait for overlapping interest in the same consumer. Check current subscriptions before changing them and unsubscribe only interest owned by the binding. Rearm after a normal timeout only while authorized. Suspend and reconcile on errors. Suppress retained startup observations, check topic, age and size, bound deferred count and bytes, and report drops. Treat a process restart as a new reception ID scope. Deduplication across reconnects requires an application identity supplied by a trusted producer. Neither packet ID nor DUP proves uniqueness.
+
+### Revocation and late results
+
+The test released control after a wait was admitted. The bridge denied a new observer call with `-32001`, yet delivered the earlier result to the original requester. MQTTMCP had already consumed the observation on local acceptance of its reply. Revocation prevents new unauthorized requests but cannot retract that handoff.
+
+Invalidate the old grant immediately on release, transfer, revocation, provider loss or shutdown. When any asynchronous result arrives, revalidate the original authorization against current controller ownership, provider generation, consumer, conversation and policy. Recheck before any consequential action. Reacquiring control, even on the same connection, does not revive an earlier grant.
+
+Check every path to presentation. In AISuite, `frontend/CodexBridge.cpp` invokes the raw inbound handler before the typed response callback. Today `ClientSession.cpp` forwards those messages to `Presenter::appServerMessage`, which prints responses even with watching off. In unattended mode, keep event payloads out of raw output, logs and readiness reports. A check in the typed callback alone would come too late to prevent disclosure. Preserve the existing diagnostic mode for the manager.
+
+Discard stale results and account for a consumed observation as lost to the authorized workflow without exposing its payload. Never display, enqueue, inject, forward, reply, start or steer a turn, or rearm from a stale callback. There is no automatic restoration to the inbox or transfer to a successor. If the reply was lost, consumption may be unknown. Reconcile outstanding interest and waits before a successor arms reception. Never repeat a consequential operation with an uncertain outcome.
 
 | Host state | Required decision |
 | --- | --- |
@@ -135,3 +179,10 @@ Paths below are relative to AISuite at `74c504285a1717e4a7fde713adba50b9bb22b711
 | Controller lost, revoked or provider disconnected | Invalidate the binding before callbacks. Stop rearming, discard stale results and reconcile grants, thread and interest before resuming. Frontend loss can leave an upstream consuming call outstanding until timeout. |
 | Thread missing, closed or unavailable | Suspend. Do not switch to a different or newly created conversation. |
 | Shutdown | Disarm first, release pending work through existing transport teardown and never issue a final turn. A lost acknowledgement leaves the remote outcome unknown. |
+
+### Phase 5 implementation and qualification order
+
+1. Establish the shared AISuite observation and authorization behavior, then connect it to the existing typed Codex operations using the verified wait path.
+2. Exercise the same behavior from CodexUI under `codex-manager` and from the explicit headless mode of `codex-bridge-client`. Preserve normal CLI commands, stdin EOF handling and manager probe behavior.
+3. Add the unattended launcher and test readiness failure, controller contention, partial startup, signal propagation and orderly teardown without disturbing externally owned processes.
+4. Test both deployments for stale completion without payload disclosure after release and reacquisition, provider reconnect, cancellation, bounded loss, unchanged approvals and shutdown. Qualify actual inference separately with an authorized account and harmless observations. Record host actions separately from model decisions.

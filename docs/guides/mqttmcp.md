@@ -237,7 +237,13 @@ For 2025-11-25 use `resources/subscribe` with `{"uri":"mqtt://latest/topic-demo%
 
 A tool result or latest-value read is ordinary MCP communication. A resource change tells a subscribed host to read again. A host can also leave a consuming `mqtt_wait` outstanding without running a model. Completing it answers that request. Only the host can supply external context to a conversation or authorize an inference turn. MQTTMCP never selects conversations, starts app-servers or relays permission prompts.
 
-For Codex, follow [Receiving MQTT observations through AISuite](mqttmcp-aisuite.md). The verified controller uses the existing bridge connection and thread's MCP server. The guide includes an account-free test, JSON-RPC examples, the revocation race and the Phase 5 handover.
+### Codex through AISuite
+
+The [verified reception path](mqttmcp-aisuite.md#what-works-today) uses the existing AISuite `codex-bridge`, app-server tool calls and the loaded thread's MCP connection. A host-controlled `mqtt_wait` works during idle and active turns without another MCP connection. Phase 4 verified real protocol interoperability and inspected the outgoing model request at a synthetic endpoint. Authenticated inference remains unverified.
+
+The [Phase 5 handover](mqttmcp-aisuite.md#phase-5-handover) specifies two production deployments. Interactive use stays with `codex-manager` and CodexUI. A new unattended shell launcher will supervise an authorized headless controller in `codex-bridge-client`. Both controllers will use the same provider-neutral AISuite observation handling. Codex operations remain in the Codex implementation. The bridge retains its routing and controller/observer responsibilities. The launcher handles process lifecycle only.
+
+A consuming wait admitted before controller release can still complete afterward. Revalidate authorization when the result arrives. Discard a [stale result](mqttmcp-aisuite.md#revocation-and-late-results) without acting on it and report any resulting loss. Revocation does not put a consumed publication back in the inbox.
 
 ### Claude Code Channels
 
