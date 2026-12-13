@@ -49,7 +49,7 @@ class Client:
             connection.request("GET", "/mcp", headers=headers)
         return connection
 
-    def submit(self, method, params=None, notify=False):
+    def submit(self, method, params=None, notify=False, identifier=None):
         self.sequence += 1
         args = dict(params or {})
         if self.revision == MODERN:
@@ -57,7 +57,7 @@ class Client:
                              "io.modelcontextprotocol/clientCapabilities": {}}
         value = {"jsonrpc": "2.0", "method": method, "params": args}
         if not notify:
-            value["id"] = self.sequence
+            value["id"] = self.sequence if identifier is None else identifier
         connection = None
         if self.port:
             connection = self.http(value)
@@ -68,7 +68,7 @@ class Client:
         else:
             self.process.stdin.write(json.dumps(value).encode() + b"\n")
             self.process.stdin.flush()
-        return self.sequence, connection
+        return value.get("id"), connection
 
     def read(self, pending, status=200):
         number, connection = pending
@@ -255,6 +255,64 @@ def controlled(directory):
                 assert early["retained"] and early["payload"] == "before"
 
 
+def incoming_session(directory):
+    options = ["--subscribe", "resume", "--resource", "resume", "session", "--retain-session",
+               "--session-store", str(directory / "incoming.json"), "--qos", "2"]
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        listener.settimeout(6)
+        with application(directory, listener.getsockname()[1], "stdio", MODERN, options) as client:
+            for index, resumed in enumerate((False, True, False)):
+                peer, _ = listener.accept()
+                with peer:
+                    peer.settimeout(3)
+                    header, connect = receive(peer)
+                    assert header == 0x10 and not connect[7] & 2
+                    send(peer, 0x20, bytes([int(resumed), 0]))
+                    if not resumed:
+                        header, packet = receive(peer)
+                        assert header == 0x82 and packet[2:] == text("resume") + b"\x02"
+                        send(peer, 0x90, packet[:2] + b"\x02")
+
+                    def publish(value):
+                        send(peer, 0x34, text("resume") + b"\0\x08" + value)
+                        assert receive(peer) == (0x50, b"\0\x08")
+
+                    if index == 2:
+                        publish(b"current")
+                    if index:
+                        send(peer, 0x62, b"\0\x08")
+                        assert receive(peer) == (0x70, b"\0\x08")
+                        message = client.tool("mqtt_receive")["message"]
+                        assert message["payload"] == ("original" if resumed else "current"), message
+                        snapshot = client.call("resources/read", {"uri": "mqtt://latest/topic-resume"})
+                        assert json.loads(snapshot["contents"][0]["text"])["message"] == message
+                    if index < 2:
+                        publish(b"obsolete" if index else b"original")
+                        assert client.tool("mqtt_peek")["status"] == "empty"
+
+
+def result_acceptance(directory):
+    options = ["--subscribe", "in", "--maximum-output-bytes", "16384"]
+    with broker(directory) as (peer, port, _), application(directory, port, "http", LEGACY, options) as client:
+        wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
+        for tool in ("mqtt_receive", "mqtt_wait"):
+            # Only the actual response with the long request id exceeds the limit.
+            payload = tool.encode().ljust(4096, b"x")
+            if tool == "mqtt_receive":
+                send(peer, 0x30, text("in") + payload)
+                wait_until(lambda: client.tool("mqtt_status")["buffered"] == 1)
+            request = client.submit("tools/call", {"name": tool}, identifier="r" * 10000)
+            if tool == "mqtt_wait":
+                wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+                send(peer, 0x30, text("in") + payload)
+            assert client.read(request, 500)["error"]["code"] == -32603
+            result = client.tool("mqtt_receive")
+            assert result["dropped"] == 0 and result["message"]["payload"] == payload.decode()
+            assert client.tool("mqtt_status")["buffered"] == 0
+
+
 def tls_session(directory):
     cert, key = certificate(directory)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -387,6 +445,16 @@ def exercise(directory, transport, revision):
             wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
             abandoned.close()
             wait_until(lambda: client.tool("mqtt_status")["waits"] == 0)
+        if transport == "http" and revision == LEGACY:
+            _, lost = wait()
+            wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+            lost.sock.shutdown(socket.SHUT_WR)
+            assert lost.sock.recv(1) == b""
+            lost.close()
+            # Publish at EOF without first polling for cancellation.
+            publish(b"survives")
+            wait_until(lambda: client.tool("mqtt_status")["buffered"] == 1)
+            assert client.tool("mqtt_receive")["message"]["payload"] == "survives"
         first = wait()
         wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
         second = wait()
@@ -421,6 +489,9 @@ if __name__ == "__main__":
         if sys.argv[3] == "controlled":
             deadlines(Path(work))
             controlled(Path(work))
+            incoming_session(Path(work))
             tls_session(Path(work))
         else:
             exercise(Path(work), *sys.argv[3:5])
+            if sys.argv[3:5] == ["http", LEGACY]:
+                result_acceptance(Path(work))
