@@ -465,9 +465,9 @@ def payload_budgets(directory):
         assert refused["isError"] and "outgoing byte limit" in refused["content"][0]["text"]
 
 
-def result_acceptance(directory):
+def result_acceptance(directory, transport, revision):
     options = ["--subscribe", "in", "--maximum-output-bytes", "16384"]
-    with broker(directory) as (peer, port, _), application(directory, port, "http", LEGACY, options) as client:
+    with broker(directory) as (peer, port, _), application(directory, port, transport, revision, options) as client:
         wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
         for tool in ("mqtt_receive", "mqtt_wait"):
             # Only the actual response with the long request id exceeds the limit.
@@ -479,7 +479,20 @@ def result_acceptance(directory):
             if tool == "mqtt_wait":
                 wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
                 send(peer, 0x30, text("in") + payload)
-            assert client.read(request, 500)["error"]["code"] == -32603
+            if revision == LEGACY:
+                assert client.read(request, 500)["error"]["code"] == -32603
+            else:
+                # The SSE stream closes without a partial result. A deferred
+                # request can already have committed its HTTP headers.
+                with contextlib.closing(request[1]) as connection:
+                    try:
+                        with connection.getresponse() as response:
+                            assert response.headers.get_content_type() == "text/event-stream"
+                            assert response.read() == b""
+                    except http.client.IncompleteRead as error:
+                        assert error.partial == b""
+                    except http.client.RemoteDisconnected:
+                        pass
             result = client.tool("mqtt_receive")
             assert result["dropped"] == 0 and result["message"]["payload"] == payload.decode()
             assert client.tool("mqtt_status")["buffered"] == 0
@@ -688,8 +701,9 @@ if __name__ == "__main__":
             tls_session(Path(work))
         else:
             exercise(Path(work), *sys.argv[3:5])
+            if sys.argv[3] != "stdio":
+                result_acceptance(Path(work), *sys.argv[3:5])
             if sys.argv[3:5] == ["http", LEGACY]:
-                result_acceptance(Path(work))
                 payload_budgets(Path(work))
             if sys.argv[3:5] == ["stdio", MODERN]:
                 subscription_restart(Path(work))
