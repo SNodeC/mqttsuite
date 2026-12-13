@@ -1,0 +1,56 @@
+/*
+ * MQTTSuite - A lightweight MQTT Integration System
+ * Copyright (C) Volker Christian <me@vchrist.at>
+ *               2022, 2023, 2024, 2025, 2026
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version.
+ */
+
+#include "Mqtt.h"
+
+#include "ConfigSections.h"
+#include "MqttMcp.h"
+#include "lib/Log.h"
+
+#include <iot/mqtt/MqttContext.h>
+#include <iot/mqtt/packets/Connack.h>
+
+namespace mqtt::mqttmcp::lib {
+
+    Mqtt::Mqtt(const std::string& connectionName, MqttMcp& mqttMcp, const ConfigSession& configSession)
+        : iot::mqtt::client::Mqtt(connectionName,
+                                  configSession.getClientId(),
+                                  configSession.getKeepAlive(),
+                                  configSession.getRetainSession() ? configSession.getSessionStore() : "")
+        , mqttMcp(mqttMcp)
+        , configSession(configSession) {
+    }
+
+    void Mqtt::onConnected() {
+        sendConnect(!configSession.getRetainSession(), {}, {}, 0, false, configSession.getUsername(), configSession.getPassword());
+    }
+
+    void Mqtt::onConnack(const iot::mqtt::packets::Connack& connack) {
+        mqttsuite::log::mcpLog().info() << connectionName << " MQTT session accepted, present=" << connack.getSessionPresent();
+        mqttMcp.connected(*this);
+    }
+
+    void Mqtt::onConnackRejected(const iot::mqtt::packets::Connack& connack) {
+        mqttsuite::log::mcpLog().error() << connectionName << " MQTT session rejected, code=" << static_cast<int>(connack.getReturnCode());
+        mqttMcp.rejected(connack.getReturnCode());
+        mqttContext->close();
+    }
+
+    void Mqtt::onDisconnected() {
+        mqttMcp.disconnected(*this);
+    }
+
+    bool Mqtt::onSignal(int signum) {
+        sendDisconnect();
+        return Super::onSignal(signum);
+    }
+
+} // namespace mqtt::mqttmcp::lib

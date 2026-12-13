@@ -37,3 +37,5 @@ tag also requires explicit approval for that tag and action. Ordinary developmen
 ## Workspace and CI formatting
 
 Canonical source: `/home/voc/projects/snodec/mqttsuite`. Persistent agent builds use `/home/voc/projects/snodec/build/codex/mqttsuite/<configuration>`; manual builds use `/home/voc/projects/snodec/build/qtcreator/mqttsuite/<configuration>`. Temporary builds use `/tmp/codex/build/mqttsuite/<task>`. Additional checkouts require owner approval. Existing CMake formatter discovery includes repository-owned `ci/` assets; ordinary builds never format sources.
+
+MQTTMCP builds use the configurations `mqttmcp-gcc` and `mqttmcp-asan` under the persistent agent build root. The matching SNode.C stages are `/home/voc/projects/snodec/build/codex/snode.c/mqttmcp-79fcd5d-{gcc,asan}/stage`. The C++ formatter discovers the mqtt* application trees and lib, excluding the bundled JSON validator and inja.hpp.

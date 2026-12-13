@@ -47,6 +47,10 @@ namespace mqttsuite::log {
         return snode::log::application("mqttsuite.store");
     }
 
+    inline snode::log::Logger mcpLog() {
+        return snode::log::application("mqttsuite.mcp");
+    }
+
 } // namespace mqttsuite::log
 
 #endif // MQTTSUITE_LOG_H

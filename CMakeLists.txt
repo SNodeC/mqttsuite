@@ -105,6 +105,7 @@ add_subdirectory(mqttintegrator)
 add_subdirectory(mqttbridge)
 add_subdirectory(mqttcli)
 add_subdirectory(mqttstore)
+add_subdirectory(mqttmcp)
 
 option(BUILD_TESTING "Build MQTTSuite smoke tests" OFF)
 include(CTest)

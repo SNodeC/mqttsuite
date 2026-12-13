@@ -1,0 +1,71 @@
+/*
+ * MQTTSuite - A lightweight MQTT Integration System
+ * Copyright (C) Volker Christian <me@vchrist.at>
+ *               2022, 2023, 2024, 2025, 2026
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version.
+ */
+
+#ifndef MQTTMCP_LIB_CONFIGSECTIONS_H
+#define MQTTMCP_LIB_CONFIGSECTIONS_H
+
+#include <mcp/server/Config.h>
+#include <utils/SubCommand.h>
+
+#ifndef DOXYGEN_SHOULD_SKIP_THIS
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#endif
+
+namespace mqtt::mqttmcp::lib {
+
+    class ConfigSession : public utils::SubCommand {
+    public:
+        constexpr static std::string_view NAME{"session"};
+        constexpr static std::string_view DESCRIPTION{"MQTT session behavior"};
+
+        explicit ConfigSession(utils::SubCommand* parent);
+        ~ConfigSession() override;
+
+        [[nodiscard]] std::string getClientId() const;
+        [[nodiscard]] std::uint16_t getKeepAlive() const;
+        [[nodiscard]] bool getRetainSession() const;
+        [[nodiscard]] std::string getSessionStore() const;
+        [[nodiscard]] std::string getUsername() const;
+        [[nodiscard]] std::string getPassword() const;
+
+    private:
+        CLI::Option* clientIdOpt;
+        CLI::Option* keepAliveOpt;
+        CLI::Option* retainSessionOpt;
+        CLI::Option* sessionStoreOpt;
+        CLI::Option* usernameOpt;
+        CLI::Option* passwordOpt;
+    };
+
+    class ConfigMcp : public mcp::server::Config {
+    public:
+        explicit ConfigMcp(utils::SubCommand* parent);
+        ~ConfigMcp() override;
+
+        [[nodiscard]] std::string getTransport() const;
+        [[nodiscard]] std::string getBroker() const;
+        [[nodiscard]] std::string getTokenFile() const;
+
+    private:
+        CLI::Option* transportOpt;
+        CLI::Option* brokerOpt;
+        CLI::Option* tokenFileOpt;
+    };
+
+} // namespace mqtt::mqttmcp::lib
+
+#endif // MQTTMCP_LIB_CONFIGSECTIONS_H
