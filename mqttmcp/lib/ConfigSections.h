@@ -69,6 +69,7 @@ namespace mqtt::mqttmcp::lib {
         [[nodiscard]] std::size_t getMaxMessages() const;
         [[nodiscard]] std::size_t getMaxBytes() const;
         [[nodiscard]] unsigned getMaxWait() const;
+        [[nodiscard]] std::vector<std::string> getResource() const;
 
     private:
         CLI::Option* transportOpt;
@@ -82,6 +83,7 @@ namespace mqtt::mqttmcp::lib {
         CLI::Option* maxMessagesOpt;
         CLI::Option* maxBytesOpt;
         CLI::Option* maxWaitOpt;
+        CLI::Option* resourceOpt;
     };
 
 } // namespace mqtt::mqttmcp::lib

@@ -70,11 +70,11 @@ class Client:
             self.process.stdin.flush()
         return self.sequence, connection
 
-    def read(self, pending):
+    def read(self, pending, status=200):
         number, connection = pending
         if connection:
             with contextlib.closing(connection), connection.getresponse() as response:
-                assert response.status == 200, (response.status, response.read())
+                assert response.status == status, (response.status, response.read())
                 if response.getheader("Mcp-Session-Id"):
                     self.session = response.getheader("Mcp-Session-Id")
                 if response.headers.get_content_type() == "text/event-stream":
@@ -247,8 +247,55 @@ def controlled(directory):
                 assert early["retained"] and early["payload"] == "before"
 
 
+def resources(client, peer):
+    uri = "mqtt://latest/topic-in%2F%2F%25%3F%20%C3%A4"
+    items = client.call("resources/list")["resources"]
+    assert {item["uri"] for item in items} == {uri, "mqtt://latest/topic-in%2F%25%3F%20%C3%A4"}, items
+    templates = client.call("resources/templates/list")["resourceTemplates"]
+    assert templates[0]["uriTemplate"] == "mqtt://latest/topic-{topic}"
+    denied = client.read(client.submit("resources/read", {"uri": "mqtt://latest/topic-other"}), 400)
+    assert denied["error"]["code"] == (-32602 if client.revision == MODERN else -32002)
+
+    def latest():
+        result = client.call("resources/read", {"uri": uri})
+        return json.loads(result["contents"][0]["text"])
+
+    assert latest()["message"] is None
+    with contextlib.ExitStack() as stack:
+        if client.revision == MODERN:
+            watch, channel = client.submit("subscriptions/listen", {"notifications": {"resourceSubscriptions": [uri]}})
+        else:
+            client.call("resources/subscribe", {"uri": uri})
+            channel = client.http(None) if client.port else None
+        if channel:
+            stack.callback(channel.close)
+            stream = stack.enter_context(channel.getresponse())
+            assert stream.status == 200
+
+        def notice():
+            return event(stream) if channel else json.loads(client.process.stdout.readline())
+
+        if client.revision == MODERN:
+            assert notice()["method"] == "notifications/subscriptions/acknowledged"
+        send(peer, 0x30, text("in//%? ä") + b"\x80\0")
+        update = notice()
+        assert update["method"] == "notifications/resources/updated" and update["params"]["uri"] == uri
+        if client.revision == MODERN:
+            assert update["params"]["_meta"]["io.modelcontextprotocol/subscriptionId"] == watch
+        else:
+            client.call("resources/unsubscribe", {"uri": uri})
+        message = client.tool("mqtt_receive")["message"]
+        assert client.tool("mqtt_peek")["status"] == "empty"
+        snapshot = latest()
+        assert snapshot["message"] == message and snapshot["ageMs"] >= 0
+        assert base64.b64decode(message["payload"]) == b"\x80\0"
+        if not client.port and client.revision == MODERN:
+            client.submit("notifications/cancelled", {"requestId": watch}, notify=True)
+
+
 def exercise(directory, transport, revision):
-    options = ["--max-messages", "2", "--max-bytes", "768", "--subscribe", "start", "--allow-subscribe", "in/+", "--allow-publish", "out/#"]
+    options = ["--max-messages", "2", "--max-bytes", "768", "--resource", "in//%? ä", "--resource", "in/%? ä",
+               "--subscribe", "in//+", "--subscribe", "start", "--allow-subscribe", "in/+", "--allow-publish", "out/#"]
     with broker(directory) as (peer, port, _), application(directory, port, transport, revision, options) as client:
         tools = {item["name"] for item in client.call("tools/list")["tools"]}
         assert {"mqtt_status", "mqtt_publish", "mqtt_subscribe", "mqtt_unsubscribe", "mqtt_subscriptions"} <= tools
@@ -308,6 +355,7 @@ def exercise(directory, transport, revision):
         assert peek["message"]["payload"] == "one" and peek == client.tool("mqtt_receive")
         assert client.tool("mqtt_wait")["message"]["payload"] == "two"
         assert client.tool("mqtt_status")["bytes"] == 0
+        resources(client, peer)
         assert client.tool("mqtt_unsubscribe", filter="in/+")["status"] == "acknowledged"
         assert state("in/+") == "inactive"
         print(transport, revision, "bidirectional text and binary, QoS 0/1/2, concurrent waits and overflow")

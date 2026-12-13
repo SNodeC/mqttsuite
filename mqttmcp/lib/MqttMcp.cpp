@@ -21,6 +21,7 @@
 #include <mcp/server/Reply.h>
 #include <mcp/server/Results.h>
 #include <utils/base64.h>
+#include <web/http/http_utils.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
@@ -45,11 +46,20 @@ namespace mqtt::mqttmcp::lib {
         return base64::base64_encode(reinterpret_cast<const unsigned char*>(bytes.data()), bytes.size());
     }
 
-    MqttMcp::MqttMcp(const ConfigMcp& config)
-        : config(config) {
+    static std::int64_t timestamp() {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     }
 
-    void MqttMcp::registerTools(mcp::server::Server& server, std::uint8_t defaultQoS) {
+    static std::string resourceUri(const std::string& topic) {
+        return "mqtt://latest/topic-" + httputils::url_encode(topic);
+    }
+
+    MqttMcp::MqttMcp(const ConfigMcp& config, mcp::server::Server& server)
+        : config(config)
+        , server(server) {
+    }
+
+    void MqttMcp::registerTools(std::uint8_t defaultQoS) {
         const auto publishFilters = config.getAllowPublish();
         for (const auto& filter : config.getAllowSubscribe()) {
             subscriptions.try_emplace(filter);
@@ -228,6 +238,42 @@ namespace mqtt::mqttmcp::lib {
         }
     }
 
+    void MqttMcp::registerResources() {
+        const auto read = [this](const mcp::server::ResourceRead& request, const std::shared_ptr<mcp::server::ResourceReply>& reply) {
+            const auto it = resources.find(request.uri);
+            if (it == resources.end()) {
+                reply->error(mcp::ErrorCode::ResourceNotFound, "Unknown MQTT resource");
+            } else {
+                Json result = {{"connected", mqtt != nullptr}, {"message", it->second}};
+                if (!it->second.is_null()) {
+                    result["ageMs"] = std::max<std::int64_t>(0, timestamp() - it->second.at("receivedMs").get<std::int64_t>());
+                }
+                reply->result(mcp::ResourceResult{{mcp::TextResource{request.uri, "application/json", result.dump()}}});
+            }
+        };
+        for (const auto& topic : config.getResource()) {
+            if (topic.size() > 256 || resources.size() >= 64 || !std::ranges::any_of(subscriptions, [&topic](const auto& entry) {
+                    return iot::mqtt::matchTopic(topic, entry.first);
+                })) {
+                throw std::invalid_argument("Use up to 64 concrete resource topics, each authorized and at most 256 bytes");
+            }
+            const auto uri = resourceUri(topic);
+            resources.try_emplace(uri);
+            server.resource({uri, topic, "Latest authorized MQTT observation, independent of inbox consumption", "application/json"}, read);
+        }
+        if (!resources.empty()) {
+            const std::string pattern = "mqtt://latest/topic-{topic}";
+            server.resourceTemplate(
+                {pattern, "MQTT observations", "Percent-encode the entire configured MQTT topic as one variable", "application/json"},
+                read);
+            server.setResourceAccess(
+                [this, pattern, local = config.getTransport() == "stdio"](const auto& principal, const std::string& uri) {
+                    const bool authorized = local ? !principal : principal && principal->subject == "mqttmcp";
+                    return authorized && (uri == pattern || resources.contains(uri));
+                });
+        }
+    }
+
     bool MqttMcp::deliver(const Reply& reply, const Json& publication) const {
         return reply->result(ToolResult::json({{"status", "message"}, {"message", publication}, {"dropped", dropped}})) ==
                mcp::Completion::Accepted;
@@ -291,7 +337,6 @@ namespace mqtt::mqttmcp::lib {
         if (interested) {
             auto payload = publish.getMessage();
             const auto bytes = payload.size();
-            const auto now = std::chrono::system_clock::now().time_since_epoch();
             if (bytes + topic.size() > 65536) {
                 ++dropped;
             } else {
@@ -304,12 +349,19 @@ namespace mqtt::mqttmcp::lib {
                               {"qos", publish.getQoS()},
                               {"retained", publish.getRetain()},
                               {"dup", publish.getDup()},
-                              {"receivedMs", std::chrono::duration_cast<std::chrono::milliseconds>(now).count()}};
+                              {"receivedMs", timestamp()}};
                 const auto size = value.dump().size();
                 // ToolResult::json sends structured content plus its escaped text representation.
                 if (size * 3 + 2048 > std::min(config.getMaximumMessageBytes(), config.getMaximumOutputBytes())) {
                     ++dropped;
                 } else {
+                    if (!resources.empty() && topic.size() <= 256) {
+                        auto it = resources.find(resourceUri(topic));
+                        if (it != resources.end()) {
+                            it->second = value;
+                            server.resourceUpdated(it->first);
+                        }
+                    }
                     enqueue(topic, {std::move(value), size});
                 }
             }

@@ -34,9 +34,10 @@ namespace mqtt::mqttmcp::lib {
 
     class MqttMcp {
     public:
-        explicit MqttMcp(const ConfigMcp& config);
+        MqttMcp(const ConfigMcp& config, mcp::server::Server& server);
 
-        void registerTools(mcp::server::Server& server, std::uint8_t defaultQoS);
+        void registerTools(std::uint8_t defaultQoS);
+        void registerResources();
         void connected(Mqtt& client);
         void rejected(std::uint8_t code);
         void disconnected(const Mqtt& client);
@@ -91,6 +92,8 @@ namespace mqtt::mqttmcp::lib {
         std::size_t bufferedBytes = 0;
 
         const ConfigMcp& config;
+        mcp::server::Server& server;
+        std::map<std::string, mcp::Json> resources;
         Mqtt* mqtt = nullptr;
         std::uint8_t rejection = 0;
         std::map<std::string, Subscription> subscriptions;

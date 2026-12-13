@@ -114,8 +114,13 @@ namespace mqtt::mqttmcp::lib {
         , maxBytesOpt(setConfigurable(
               addOption("--max-bytes", "Inbox limit in serialized publication bytes", "bytes", 1048576, CLI::Range(1, 67108864)), true))
         , maxWaitOpt(setConfigurable(
-              addOption("--max-wait-ms", "Maximum and default wait for a publication", "milliseconds", 10000, CLI::Range(1, 300000)),
-              true)) {
+              addOption("--max-wait-ms", "Maximum and default wait for a publication", "milliseconds", 10000, CLI::Range(1, 300000)), true))
+        , resourceOpt(setConfigurable(addOption("--resource",
+                                                "Expose the latest observation of an authorized concrete MQTT topic (repeatable)",
+                                                "topic",
+                                                CLI::TypeValidator<std::string>()),
+                                      true)
+                          ->take_all()) {
     }
 
     ConfigMcp::~ConfigMcp() = default;
@@ -162,6 +167,10 @@ namespace mqtt::mqttmcp::lib {
 
     unsigned ConfigMcp::getMaxWait() const {
         return maxWaitOpt->as<unsigned>();
+    }
+
+    std::vector<std::string> ConfigMcp::getResource() const {
+        return resourceOpt->results();
     }
 
 } // namespace mqtt::mqttmcp::lib
