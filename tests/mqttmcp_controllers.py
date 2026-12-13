@@ -1,4 +1,5 @@
 """Opt-in production controller acceptance with a disposable profile and loopback Responses fixture."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,9 @@ from mqttmcp_aisuite import Responses
 from mqttmcp_test import Client, MODERN, wait_until
 
 
-def configure(directory, broker_port, model, endpoint):
+def configure(directory, broker_port, model, endpoint, native=False):
+    workspace = directory.parent / (directory.name + "-workspace")
+    workspace.mkdir(mode=0o700)
     (directory / "token").write_text("fixture\n")
     home = directory / "codex"
     home.mkdir()
@@ -50,11 +53,17 @@ tool_timeout_sec = 15
     save("mqttmcp", "mqttmcp.conf", "in-mqtt", "remote", "--port", str(broker_port), "mcp",
          "--transport", "http", "--token-file", str(directory / "token"), "--allow-subscribe", "test/in",
          "--resource", "test/in", "mcp-http", "local", "--port", endpoint.split(":")[-1].split("/")[0])
+    provider = []
+    if native:
+        env["ANTHROPIC_API_KEY"] = "local-fixture"
+        provider = ["--model-provider", "anthropic", "--model", "aisuite-fixture-model",
+                    "--anthropic-base-url", f"http://127.0.0.1:{model.server_port}"]
     save("codex-bridge", "bridge.conf", "codex", "--codex-home", str(home),
-         "--app-server-executable", str(Path(sys.argv[4]).resolve(strict=True)), "--bridge-first-frontend-controller=false")
+         "--app-server-executable", str(Path(sys.argv[4]).resolve(strict=True)), "--bridge-first-frontend-controller=false", *provider)
     save("codex-bridge-client", "client.conf", "codex-client", "--json", "--events",
          "--event-server", "mqtt", "--event-topic", "test/in", "--event-thread", "new",
-         "--event-policy", "turn", "--event-wait-ms", "2000", "--event-interval-ms", "200")
+         "--event-workspace", str(workspace), "--event-max-bytes", "65536", "--event-policy", "turn",
+         "--event-wait-ms", "2000", "--event-interval-ms", "200")
     return env
 
 
@@ -105,17 +114,21 @@ def generic_ui(directory, env, log, process):
     print("Explicit transfer to generic CodexUI, occupied restart refused and control released on disconnect")
 
 
+def records(log):
+    return [json.loads(line) for line in log.read_text().splitlines() if line.startswith("{") and line.endswith("}")]
+
+
+def report(log):
+    return next((r for r in reversed(records(log)) if r.get("kind") == "client.observations"), {})
+
+
 def exercise(directory, peer, model, port, log, process, env):
     runtime = directory / "run"
     client = Client(None, port, None, MODERN)
 
-    def messages():
-        records = [json.loads(line) for line in log.read_text().splitlines() if line.startswith("{") and line.endswith("}")]
-        return [r for r in records if r.get("kind") == "client.observations"]
-
     def latest():
         assert process.poll() is None, "launcher terminated"
-        return (messages() or [{}])[-1]
+        return report(log)
 
     def command(line):
         with (runtime / "commands").open("w") as pipe:
@@ -142,6 +155,15 @@ def exercise(directory, peer, model, port, log, process, env):
     ready()
     thread = latest()["conversation"]
     assert thread and thread != "new"
+    command("raw " + json.dumps({"jsonrpc": "2.0", "id": "cwd-test", "method": "thread/read", "params": {"threadId": thread}}))
+
+    def workspace():
+        replies = (r.get("payload") for r in records(log))
+        return next((r["result"]["thread"]["cwd"] for r in replies if isinstance(r, dict) and r.get("id") == "cwd-test"), None)
+
+    wait_until(workspace)
+    assert Path(workspace()) == directory.parent / (directory.name + "-workspace")
+    print("New Codex conversation uses its authorized workspace outside the service profile")
     assert len(client.call("tools/list")["tools"]) == 8
     wait_until(lambda: latest().get("timeouts", 0) > 0)
     ready()
@@ -256,6 +278,169 @@ def exercise(directory, peer, model, port, log, process, env):
     print("Independent stop by signal and authorized restart without a terminal")
 
 
+class Model(Responses):
+    """Serve the existing Responses fixture or capture the native Messages request."""
+    def do_POST(self):
+        if self.path == "/v1/responses":
+            super().do_POST()
+        else:
+            assert self.path == "/v1/messages" and self.headers["x-api-key"] == "local-fixture"
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            self.server.inputs = [block for message in body["messages"] for block in message["content"]]
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for item in [
+                {"type": "message_start", "message": {"type": "message", "id": "local", "role": "assistant",
+                 "model": body["model"], "content": [], "usage": {"input_tokens": 1, "output_tokens": 0}}},
+                {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+                {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "fixture"}},
+                {"type": "content_block_stop", "index": 0},
+                {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 1}},
+                {"type": "message_stop"},
+            ]:
+                self.wfile.write(f'event: {item["type"]}\ndata: {json.dumps(item)}\n\n'.encode())
+
+
+def integrity(directory, peer, broker_port, model, native):
+    with socket.socket() as reservation:
+        reservation.bind(("127.0.0.1", 0))
+        port = reservation.getsockname()[1]
+    endpoint = f"http://127.0.0.1:{port}/mcp"
+    env = configure(directory, broker_port, model, endpoint, native)
+    config = directory / "client.conf"
+    config.write_text(config.read_text().replace('event-policy="turn"', 'event-policy="context"'))
+    client = Client(None, port, None, MODERN)
+    log = directory / "integrity.log"
+    expected = []
+
+    def observe(payload, size, counter, value):
+        wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+        send(peer, 0x30, text("test/in") + payload)
+        wait_until(lambda: report(log).get(counter) == value or report(log)["state"] == "suspended")
+        assert report(log)[counter] == value, report(log)
+        resource = client.call("resources/read", {"uri": "mqtt://latest/topic-test%2Fin"})
+        message = json.loads(resource["contents"][0]["text"])["message"]
+        original = (base64.b64decode(message["payload"], validate=True) if message["encoding"] == "base64"
+                    else message["payload"].encode())
+        assert original == payload and message["bytes"] == len(payload)
+        document = json.dumps(message, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        assert len(document.encode()) == size, (len(document.encode()), size)
+        if counter == "dropped":
+            assert report(log)["reason"] == "Codex document limit"
+        else:
+            expected.append(document)
+
+    def verify(turn):
+        model.inputs = None
+        model.handle_request()
+        assert model.inputs is not None, "no model request"
+        if native:
+            items = [i for i in model.inputs if i["type"] == "document"]
+            assert all(i["title"] == "External data from mqtt.mqtt_wait" and i["source"]["media_type"] == "text/plain"
+                       and "tool_use_id" not in i for i in items)
+            documents = [i["source"]["data"] for i in items]
+        else:
+            items = [i for i in model.inputs if i["type"] == "function_call_output"]
+            assert all(i["namespace"] == "mqtt" and i["name"] == "mqtt_wait" and "call_id" not in i for i in items)
+            documents = [i["output"] for i in items]
+        assert documents == expected, ([len(d.encode()) for d in documents], [len(d.encode()) for d in expected])
+        rest = json.dumps([i for i in model.inputs if i not in items], ensure_ascii=False)
+        for document in expected:
+            payload = json.loads(document)["payload"]
+            assert json.dumps(payload, ensure_ascii=False)[1:-1] not in rest
+            assert json.dumps(document, ensure_ascii=False)[1:-1] not in rest
+        print(directory.name, "request", turn, "matched ordered document sizes", [len(d.encode()) for d in documents])
+        wait_until(lambda: report(log)["completed"] == turn)
+
+    command = [str(Path(sys.argv[3]).resolve()), str(directory), endpoint]
+    with log.open("w") as out:
+        child = subprocess.Popen(command, env=env, cwd=directory, stdout=out, stderr=out)
+        try:
+            wait_until(lambda: "controller ready" in log.read_text() or child.poll() is not None)
+            assert child.poll() is None
+            thread = report(log)["conversation"]
+            # The compact publication envelope is 134 (UTF-8) or 136 (Base64) bytes for these IDs.
+            binary = bytes(range(256)) * 23 + bytes(range(154))
+            utf8 = "測".encode() * 2686
+            escaped = b'"\\' * 2014 + b"ab"
+            observe(utf8, 8192, "inserted", 1)
+            observe(binary, 8192, "inserted", 2)
+            observe(b"x" * 8059, 8193, "dropped", 1)
+            observe(b"x" * 11866, 12001, "dropped", 2)
+            assert report(log)["inserted"] == 2 and report(log)["started"] == 0
+            child.send_signal(signal.SIGUSR1)
+            wait_until(lambda: "controller stopped" in log.read_text())
+            wait_until(lambda: client.tool("mqtt_status")["waits"] == 0)
+            config.write_text(config.read_text().replace('event-thread="new"', f'event-thread="{thread}"')
+                              .replace('event-policy="context"', 'event-policy="turn"'))
+            child.send_signal(signal.SIGUSR2)
+            wait_until(lambda: log.read_text().count("controller ready") == 2)
+            observe(b"y" * 8059, 8193, "dropped", 1)
+            assert report(log)["started"] == 0
+            observe(escaped, 8192, "started", 1)
+            verify(1)
+            observe(binary[::-1], 8192, "started", 2)
+            verify(2)
+            observe(utf8, 8192, "started", 3)
+            verify(3)
+            print(directory.name, "exact context and turn equality through three requests, 8192 bytes accepted, 8193 rejected")
+        except BaseException:
+            print(log.read_text()[-2200:], file=sys.stderr)
+            raise
+        finally:
+            child.terminate()
+            child.wait(timeout=12)
+
+
+def launcher_stops(directory, broker_port, model):
+    # Hold the real client before provider readiness. Only the HTTP service is launcher-owned.
+    with socket.socket() as reservation, socket.socket(socket.AF_UNIX) as listener:
+        reservation.bind(("127.0.0.1", 0))
+        port = reservation.getsockname()[1]
+        endpoint = f"http://127.0.0.1:{port}/mcp"
+        env = configure(directory, broker_port, model, endpoint)
+        runtime = directory / "run"
+        path = runtime / "codex-bridge.sock"
+        listener.bind(str(path))
+        listener.listen(1)
+        listener.settimeout(7)
+        reservation.close()
+        for terminate in ("restart", "initial"):
+            command = [str(Path(sys.argv[3]).resolve()), str(directory), endpoint, "external"]
+            log = directory / "supervisor.log"
+            with log.open("w") as out:
+                child = subprocess.Popen(command, env=env, cwd=directory, stdout=out, stderr=out)
+                try:
+                    for step in (range(3) if terminate == "restart" else range(1)):
+                        if step:
+                            child.send_signal(signal.SIGUSR2)
+                        connection, _ = listener.accept()
+                        with connection:
+                            connection.settimeout(4)
+                            if terminate == "restart" and step < 2:
+                                child.send_signal(signal.SIGUSR1)
+                                assert connection.recv(1) == b"", "controller survived stop during readiness"
+                                wait_until(lambda: log.read_text().count("controller stopped") == step + 1)
+                                assert child.poll() is None
+                                assert Client(None, port, None, MODERN).tool("mqtt_status")["connected"]
+                            else:
+                                child.terminate()
+                                assert connection.recv(1) == b""
+                    assert child.wait(timeout=12) == 0
+                except BaseException:
+                    print("launcher phase", terminate, step, child.poll(), log.read_text()[-1500:], file=sys.stderr)
+                    raise
+                finally:
+                    if child.poll() is None:
+                        child.terminate()
+                        child.wait(timeout=12)
+                assert path.is_socket() and not (runtime / "commands").exists() and not (runtime / "ready").exists()
+                with socket.socket() as probe:
+                    assert probe.connect_ex(("127.0.0.1", port)) != 0
+    print("USR1 and TERM before initial and restarted readiness, owned MQTTMCP cleanup and external socket preservation")
+
+
 def run(directory, peer, broker_port, model):
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
@@ -315,7 +500,16 @@ def run(directory, peer, broker_port, model):
 
 if __name__ == "__main__":
     signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
-    with tempfile.TemporaryDirectory() as work, HTTPServer(("127.0.0.1", 0), Responses) as server:
+    with tempfile.TemporaryDirectory() as work, HTTPServer(("127.0.0.1", 0), Model) as server:
         server.timeout = 6
         with broker(Path(work)) as (publisher, broker_port, _):
-            run(Path(work), publisher, broker_port, server)
+            profile = Path(work) / "profile"
+            profile.mkdir(mode=0o700)
+            run(profile, publisher, broker_port, server)
+            supervisor = Path(work) / "supervisor"
+            supervisor.mkdir(mode=0o700)
+            launcher_stops(supervisor, broker_port, server)
+            for backend in ("responses", "anthropic"):
+                target = Path(work) / backend
+                target.mkdir(mode=0o700)
+                integrity(target, publisher, broker_port, server, backend == "anthropic")
