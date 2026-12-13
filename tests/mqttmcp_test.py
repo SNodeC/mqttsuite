@@ -270,7 +270,10 @@ def store_failure(directory):
         with application(directory, port, "stdio", MODERN, options, failure=True) as client:
             assert client.process.wait(timeout=3) == 1
         store.parent.mkdir()
-        for resumed in (False, True):
+        for record in (None, "invalid", '{"publish_ma":[{"packet_identifier":5}]}'):
+            resumed = record is not None
+            if resumed:
+                store.write_text(record)
             with application(directory, port, "stdio", MODERN, options, failure=True) as client:
                 peer, _ = listener.accept()
                 with peer:
@@ -284,9 +287,8 @@ def store_failure(directory):
                 assert client.process.wait(timeout=4) == 1
             if not resumed:
                 store.rmdir()
-                store.write_text("invalid")
             else:
-                assert store.read_text() == "invalid"
+                assert store.read_text() == record
 
 
 def admission(directory):
