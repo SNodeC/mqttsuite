@@ -59,7 +59,7 @@ namespace mqtt::mqttmcp::lib {
         , server(server) {
     }
 
-    void MqttMcp::registerTools(std::uint8_t defaultQoS) {
+    void MqttMcp::configure(std::uint8_t defaultQoS) {
         const auto publishFilters = config.getAllowPublish();
         for (const auto& filter : config.getAllowSubscribe()) {
             subscriptions.try_emplace(filter);
@@ -83,6 +83,11 @@ namespace mqtt::mqttmcp::lib {
             }
         }
 
+        registerTools(defaultQoS, publishFilters);
+        registerResources();
+    }
+
+    void MqttMcp::registerTools(std::uint8_t defaultQoS, const std::vector<std::string>& publishFilters) {
         const Json empty = objectSchema(Json::object());
         const Json boolean = {{"type", "boolean"}};
         const Json integer = {{"type", "integer"}};
@@ -130,9 +135,10 @@ namespace mqtt::mqttmcp::lib {
                 const bool retain = args.value("retain", false);
                 const auto payload = args.at("payload").get<std::string>();
                 const bool binary = args.value("encoding", "utf8") == "base64";
-                const bool ascii = std::ranges::all_of(payload, [](unsigned char c) {
+                const bool ascii = !binary || std::ranges::all_of(payload, [](unsigned char c) {
                     return c < 128;
                 });
+                const auto qoS = args.value("qos", std::uint8_t{0});
                 const auto bytes = binary && ascii ? base64::base64_decode(payload) : payload;
                 if ((retain && !config.getAllowRetain()) || !std::ranges::any_of(publishFilters, [&topic](const auto& filter) {
                         return iot::mqtt::matchTopic(topic, filter);
@@ -140,12 +146,12 @@ namespace mqtt::mqttmcp::lib {
                     reply->result(ToolResult::toolError("Invalid or unauthorized publication"));
                 } else if (binary && (!ascii || encode(bytes) != payload)) {
                     reply->result(ToolResult::toolError("Expected canonical Base64"));
-                } else if (bytes.size() > 65536 || pending.size() >= 128) {
+                } else if (bytes.size() > 65536 || (qoS != 0 && pending.size() >= 128)) {
                     reply->result(ToolResult::toolError("Publication exceeds byte or pending operation limit"));
                 } else if (mqtt == nullptr) {
                     reply->result(ToolResult::toolError("NotReady"));
                 } else {
-                    submitted(mqtt->sendPublish(topic, bytes, args.value("qos", std::uint8_t{0}), retain), nullptr, reply, &call.context);
+                    submitted(mqtt->sendPublish(topic, bytes, qoS, retain), nullptr, reply, &call.context);
                 }
             });
         server.tool({.name = "mqtt_subscriptions",
@@ -166,8 +172,8 @@ namespace mqtt::mqttmcp::lib {
                             Json entry = {{"filter", filter},
                                           {"desired", subscription.desired},
                                           {"qos", subscription.qoS},
-                                          {"state", subscription.state}};
-                            if (subscription.state == "active") {
+                                          {"state", mqtt == nullptr && subscription.desired ? "unavailable" : subscription.state}};
+                            if (mqtt != nullptr && subscription.state == "active") {
                                 entry["grantedQos"] = subscription.granted;
                             }
                             entries.push_back(std::move(entry));
@@ -189,7 +195,7 @@ namespace mqtt::mqttmcp::lib {
                  .annotations = {{"readOnlyHint", false}, {"destructiveHint", !desired}, {"openWorldHint", true}}},
                 [this, desired, defaultQoS](const ToolCall& call, const Reply& reply) {
                     const auto filter = call.arguments.at("filter").get<std::string>();
-                    auto it = subscriptions.find(filter);
+                    const auto it = subscriptions.find(filter);
                     if (it == subscriptions.end()) {
                         reply->result(ToolResult::toolError("Unauthorized subscription filter"));
                     } else if (it->second.state == "pending") {
@@ -284,7 +290,7 @@ namespace mqtt::mqttmcp::lib {
         if (!filter.empty() && !subscriptions.contains(filter)) {
             reply->result(ToolResult::toolError("Unauthorized reception filter"));
         } else {
-            auto message = std::ranges::find_if(inbox, [&filter](const Publication& publication) {
+            const auto message = std::ranges::find_if(inbox, [&filter](const Publication& publication) {
                 return filter.empty() || iot::mqtt::matchTopic(publication.value["topic"].get_ref<const std::string&>(), filter);
             });
             if (message != inbox.end()) {
@@ -314,11 +320,11 @@ namespace mqtt::mqttmcp::lib {
     }
 
     void MqttMcp::endWait(const mcp::server::ToolReply* request, bool expired) {
-        auto it = std::ranges::find_if(waits, [request](const Wait& wait) {
+        const auto it = std::ranges::find_if(waits, [request](const Wait& wait) {
             return wait.reply.get() == request;
         });
         if (it != waits.end()) {
-            auto reply = std::move(it->reply);
+            const auto reply = std::move(it->reply);
             it->timeout.cancel();
             waits.erase(it);
             if (expired) {
@@ -356,7 +362,7 @@ namespace mqtt::mqttmcp::lib {
                     ++dropped;
                 } else {
                     if (!resources.empty() && topic.size() <= 256) {
-                        auto it = resources.find(resourceUri(topic));
+                        const auto it = resources.find(resourceUri(topic));
                         if (it != resources.end()) {
                             it->second = value;
                             server.resourceUpdated(it->first);
@@ -379,7 +385,7 @@ namespace mqtt::mqttmcp::lib {
             if (std::chrono::steady_clock::now() >= it->deadline) {
                 endWait(it->reply.get(), true);
             } else {
-                auto reply = std::move(it->reply);
+                const auto reply = std::move(it->reply);
                 it->timeout.cancel();
                 waits.erase(it);
                 consumed = deliver(reply, publication.value);
@@ -432,13 +438,13 @@ namespace mqtt::mqttmcp::lib {
                 operation.timeout = core::timer::Timer::singleshotTimer(
                     [this, id] {
                         auto& current = pending.at(id);
-                        if (auto waiting = std::move(current.reply)) {
+                        if (const auto waiting = std::move(current.reply)) {
                             waiting->result(ToolResult::json({{"status", "timeout_unknown"}, {"packetId", id}}));
                         }
                     },
                     config.getAckTimeout() / 1000.0);
                 context->onCancel([this, id](auto) {
-                    if (auto it = pending.find(id); it != pending.end()) {
+                    if (const auto it = pending.find(id); it != pending.end()) {
                         it->second.timeout.cancel();
                         it->second.reply.reset();
                     }
@@ -460,7 +466,7 @@ namespace mqtt::mqttmcp::lib {
     }
 
     void MqttMcp::acknowledged(std::uint16_t packetIdentifier, std::uint8_t code) {
-        if (auto node = pending.extract(packetIdentifier)) {
+        if (const auto node = pending.extract(packetIdentifier)) {
             auto& operation = node.mapped();
             operation.timeout.cancel();
             Json result = {{"status", "acknowledged"}, {"packetId", packetIdentifier}};
@@ -478,12 +484,19 @@ namespace mqtt::mqttmcp::lib {
         }
     }
 
-    void MqttMcp::connected(Mqtt& client) {
+    void MqttMcp::connected(Mqtt& client, bool sessionPresent) {
         mqtt = &client;
         rejection = 0;
         for (auto& [filter, subscription] : subscriptions) {
-            if (subscription.desired || subscription.state == "unavailable") {
-                subscribe(filter, subscription, subscription.desired, subscription.qoS);
+            if (subscription.desired && (!sessionPresent || subscription.state != "active")) {
+                subscription.state = "unavailable";
+                subscribe(filter, subscription, true, subscription.qoS);
+            } else if (!subscription.desired && subscription.state == "unavailable") {
+                if (sessionPresent) {
+                    subscribe(filter, subscription, false, subscription.qoS);
+                } else {
+                    subscription.state = "inactive";
+                }
             }
         }
     }
@@ -496,13 +509,13 @@ namespace mqtt::mqttmcp::lib {
         if (mqtt == &client) {
             mqtt = nullptr;
             for (auto& [filter, subscription] : subscriptions) {
-                if (subscription.desired || subscription.state == "pending") {
+                if (subscription.state == "pending") {
                     subscription.state = "unavailable";
                 }
             }
             for (auto& [id, operation] : pending) {
                 operation.timeout.cancel();
-                if (auto reply = std::move(operation.reply)) {
+                if (const auto reply = std::move(operation.reply)) {
                     reply->result(ToolResult::json({{"status", "disconnected_unknown"}, {"packetId", id}}));
                 }
             }

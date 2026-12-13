@@ -46,7 +46,7 @@ using namespace mqtt::mqttmcp;
 
 static void configureStdio(core::Descriptor& output, const lib::ConfigMcp& config) {
     utils::Config::configRoot.finalCallback([&output, &config] {
-        auto& root = utils::Config::configRoot;
+        const auto& root = utils::Config::configRoot;
         if (config.getTransport() == "stdio" && !root.isConfigOnly()) {
             auto* daemonize = root.getOption("--daemonize");
             *daemonize->get_validator() = CLI::IsMember({"false"});
@@ -126,8 +126,10 @@ int main(int argc, char* argv[]) {
                 if (session->getRetainSession() && (session->getClientId().empty() || session->getSessionStore().empty())) {
                     throw std::invalid_argument("Persistent sessions require --client-id and --session-store");
                 }
-                mqttMcp.registerTools(session->getQoS());
-                mqttMcp.registerResources();
+                if (!session->getPassword().empty() && session->getUsername().empty()) {
+                    throw std::invalid_argument("MQTT password requires --username");
+                }
+                mqttMcp.configure(session->getQoS());
                 const auto onStatus = [&failure](const auto& address, const core::socket::State& state) {
                     if (state == core::socket::State::OK) {
                         mqttsuite::log::mcpLog().info() << "MCP ready on " << address.toString();
@@ -147,6 +149,9 @@ int main(int argc, char* argv[]) {
                         throw std::invalid_argument("HTTP requires --token-file containing one bearer token");
                     }
                     using namespace mcp::server::http;
+                    // A disconnected request must release its consuming wait immediately.
+                    RouterOptions options;
+                    options.replay.maximumEvents = 0;
                     const Router router(
                         registry,
                         *config,
@@ -156,7 +161,8 @@ int main(int argc, char* argv[]) {
                                 result = Authorized{mcp::Principal{"mqttmcp", {}}};
                             }
                             return result;
-                        });
+                        },
+                        options);
                     if (config->getTransport() == "https") {
                         if (https.getConfig()->getCert().empty() || https.getConfig()->getCertKey().empty()) {
                             throw std::invalid_argument("HTTPS requires a certificate and private key");

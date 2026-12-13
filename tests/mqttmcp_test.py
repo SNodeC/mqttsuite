@@ -107,6 +107,14 @@ def event(stream):
     return json.loads(data)
 
 
+def certificate(directory):
+    cert, key = str(directory / "cert.pem"), str(directory / "key.pem")
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=localhost",
+                    "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1", "-keyout", key, "-out", cert, "-days", "1"],
+                   check=True, capture_output=True)
+    return cert, key
+
+
 @contextlib.contextmanager
 def application(directory, broker_port, transport, revision, extra=()):
     config = directory / "mqttmcp.conf"
@@ -123,10 +131,7 @@ def application(directory, broker_port, transport, revision, extra=()):
             port = reservation.getsockname()[1]
         command += ["--token-file", str(token), "mcp-" + transport, "local", "--port", str(port)]
         if transport == "https":
-            cert, key = str(directory / "cert.pem"), str(directory / "key.pem")
-            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=localhost",
-                            "-addext", "subjectAltName=DNS:localhost", "-keyout", key, "-out", cert, "-days", "1"],
-                           check=True, capture_output=True)
+            cert, key = certificate(directory)
             command += ["tls", "--cert", cert, "--cert-key", key]
             tls = ssl.create_default_context(cafile=cert)
     with tempfile.TemporaryFile() as log:
@@ -234,6 +239,8 @@ def controlled(directory):
                 assert client.read(request)["result"]["structuredContent"]["status"] == "timeout_unknown"
                 send(peer, 0x40, identifier)
                 wait_until(lambda: client.tool("mqtt_status")["pending"] == 0)
+                waiting = client.submit("tools/call", {"name": "mqtt_wait"})
+                assert client.tool("mqtt_status")["waits"] == 1
                 request, _ = publish()
             assert client.read(request)["result"]["structuredContent"]["status"] == "disconnected_unknown"
             with accept() as peer:
@@ -242,9 +249,45 @@ def controlled(directory):
                 assert header == 0x82 and packet[2:] == text("in/#") + b"\0"
                 send(peer, 0x31, text("in/retained") + b"before")
                 send(peer, 0x90, packet[:2] + b"\0")
+                early = client.read(waiting)["result"]["structuredContent"]["message"]
                 wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
-                early = client.tool("mqtt_receive")["message"]
                 assert early["retained"] and early["payload"] == "before"
+
+
+def tls_session(directory):
+    cert, key = certificate(directory)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert, key)
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        listener.settimeout(7)
+        port = listener.getsockname()[1]
+        saved = directory / "mqttmcp.conf"
+        store = directory / "session.json"
+        args = [sys.argv[2], "--config-file", str(saved), "-w", str(saved), "session", "--client-id", "mqttmcp-test",
+                "--retain-session", "--session-store", str(store), "--username", "fixture", "--password", "example",
+                "mcp", "--broker", "mqtts", "--subscribe", "resume", "--allow-publish", "out", "--allow-retain",
+                "in-mqtts", "remote", "--host", "127.0.0.1", "--port", str(port),
+                "tls", "--ca-cert", cert, "--sni", "localhost"]
+        result = subprocess.run(args, capture_output=True, timeout=4)
+        assert result.returncode == 2 and "resume" in saved.read_text(), result
+        with application(directory, port, "stdio", MODERN) as client:
+            for resumed in (False, True):
+                peer, _ = listener.accept()
+                peer.settimeout(5)
+                with context.wrap_socket(peer, server_side=True) as secure:
+                    header, packet = receive(secure)
+                    assert header == 0x10 and packet[7] == 0xc0
+                    assert packet.endswith(text("mqttmcp-test") + text("fixture") + text("example"))
+                    send(secure, 0x20, bytes([int(resumed), 0]))
+                    if not resumed:
+                        header, packet = receive(secure)
+                        assert header == 0x82 and packet[2:] == text("resume") + b"\0"
+                        send(secure, 0x90, packet[:2] + b"\0")
+                    wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
+                    assert client.tool("mqtt_publish", topic="out", payload="latest", retain=True)["status"] == "submitted"
+                    assert receive(secure) == (0x31, text("out") + b"latest")
 
 
 def resources(client, peer):
@@ -333,6 +376,11 @@ def exercise(directory, transport, revision):
             cancelled = wait()
             client.submit("notifications/cancelled", {"requestId": cancelled[0]}, notify=True)
             assert client.tool("mqtt_status")["waits"] == 0
+        else:
+            _, abandoned = wait()
+            wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+            abandoned.close()
+            wait_until(lambda: client.tool("mqtt_status")["waits"] == 0)
         first = wait()
         wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
         second = wait()
@@ -367,5 +415,6 @@ if __name__ == "__main__":
         if sys.argv[3] == "controlled":
             deadlines(Path(work))
             controlled(Path(work))
+            tls_session(Path(work))
         else:
             exercise(Path(work), *sys.argv[3:5])

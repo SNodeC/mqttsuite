@@ -39,7 +39,7 @@ namespace mqtt::mqttmcp::lib {
 
     void Mqtt::onConnack(const iot::mqtt::packets::Connack& connack) {
         mqttsuite::log::mcpLog().info() << connectionName << " MQTT session accepted, present=" << connack.getSessionPresent();
-        mqttMcp.connected(*this);
+        mqttMcp.connected(*this, connack.getSessionPresent());
     }
 
     void Mqtt::onConnackRejected(const iot::mqtt::packets::Connack& connack) {

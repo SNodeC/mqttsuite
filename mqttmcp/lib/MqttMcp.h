@@ -25,6 +25,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 #endif
 
@@ -36,9 +37,8 @@ namespace mqtt::mqttmcp::lib {
     public:
         MqttMcp(const ConfigMcp& config, mcp::server::Server& server);
 
-        void registerTools(std::uint8_t defaultQoS);
-        void registerResources();
-        void connected(Mqtt& client);
+        void configure(std::uint8_t defaultQoS);
+        void connected(Mqtt& client, bool sessionPresent);
         void rejected(std::uint8_t code);
         void disconnected(const Mqtt& client);
         void published(const iot::mqtt::packets::Publish& publish);
@@ -73,6 +73,8 @@ namespace mqtt::mqttmcp::lib {
             core::timer::Timer timeout;
         };
 
+        void registerTools(std::uint8_t defaultQoS, const std::vector<std::string>& publishFilters);
+        void registerResources();
         void enqueue(const std::string& topic, Publication publication);
         void receive(const mcp::server::ToolCall& call, const Reply& reply, bool peek, unsigned timeout);
         bool deliver(const Reply& reply, const mcp::Json& publication) const;
