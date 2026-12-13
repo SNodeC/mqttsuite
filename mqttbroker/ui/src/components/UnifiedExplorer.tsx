@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronDown, ChevronRight, Radio, User, Database, Trash2, Plug, Eye } from 'lucide-react';
 import { ExplorerTopicNode, ExplorerClientNode, ExplorerRetainedNode, InspectorContent, ClientNode, TopicNode } from '../types';
+import { BinaryBadge } from './shared/InspectorUI';
 import { formatActivityTime } from '../utils/formatters';
 
 // Highlight matching text
@@ -620,7 +621,6 @@ function RetainedItem({ message, level, expandedPaths, onToggle, onSelect, onRel
   const hasChildren = message.children && message.children.length > 0;
   const isExpanded = expandedPaths.has(message.fullPath);
   const isSelected = internalSelection?.type === 'retained' && internalSelection.topicPath === message.fullPath;
-  const formatSize = (bytes?: number) => !bytes ? '' : bytes < 1024 ? `${bytes}B` : `${(bytes / 1024).toFixed(1)}KB`;
 
   return (
     <div>
@@ -636,7 +636,8 @@ function RetainedItem({ message, level, expandedPaths, onToggle, onSelect, onRel
         <div className="flex-1 min-w-0 flex items-center gap-2">
           <Database className={`w-3.5 h-3.5 ${message.hasMessage ? 'text-orange-600' : 'text-gray-400'} flex-shrink-0`} />
           <div className="flex-1 min-w-0"><HighlightText text={message.name} query={searchQuery} /></div>
-          {message.size !== undefined && <span className="text-xs text-gray-500 flex-shrink-0">{formatSize(message.size)}</span>}
+          {message.messageBinary && <BinaryBadge />}
+          {message.size !== undefined && <span className="text-xs text-gray-500 flex-shrink-0">{message.size} B</span>}
           {message.hasMessage && onRelease && (
             <button onClick={(e) => { e.stopPropagation(); onRelease(message.fullPath); }}
               className={`p-1 hover:bg-red-100 rounded transition-all ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} title="Release message">

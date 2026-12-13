@@ -1,4 +1,4 @@
-import { TopicNode, RetainedNode } from '../types';
+import type { TopicNode, RetainedNode, RetainedMessage } from '../types';
 
 // Deep clone helper
 export function deepClone<T>(obj: T): T {
@@ -70,33 +70,30 @@ export function updateRetainedNode(
   nodes: RetainedNode[],
   topicParts: string[],
   partIndex: number,
-  message: string,
-  qos: number
+  data: RetainedMessage
 ): RetainedNode[] {
-  if (partIndex >= topicParts.length) return nodes;
+  const name = topicParts[partIndex];
+  const index = nodes.findIndex(node => node.name === name);
+  const node: RetainedNode = nodes[index] ?? { name };
+  let updated: RetainedNode;
 
-  const part = topicParts[partIndex];
-  const nodeIndex = nodes.findIndex(n => n.name === part);
-  const isLeaf = partIndex === topicParts.length - 1;
-
-  if (nodeIndex === -1) {
-    const newNode: RetainedNode = { name: part };
-    if (isLeaf) {
-      newNode.message = message;
-      newNode.qos = qos;
-    } else {
-      newNode.children = updateRetainedNode([], topicParts, partIndex + 1, message, qos);
-    }
-    return sortedInsert(nodes, newNode);
+  if (partIndex === topicParts.length - 1) {
+    const { message, messageBinary, size, qos, clientId } = data;
+    updated = {
+      ...node,
+      message,
+      messageBinary,
+      size,
+      qos,
+      clientId: clientId || node.clientId,
+      updatedAt: new Date().toISOString()
+    };
+  } else {
+    const children = updateRetainedNode(node.children || [], topicParts, partIndex + 1, data);
+    updated = { ...node, children };
   }
 
-  const existingNode = nodes[nodeIndex];
-  if (isLeaf) {
-    return updateNode(nodes, nodeIndex, () => ({ ...existingNode, message, qos }));
-  }
-
-  const updatedChildren = updateRetainedNode(existingNode.children || [], topicParts, partIndex + 1, message, qos);
-  return updateNode(nodes, nodeIndex, () => ({ ...existingNode, children: updatedChildren }));
+  return index < 0 ? sortedInsert(nodes, updated) : updateNode(nodes, index, () => updated);
 }
 
 // Remove retained message from tree recursively
@@ -119,8 +116,8 @@ export function removeRetainedNode(
 
     // Keep node if it has children, otherwise remove it
     if (targetNode.children?.length) {
-      const { message, qos, size, updatedAt, ...rest } = targetNode;
-      return updateNode(nodes, nodeIndex, () => rest);
+      const { name, children } = targetNode;
+      return updateNode(nodes, nodeIndex, () => ({ name, children }));
     }
     return [...nodes.slice(0, nodeIndex), ...nodes.slice(nodeIndex + 1)];
   }

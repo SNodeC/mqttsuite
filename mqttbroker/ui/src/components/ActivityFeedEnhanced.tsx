@@ -6,6 +6,7 @@ import { exportActivityLog } from '../utils/export';
 import { EVENT_TYPES, getEventCounts } from '../utils/eventUtils';
 import { getEventCardConfig } from '../utils/eventCardConfig';
 import { getFilterPillClasses, getFilterBadgeClasses } from '../utils/filterPillStyles';
+import { RetainedPreview } from './shared/InspectorUI';
 import { ScrollableActivityFeed } from './ScrollableActivityFeed';
 
 interface ActivityFeedProps {
@@ -263,17 +264,7 @@ const EventCard = React.memo(({
         {event.type === 'retained-message-set' && (
           <div>
             <div className="text-sm font-mono text-gray-900 break-all">{event.topic}</div>
-            <div className="text-xs text-gray-600 mt-1">
-              QoS: {event.qos}
-              {event.size && <span> • Size: {event.size} bytes</span>}
-            </div>
-            {event.message && (
-              <div className="mt-2 bg-black rounded-lg p-3 overflow-hidden">
-                <div className="text-xs font-mono text-green-400 line-clamp-2 break-all">
-                  {event.message}
-                </div>
-              </div>
-            )}
+            <RetainedPreview data={event} />
             <div className="mt-3">
               <button
                 onClick={() => onOpenInspector({ type: 'retained', topicPath: event.topic })}

@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { User, Radio, Database, Copy, Trash2, Plus, Loader2, Activity, TrendingUp, X, Plug, BarChart3, Clock } from 'lucide-react';
 import { InspectorContent, ClientNode, TopicNode, RetainedNode, ActivityEvent } from '../types';
 import { useTopicSubscribers, useRetainedMessage, useTopicStats, useRecentClients } from '../hooks/useInspectorData';
-import { formatBytes, formatMessage, getMessageStats } from '../utils/formatters';
-import { SectionHeader, InfoRow, StatGrid, EmptyState } from './shared/InspectorUI';
+import { formatMessage, detectMessageFormat } from '../utils/formatters';
+import { BinaryBadge, RetainedPreview, SectionHeader, InfoRow, StatGrid, EmptyState } from './shared/InspectorUI';
 import { AreaChart, Area, BarChart, Bar, PieChart, Pie, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend } from 'recharts';
 
 // Simple inline stat component
@@ -331,10 +331,7 @@ function InspectorPanelInner({
     return (
       <RetainedInspector
         topicPath={content.topicPath}
-        message={retainedMsg?.message || null}
-        qos={retainedMsg?.qos || 0}
-        size={retainedMsg?.size}
-        updatedAt={retainedMsg?.updatedAt}
+        retained={retainedMsg}
         onRelease={onRelease}
         isLoading={isLoading}
         onClose={onClose}
@@ -787,7 +784,7 @@ function ClientInspector({
               <div className="text-sm">
                 <span className="text-orange-600 font-medium">Will Message:</span>
                 <div className="mt-1 p-2 bg-white rounded border border-orange-200 font-mono text-xs text-gray-900 break-all max-h-24 overflow-y-auto">
-                  {client.willMessage}
+                  {client.willMessageBinary ? <BinaryBadge /> : client.willMessage}
                 </div>
               </div>
             )}
@@ -1127,23 +1124,13 @@ function TopicInspector({
         </div>
 
         {/* Retained message indicator */}
-        {retainedMessage && (
+        {retainedMessage?.message !== undefined && (
           <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
             <h4 className="text-xs font-bold text-orange-700 uppercase tracking-wide flex items-center gap-2 mb-2">
               <Database className="w-4 h-4" />
               Retained Message
             </h4>
-            <div className="text-xs text-gray-600 mb-2">
-              QoS: {retainedMessage.qos ?? 'Unknown'}
-              {retainedMessage.size && <span> • Size: {retainedMessage.size} bytes</span>}
-            </div>
-            {retainedMessage.message && (
-              <div className="mt-2 bg-black rounded-lg p-3 overflow-hidden">
-                <div className="text-xs font-mono text-green-400 line-clamp-2 break-all">
-                  {retainedMessage.message}
-                </div>
-              </div>
-            )}
+            <RetainedPreview data={retainedMessage} />
             <div className="mt-3">
               <button
                 onClick={() => onSelect({ type: 'retained', topicPath })}
@@ -1246,10 +1233,7 @@ function TopicInspector({
 
 function RetainedInspector({
   topicPath,
-  message,
-  qos,
-  size,
-  updatedAt,
+  retained,
   onRelease,
   isLoading,
   onClose,
@@ -1261,10 +1245,7 @@ function RetainedInspector({
   onSelectAndExpand
 }: {
   topicPath: string;
-  message: string | null;
-  qos: number;
-  size?: number;
-  updatedAt?: string;
+  retained: RetainedNode | null;
   onRelease?: (topic: string) => void;
   isLoading: boolean;
   onClose?: () => void;
@@ -1276,7 +1257,8 @@ function RetainedInspector({
   onSelectAndExpand?: (content: InspectorContent) => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const hasMessage = message !== null;
+  const { message, messageBinary, size, qos, updatedAt } = retained ?? {};
+  const hasMessage = message !== undefined;
 
   const copyContent = () => {
     if (message) {
@@ -1366,9 +1348,6 @@ function RetainedInspector({
 
   const stats = calculateRetainedStats();
 
-  // Get message stats if available
-  const msgStats = hasMessage && message ? getMessageStats(message, size) : null;
-
   return (
     <div className="flex flex-col h-full bg-white border-l border-gray-200">
       {/* Header */}
@@ -1398,7 +1377,7 @@ function RetainedInspector({
         </div>
 
         {/* Message content */}
-        {hasMessage && (
+        {hasMessage && !messageBinary && (
           <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-bold text-gray-700 uppercase tracking-wide">Message Content</h4>
@@ -1412,14 +1391,14 @@ function RetainedInspector({
             </div>
             <div className="bg-gray-900 rounded-lg p-4 overflow-auto max-h-[300px]">
               <pre className="text-xs font-mono text-green-400 whitespace-pre-wrap break-all">
-                {formatMessage(message || '')}
+                {formatMessage(message)}
               </pre>
             </div>
           </div>
         )}
 
         {/* Message Details (only for leaf topics with messages) */}
-        {hasMessage && msgStats && (
+        {hasMessage && (
           <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
             <h4 className="text-xs font-bold text-orange-700 uppercase tracking-wide mb-3 flex items-center gap-2">
               <Database className="w-4 h-4" />
@@ -1429,7 +1408,7 @@ function RetainedInspector({
               <div className="bg-white rounded-lg p-3 border border-orange-100">
                 <div className="text-xs text-orange-600 font-medium mb-1">Size</div>
                 <div className="text-2xl font-bold text-gray-900">
-                  {formatBytes(msgStats.messageSize)}
+                  {size} B
                 </div>
               </div>
               <div className="bg-white rounded-lg p-3 border border-orange-100">
@@ -1438,12 +1417,16 @@ function RetainedInspector({
               </div>
               <div className="bg-white rounded-lg p-3 border border-orange-100">
                 <div className="text-xs text-blue-600 font-medium mb-1">Format</div>
-                <div className="text-lg font-bold text-gray-900">{msgStats.format}</div>
+                <div className="text-lg font-bold text-gray-900">
+                  {messageBinary ? <BinaryBadge /> : detectMessageFormat(message).toUpperCase()}
+                </div>
               </div>
-              <div className="bg-white rounded-lg p-3 border border-orange-100">
-                <div className="text-xs text-gray-600 font-medium mb-1">Lines</div>
-                <div className="text-2xl font-bold text-gray-900">{msgStats.lineCount}</div>
-              </div>
+              {!messageBinary && (
+                <div className="bg-white rounded-lg p-3 border border-orange-100">
+                  <div className="text-xs text-gray-600 font-medium mb-1">Lines</div>
+                  <div className="text-2xl font-bold text-gray-900">{message.split('\n').length}</div>
+                </div>
+              )}
             </div>
           </div>
         )}

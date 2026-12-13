@@ -1,4 +1,32 @@
 import React from 'react';
+import type { RetainedMessage } from '../../types';
+
+export function BinaryBadge() {
+  return (
+    <span className="text-xs font-bold text-orange-700 bg-orange-100 px-2 py-1 rounded" title="Binary content is not shown">
+      BINARY
+    </span>
+  );
+}
+
+export function RetainedPreview({ data }: { data: Partial<RetainedMessage> }) {
+  return (
+    <>
+      <div className="text-xs text-gray-600 mt-1">
+        QoS: {data.qos ?? 'Unknown'}
+        {data.size !== undefined && <span> • Size: {data.size} bytes</span>}
+        {data.messageBinary && <span className="ml-2"><BinaryBadge /></span>}
+      </div>
+      {data.message && !data.messageBinary && (
+        <div className="mt-2 bg-black rounded-lg p-3 overflow-hidden">
+          <div className="text-xs font-mono text-green-400 line-clamp-2 break-all">
+            {data.message}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
 
 /**
  * Shared UI components for Inspector panels

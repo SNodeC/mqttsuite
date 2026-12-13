@@ -9,6 +9,7 @@ import { Menu, Activity, BarChart3 } from 'lucide-react';
 import {
   TopicNode,
   ClientNode,
+  RetainedMessage,
   RetainedNode,
   ActivityEvent,
   InspectorContent,
@@ -300,7 +301,7 @@ export default function App() {
           // Don't add to activity feed - just updates status
         },
         'retained-message-set': (data: any) => {
-          handleRetainedMessageSet(data.topic, data.message, data.qos, data.size, data.clientId);
+          handleRetainedMessageSet(data);
           addActivityEvent('retained-message-set', data);
         },
         'retained-message-deleted': (data: any) => {
@@ -398,6 +399,7 @@ export default function App() {
         willFlag: data.willFlag,
         willTopic: data.willTopic,
         willMessage: data.willMessage,
+        willMessageBinary: data.willMessageBinary,
         willQoS: data.willQoS,
         willRetain: data.willRetain,
         connectFlags: data.connectFlags,
@@ -575,7 +577,8 @@ export default function App() {
     });
   };
 
-  const handleRetainedMessageSet = (topic: string, message: string, qos: number, size?: number, clientId?: string) => {
+  const handleRetainedMessageSet = (data: RetainedMessage & { topic: string }) => {
+    const { topic, clientId } = data;
     // Update lastActivity if clientId is provided
     if (clientId) {
       setClientList(prev => {
@@ -588,33 +591,7 @@ export default function App() {
       });
     }
 
-    setRetainedMessages(prev => {
-      const parts = topic.split('/');
-      const newTree = updateRetainedNode(prev, parts, 0, message, qos);
-
-      const addMetadata = (nodes: RetainedNode[], pathParts: string[], index: number): RetainedNode[] => {
-        return nodes.map(node => {
-          if (index < pathParts.length && node.name === pathParts[index]) {
-            if (index === pathParts.length - 1 && node.message !== undefined) {
-              return {
-                ...node,
-                size: size || new Blob([message]).size,
-                updatedAt: new Date().toISOString(),
-                clientId: clientId || node.clientId
-              };
-            } else if (node.children) {
-              return {
-                ...node,
-                children: addMetadata(node.children, pathParts, index + 1)
-              };
-            }
-          }
-          return node;
-        });
-      };
-
-      return addMetadata(newTree, parts, 0);
-    });
+    setRetainedMessages(prev => updateRetainedNode(prev, topic.split('/'), 0, data));
   };
 
   const handleRetainedMessageDeleted = (topic: string, clientId?: string) => {
@@ -808,10 +785,8 @@ export default function App() {
 
       return {
         fullPath,
-        name: node.name,
-        size: node.size,
+        ...node,
         hasMessage: node.message !== undefined,
-        message: node.message,
         children: node.children?.map(c => convert(c, fullPath)) || []
       };
     };

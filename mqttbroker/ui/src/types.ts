@@ -20,6 +20,7 @@ export interface ClientNode {
   protocolLevel?: number;
   loopPrevention?: boolean;
   willMessage?: string;
+  willMessageBinary?: boolean;
   willTopic?: string;
   willQoS?: number;
   willFlag?: boolean;
@@ -43,12 +44,17 @@ export interface ClientSubscription {
   qos: number;
 }
 
-export interface RetainedNode {
+export interface RetainedMessage {
+  message: string;
+  messageBinary?: boolean;
+  size: number;
+  qos: number;
+  clientId?: string;
+}
+
+export interface RetainedNode extends Partial<RetainedMessage> {
   name: string;
   children?: RetainedNode[];
-  message?: string;
-  qos?: number;
-  size?: number;
   updatedAt?: string;
 }
 
@@ -90,10 +96,7 @@ export type ActivityEvent =
       timestamp: string;
       type: 'retained-message-set';
       topic: string;
-      message?: string;
-      qos: number;
-      size?: number;
-    }
+    } & RetainedMessage
   | {
       id: string;
       timestamp: string;
@@ -132,12 +135,8 @@ export interface ExplorerClientNode {
   connectedAt?: string;
 }
 
-export interface ExplorerRetainedNode {
-  name: string;
+export interface ExplorerRetainedNode extends RetainedNode {
   fullPath: string;
   children: ExplorerRetainedNode[];
-  size?: number;
-  qos?: number;
   hasMessage: boolean;
-  message?: string;
 }

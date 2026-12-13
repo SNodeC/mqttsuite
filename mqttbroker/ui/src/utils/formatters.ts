@@ -55,23 +55,6 @@ export function formatUptime(ms: number): string {
 }
 
 /**
- * Format byte size to human-readable format (e.g., "1.5 KB", "234 B")
- */
-export function formatBytes(bytes: number | undefined): string {
-  if (!bytes) return '0 B';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-/**
- * Legacy alias for formatBytes
- */
-export function formatSize(bytes: number | undefined): string {
-  return formatBytes(bytes);
-}
-
-/**
  * Format QoS level with label
  */
 export function formatQoS(qos: number): string {
@@ -108,19 +91,4 @@ export function formatMessage(message: string): string {
     }
   }
   return message;
-}
-
-/**
- * Get message statistics
- */
-export function getMessageStats(message: string, size?: number) {
-  const format = detectMessageFormat(message);
-  const lineCount = message.split('\n').length;
-  const messageSize = size ?? new Blob([message]).size;
-
-  return {
-    format: format.toUpperCase(),
-    lineCount,
-    messageSize,
-  };
 }
