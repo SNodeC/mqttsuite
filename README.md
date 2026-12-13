@@ -27,7 +27,7 @@
 
 **From a device message to an integrated system.**
 
-MQTTSuite is a set of five C++ applications for **MQTT 3.1.1**: run a broker, translate topics and payloads, connect separate brokers, publish and subscribe from the command line, or persist messages in MariaDB. Use the applications independently or combine them into a pipeline that fits your devices and existing services.
+MQTTSuite provides six C++ applications for **MQTT 3.1.1**. Run a broker, translate topics and payloads, connect separate brokers, publish and subscribe from the command line, persist messages in MariaDB or exchange messages with Model Context Protocol clients. Use the applications independently or combine them into a pipeline that fits your devices and existing services.
 
 <!-- snodec:begin menu -->
 <p>
@@ -314,8 +314,9 @@ If the first exchange fails, use [connection troubleshooting](docs/guides/deploy
 - **MQTTBridge** (`mqttbridge`) — Connect outward to multiple brokers and relay selected topics between them, with configured prefixes and loop prevention.
 - **MQTTCli** (`mqttcli`) — Publish, subscribe and diagnose connections from a terminal or script.
 - **MQTTStore** (`mqttstore`) — Store raw MQTT messages in MariaDB and optionally project JSON fields into application-owned typed tables.
+- **[MQTTMCP](docs/guides/mqttmcp.md#banner)** (`mqttmcp`) — Publish, subscribe, wait for messages and read latest values through standard MCP tools and resources.
 
-MQTTIntegrator, MQTTBridge and MQTTStore connect as MQTT clients; they do not require MQTTBroker as the other endpoint. MQTTBridge is not another broker listener. Its optional `loop_prevention` setting uses a non-standard bridge flag that must be supported by the remote broker; the [two-broker example](#bridge-separate-brokers) explains the distinction.
+MQTTIntegrator, MQTTBridge, MQTTStore and MQTTMCP connect as MQTT clients; they do not require MQTTBroker as the other endpoint. MQTTBridge is not another broker listener. Its optional `loop_prevention` setting uses a non-standard bridge flag that must be supported by the remote broker; the [two-broker example](#bridge-separate-brokers) explains the distinction.
 
 ### Connect it your way
 
@@ -326,6 +327,8 @@ MQTTIntegrator, MQTTBridge and MQTTStore connect as MQTT clients; they do not re
 | Unix socket | `un-mqtt` | `un-mqtts` |
 | WS broker | `in-http` | `in-https` |
 | WS client | `in-wsmqtt` | `in-wsmqtts` |
+
+MQTTMCP selects one IPv4 MQTT endpoint and one MCP transport per process. See the [MQTTMCP guide](docs/guides/mqttmcp.md#banner) for stdio, Streamable HTTP and HTTPS.
 
 IPv4, IPv6 and Unix socket rows use MQTT directly; their instance names apply to both broker and clients. WS means MQTT over WebSocket; those rows show IPv4 instances.
 
@@ -340,7 +343,7 @@ Built on [SNode.C](https://github.com/SNodeC/snode.c#banner), each application p
   <img src="docs/media/message-flow.svg" alt="Example message paths: devices publish to a broker; an integrator transforms and republishes, a bridge forwards to another broker, and a store persists messages in MariaDB.">
 </picture>
 
-*Choose the branches you need. These are cooperating applications, not five mandatory stages in one pipeline.*
+*Choose the branches you need. Each application can run independently.*
 
 ## Configuration
 
@@ -352,6 +355,7 @@ Use the [runtime configuration guide](docs/guides/deployment.md#configuration) t
 - **MQTTBroker web listeners:** `in-http` / `in-https` combine MQTT-over-WebSocket and the client-inspection UI. They are not separate public/private listeners.
 - **MQTTBridge:** `admin-legacy` (8081) and `admin-tls` (8082) expose mutable bridge configuration without built-in authentication. Disable them when unused; isolate or authenticate access outside the application when enabled.
 - **MQTTIntegrator:** its mapping-admin HTTP API uses built-in Basic-auth credentials `admin` / `admin` and can rewrite the mapping file. Disable `in-http` and `in-https` unless that API is deliberately isolated behind access controls.
+- **MQTTMCP** defaults to local stdio with no topic grants. Remote instances require a private token file. Use separate instances for independent consumers.
 
 Review the [deployment guide](docs/guides/deployment.md#banner) before exposing a service.
 
@@ -360,11 +364,12 @@ Review the [deployment guide](docs/guides/deployment.md#banner) before exposing 
 
 The API menu opens a legacy Doxygen reference snapshot. For current platform availability and installation instructions, use the [Packages matrix](https://github.com/SNodeC/Packages#banner).
 
-[Documentation index](docs/README.md#banner) — the existing guides and MQTTStore reference.
+[Documentation index](docs/README.md#banner) — guides and application references.
 
 - **Translate messages:** [Mapping walkthrough](docs/guides/mapping.md#banner)
 - **Link brokers:** [Bridge walkthrough](docs/guides/bridging.md#banner)
 - **Store telemetry:** [Storage walkthrough](docs/guides/storage.md#banner) and [MQTTStore reference](docs/mqttstore-user-guide.md#banner)
+- [Exchange MQTT messages with MCP clients](docs/guides/mqttmcp.md#banner)
 - **Choose packages:** [Binary packages](https://github.com/SNodeC/Packages#banner)
 - **Run a service:** [Deployment guide](docs/guides/deployment.md#banner)
 - **Extend applications:** [API reference](https://snodec.github.io/mqttsuite-doc/html/namespacemqtt.html) and [SNode.C](https://github.com/SNodeC/snode.c#banner)

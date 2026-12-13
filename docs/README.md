@@ -37,4 +37,5 @@ Start with the [repository README](../README.md#quick-start) for a first working
 - [Topic and payload mapping](guides/mapping.md#banner)
 - [Broker bridging](guides/bridging.md#banner)
 - [Storage walkthrough](guides/storage.md#banner)
+- [MQTTMCP tools and resources](guides/mqttmcp.md#banner)
 - [Configuration and deployment](guides/deployment.md#banner)

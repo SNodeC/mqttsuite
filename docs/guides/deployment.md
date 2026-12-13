@@ -59,6 +59,8 @@ MQTTIntegrator starts its own mapping-admin API on `in-http` (default port 8085)
 
 MQTTBridge starts `admin-legacy` on **8081** and `admin-tls` on **8082** by default. Its router serves `/config` and allows bridge-definition changes, without built-in authentication middleware. With a valid `bridge.json`, disable both with `mqttbridge bridge --definition bridge.json admin-legacy --disabled admin-tls --disabled` when unused. To use management deliberately, configure their `local --host` and ports, keep them private, and put remote access behind an external authenticated TLS boundary. TLS on `admin-tls` encrypts the connection; it does not add a user login.
 
+[MQTTMCP](mqttmcp.md#https-and-remote-deployment) uses one process per consumer. Keep stdio private to its launching host. Protect remote access with HTTPS and a dedicated token file, and grant only the needed filters.
+
 MQTTBroker records CONNECT username/password fields but does not validate them or enforce topic ACLs. Restrict broker access through network controls or an authenticated gateway.
 
 For MQTT over WebSockets, use a client advertising the **`mqtt`** subprotocol. TLS/WSS requires certificates, private keys and peer-trust settings. Do not ship the repository’s demo certificates as production identity material.

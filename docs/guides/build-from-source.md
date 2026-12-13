@@ -23,14 +23,16 @@ Build and install on the Linux machine that will run the software.
 
 ### Requirements
 
-Install **SNode.C before configuring MQTTSuite**. Use [SNode.C’s prebuilt DEB/RPM packages](https://github.com/SNodeC/Packages#banner) (which include headers and CMake files), or follow the [SNode.C → Build → Native Linux build](https://github.com/SNodeC/snode.c#banner). OpenWrt runtime packages do not provide the development files needed for a native build. Current MQTTSuite CMake files request **SNode.C 2.0.0** using its package compatibility rules. Build both from compatible revisions if you are working on their APIs; do not combine arbitrary old libraries and current headers.
+Install **SNode.C before configuring MQTTSuite**. Use [SNode.C’s prebuilt DEB/RPM packages](https://github.com/SNodeC/Packages#banner) (which include headers and CMake files), or follow the [SNode.C → Build → Native Linux build](https://github.com/SNodeC/snode.c#banner). OpenWrt runtime packages do not provide the development files needed for a native build.
+
+For this development branch, [build a matching SNode.C stage](mqttmcp.md#build-from-the-matching-sources) with MQTT and MCP support. MQTTMCP requests SNode.C 5.0.1. Older 5.0.1 packages can lack required interfaces even though the release number matches. Keep headers and libraries together from the same build.
 
 The suite requires C++20 and CMake 3.18+. The full build also needs the SNode.C components for the chosen transports and MariaDB integration. On Debian/Ubuntu:
 
 ```text
 sudo apt-get update
 sudo apt-get install git cmake ninja-build g++ pkg-config \
-  nlohmann-json3-dev libssl-dev libmariadb-dev
+  nlohmann-json3-dev libssl-dev libmariadb-dev libpcre2-dev python3 openssl
 ```
 
 ### Build and install
@@ -59,6 +61,7 @@ mqttbroker --help
 mqttcli --help
 mqttbridge bridge --help
 mqttstore in-mqtt --help=expanded
+mqttmcp mcp --help
 ```
 
 Run the checks for the applications you installed. Keep source installations and package-managed installations separate; stale libraries or WebSocket plugins can otherwise be selected at runtime.
@@ -119,9 +122,9 @@ OpenWrt builds and stages SNode.C before compiling MQTTSuite, as declared by the
 
 This example creates unsigned packages for local use. Adjust the parallel job count to the build host. In an existing SDK, retain your `.config` and change selections through `make menuconfig` instead of replacing it.
 
-Use **Network / MQTTSuite** in `make menuconfig`. `CONFIG_PACKAGE_<package>=m` builds an installable package; `y` also selects it for an image build; `n` omits it unless required by a selected consumer. `mqttsuite` selects all five applications and both mapping plugins. Required SNode.C layers are selected automatically. See the [package catalog](https://github.com/SNodeC/Packages/blob/main/docs/catalogs/mqttsuite.md#banner) for contents.
+Use **Network / MQTTSuite** in `make menuconfig`. `CONFIG_PACKAGE_<package>=m` builds an installable package; `y` also selects it for an image build; `n` omits it unless required by a selected consumer. `mqttsuite` selects all six applications and both mapping plugins. Required SNode.C layers are selected automatically. See the [package catalog](https://github.com/SNodeC/Packages/blob/main/docs/catalogs/mqttsuite.md#banner) for contents.
 
-MQTTSuite compiles only selected applications. Each has eight transport options; WebSocket plugins compile and ship only with WS enabled. TLS requires its base socket family; WSS requires WS and an enabled TLS family. WS requires a socket family. IPv4 TCP is retained when both IPv6 and Unix sockets are disabled. Unix-socket TLS defaults to disabled. Mapping plugins are selected separately for packaging.
+The `mqttsuite-mcp` package includes IPv4 MQTT with TCP or TLS and MCP over stdio, HTTP or HTTPS. The other five applications have eight transport options each. WebSocket plugins compile and ship only with WS enabled. TLS requires its base socket family; WSS requires WS and an enabled TLS family. WS requires a socket family. IPv4 TCP is retained when both IPv6 and Unix sockets are disabled. Unix-socket TLS defaults to disabled. Mapping plugins are selected separately for packaging.
 
 <details>
 <summary>MQTTSuite transport defaults</summary>
@@ -175,7 +178,7 @@ All rows have the `CONFIG_` prefix in `.config`. Enabling a row compiles that ap
 
 The IPv4 TCP switch is mandatory when both IPv6 TCP and Unix sockets are off. Integrator and bridge have upstream unconditional IPv4 HTTP and HTTPS admin servers, so disabling MQTT TLS does not remove their admin TLS dependency.
 
-All 40 transport symbols and the five application selectors participate in recipe reconfiguration. Mapping plugin selectors govern separate package emission. SNode.C is a build/runtime dependency.
+All 40 transport symbols and the six application selectors participate in recipe reconfiguration. Mapping plugin selectors govern separate package emission. SNode.C is a build/runtime dependency.
 
 </details>
 

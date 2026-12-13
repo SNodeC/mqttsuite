@@ -8,7 +8,7 @@
 
 # Guides
 
-Guides for building, deploying, bridging, mapping and storing with MQTTSuite.
+Guides for building, deploying, bridging, mapping, storing and using MCP with MQTTSuite.
 
 ## Sections
 
@@ -16,6 +16,7 @@ Guides for building, deploying, bridging, mapping and storing with MQTTSuite.
 - [Connect two brokers](bridging.md#banner)
 - [Build and install MQTTSuite from source](build-from-source.md#banner)
 - [Configure and deploy MQTTSuite](deployment.md#banner)
+- [Exchange MQTT messages with MCP clients](mqttmcp.md#banner)
 - [Map messages into the form your application needs](mapping.md#banner)
 - [Persist messages and project useful fields](storage.md#banner)
 <!-- snodec:end section-pages -->
