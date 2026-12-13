@@ -10,7 +10,7 @@ Use one process per independent consumer. Local stdio gives the launching client
 
 ## Build from the matching sources
 
-Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Use SNode.C master containing `79fcd5d2079a3e27b0844f9daffd0554c6e985b8`. Older SDKs reporting 5.0.1 may have different headers, libraries and MQTT submission interfaces. Keep the stage private to the revision and toolchain.
+Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Use SNode.C development revision `f2e9ac9f5b63acc05038154223884a73aad01132` or a compatible successor. Released 5.0.1 lacks required interfaces. The development SDK still reports 5.0.1 and includes ABI changes. Configure checks compilation and linkage of MQTT submission, occupancy, persistence error reporting and MCP completion. Rebuild applications and plugins together. Keep the stage private to the revision and toolchain.
 
 From the MQTTSuite root, build into a fresh sibling directory. The SNode.C applications include the example MCP client used below.
 
@@ -46,7 +46,7 @@ mqttmcp in-mqtts tls --help
 mqttmcp mcp-https tls --help
 ```
 
-The root `session` section applies to the selected broker. The root `mcp` section selects the two endpoints and holds the consumer's permissions and limits. Only the selected pair starts. Named endpoint sections retain the normal SNode.C address, socket, timeout, retry and TLS options.
+The root `session` section applies to the selected broker. The root `mcp` section selects the two endpoints and holds the consumer's permissions and limits. Choose `stdio`, `http` or `https` and `mqtt` or `mqtts` as selector values. Use instance names such as `mcp-stdio` and `in-mqtt` for their settings. Only the selected pair starts. Named endpoint sections retain the normal SNode.C address, socket, timeout, retry and TLS options.
 
 | Section and option | Meaning and default |
 | --- | --- |

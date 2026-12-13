@@ -68,13 +68,17 @@ namespace mqtt::mqttmcp::lib {
     ConfigMcp::ConfigMcp(utils::SubCommand* parent)
         : mcp::server::Config(parent)
         , transportOpt(setConfigurable(addOption("--transport",
-                                                 "Select mcp-stdio, mcp-http or mcp-https",
+                                                 "Select stdio, http or https (instances mcp-stdio, mcp-http or mcp-https)",
                                                  "stdio|http|https",
                                                  "stdio",
                                                  CLI::IsMember({"stdio", "http", "https"})),
                                        true))
-        , brokerOpt(setConfigurable(
-              addOption("--broker", "Select in-mqtt or in-mqtts", "mqtt|mqtts", "mqtt", CLI::IsMember({"mqtt", "mqtts"})), true))
+        , brokerOpt(setConfigurable(addOption("--broker",
+                                              "Select mqtt or mqtts (instances in-mqtt or in-mqtts)",
+                                              "mqtt|mqtts",
+                                              "mqtt",
+                                              CLI::IsMember({"mqtt", "mqtts"})),
+                                    true))
         , tokenFileOpt(setConfigurable(addOption("--token-file",
                                                  "File containing the single consumer bearer token (required for HTTP and HTTPS)",
                                                  "filename",
@@ -125,6 +129,7 @@ namespace mqtt::mqttmcp::lib {
                                                 CLI::TypeValidator<std::string>()),
                                       true)
                           ->take_all()) {
+        description("MQTT and MCP endpoints, consumer permissions, resources, limits and Origin policy");
     }
 
     ConfigMcp::~ConfigMcp() = default;

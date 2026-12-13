@@ -376,7 +376,7 @@ The API menu opens a legacy Doxygen reference snapshot. For current platform ava
 
 ## Platforms and packages
 
-Native Linux source builds need a C++20 toolchain (GCC 12.2+ or Clang 13+), CMake 3.18+ and a compatible SNode.C 3.x installation (3.0.0 or newer). Signed packages cover Debian, Ubuntu, Rocky Linux, Fedora, Raspberry Pi OS and OpenWrt; check [Packages](https://github.com/SNodeC/Packages#banner) for the current release/architecture matrix.
+Native Linux source builds need a C++20 toolchain (GCC 12.2+ or Clang 13+), CMake 3.18+ and a [matching SNode.C development build](docs/guides/mqttmcp.md#build-from-the-matching-sources). Signed packages cover Debian, Ubuntu, Rocky Linux, Fedora, Raspberry Pi OS and OpenWrt. Check [Packages](https://github.com/SNodeC/Packages#banner) for the current release/architecture matrix.
 
 ### Install
 
@@ -387,7 +387,7 @@ The Rocky Linux 9 package hook activates GCC Toolset 14.
 ## Releases
 
 
-[Release history and release notes](https://github.com/SNodeC/mqttsuite/releases). SNode.C and MQTTSuite have independent release histories. This source tree requires a compatible SNode.C 3.x installation (3.0.0 or newer); keep application libraries and transport plugins ABI-compatible. See [upgrade checks](docs/guides/deployment.md#before-an-upgrade).
+[Release history and release notes](https://github.com/SNodeC/mqttsuite/releases). SNode.C and MQTTSuite have independent release histories. The released SNode.C 5.0.1 SDK lacks interfaces required by this development tree. Rebuild applications, libraries and transport plugins together with the matching development SDK. See [upgrade checks](docs/guides/deployment.md#before-an-upgrade).
 
 ## Contributing
 
