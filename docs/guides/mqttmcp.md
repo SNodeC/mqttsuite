@@ -62,6 +62,8 @@ The root `session` section applies to the selected broker. The root `mcp` sectio
 | `mcp --allow-subscribe FILTER` | Authorize exactly this filter for dynamic interest. Default deny. |
 | `mcp --subscribe FILTER` | Authorize exactly this filter and request it at startup. |
 | `mcp --resource TOPIC` | Map one concrete topic within an authorized filter. It starts receiving when matching interest is established. |
+| `mcp --claude-channel TOPIC` | Allow one exact authorized topic for [Claude Channels](#claude-code-channels). Repeatable and off by default. Requires stdio. |
+| `mcp --claude-min-interval-ms 1000` | Minimum time between attempts across all Claude topics, 100–3600000 ms. No effect without channel grants. |
 | `mcp --max-messages 256 --max-bytes 1048576` | Inbox bounds of 1–4096 messages and 1–67108864 bytes of serialized publication JSON. |
 | `mcp --max-incoming-payload-bytes 65536` | Decoded bytes per observed MQTT payload, 0–16777216. Zero permits only empty payloads. |
 | `mcp --max-outgoing-payload-bytes 65536` | Separate decoded byte limit for `mqtt_publish`, 0–16777216. |
@@ -231,6 +233,108 @@ Use `--subscribe 'plant/#' --resource 'plant//line 1/%'` in the `mcp` section. `
 
 For 2025-11-25 use `resources/subscribe` with `{"uri":"mqtt://latest/topic-demo%2Fin"}` and keep the HTTP session's GET event stream open when using HTTP. For 2026-07-28 use `subscriptions/listen` with `{"notifications":{"resourceSubscriptions":["mqtt://latest/topic-demo%2Fin"]}}`. On `notifications/resources/updated`, read the URI again. Intermediate values can be superseded before the read.
 
+## Event delivery and conversation control
+
+A tool result or latest-value read is ordinary MCP communication. A resource change tells a subscribed host to read again. A host can also leave a consuming `mqtt_wait` outstanding without running a model. Completing it answers that request. Only the host can supply external context to a conversation or authorize an inference turn. MQTTMCP never selects conversations, starts app-servers or relays permission prompts.
+
+For Codex, follow [Receiving MQTT observations through AISuite](mqttmcp-aisuite.md). The verified controller uses the existing bridge connection and thread's MCP server. The guide includes an account-free test, JSON-RPC examples, the revocation race and the Phase 5 handover.
+
+### Claude Code Channels
+
+[Channels](https://code.claude.com/docs/en/channels) entered research preview with [Claude Code 2.1.80](https://code.claude.com/docs/en/changelog). The installed 2.1.331 client connected to MQTTMCP in an isolated MCP health check. Delivering to a running session requires Anthropic authentication through claude.ai or a Console key, feature-flag access, applicable organization approval and explicit session selection. Team and Enterprise administrators must enable channels. Bedrock, Google Cloud's Agent Platform and Microsoft Foundry are outside this preview. A successful health check alone does not establish a channel listener.
+
+Use a separate local stdio process for the trusted launching session. Keep broker input restricted to trusted publishers with broker ACLs or an isolated broker. MQTT 3.1.1 PUBLISH carries no authenticated publisher identity for MQTTMCP to verify. Never use a sender name inside a payload as proof of identity. Even an authorized source supplies untrusted data.
+
+Start the isolated broker from the [HTTP example](#bidirectional-example-over-streamable-http) on port 18883, with separate working directories and client IDs. In a disposable, approved Claude development profile, register the local server. Keep input and reply topics disjoint. This example grants the channel only the exact topic `demo/in` within the startup filter.
+
+```sh
+umask 077
+mqttmcp -w "$PWD/channel.conf" session --client-id claude-demo \
+  in-mqtt remote --host 127.0.0.1 --port 18883 \
+  mcp --subscribe 'demo/+' --claude-channel demo/in --claude-min-interval-ms 1000 \
+  --resource demo/in --allow-publish reply/out
+claude mcp add --scope local mqtt -- "$(command -v mqttmcp)" --config-file "$PWD/channel.conf"
+claude mcp list
+```
+
+The configuration write exits with 2. A normal MCP session can use the tools without enabling Claude's event handling. The [Channels reference](https://code.claude.com/docs/en/channels-reference) describes `--channels` for approved channels. MQTTMCP is a custom server. Only in an authorized local development session where Anthropic and workspace policy permit custom channels, use the documented preview selector `claude --dangerously-load-development-channels server:mqtt` and review the prompt. It skips the approved channel list. Do not use this flag for production or to override a restriction. No channel permission relay is declared.
+
+Wait for the session's channel notice and confirm `mqtt_subscriptions` shows active interest. Use these commands in two other terminals with the same test broker, starting the subscriber first.
+
+```sh
+mqttcli --config-file /dev/null in-mqtt --disabled=false remote --port 18883 \
+  session --client-id channel-monitor sub --topic reply/out
+```
+
+```sh
+mqttcli --config-file /dev/null in-mqtt --disabled=false remote --port 18883 \
+  session --client-id channel-source pub --topic demo/in --message sensor-17 socket --reconnect=false
+```
+
+An authorized listener can present the observation in the open session. To test a reply, explicitly request and approve a fixed `mqtt_publish` with `{"topic":"reply/out","payload":"ack","qos":1}`. The observer should receive `ack`. The publication supplies no permission to reply, execute a command or change sandbox settings. Restart the session without the channel selector to stop harness handling. Remove the server grant and restart MQTTMCP to stop outgoing events.
+
+### Channel wire contract
+
+Only a configured stdio server advertises `capabilities.experimental["claude/channel"] = {}` at MCP 2025-11-25 initialization. Its standard instructions identify MQTT payloads as untrusted. The enabled status tool explains the event body and reply tool. This is a server-only extension. No bilateral client declaration is required. No Claude capability is advertised in 2026-07-28 discovery. A configured process with a modern client retains ordinary MCP behavior and has no legacy channel writer.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "notifications/claude/channel",
+  "params": {
+    "content": "{\"bytes\":2,\"dup\":false,\"encoding\":\"base64\",\"id\":17,\"payload\":\"AP8=\",\"qos\":1,\"receivedMs\":1797162747152,\"retained\":false,\"topic\":\"demo/in\"}",
+    "meta": {"event_id": "17"}
+  }
+}
+```
+
+Parse `content` as the same publication JSON used by the inbox and resources. A literal less-than sign is JSON-escaped to keep it inside the channel body. The metadata string is the process-local reception ID in decimal. No topic or payload becomes a tag attribute. Use a consumer instance and process lifetime with the ID. Equal payloads may produce distinct observations. Do not infer exactly-once processing from packet IDs, DUP, an event ID, a write or an acknowledgement.
+
+- Up to 64 repeatable exact topic grants, each at most 256 bytes, must match a configured subscription permission. Wildcards in a channel grant, unpermitted topics and a non-stdio endpoint with channel grants fail startup. A grant creates no subscription. With `--allow-subscribe` alone, call `mqtt_subscribe` first. The ordinary desired and active or pending interest test applies. Unsubscribe stops that interest, subject to overlapping subscriptions.
+- MQTTMCP skips RETAIN deliveries including startup and resubscription snapshots. They still participate in ordinary wait, inbox and resource handling. A broker can forward a live update with RETAIN clear even if the publisher requested retention. On the Codex path the host must inspect the retained flag itself.
+- The channel accepts a complete body up to 8192 UTF-8 bytes after channel escaping. The ordinary incoming payload limit applies first. MCP message and output limits also cover the envelope. Smaller configured budgets can refuse an otherwise eligible event. A saturated stdio writer can close the transport.
+- The minimum interval is process-wide and uses a monotonic clock. It applies to handoff attempts, including refusals. There is no timer, retry, backlog or catch-up. `mqtt_status.claudeRejected` appears when configured and counts matching live observations skipped for capacity, interval, missing recipient or refused handoff. Ordinary inbox loss remains in `dropped`. Retained and out-of-scope topics do not count as rejections.
+- Registration precedes attachment. After `notifications/initialized`, SNode.C supplies a sender bound to the current writer. It rechecks lifetime, method, recipient access and output limits. Reinitialization invalidates the old writer. EOF stops the process. A successful send establishes only local handoff. The session can ignore it or close before processing. Changing grants requires restarting with an appropriate private MQTT identity and session store.
+- The application updates any resource, serves a wait or buffers the observation, then independently offers a channel event. An accepted wait can leave no message for a later receive. The event body is self-contained and a mapped latest value can advance independently. Large skipped events remain subject to normal inbox and resource limits.
+
+```mermaid
+sequenceDiagram
+    participant H as Claude Code
+    participant S as SNode.C MCP stdio
+    participant A as MqttMcp
+    participant B as Broker
+    H->>S: initialize
+    S-->>H: experimental claude/channel
+    H->>S: notifications/initialized
+    S-->>A: Writer-bound sender
+    B->>A: MQTT publication via Mqtt
+    A->>A: Accept once, update resource and serve wait or inbox
+    opt Granted live topic and available budget
+        A->>S: Offer serialized observation
+        S-->>H: notifications/claude/channel
+    end
+    opt Separately approved reply
+        H->>S: tools/call mqtt_publish
+        S->>A: Validated tool request
+        A->>B: Authorized publication
+    end
+```
+
+Run `ctest --test-dir "$suite" -R '^mqttmcp_claude_channels$' --output-on-failure` for the verified protocol equivalent with a real isolated broker, independent MQTT peer and controlled session recovery. The test verifies both directions, including binary data, a stale writer and a fixed reply. It does not authenticate Claude or run inference.
+
+### Other event mechanisms
+
+| Surface checked on 2026-12-13 | Deployment and host participation | MQTTMCP decision |
+| --- | --- | --- |
+| [Standard subscriptions](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions) | Legacy resource subscription or modern request-bound listen on stdio or HTTP. The caller owns the stream, cancellation and reread. | Existing latest-value policy. Intermediate publications can be superseded. No standard idle turn. |
+| [MCP Events SEP-3415](https://github.com/modelcontextprotocol/ext-events/blob/main/docs/design-sketch-proposal.md) and [reference server](https://github.com/modelcontextprotocol/servers/blob/main/src/everything/docs/features.md) | Beta event discovery, cursor polling or request-scoped streaming with activation, heartbeats, cancellation and replay semantics. Webhooks have a different lifetime. | SNode.C extension declarations and exact notification names alone do not add event RPC handlers or cursor history. Neither priority harness uses this stream for ordinary configured servers. Defer a generic extension until a concrete consumer and replay policy exist. |
+| [OpenAI MCP Events](https://developers.openai.com/plugins/build/mcp-events) | Work chats on web, desktop Work with Cloud selected, and dots. Streamable HTTP initialization or MCP 2026-07-28 HTTP, plugin and workspace policy, user-selected monitoring. Webhooks only. | Requires authenticated persistent `events/list`, `events/subscribe` and `events/unsubscribe` support, verified HTTPS callbacks, signing, expiry and delivery recovery. Separate scope. No webhook service or Codex activation implied. |
+| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) | Local stdio or remote MCP. Resource references read content when the user submits a message. | Existing tools and resources fit. No independent session activation established. |
+| [VS Code Copilot](https://code.visualstudio.com/docs/agent-customization/mcp-servers) | User-trusted configured servers and plugin tools. The agent host controls tool calls. | Existing tools fit. No supported MQTT-driven idle activation established. |
+| [OpenCode MCP](https://opencode.ai/docs/mcp-servers/) and [session API](https://opencode.ai/docs/server/) | Local stdio or Streamable HTTP tools. Prompt submission belongs to a separate host API. | No direct session control from MQTTMCP. A host could own a wait. No extra server contract established. |
+
+The additional harness rows reflect documentation review only. No account, plugin or production callback endpoint was configured for these surfaces.
+
 ## Ownership and message flow
 
 ```mermaid
@@ -264,7 +368,7 @@ sequenceDiagram
     A->>S: Complete first eligible reply
     alt Accepted
         S-->>C: Publication
-    else Inactive
+    else Rejected or Inactive
         A->>A: Try next waiter or buffer
     end
 ```
