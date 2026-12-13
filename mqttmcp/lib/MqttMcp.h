@@ -60,7 +60,7 @@ namespace mqtt::mqttmcp::lib {
         struct Subscription {
             bool desired = false;
             std::uint8_t qoS = 0;
-            std::string state = "inactive";
+            std::string state = "unavailable";
             std::uint8_t granted = 0;
         };
 

@@ -96,9 +96,6 @@ namespace mqtt::mqttmcp::lib {
                 throw std::invalid_argument("Invalid or oversized subscription filter");
             }
             subscription.qoS = defaultQoS;
-            if (subscription.desired) {
-                subscription.state = "unavailable";
-            }
         }
 
         registerTools(defaultQoS, publishFilters);
@@ -443,7 +440,9 @@ namespace mqtt::mqttmcp::lib {
         const auto submission = desired ? mqtt->sendSubscribe({{filter, qoS}}) : mqtt->sendUnsubscribe({filter});
         if (submission.status == Submission::Status::Pending) {
             subscription.desired = desired;
-            subscription.qoS = qoS;
+            if (desired) {
+                subscription.qoS = qoS;
+            }
             subscription.state = "pending";
         }
         submitted(submission, &subscription, reply, context);

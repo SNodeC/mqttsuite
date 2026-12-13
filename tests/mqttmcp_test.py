@@ -102,8 +102,8 @@ def event(stream):
     while not data:
         line = stream.readline()
         assert line, "SSE channel closed"
-        if line.startswith(b"data: "):
-            data = line[6:].strip()
+        if line.startswith(b"data:"):
+            data = line[5:].strip()
     return json.loads(data)
 
 
@@ -388,6 +388,42 @@ def incoming_session(directory):
                         assert client.tool("mqtt_peek")["status"] == "empty"
 
 
+def subscription_restart(directory):
+    options = ["--allow-subscribe", "dynamic", "--subscribe", "configured",
+               "session", "--retain-session", "--session-store", str(directory / "persistent.json")]
+    with broker(directory) as (peer, port, dashboard):
+        # The broker snapshot sends all subscriptions before retained messages.
+        send(peer, 0x31, text("end-of-snapshot") + b"marker")
+        send(peer, 0xc0, b"")
+        assert receive(peer) == (0xd0, b"")
+
+        def subscriptions():
+            with contextlib.closing(http.client.HTTPConnection("127.0.0.1", dashboard, timeout=4)) as connection:
+                connection.request("GET", "/api/mqtt/events", headers={"Accept": "text/event-stream"})
+                with connection.getresponse() as stream:
+                    assert stream.status == 200
+                    active = {}
+                    entry = event(stream)
+                    while entry.get("topic") != "end-of-snapshot":
+                        if entry.get("clientId") == "mqttmcp-test" and "topic" in entry:
+                            active[entry["topic"]] = entry["qos"]
+                        entry = event(stream)
+            return active
+
+        with application(directory, port, "stdio", MODERN, options) as client:
+            wait_until(lambda: client.tool("mqtt_status")["connected"])
+            assert client.tool("mqtt_subscribe", filter="dynamic", qos=2)["grantedQos"] == 2
+            assert subscriptions() == {"dynamic": 2, "configured": 0}
+        assert subscriptions() == {"dynamic": 2, "configured": 0}
+        with application(directory, port, "stdio", MODERN, options) as client:
+            wait_until(lambda: client.tool("mqtt_status")["connected"])
+            wait_until(lambda: client.tool("mqtt_status")["pending"] == 0)
+            entries = {item["filter"]: item for item in client.tool("mqtt_subscriptions")["subscriptions"]}
+            assert entries["dynamic"]["state"] == "inactive" and not entries["dynamic"]["desired"]
+            assert entries["configured"]["state"] == "active"
+            assert subscriptions() == {"configured": 0}
+
+
 def result_acceptance(directory):
     options = ["--subscribe", "in", "--maximum-output-bytes", "16384"]
     with broker(directory) as (peer, port, _), application(directory, port, "http", LEGACY, options) as client:
@@ -575,6 +611,7 @@ def exercise(directory, transport, revision):
         resources(client, peer)
         assert client.tool("mqtt_unsubscribe", filter="in/+")["status"] == "acknowledged"
         assert state("in/+") == "inactive"
+        assert next(s for s in client.tool("mqtt_subscriptions")["subscriptions"] if s["filter"] == "in/+")["qos"] == 1
         print(transport, revision, "bidirectional text and binary, QoS 0/1/2, concurrent waits and overflow")
 
 
@@ -592,3 +629,5 @@ if __name__ == "__main__":
             exercise(Path(work), *sys.argv[3:5])
             if sys.argv[3:5] == ["http", LEGACY]:
                 result_acceptance(Path(work))
+            if sys.argv[3:5] == ["stdio", MODERN]:
+                subscription_restart(Path(work))
