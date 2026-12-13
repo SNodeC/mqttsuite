@@ -362,8 +362,7 @@ reportState(const std::string& instanceName, const core::socket::SocketAddress& 
 }
 
 int main(int argc, char* argv[]) {
-    utils::Config::configRoot.newSubCommand<mqtt::lib::ConfigMqttBroker>()->setHtmlRoot(std::string(CMAKE_INSTALL_PREFIX) +
-                                                                                        "/var/www/mqttsuite/mqttbroker");
+    utils::Config::configRoot.newSubCommand<mqtt::lib::ConfigMqttBroker>()->setHtmlRoot(MQTTSUITE_HTML_DIR);
 
     core::SNodeC::init(argc, argv);
 

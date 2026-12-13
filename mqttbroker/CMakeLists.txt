@@ -169,21 +169,10 @@ include_directories(${CMAKE_CURRENT_BINARY_DIR}/generated)
 set(MQTTBROKER_CPP mqttbroker.cpp SocketContextFactory.cpp)
 set(MQTTBROKER_H SocketContextFactory.h)
 
-set_property(
-    SOURCE mqttbroker.cpp
-    APPEND
-    PROPERTY COMPILE_DEFINITIONS
-             CMAKE_INSTALL_PREFIX=\"${CMAKE_INSTALL_PREFIX}\"
-)
-
 add_executable(mqttbroker ${MQTTBROKER_CPP} ${MQTTBROKER_H})
 
-file(GLOB_RECURSE WEB_ASSETS "${CMAKE_CURRENT_SOURCE_DIR}/html/*.html"
-     "${CMAKE_CURRENT_SOURCE_DIR}/html/*.css"
-     "${CMAKE_CURRENT_SOURCE_DIR}/html/*.js"
-)
-
-target_sources(mqttbroker PRIVATE ${WEB_ASSETS})
+include(WebUI)
+mqttsuite_web_ui(mqttbroker broker)
 
 target_link_libraries(
     mqttbroker PUBLIC ${MQTTBROKER_LINK_LIBS} snodec::mqtt-server mqtt-broker
@@ -191,14 +180,4 @@ target_link_libraries(
 
 install(TARGETS mqttbroker RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
                                    COMPONENT broker
-)
-
-install(
-    DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/html/
-    DESTINATION ${CMAKE_INSTALL_PREFIX}/var/www/mqttsuite/mqttbroker
-    COMPONENT broker
-    FILES_MATCHING
-    PATTERN "*.html"
-    PATTERN "*.css"
-    PATTERN "*.js"
 )
