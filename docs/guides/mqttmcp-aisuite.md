@@ -4,7 +4,7 @@
 
 ## What works today
 
-Both native AISuite controllers reuse the asynchronous path verified by the [Phase 4 acceptance test](../../tests/mqttmcp_aisuite.py). The authorized controller sends `mcpServer/tool/call` through AISuite's existing `codex-bridge` and app-server connection. The loaded thread's MCP connection carries `mqtt_wait` to MQTTMCP. An MQTT publication can complete that request while the thread is idle or a turn is active. The model does no polling. No additional MCP connection is needed.
+AISuite’s `codex-bridge-client` uses the asynchronous path verified by the [Phase 4 acceptance test](../../tests/mqttmcp_aisuite.py). The authorized controller sends `mcpServer/tool/call` through AISuite's existing `codex-bridge` and app-server connection. The loaded thread's MCP connection carries `mqtt_wait` to MQTTMCP. An MQTT publication can complete that request while the thread is idle or a turn is active. The model does no polling. No additional MCP connection is needed.
 
 | Evidence | What Phase 4 established |
 | --- | --- |
@@ -74,7 +74,7 @@ The check discovered all eight tools on the loaded thread and observed `mqtt_sta
 
 Preserve the exact thread ID returned by the runtime. In the isolated check a freshly created non-ephemeral thread was readable and idle, but `thread/resume` reported no rollout before the first turn. After a turn with only a named external tool output, `thread/loaded/list` included its ID and both `thread/read` and `thread/resume` succeeded. The ordinary `thread/list` result was empty even after setting a name. The manager probe connected and the Qt shell obtained control, but its browser could not select the missing row. A separate conversation with a genuine user prompt was selectable in the same setup.
 
-Use the authorized ID to resolve a handover. Check whether the runtime already has the conversation loaded before attempting resumption. Verify the returned ID and fail closed if the target is unavailable. Neither list membership nor knowledge of an ID grants event authority. Never fabricate a user prompt to make a thread appear in the browser. The [native controller test](#reproduce-production-controller-acceptance) now exercises this case using explicit ID lookup.
+Use the authorized ID to resolve a handover. Check whether the runtime already has the conversation loaded before attempting resumption. Verify the returned ID and fail closed if the target is unavailable. Neither list membership nor knowledge of an ID grants event authority. Never fabricate a user prompt to make a thread appear in the browser. The [native client test](#reproduce-production-controller-acceptance) resolves the exact ID in the CLI. This does not add a lookup operation to CodexUI.
 
 ### Why use a wait
 
@@ -125,7 +125,7 @@ Expect a timeout followed by two idle waits completed by text and binary publica
 
 ## Phase 5 handover
 
-The [production acceptance test](../../tests/mqttmcp_controllers.py) exercises the shared AISuite implementation through both native controllers. The [protocol fixture](#reproduce-the-acceptance-test) remains an independent way to inspect the underlying contract. Both use a synthetic model endpoint.
+The [production acceptance test](../../tests/mqttmcp_controllers.py) exercises AISuite observation handling through the existing CLI and tests optional handover to generic CodexUI. The [protocol fixture](#reproduce-the-acceptance-test) remains an independent way to inspect the underlying contract. Both use a synthetic model endpoint.
 
 ### Production deployments
 
@@ -133,17 +133,30 @@ The [production acceptance test](../../tests/mqttmcp_controllers.py) exercises t
 flowchart TD
     Manager["codex-manager"] --> UI["CodexUI"]
     Script["codex-mqtt-run"] --> CLI["codex-bridge-client"]
-    UI --> Shared["Shared AISuite frontend code in each process"]
-    CLI --> Shared
-    Shared --> Bridge["codex-bridge"]
+    CLI --> Observations["AISuite observations and MQTTMCP source"]
+    Observations --> Bridge["codex-bridge"]
+    UI -->|Generic observer or controller| Bridge
+    Script -. supervises .-> Bridge
+    Script -. supervises .-> MQTTMCP
     Bridge --> Codex["Codex app-server"]
-    Codex <-->|Existing MCP connection| MQTTMCP
+    Codex <-->|Existing MCP connection over HTTP or HTTPS| MQTTMCP
     MQTTMCP <--> Broker
 ```
 
-**Interactive.** Use the existing manager profile and native CodexUI. Set up one [stdio server](#version-and-registration) or [HTTP endpoint](#standalone-http-and-conversation-handover). Select the intended thread and claim control. On the transport menu choose **External observations…** and verify the conversation ID, server `mqtt` and exact topic `test/in`. Start with **Display only**. **Load by ID** obtains a readable conversation through the existing graph even when it is absent from the browser. Closing the dialog preserves a binding. Disable before changing the grant. The manager's readiness probe stays an observer.
+**Primary unattended deployment.** Use an independently configured MQTTMCP over Streamable HTTP or HTTPS, an existing broker, `codex-bridge` and `codex-bridge-client`. The bridge starts or connects to its configured Codex app-server. The CLI runs the authorized observation policy. The installed AISuite script `codex-mqtt-run` handles startup, readiness, failure reporting and shutdown. It starts no broker or parallel app-server. Use AISuite’s `docs/guides/agent-providers.md` under **External observations** for a complete private profile example.
 
-**Unattended.** The installed AISuite command `codex-mqtt-run PROFILE http://127.0.0.1:3337/mcp` uses a private directory with `mqttmcp.conf`, `bridge.conf` and `client.conf`. Use the complete working example in AISuite `docs/guides/agent-providers.md` under **External observations**. The bridge owns or connects to its app-server. The shell checks process ownership and readiness and starts the existing client. Use `stdio` or `external` instead of the URL to skip standalone MQTTMCP. Do not configure both a local subprocess and a separate consumer. No MQTT broker is launched by the script.
+Set the same endpoint in the [Codex profile](#standalone-http-and-conversation-handover) and launcher. Supply the bearer token through the configured environment variable. Use a private 0700 directory with `mqttmcp.conf`, `bridge.conf` and `client.conf`. A 401 response establishes listener readiness. The client signals controller readiness only after authorized discovery, source checks and local admission of the first wait. Check the effective state and broker connection too.
+
+```bash
+codex-mqtt-run "$profile" http://127.0.0.1:3337/mcp &
+supervisor=$!
+# Once the client reports readiness, send individual commands as needed.
+printf 'events status\n' > "$profile/run/commands"
+```
+
+Use `external` in place of the URL for an existing MQTTMCP or `stdio` when Codex owns the subprocess. Both skip standalone startup. Never configure a second consumer for the same inbox. An optional final `external` keeps an independently managed bridge under its existing owner.
+
+**Interactive handover.** Keep `codex-manager` and CodexUI generic. Register the existing private bridge as external. The UI can observe or explicitly claim available control for ordinary conversation work. It has no automatic observation controls and receives no event grant. A thread containing only tool outputs can be absent from the UI browser despite being loaded or readable. There is no added lookup by ID in CodexUI. Keep the exact conversation ID for the CLI.
 
 To run just the controller against an existing private Unix bridge, set `XDG_RUNTIME_DIR` to its private runtime directory. Use the exact authorized thread ID and configure MQTTMCP with `mcp --allow-subscribe test/in`.
 
@@ -153,11 +166,23 @@ codex-bridge-client --config-file /dev/null codex-client --json --events \
   --event-policy display --event-wait-ms 2000 --event-interval-ms 1000
 ```
 
-The client can stay running with stdin at EOF. Use `events status`, `events suspend`, `events resume`, `events disable` and `events enable` interactively or via the launcher's private `run/commands` FIFO while the client is running. Use `release` for controller handover and `quit` to close only this frontend. With supervised services, USR1 stops the client, USR2 requests an explicit restart and TERM stops the owned deployment. A refused restart leaves the other controller in place. Every subsequent controller must have a fresh grant.
+The unattended client stays running with stdin at EOF. Use commands in the CLI or write one line at a time to the private `run/commands` FIFO only while the client is running. Inspect `events status` after transitions.
+
+| Action | Scope |
+| --- | --- |
+| `events enable` | Explicitly validate the configured binding, current authority, provider and conversation. |
+| `events suspend` / `events resume` | Pause reception and invalidate pending event authority. Resume rechecks the suspended binding and source. |
+| `events disable` | Disarm completely until another enable. The client, bridge, active inference and MQTT subscriptions continue. |
+| `release` / `acquire` | Release or explicitly request available control. Release invalidates event authority. Acquisition alone does not rearm the binding. |
+| `quit` or `kill -USR1 "$supervisor"` | Stop the client only. Owned services stay available for handover. |
+| `kill -USR2 "$supervisor"` | Start a stopped client using its trusted configuration. A refused restart leaves the current controller in place. |
+| `kill -TERM "$supervisor"` and `wait "$supervisor"` | Shut down the installation in ownership order. The launcher stops only children it started. |
+
+Before handing off, disable, wait for the pending consume to drain and release control. Release control in CodexUI or close its connection before returning to unattended operation. Replace `event-thread="new"` in the stopped client's configuration with the exact ID for a restart on the same thread. A new controller always needs its own grant. If both services are external the launcher exits with the last client. Run it again for a new controller.
 
 ### Existing source and ownership
 
-Paths are relative to the AISuite and CodexUI development branches `feature/external-observations` based on `14b884b1658721c27aa15e4fe13181b9946fabb2` and `20f36e0c4bf5da10a267457d20a2878585da8118` respectively.
+AISuite paths refer to `feature/external-observations` based on `14b884b1658721c27aa15e4fe13181b9946fabb2`. CodexUI paths refer to the unchanged source tree of `20f36e0c4bf5da10a267457d20a2878585da8118`.
 
 | Existing owner | Evidence and responsibility |
 | --- | --- |
@@ -172,7 +197,7 @@ Paths are relative to the AISuite and CodexUI development branches `feature/exte
 
 ### Shared handling and provider boundary
 
-AISuite `src/ai/agent/Observation.h` describes external data, disposition and limits. Both frontends use `frontend::CodexBridge::observations()` in `src/ai/openai/codex/frontend/Observations.cpp`. There is one binding, one outstanding operation and at most one consumed observation awaiting disposition. The bridge retains only its established routing and authority responsibilities.
+AISuite `src/ai/agent/Observation.h` holds the conversation, disposition, limits, status and source-independent observation. The CLI combines this policy with `frontend::MqttSource::reception()` via `frontend::CodexBridge::observations()`. Under `src/ai/openai/codex/frontend/`, `MqttSource.cpp` owns the MQTTMCP operation, interest checks, exact topic, wait arguments, message validation and retained policy. `Observations.cpp` owns the authorized MCP request, stale classification using the original source, bounded processing and conversation disposition. There is one binding, one outstanding operation and at most one consumed observation awaiting disposition. The bridge retains only its established routing and authority responsibilities.
 
 1. Validate controller, provider and explicit conversation. Reuse an already loaded thread or resume an unloaded one by ID. Only an explicit `new` authorizes creation in the CLI.
 2. Discover `mqtt_wait` through the same thread, check `mqtt_status` and `mqtt_subscriptions` and obtain acknowledged exact interest if missing on enable. Never remove shared interest on disable. A competing waiter or lost interest suspends reception. Keep an exclusive consumer even across different HTTP sessions.
@@ -180,23 +205,29 @@ AISuite `src/ai/agent/Observation.h` describes external data, disposition and li
 4. `display` presents the data. `context` uses `thread/inject_items`. `turn` explicitly authorizes an idle `turn/start` with external `toolOutput`. Hold one observation during active work or cancellation, stop rearming, expire it at its age limit and recheck idleness before submitting. Use one writer because the app-server has no atomic idle-only start.
 5. Keep independent response grants such as `--allow-publish test/out`. The existing `mqtt_publish` tool remains subject to ordinary host approvals. An observation supplies neither execution rights nor conversation routing. A model provider used by Codex is independent of the Claude Code harness.
 
+### Provider qualification
+
+Qualify the selected runtime, provider and model for named external outputs before using `context` or `turn`. Verify injected and turn-supplied documents, source and binary metadata, ordering and separation from instructions and paired tool results. Use `display` when the required representation is unsupported or unverified. Do not recover by fabricating a prompt, call ID or originating tool call.
+
+- Codex 0.162.1 sent named external outputs without call IDs or duplicate role messages to a loopback Responses endpoint. Its completions were synthetic.
+- AISuite’s `model/ResponsesAdapter.cpp` maps an unpaired named output to `model::Document`. The Anthropic provider emits a plain-text document block in the Messages input envelope. Paired results still require a matching pending tool call. `ResponsesAdapterTest` verifies this translation locally. Neither path establishes authenticated inference or a model-generated publication.
+
 ### Revocation and late results
 
-The application can consume a publication before the old controller loses authority to use it. The frontend SDK invalidates the grant on suspension, disable, rebinding, role loss, conversation closure, provider change or disconnect. It excludes observation traffic from raw diagnostics before dispatch and revalidates the live grant on correlated completion. A stale consuming result increments `stale` and cannot reach the preview, context or a new turn. A lost connection can leave consumption or submission uncertain. Do not automatically publish a replacement or retry a turn. Already authorized history and active inference are unaffected by disarming.
+The application can consume a publication before the old controller loses authority to use it. The frontend SDK invalidates the grant on suspension, disable, rebinding, role loss, conversation closure, provider change or disconnect. It excludes observation traffic from raw diagnostics before dispatch and revalidates the live grant on correlated completion. A stale consuming result increments `stale` and cannot reach presentation, context or a new turn. A lost connection can leave consumption or submission uncertain. Do not automatically publish a replacement or retry a turn. Already authorized history and active inference are unaffected by disarming.
 
 Wait for the previous finite wait to complete before handing off an inbox. A new binding in the same process drains prior admitted work. Across processes the source reports outstanding waiters. If checking fails, inspect the reported reason, resolve it and explicitly authorize reception again. The bridge role governs mutation in a trusted deployment. It cannot revoke data already accepted or ensure secrecy from a malicious connected peer.
 
 ### Reproduce production controller acceptance
 
-Use the same `suite` and a short private `TMPDIR` as above. Specify an AISuite install stage containing the three commands in `bin` and a native CodexUI build with tests enabled. The last two arguments select manager and Qt qualification. Omit both and run without Xvfb for headless-only verification.
+Use the same `suite` and a short private `TMPDIR` as above. Specify an AISuite build with the installed commands in `stage/bin`. The optional last argument selects the unchanged native CodexUI executable for an offscreen bridge transfer. Omit it for headless-only verification.
 
 ```sh
-timeout -k 15 80 xvfb-run -a env QT_QPA_PLATFORM=offscreen python3 -Bu \
-  tests/mqttmcp_controllers.py "$suite/mqttbroker/mqttbroker" "$suite/mqttmcp/mqttmcp" \
-  "$aisuite/stage/bin/codex-mqtt-run" "$(command -v codex)" \
-  "$ui/src/manager/tests/codexmanager-test" "$ui/codexui-shell-integration-test"
+timeout -k 15 80 python3 -Bu tests/mqttmcp_controllers.py \
+  "$suite/mqttbroker/mqttbroker" "$suite/mqttmcp/mqttmcp" \
+  "$aisuite/stage/bin/codex-mqtt-run" "$(command -v codex)" "$ui/codex-ui"
 ```
 
-The fixture uses the real broker, independent MQTT publisher, standalone bearer-authenticated HTTP MQTTMCP, native controllers, bridge and Codex 0.162.1. The test's direct MCP queries inspect status, resources and inbox availability without competing consumes. The synthetic Responses server confirms distinct idle and deferred turns with text and binary data. The manager's external-profile runtime and launch plan open the native test shell. It claims the same thread, inserts external context and releases control with a wait outstanding. The next controller's outgoing request contains that context and excludes revoked content. A subsequent restart resolves the exact thread ID using Codex-owned stdio. The test also checks duplicate supervision, denied claims, terminal-free operation, startup failure and cleanup.
+The fixture uses the real broker, an independent publisher, bearer-authenticated HTTP MQTTMCP, the launcher, CLI, bridge and Codex 0.162.1. Direct MCP queries inspect status, resources and inbox availability without competing consumes. The synthetic Responses server checks distinct idle and deferred turns with text and binary data. A separately authorized client inserts context by exact ID and releases control with a wait outstanding. The optional test peer explicitly transfers bridge control to generic CodexUI, checks refusal of a competing controller and observes release on disconnect. It exercises no UI observation or thread lookup feature.
 
-This verifies actual protocol delivery and locally generated model responses. No authenticated model inference, autonomous MQTT acknowledgement, personal desktop session or live service activation is part of the test.
+The restarted CLI’s next request contains the context once and excludes revoked content. A subsequent restart resolves the exact thread ID using Codex-owned stdio. The fixture also checks duplicate supervision, independent lifecycle commands, terminal-free operation, startup failure and cleanup. No authenticated model inference, autonomous MQTT acknowledgement, personal desktop session or live service activation is part of this test.
