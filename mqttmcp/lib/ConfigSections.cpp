@@ -128,7 +128,20 @@ namespace mqtt::mqttmcp::lib {
                                                 "topic",
                                                 CLI::TypeValidator<std::string>()),
                                       true)
-                          ->take_all()) {
+                          ->take_all())
+        , claudeChannelOpt(
+              setConfigurable(addOption("--claude-channel",
+                                        "Offer live observations of this authorized concrete topic to Claude over stdio (repeatable)",
+                                        "topic",
+                                        CLI::TypeValidator<std::string>()),
+                              true)
+                  ->take_all())
+        , claudeMinIntervalOpt(setConfigurable(addOption("--claude-min-interval-ms",
+                                                         "Minimum time between Claude channel offers across all topics",
+                                                         "milliseconds",
+                                                         1000,
+                                                         CLI::Range(100, 3600000)),
+                                               true)) {
         description("MQTT and MCP endpoints, consumer permissions, resources, limits and Origin policy");
     }
 
@@ -188,6 +201,14 @@ namespace mqtt::mqttmcp::lib {
 
     std::vector<std::string> ConfigMcp::getResource() const {
         return resourceOpt->results();
+    }
+
+    const std::vector<std::string>& ConfigMcp::getClaudeChannel() const {
+        return claudeChannelOpt->results();
+    }
+
+    unsigned ConfigMcp::getClaudeMinInterval() const {
+        return claudeMinIntervalOpt->as<unsigned>();
     }
 
 } // namespace mqtt::mqttmcp::lib

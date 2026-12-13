@@ -41,6 +41,15 @@ if(TARGET mqttmcp
    AND TARGET mqttbroker
    AND CONFIG_MQTTSUITE_BROKER_TCP_IPV4
 )
+    add_test(
+        NAME mqttmcp_claude_channels
+        COMMAND
+            ${Python3_EXECUTABLE} -B
+            ${CMAKE_CURRENT_SOURCE_DIR}/mqttmcp_test.py
+            $<TARGET_FILE:mqttbroker> $<TARGET_FILE:mqttmcp> channels
+    )
+    set_tests_properties(mqttmcp_claude_channels PROPERTIES TIMEOUT 35)
+
     foreach(transport stdio http https)
         foreach(revision 2025-11-25 2026-07-28)
             set(test mqttmcp_${transport}_${revision})

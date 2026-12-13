@@ -158,6 +158,7 @@ def application(directory, broker_port, transport, revision, extra=(), failure=F
                 result = client.call("initialize", {"protocolVersion": LEGACY, "capabilities": {},
                                                     "clientInfo": {"name": "mqttmcp-test", "version": "1"}})
                 assert result["protocolVersion"] == LEGACY
+                client.initialization = result
                 client.submit("notifications/initialized", notify=True)
             yield client
             if port:
@@ -364,14 +365,16 @@ def admission(directory):
                 assert receive(peer) == (0x30, text("out") + b"ready")
 
 
-def incoming_session(directory):
+def incoming_session(directory, revision=MODERN):
     options = ["--subscribe", "resume", "--resource", "resume", "session", "--retain-session",
                "--session-store", str(directory / "incoming.json"), "--qos", "2"]
+    if revision == LEGACY:
+        options[0:0] = ["--claude-channel", "resume", "--claude-min-interval-ms", "100"]
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen()
         listener.settimeout(6)
-        with application(directory, listener.getsockname()[1], "stdio", MODERN, options) as client:
+        with application(directory, listener.getsockname()[1], "stdio", revision, options) as client:
             for index, resumed in enumerate((False, True, False)):
                 peer, _ = listener.accept()
                 with peer:
@@ -393,7 +396,10 @@ def incoming_session(directory):
                     if index:
                         send(peer, 0x62, b"\0\x08")
                         assert receive(peer) == (0x70, b"\0\x08")
+                        event_message = channel_event(client) if revision == LEGACY else None
                         message = client.tool("mqtt_receive")["message"]
+                        if revision == LEGACY:
+                            assert event_message == message
                         assert message["payload"] == ("original" if resumed else "current"), message
                         snapshot = client.call("resources/read", {"uri": "mqtt://latest/topic-resume"})
                         assert json.loads(snapshot["contents"][0]["text"])["message"] == message
@@ -585,10 +591,117 @@ def resources(client, peer):
             client.submit("notifications/cancelled", {"requestId": watch}, notify=True)
 
 
+def channel_event(client):
+    notice = json.loads(client.process.stdout.readline())
+    assert notice["jsonrpc"] == "2.0" and "id" not in notice
+    assert notice["method"] == "notifications/claude/channel", notice
+    params = notice["params"]
+    assert isinstance(params["content"], str) and "<" not in params["content"]
+    message = json.loads(params["content"])
+    assert params["meta"] == {"event_id": str(message["id"])}
+    return message
+
+
+def channels(directory):
+    topic = "in//%? ä"
+    uri = "mqtt://latest/topic-in%2F%2F%25%3F%20%C3%A4"
+    options = ["--subscribe", "in/#", "--resource", topic, "--allow-publish", "out",
+               "--claude-channel", topic, "--claude-channel", "in/next", "--claude-min-interval-ms", "500"]
+    with broker(directory) as (peer, port, _):
+        send(peer, 0x33, text(topic) + b"\0\1initial")
+        assert receive(peer) == (0x40, b"\0\1")
+        with application(directory, port, "stdio", LEGACY, options) as client:
+            info = client.initialization
+            assert info["capabilities"]["experimental"] == {"claude/channel": {}}
+            assert "untrusted" in info["instructions"]
+            retained = client.tool("mqtt_wait")["message"]
+            assert retained["retained"] and retained["payload"] == "initial"
+            send(peer, 0x30, text("in/other") + b"normal")
+            assert client.tool("mqtt_wait")["message"]["payload"] == "normal"
+            assert client.tool("mqtt_status")["claudeRejected"] == 0
+            client.call("resources/subscribe", {"uri": uri})
+            send(peer, 0x30, text(topic) + b"\0\xff")
+            send(peer, 0x30, text("in/next") + b"burst")
+            update = json.loads(client.process.stdout.readline())
+            assert update["method"] == "notifications/resources/updated" and update["params"]["uri"] == uri
+            observed = channel_event(client)
+            assert observed["topic"] == topic and observed["encoding"] == "base64" and observed["bytes"] == 2
+            assert base64.b64decode(observed["payload"]) == b"\0\xff"
+            assert client.tool("mqtt_receive")["message"] == observed
+            snapshot = client.call("resources/read", {"uri": uri})
+            assert json.loads(snapshot["contents"][0]["text"])["message"] == observed
+            client.call("resources/unsubscribe", {"uri": uri})
+            assert client.tool("mqtt_wait")["message"]["payload"] == "burst"
+            assert client.tool("mqtt_status")["claudeRejected"] == 1
+
+            # Reinitialization invalidates the previous sender until the new writer is ready.
+            client.call("initialize", {"protocolVersion": LEGACY, "capabilities": {},
+                                       "clientInfo": {"name": "replacement", "version": "1"}})
+            time.sleep(0.55)
+            send(peer, 0x30, text(topic) + b"no recipient")
+            assert client.tool("mqtt_wait")["message"]["payload"] == "no recipient"
+            assert client.tool("mqtt_status")["claudeRejected"] == 2
+            # A refused handoff still spends the process-wide offer interval.
+            time.sleep(0.55)
+            client.submit("notifications/initialized", notify=True)
+            send(peer, 0x30, text(topic) + b"x" * 8192)
+            assert client.tool("mqtt_wait")["message"]["bytes"] == 8192
+            assert client.tool("mqtt_status")["claudeRejected"] == 3
+            pending = client.submit("tools/call", {"name": "mqtt_wait"})
+            wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+            send(peer, 0x30, text("in/next") + b"</channel>\0")
+            consumed = client.read(pending)["result"]["structuredContent"]["message"]
+            barrier = client.submit("tools/call", {"name": "mqtt_status"})
+            assert consumed["payload"] == "</channel>\0" and consumed == channel_event(client)
+            assert client.read(barrier)["result"]["structuredContent"]["claudeRejected"] == 3
+            assert client.tool("mqtt_peek")["status"] == "empty"
+            assert client.tool("mqtt_status")["dropped"] == 0
+            time.sleep(0.55)
+            send(peer, 0x30, text("in/next") + b"</channel>\0")
+            repeated = channel_event(client)
+            assert repeated["payload"] == consumed["payload"] and repeated["id"] > consumed["id"]
+            assert client.tool("mqtt_receive")["message"] == repeated
+            send(peer, 0x82, b"\0\2" + text("out") + b"\0")
+            assert receive(peer) == (0x90, b"\0\2\0")
+            assert client.call("tools/call", {"name": "mqtt_publish", "arguments": {
+                "topic": topic, "payload": "loop"}})["isError"]
+            assert client.tool("mqtt_publish", topic="out", payload="ack", qos=1)["status"] == "acknowledged"
+            assert receive(peer) == (0x30, text("out") + b"ack")
+            assert client.tool("mqtt_unsubscribe", filter="in/#")["status"] == "acknowledged"
+            send(peer, 0x30, text(topic) + b"inactive")
+            assert client.tool("mqtt_wait", timeoutMs=100)["status"] == "timeout"
+
+        with application(directory, port, "stdio", MODERN, options) as client:
+            caps = client.call("server/discover")["capabilities"]
+            assert "experimental" not in caps and "claude/channel" not in caps["extensions"]
+            assert client.tool("mqtt_wait")["message"]["retained"]
+            send(peer, 0x30, text(topic) + b"per request")
+            assert client.tool("mqtt_wait")["message"]["payload"] == "per request"
+            assert client.tool("mqtt_status")["claudeRejected"] == 1
+
+        # A refused extension envelope must leave a live transport and normal inbox.
+        with application(directory, port, "stdio", LEGACY, options + ["--maximum-output-bytes", "2048"]) as client:
+            assert client.tool("mqtt_wait")["message"]["retained"]
+            send(peer, 0x30, text("in/next") + b"x" * 2500)
+            wait_until(lambda: client.tool("mqtt_status")["claudeRejected"] == 1)
+            assert client.tool("mqtt_status")["buffered"] == 1
+
+    for extra in [["--claude-channel", "private"], ["--claude-channel", "in/+"],
+                  ["--claude-channel", "in/a", "--transport", "http"],
+                  ["--claude-channel", "in/a"] * 65]:
+        result = subprocess.run([sys.argv[2], "--config-file", "/dev/null", "mcp", "--subscribe", "in/#", *extra],
+                                cwd=directory, input=b"", capture_output=True, timeout=5)
+        assert result.returncode == 1 and b"Claude channels require" in result.stderr, result.stderr
+    print("Claude channel admission, readiness, lifecycle, budgets, resources, inbox and reply verified")
+
+
 def exercise(directory, transport, revision):
     options = ["--max-messages", "2", "--max-bytes", "768", "--resource", "in//%? ä", "--resource", "in/%? ä",
                "--max-wait-ms", "15432", "--subscribe", "in//+", "--subscribe", "start", "--allow-subscribe", "in/+", "--allow-publish", "out/#"]
     with broker(directory) as (peer, port, _), application(directory, port, transport, revision, options) as client:
+        if revision == LEGACY:
+            assert "claude/channel" not in client.initialization["capabilities"].get("experimental", {})
+        assert "claudeRejected" not in client.tool("mqtt_status")
         tools = {item["name"]: item for item in client.call("tools/list")["tools"]}
         assert set(tools) == {"mqtt_status", "mqtt_publish", "mqtt_subscribe", "mqtt_unsubscribe", "mqtt_subscriptions",
                               "mqtt_peek", "mqtt_receive", "mqtt_wait"}
@@ -692,7 +805,10 @@ def exercise(directory, transport, revision):
 if __name__ == "__main__":
     signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
     with tempfile.TemporaryDirectory() as work:
-        if sys.argv[3] == "controlled":
+        if sys.argv[3] == "channels":
+            channels(Path(work))
+            incoming_session(Path(work), LEGACY)
+        elif sys.argv[3] == "controlled":
             deadlines(Path(work))
             controlled(Path(work))
             incoming_session(Path(work))

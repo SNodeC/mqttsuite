@@ -17,10 +17,7 @@
 #include <mcp/Types.h>
 #include <mcp/server/Reply.h>
 #include <mcp/server/Request.h>
-
-namespace mcp::server {
-    class Server;
-}
+#include <mcp/server/Server.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
@@ -83,7 +80,8 @@ namespace mqtt::mqttmcp::lib {
         };
 
         void registerTools(std::uint8_t defaultQoS, const std::vector<std::string>& publishFilters);
-        void registerResources();
+        void registerObservations();
+        void offerClaude(const std::string& topic, const std::string& content);
         void enqueue(const std::string& topic, Publication publication);
         void receive(const mcp::server::ToolCall& call, const Reply& reply, bool peek, unsigned timeout);
         bool deliver(const Reply& reply, const mcp::Json& publication) const;
@@ -105,6 +103,9 @@ namespace mqtt::mqttmcp::lib {
         const ConfigMcp& config;
         mcp::server::Server& server;
         std::map<std::string, mcp::Json> resources;
+        mcp::server::Server::NotificationSender claude;
+        std::chrono::steady_clock::time_point nextClaudeOffer{};
+        std::uint64_t claudeRejected = 0;
         bool failure = false;
         Mqtt* mqtt = nullptr;
         std::uint8_t rejection = 0;

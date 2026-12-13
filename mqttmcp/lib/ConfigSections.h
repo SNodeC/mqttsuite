@@ -72,6 +72,8 @@ namespace mqtt::mqttmcp::lib {
         [[nodiscard]] std::size_t getMaxOutgoingPayloadBytes() const;
         [[nodiscard]] unsigned getMaxWait() const;
         [[nodiscard]] std::vector<std::string> getResource() const;
+        [[nodiscard]] const std::vector<std::string>& getClaudeChannel() const;
+        [[nodiscard]] unsigned getClaudeMinInterval() const;
 
     private:
         CLI::Option* transportOpt;
@@ -88,6 +90,8 @@ namespace mqtt::mqttmcp::lib {
         CLI::Option* maxOutgoingPayloadBytesOpt;
         CLI::Option* maxWaitOpt;
         CLI::Option* resourceOpt;
+        CLI::Option* claudeChannelOpt;
+        CLI::Option* claudeMinIntervalOpt;
     };
 
 } // namespace mqtt::mqttmcp::lib
