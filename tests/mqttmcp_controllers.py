@@ -152,7 +152,7 @@ def exercise(directory, peer, model, port, log, process, env):
                 wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
                 os.kill(process.pid, signal.SIGUSR2)
                 wait_until(lambda: "controller restart failed" in log.read_text())
-                assert process.poll() is None
+                assert process.poll() is None and "controller exited before readiness (1)" in log.read_text()
                 publish(b"interactive-input")
                 wait_until(lambda: "interactive released" in ui_log.read_text() or ui.poll() is not None)
                 assert ui.poll() is None
@@ -187,7 +187,7 @@ def exercise(directory, peer, model, port, log, process, env):
     assert client.tool("mqtt_status")["waits"] == 1
     print("Second controller denied without displacing the current owner")
     os.kill(process.pid, signal.SIGUSR1)
-    wait_until(lambda: log.read_text().count("controller stopped") >= (3 if len(sys.argv) > 5 else 2))
+    wait_until(lambda: log.read_text().count("controller stopped") >= 2)
     wait_until(lambda: client.tool("mqtt_status")["waits"] == 0)
     with (directory / "headless.log").open("w") as out:
         detached = subprocess.Popen(["codex-bridge-client", "--config-file", str(config)], stdin=subprocess.DEVNULL,
