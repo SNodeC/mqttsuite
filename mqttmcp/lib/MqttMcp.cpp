@@ -15,6 +15,8 @@
 #include "Mqtt.h"
 #include "lib/Log.h"
 
+#include <core/socket/stream/SocketConnection.h>
+#include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/Topic.h>
 #include <iot/mqtt/packets/Publish.h>
 #include <iot/mqtt/types/String.h>
@@ -120,7 +122,7 @@ namespace mqtt::mqttmcp::lib {
             [this](const ToolCall&, const Reply& reply) {
                 reply->result(ToolResult::json({{"connected", mqtt != nullptr},
                                                 {"rejection", rejection},
-                                                {"pending", pending.size()},
+                                                {"pending", mqtt ? mqtt->pendingTransactions() : 0},
                                                 {"buffered", inbox.size()},
                                                 {"bytes", bufferedBytes},
                                                 {"dropped", dropped},
@@ -152,10 +154,15 @@ namespace mqtt::mqttmcp::lib {
                     reply->result(ToolResult::toolError("Invalid or unauthorized publication"));
                 } else if (binary && (!ascii || encode(bytes) != payload)) {
                     reply->result(ToolResult::toolError("Expected canonical Base64"));
-                } else if (bytes.size() > 65536 || (qoS != 0 && pending.size() >= 128)) {
-                    reply->result(ToolResult::toolError("Publication exceeds byte or pending operation limit"));
+                } else if (bytes.size() > 65536) {
+                    reply->result(ToolResult::toolError("Decoded payload exceeds outgoing byte limit"));
                 } else if (mqtt == nullptr) {
                     reply->result(ToolResult::toolError("NotReady"));
+                } else if (qoS != 0 && mqtt->pendingTransactions() >= 128) {
+                    reply->result(ToolResult::toolError("Busy: MQTT transaction limit reached"));
+                } else if (!mqtt->getMqttContext()->getSocketConnection()->sendToPeer("", 0)) {
+                    // A zero-byte send tests the writer watermark without queuing a packet.
+                    reply->result(ToolResult::toolError("Busy: MQTT writer under pressure"));
                 } else {
                     submitted(mqtt->sendPublish(topic, bytes, qoS, retain), nullptr, reply, &call.context);
                 }
@@ -441,19 +448,25 @@ namespace mqtt::mqttmcp::lib {
             operation.subscription = subscription;
             if (reply) {
                 operation.reply = reply;
-                operation.timeout = core::timer::Timer::singleshotTimer(
-                    [this, id] {
-                        auto& current = pending.at(id);
-                        if (const auto waiting = std::move(current.reply)) {
+                const auto finish = [this, id](bool expired) {
+                    if (const auto it = pending.find(id); it != pending.end()) {
+                        const auto waiting = std::move(it->second.reply);
+                        it->second.timeout.cancel();
+                        if (!it->second.subscription) {
+                            pending.erase(it);
+                        }
+                        if (expired && waiting) {
                             waiting->result(ToolResult::json({{"status", "timeout_unknown"}, {"packetId", id}}));
                         }
+                    }
+                };
+                operation.timeout = core::timer::Timer::singleshotTimer(
+                    [finish] {
+                        finish(true);
                     },
                     config.getAckTimeout() / 1000.0);
-                context->onCancel([this, id](auto) {
-                    if (const auto it = pending.find(id); it != pending.end()) {
-                        it->second.timeout.cancel();
-                        it->second.reply.reset();
-                    }
+                context->onCancel([finish](auto) {
+                    finish(false);
                 });
             }
         } else if (submission.status == Status::Submitted) {

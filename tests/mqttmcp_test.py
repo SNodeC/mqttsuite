@@ -237,6 +237,7 @@ def controlled(directory):
                         "status": "acknowledged", "packetId": int.from_bytes(identifier, "big")}
                 request, identifier = publish()
                 assert client.read(request)["result"]["structuredContent"]["status"] == "timeout_unknown"
+                assert client.tool("mqtt_status")["pending"] == 1
                 send(peer, 0x40, identifier)
                 wait_until(lambda: client.tool("mqtt_status")["pending"] == 0)
                 waiting = client.submit("tools/call", {"name": "mqtt_wait"})
@@ -253,6 +254,70 @@ def controlled(directory):
                 early = client.read(waiting)["result"]["structuredContent"]["message"]
                 wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
                 assert early["retained"] and early["payload"] == "before"
+
+
+def admission(directory):
+    options = ["--allow-publish", "out", "session", "--retain-session",
+               "--session-store", str(directory / "sender.json")]
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        listener.settimeout(6)
+        port = listener.getsockname()[1]
+        packets = []
+        args = {"name": "mqtt_publish", "arguments": {"topic": "out", "payload": "held", "qos": 1}}
+        for resumed in (False, True):
+            with application(directory, port, "stdio", MODERN, options) as client:
+                peer, _ = listener.accept()
+                with peer:
+                    peer.settimeout(4)
+                    assert receive(peer)[0] == 0x10
+                    send(peer, 0x20, bytes([int(resumed), 0]))
+                    wait_until(lambda: client.tool("mqtt_status")["connected"])
+                    if resumed:
+                        for packet in packets:
+                            assert receive(peer) == (0x3a, packet)
+                    else:
+                        for _ in range(128):
+                            request, _ = client.submit("tools/call", args)
+                            header, packet = receive(peer)
+                            assert header == 0x32 and packet.startswith(text("out"))
+                            packets.append(packet)
+                            client.submit("notifications/cancelled", {"requestId": request}, notify=True)
+                    assert client.tool("mqtt_status")["pending"] == 128
+                    busy = client.call("tools/call", args)
+                    assert busy["isError"] and "transaction" in busy["content"][0]["text"]
+                    assert client.tool("mqtt_publish", topic="out", payload="free")["status"] == "submitted"
+                    assert receive(peer) == (0x30, text("out") + b"free")
+                    if resumed:
+                        send(peer, 0x40, packets[0][5:7])
+                        wait_until(lambda: client.tool("mqtt_status")["pending"] == 127)
+                        request = client.submit("tools/call", args)
+                        header, packet = receive(peer)
+                        assert header == 0x32
+                        send(peer, 0x40, packet[5:7])
+                        assert client.read(request)["result"]["structuredContent"]["status"] == "acknowledged"
+                wait_until(lambda: not client.tool("mqtt_status")["connected"])
+                assert client.tool("mqtt_status")["pending"] == 0
+
+        options = ["--allow-publish", "out", "in-mqtt", "connection", "--write-block-size", "1",
+                   "--maximum-write-queue-bytes", "1024"]
+        with application(directory, port, "stdio", MODERN, options) as client:
+            peer, _ = listener.accept()
+            with peer:
+                peer.settimeout(5)
+                assert receive(peer)[0] == 0x10
+                send(peer, 0x20, b"\0\0")
+                wait_until(lambda: client.tool("mqtt_status")["connected"])
+                payload = "x" * 32768
+                first = client.submit("tools/call", {"name": "mqtt_publish", "arguments": {"topic": "out", "payload": payload}})
+                second = client.submit("tools/call", {"name": "mqtt_publish", "arguments": {"topic": "out", "payload": "busy"}})
+                assert client.read(first)["result"]["structuredContent"]["status"] == "submitted"
+                busy = client.read(second)["result"]
+                assert busy["isError"] and "writer" in busy["content"][0]["text"]
+                assert receive(peer) == (0x30, text("out") + payload.encode())
+                assert client.tool("mqtt_publish", topic="out", payload="ready")["status"] == "submitted"
+                assert receive(peer) == (0x30, text("out") + b"ready")
 
 
 def incoming_session(directory):
@@ -490,6 +555,7 @@ if __name__ == "__main__":
             deadlines(Path(work))
             controlled(Path(work))
             incoming_session(Path(work))
+            admission(Path(work))
             tls_session(Path(work))
         else:
             exercise(Path(work), *sys.argv[3:5])
