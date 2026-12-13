@@ -606,12 +606,14 @@ def resources(client, peer):
             client.submit("notifications/cancelled", {"requestId": watch}, notify=True)
 
 
-def channel_event(client):
+def channel_event(client, expected_size=None):
     notice = json.loads(client.process.stdout.readline())
     assert notice["jsonrpc"] == "2.0" and "id" not in notice
     assert notice["method"] == "notifications/claude/channel", notice
     params = notice["params"]
     assert isinstance(params["content"], str) and "<" not in params["content"]
+    if expected_size is not None:
+        assert len(params["content"].encode()) == expected_size
     message = json.loads(params["content"])
     assert params["meta"] == {"event_id": str(message["id"])}
     return message
@@ -704,20 +706,27 @@ def channels(directory):
                 send(peer, 0x30, text("in/next") + payload)
                 wait_until(lambda: client.tool("mqtt_status")["claudeRejected"] == 1)
                 assert client.tool("mqtt_status")["buffered"] == 1
+                followup = b"eligible"
                 if not refused:
                     message = client.tool("mqtt_receive")["message"]
                     assert message["payload"] == payload.decode()
                     body = json.dumps(message, separators=(",", ":"))
                     assert (len(body) <= 8192) == (b"<" in payload)
                     assert len(body.replace("<", "\\u003c")) > 8192
+                    # Keep the byte-count field four digits wide. The following
+                    # publication must fit exactly, including UTF-8 and escaping.
+                    prefix = payload[:1]
+                    sample = dict(message, topic=topic, payload=prefix.decode(), bytes=1000)
+                    escaped = json.dumps(sample, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+                    followup = prefix + b"x" * (8192 - len(escaped.encode()))
                 pending = client.submit("tools/call", {"name": "mqtt_wait", "arguments": {"filter": topic}})
                 wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
-                send(peer, 0x30, text(topic) + b"eligible")
+                send(peer, 0x30, text(topic) + followup)
                 actual = client.read(pending)["result"]["structuredContent"]["message"]
-                assert actual["payload"] == "eligible"
+                assert actual["payload"] == followup.decode()
                 barrier = client.submit("tools/call", {"name": "mqtt_status"})
                 if not refused:
-                    assert channel_event(client) == actual
+                    assert channel_event(client, expected_size=8192) == actual
                 status = client.read(barrier)["result"]["structuredContent"]
                 assert status["claudeRejected"] == 1 + refused and status["buffered"] == int(refused)
                 snapshot = client.call("resources/read", {"uri": uri})
