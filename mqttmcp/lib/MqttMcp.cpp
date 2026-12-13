@@ -15,6 +15,7 @@
 #include "Mqtt.h"
 #include "lib/Log.h"
 
+#include <core/SNodeC.h>
 #include <core/socket/stream/SocketConnection.h>
 #include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/Topic.h>
@@ -65,6 +66,15 @@ namespace mqtt::mqttmcp::lib {
     MqttMcp::MqttMcp(const ConfigMcp& config, mcp::server::Server& server)
         : config(config)
         , server(server) {
+    }
+
+    void MqttMcp::fail() {
+        failure = true;
+        core::SNodeC::stop();
+    }
+
+    bool MqttMcp::failed() const {
+        return failure;
     }
 
     void MqttMcp::configure(std::uint8_t defaultQoS) {

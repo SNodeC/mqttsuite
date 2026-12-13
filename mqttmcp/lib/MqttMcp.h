@@ -44,6 +44,8 @@ namespace mqtt::mqttmcp::lib {
     public:
         MqttMcp(const ConfigMcp& config, mcp::server::Server& server);
 
+        void fail();
+        [[nodiscard]] bool failed() const;
         void configure(std::uint8_t defaultQoS);
         void connected(Mqtt& client, bool sessionPresent);
         void rejected(std::uint8_t code);
@@ -103,6 +105,7 @@ namespace mqtt::mqttmcp::lib {
         const ConfigMcp& config;
         mcp::server::Server& server;
         std::map<std::string, mcp::Json> resources;
+        bool failure = false;
         Mqtt* mqtt = nullptr;
         std::uint8_t rejection = 0;
         std::map<std::string, Subscription> subscriptions;

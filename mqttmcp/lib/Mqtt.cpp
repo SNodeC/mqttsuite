@@ -34,7 +34,10 @@ namespace mqtt::mqttmcp::lib {
         : iot::mqtt::client::Mqtt(connectionName,
                                   configSession.getClientId(),
                                   configSession.getKeepAlive(),
-                                  configSession.getRetainSession() ? configSession.getSessionStore() : "")
+                                  configSession.getRetainSession() ? configSession.getSessionStore() : "",
+                                  [&mqttMcp] {
+                                      mqttMcp.fail();
+                                  })
         , mqttMcp(mqttMcp)
         , configSession(configSession) {
     }

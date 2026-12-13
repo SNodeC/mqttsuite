@@ -116,7 +116,7 @@ def certificate(directory):
 
 
 @contextlib.contextmanager
-def application(directory, broker_port, transport, revision, extra=()):
+def application(directory, broker_port, transport, revision, extra=(), failure=False):
     config = directory / "mqttmcp.conf"
     config.touch()
     command = [sys.argv[2], "--config-file", str(config), "session", "--client-id", "mqttmcp-test",
@@ -162,7 +162,7 @@ def application(directory, broker_port, transport, revision, extra=()):
             else:
                 process.stdin.close()
             status = process.wait(timeout=5)
-            assert status == (256 - signal.SIGTERM if port else 0), status
+            assert status == (1 if failure else 256 - signal.SIGTERM if port else 0), status
             if not port:
                 assert not process.stdout.read(), "non-protocol stdout"
         except BaseException:
@@ -254,6 +254,36 @@ def controlled(directory):
                 early = client.read(waiting)["result"]["structuredContent"]["message"]
                 wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
                 assert early["retained"] and early["payload"] == "before"
+
+
+def store_failure(directory):
+    store = directory / "state" / "client.json"
+    options = ["session", "--retain-session", "--session-store", str(store)]
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        listener.settimeout(4)
+        port = listener.getsockname()[1]
+        with application(directory, port, "stdio", MODERN, options, failure=True) as client:
+            assert client.process.wait(timeout=3) == 1
+        store.parent.mkdir()
+        for resumed in (False, True):
+            with application(directory, port, "stdio", MODERN, options, failure=True) as client:
+                peer, _ = listener.accept()
+                with peer:
+                    peer.settimeout(3)
+                    assert receive(peer)[0] == 0x10
+                    send(peer, 0x20, bytes([int(resumed), 0]))
+                    if not resumed:
+                        wait_until(lambda: client.tool("mqtt_status")["connected"])
+                        # Make saving impossible after valid first use.
+                        store.mkdir()
+                assert client.process.wait(timeout=4) == 1
+            if not resumed:
+                store.rmdir()
+                store.write_text("invalid")
+            else:
+                assert store.read_text() == "invalid"
 
 
 def admission(directory):
@@ -556,6 +586,7 @@ if __name__ == "__main__":
             controlled(Path(work))
             incoming_session(Path(work))
             admission(Path(work))
+            store_failure(Path(work))
             tls_session(Path(work))
         else:
             exercise(Path(work), *sys.argv[3:5])
