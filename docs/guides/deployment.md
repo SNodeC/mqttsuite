@@ -51,7 +51,7 @@ MQTTBroker's `in-http` and `in-https` instances serve both MQTT-over-WebSocket a
 
 The dashboard reads server-sent events from `/api/mqtt/events` (also available at `/sse`). Both the initial snapshot and live `retained-message-set` events include the original payload length in bytes as `size`. The broker sends valid UTF-8 in full in `message`, even beyond 65,535 bytes, with embedded zero bytes escaped in JSON. An empty retained publication produces `retained-message-deleted`. Non-retained publications do not update this display.
 
-For invalid UTF-8 the event contains `"message": "[binary payload]"` and `"messageBinary": true`. The dashboard inspector classifies the label as text. A literal `[binary payload]` message can look identical, even in size. Check `messageBinary` in the event to distinguish the two. Subscribe to the MQTT topic to read the original bytes.
+For invalid UTF-8 the event contains `"message": "[binary payload]"` and `"messageBinary": true`. The inspector uses this flag to show `BINARY` and the original byte count. It hides the placeholder and omits the copy action. A literal UTF-8 message containing `[binary payload]` remains visible and copyable as `TEXT`, even at the same byte count. Subscribe to the MQTT topic to read the original bytes.
 
 Client events use the same rule for `willMessage` and `willMessageBinary`. The `password` field contains `********` when `passwordFlag` is set and an empty string otherwise. These display values also apply to event logs. Subscribers and the session store receive the original message bytes.
 
