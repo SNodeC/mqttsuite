@@ -77,6 +77,15 @@ def exercise(stream, peer, subscriber, model, directory):
 
     wait_until(lambda: result(tool("mqtt_status"))["connected"])
     assert result(tool("mqtt_subscribe", filter="test/in"))["status"] == "acknowledged"
+    # Losing controller authority bars new operations but cannot recall a consuming call.
+    earlier = tool("mqtt_wait", filter="test/in", timeoutMs=5000)
+    wait_until(lambda: result(tool("mqtt_status"))["waits"] == 1)
+    stream.write(b'{"kind":"bridge.controller","action":"release"}\n')
+    assert response(tool("mqtt_wait", filter="test/in", timeoutMs=30), "error")["code"] == -32001
+    send(peer, 0x30, text("test/in") + b"stale")
+    assert result(earlier)["message"]["payload"] == "stale"
+    stream.write(b'{"kind":"bridge.controller","action":"claim"}\n')
+    print("Observer denied, previous wait still completed and was discarded")
     assert result(tool("mqtt_wait", filter="test/in", timeoutMs=30))["status"] == "timeout"
     outputs = []
     for payload in [b"sensor", b"\x00\xff"]:
@@ -159,6 +168,7 @@ tool_timeout_sec = 15
             with frontend.makefile("rwb") as stream:
                 exercise(stream, peer, subscriber, model, directory)
         finally:
+            frontend.close()
             process.terminate()
             process.wait(timeout=6)
 
