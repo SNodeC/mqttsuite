@@ -10,7 +10,7 @@ Use one process per independent consumer. Local stdio gives the launching client
 
 ## Build from the matching sources
 
-Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Until the coordinated 5.1.0 release, build SNode.C from revision `7d8bfc97c8f14b9ea8ae7445281ee9bdaca601ba` or a compatible successor. The development tree still reports 5.0.1. The released 5.0.1 SDK lacks the required MQTT and MCP interfaces. Rebuild applications and plugins together. Keep the stage private to the revision and toolchain.
+Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Until the coordinated 5.1.0 release, build SNode.C from revision `820562faf99001710dbe2a364460b758ef8b924d` or a compatible successor. The development tree still reports 5.0.1. The released 5.0.1 SDK lacks the required MQTT and MCP interfaces. Rebuild applications and plugins together. Keep the stage private to the revision and toolchain.
 
 From the MQTTSuite root, build into a fresh sibling directory. The SNode.C applications include the example MCP client used below.
 
@@ -91,7 +91,7 @@ For a TLS MQTT broker, select `mcp --broker mqtts` and configure `in-mqtts remot
 
 Configure the host to launch `mqttmcp` with arguments `["--config-file","/absolute/path/to/mqttmcp.conf"]` and separate pipes for stdin, stdout and stderr. Protocol output goes to stdout. Diagnostics go to stderr. Daemon mode is rejected. Closing stdin stops the event loop even during broker retry and normally exits with status 0. Each process starts with its own empty inbox.
 
-The current SNode.C stdio writer closes the transport if one complete reply exceeds the output limit or if queued output leaves too little room for the next frame. Both paths log `stdio output limit exceeded`. MQTTMCP receives the same disconnect callback as for ordinary EOF and can still exit with status 0. Check stderr and the outstanding request when stdout closes unexpectedly.
+If one reply exceeds the output limit, SNode.C tries to return a JSON-RPC `-32603` error with the same request ID. The stdio session can continue when that error fits. If even the error is too large, or queued output leaves too little space for a frame, SNode.C closes stdio and MQTTMCP exits with status 1. Terminal framing errors and unexpected I/O failures also give status 1. Ordinary EOF and host pipe closure (`EPIPE` or `ECONNRESET`) are successful, including when output is pending. A later pipe closure cannot erase an earlier failure.
 
 This example launches a temporary instance for discovery and exits when the client closes it. Use a running broker on the example port.
 
@@ -233,7 +233,9 @@ At admission MQTTMCP serializes the whole observation once, including the topic,
 
 The tools `mqtt_peek`, `mqtt_receive` and `mqtt_wait` need `N + Q` for the structured and text copies. A resource read needs `U + Q`, where `U` is the byte length of the complete percent-encoded resource URI, or zero for an unmapped topic. A URI can be larger than a short observation. Admission requires `Q + max(N, U) + 512 <= --maximum-output-bytes`. Equality fits. The default output limit is 1,048,576 bytes.
 
-The 512-byte reserve covers the surrounding result fields, including a full-width `dropped` count or resource age, JSON-RPC fields, a request ID of up to 64 serialized bytes and newline or SSE framing. It covers both 2025-11-25 and 2026-07-28, including the latter's result type, server information and resource cache fields. Clients can choose longer request IDs. Admission reserves no writer space. SNode.C checks each actual response and the available queue capacity. A longer ID or a busy writer can still cause an HTTP error or close a stream. Use short request IDs and drain output promptly.
+The 512-byte reserve budgets for the surrounding result fields, including a full-width `dropped` count or resource age, JSON-RPC fields, a request ID of up to 64 serialized bytes and newline or SSE framing. It covers both 2025-11-25 and 2026-07-28, including the latter's result type, server information and resource cache fields. The input and output limits are independent. Admission reserves no writer space. SNode.C checks each actual response and the available queue capacity.
+
+Clients can choose longer request IDs. If a result is replaced by an error, `mqtt_receive` and `mqtt_wait` leave the observation available under the ordinary inbox policy. Replacement alone does not increment `dropped`. Retry with a shorter ID and drain output promptly. Over HTTP or HTTPS a correlated capacity error travels as HTTP 500 with JSON or as an error event on the SSE stream. If the ID makes even the error too large, the JSON reply is an empty HTTP 500 or the SSE stream closes. The service stays available to other requests.
 
 Resource update notifications carry the URI (at most 788 bytes) and, for a modern subscription, its request ID. They carry no observation body. [Claude events](#channel-wire-contract) have their own escaping, body and framework notification limits. A skipped channel event increments `claudeRejected` independently of inbox loss.
 

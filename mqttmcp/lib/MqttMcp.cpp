@@ -431,9 +431,9 @@ namespace mqtt::mqttmcp::lib {
                               {"receivedMs", timestamp()}};
                 const auto content = value.dump();
                 const auto it = resources.empty() || topic.size() > 256 ? resources.end() : resources.find(resourceUri(topic));
-                const auto quotedBytes = content.size() + 2 + std::ranges::count_if(content, [](char c) {
+                const auto quotedBytes = content.size() + 2 + static_cast<std::size_t>(std::ranges::count_if(content, [](char c) {
                                              return c == '"' || c == '\\';
-                                         });
+                                         }));
                 constexpr std::size_t envelopeReserve = 512;
                 const auto uriBytes = it == resources.end() ? 0 : it->first.size();
                 if (quotedBytes + std::max(content.size(), uriBytes) + envelopeReserve > config.getMaximumOutputBytes()) {

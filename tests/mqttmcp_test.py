@@ -4,6 +4,7 @@ import contextlib
 import http.client
 import json
 import os
+import select
 from pathlib import Path
 import signal
 import socket
@@ -117,7 +118,7 @@ def certificate(directory):
 
 
 @contextlib.contextmanager
-def application(directory, broker_port, transport, revision, extra=(), failure=False):
+def application(directory, broker_port, transport, revision, extra=(), failure=False, stdin=subprocess.PIPE):
     config = directory / "mqttmcp.conf"
     config.touch()
     command = [sys.argv[2], "--config-file", str(config), "session", "--client-id", "mqttmcp-test",
@@ -139,7 +140,7 @@ def application(directory, broker_port, transport, revision, extra=(), failure=F
             command += ["tls", "--cert", cert, "--cert-key", key]
             tls = ssl.create_default_context(cafile=cert)
     with tempfile.TemporaryFile() as log:
-        process = subprocess.Popen(command, cwd=directory, stdin=subprocess.PIPE, stderr=log,
+        process = subprocess.Popen(command, cwd=directory, stdin=stdin, stderr=log,
                                    stdout=log if port else subprocess.PIPE,
                                    env=dict(os.environ, XDG_CONFIG_HOME=str(directory), XDG_STATE_HOME=str(directory)))
         try:
@@ -164,11 +165,11 @@ def application(directory, broker_port, transport, revision, extra=(), failure=F
             yield client
             if port:
                 process.terminate()
-            else:
+            elif process.stdin:
                 process.stdin.close()
             status = process.wait(timeout=5)
             assert status == (1 if failure else 256 - signal.SIGTERM if port else 0), status
-            if not port:
+            if not port and not process.stdout.closed:
                 assert not process.stdout.read(), "non-protocol stdout"
         except BaseException:
             log.seek(0)
@@ -562,12 +563,20 @@ def result_acceptance(directory, transport, revision):
             if tool == "mqtt_wait":
                 wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
                 send(peer, 0x30, text("in") + payload)
-            if revision == LEGACY:
-                assert client.read(request, 500)["error"]["code"] == -32603
-            else:
-                # The SSE stream closes without a partial result. A deferred
-                # request can already have committed its HTTP headers.
-                with contextlib.closing(request[1]) as connection:
+            status = 500 if client.port and revision == LEGACY else 200
+            assert client.read(request, status)["error"]["code"] == -32603
+            result = client.tool("mqtt_receive")
+            assert result["dropped"] == 0 and result["message"]["payload"] == payload.decode()
+            assert client.tool("mqtt_status")["buffered"] == 0
+
+        if client.port:
+            # Even the correlated error would exceed the output budget.
+            request = client.submit("tools/call", {"name": "mqtt_status"}, identifier="z" * 16384)
+            with contextlib.closing(request[1]) as connection:
+                if revision == LEGACY:
+                    with connection.getresponse() as response:
+                        assert response.status == 500 and response.read() == b""
+                else:
                     try:
                         with connection.getresponse() as response:
                             assert response.headers.get_content_type() == "text/event-stream"
@@ -576,9 +585,38 @@ def result_acceptance(directory, transport, revision):
                         assert error.partial == b""
                     except http.client.RemoteDisconnected:
                         pass
-            result = client.tool("mqtt_receive")
-            assert result["dropped"] == 0 and result["message"]["payload"] == payload.decode()
-            assert client.tool("mqtt_status")["buffered"] == 0
+            assert client.tool("mqtt_status")["dropped"] == 0
+
+
+def stdio_lifecycle(directory):
+    with broker(directory) as (_, port, _):
+        for option in ("--maximum-output-bytes", "--maximum-message-bytes"):
+            with application(directory, port, "stdio", MODERN, [option, "1024"], failure=True) as client:
+                client.submit("tools/call", {"name": "mqtt_status"}, identifier="z" * 1024)
+                assert client.process.wait(timeout=5) == 1
+        with application(directory, port, "stdio", MODERN, ["--maximum-output-bytes", "1024"], failure=True) as client:
+            frames = [json.dumps({"jsonrpc": "2.0", "method": "ping", "id": c * 600}).encode() + b"\n" for c in "ab"]
+            client.process.stdin.write(b"".join(frames))
+            client.process.stdin.flush()
+            assert client.process.wait(timeout=5) == 1
+        if sys.platform.startswith("linux"):
+            # A Linux PTY master reads EIO after its slave closes.
+            master, slave = os.openpty()
+            with os.fdopen(master, "rb") as source, os.fdopen(slave, "wb") as peer:
+                with application(directory, port, "stdio", MODERN, failure=True, stdin=source) as client:
+                    peer.write(b'{"jsonrpc":"2.0","id":1,"method":"ping"}\n')
+                    peer.flush()
+                    assert select.select([client.process.stdout], [], [], 5)[0]
+                    client.read((1, None))
+                    peer.close()
+                    assert client.process.wait(timeout=5) == 1
+        with application(directory, port, "stdio", MODERN) as client:
+            # Close the host pipes during a reply larger than the pipe buffer.
+            client.submit("tools/call", {"name": "mqtt_status"}, identifier="p" * 262144)
+            assert select.select([client.process.stdout], [], [], 5)[0]
+            assert client.process.stdout.read(1) == b"{"
+            client.process.stdout.close()
+            client.process.stdin.close()
 
 
 def tls_session(directory):
@@ -942,9 +980,9 @@ if __name__ == "__main__":
                 result_capacity(Path(work), *sys.argv[3:5], 'in/ä"\\', ('sample "ß"\\\n' + "\x01" * 96).encode(), "utf8")
                 result_capacity(Path(work), *sys.argv[3:5], "in/binary", b"\xff" * 463, "base64")
                 result_capacity(Path(work), *sys.argv[3:5], "%" * 256, b"plain", "utf8")
-            if sys.argv[3] != "stdio":
-                result_acceptance(Path(work), *sys.argv[3:5])
+            result_acceptance(Path(work), *sys.argv[3:5])
             if sys.argv[3:5] == ["http", LEGACY]:
                 payload_budgets(Path(work))
             if sys.argv[3:5] == ["stdio", MODERN]:
+                stdio_lifecycle(Path(work))
                 subscription_restart(Path(work))

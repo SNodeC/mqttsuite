@@ -37,6 +37,7 @@
 
 #include "lib/Log.h"
 
+#include <cerrno>
 #include <cstdio>
 #include <exception>
 #include <fcntl.h>
@@ -111,8 +112,13 @@ int main(int argc, char* argv[]) {
             output.Descriptor::operator=(-1);
         }
     });
-    stdio.setOnDisconnect([](auto*) {
-        core::SNodeC::stop();
+    stdio.setOnDisconnect([&mqttMcp](auto* connection) {
+        const int error = connection->getDisconnectError();
+        if (error == 0 || error == EPIPE || error == ECONNRESET) {
+            core::SNodeC::stop();
+        } else {
+            mqttMcp.fail();
+        }
     });
 
     const express::legacy::in::WebApp http("mcp-http");
