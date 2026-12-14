@@ -81,7 +81,7 @@ namespace mqtt::mqttmcp::lib {
 
         void registerTools(std::uint8_t defaultQoS, const std::vector<std::string>& publishFilters);
         void registerObservations();
-        void offerClaude(const std::string& topic, const std::string& content);
+        void offerClaude(const std::string& content);
         void enqueue(const std::string& topic, Publication publication);
         void receive(const mcp::server::ToolCall& call, const Reply& reply, bool peek, unsigned timeout);
         bool deliver(const Reply& reply, const mcp::Json& publication) const;

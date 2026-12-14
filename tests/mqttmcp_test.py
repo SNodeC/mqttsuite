@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from urllib.parse import quote
 
 from broker_smoke import broker, receive, send, text
 
@@ -486,6 +487,67 @@ def payload_budgets(directory):
         assert refused["isError"] and "outgoing byte limit" in refused["content"][0]["text"]
 
 
+def result_capacity(directory, transport, revision, topic, payload, encoding):
+    def compact(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+    uri = "mqtt://latest/topic-" + quote(topic, safe="")
+    data = payload.decode() if encoding == "utf8" else base64.b64encode(payload).decode()
+    # One-digit observation IDs throughout. Measure both representations with an independent serializer.
+    sample = dict(id=1, topic=topic, bytes=len(payload), encoding=encoding, payload=data,
+                  qos=0, retained=False, dup=False, receivedMs=time.time_ns() // 1000000)
+    content = compact(sample)
+    boundary = 512 + len(compact(content).encode()) + max(len(content.encode()), len(uri))
+    with broker(directory) as (peer, port, _):
+        for margin in (1, 0, -1):
+            limit = boundary + margin
+            options = ["--subscribe", "#", "--resource", topic, "--maximum-output-bytes", str(limit)]
+            with application(directory, port, transport, revision, options) as client:
+                wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
+
+                def observed():
+                    status = client.tool("mqtt_status")
+                    return status["buffered"] + status["dropped"] > 0
+
+                def latest():
+                    read = client.submit("resources/read", {"uri": uri}, identifier="r" * 62)
+                    return json.loads(client.read(read)["result"]["contents"][0]["text"])["message"]
+
+                if margin == 0:
+                    resource_update(client, peer, uri, topic, payload)
+                else:
+                    send(peer, 0x30, text(topic) + payload)
+                wait_until(observed)
+                status = client.tool("mqtt_status")
+                if margin < 0:
+                    assert (status["buffered"], status["bytes"], status["dropped"]) == (0, 0, 1), status
+                    assert latest() is None
+                    send(peer, 0x30, text(topic) + b"ok")
+                    wait_until(lambda: client.tool("mqtt_status")["buffered"] == 1)
+                else:
+                    assert (status["buffered"], status["bytes"], status["dropped"]) == (1, len(content.encode()), 0), status
+
+                # Exercise a 64-byte serialized request ID, including its quotes.
+                reply = client.read(client.submit("tools/call", {"name": "mqtt_peek"}, identifier="p" * 62))
+                peek = reply["result"]["structuredContent"]
+                assert json.loads(reply["result"]["content"][0]["text"]) == peek
+                assert peek["message"]["payload"] == (data if margin >= 0 else "ok")
+                assert peek["dropped"] == int(margin < 0)
+                assert client.tool("mqtt_receive") == peek
+                assert client.tool("mqtt_status")["bytes"] == 0
+                assert latest() == peek["message"]
+                if margin < 0:
+                    pending = client.submit("tools/call", {"name": "mqtt_wait"})
+                    wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+                    send(peer, 0x30, text(topic) + payload)
+                    send(peer, 0x30, text(topic) + b"next")
+                    received = client.read(pending)["result"]["structuredContent"]
+                    assert received["message"]["payload"] == "next" and received["dropped"] == 2
+                    assert latest() == received["message"]
+                    assert client.tool("mqtt_peek") == {"status": "empty", "dropped": 2}
+    print(transport, revision, encoding, "retrieval boundary", boundary, "URI bytes", len(uri))
+
+
 def result_acceptance(directory, transport, revision):
     options = ["--subscribe", "in", "--maximum-output-bytes", "16384"]
     with broker(directory) as (peer, port, _), application(directory, port, transport, revision, options) as client:
@@ -560,20 +622,7 @@ def tls_session(directory):
                     assert receive(secure) == (0x31, text("out") + b"latest")
 
 
-def resources(client, peer):
-    uri = "mqtt://latest/topic-in%2F%2F%25%3F%20%C3%A4"
-    items = client.call("resources/list")["resources"]
-    assert {item["uri"] for item in items} == {uri, "mqtt://latest/topic-in%2F%25%3F%20%C3%A4"}, items
-    templates = client.call("resources/templates/list")["resourceTemplates"]
-    assert templates[0]["uriTemplate"] == "mqtt://latest/topic-{topic}"
-    denied = client.read(client.submit("resources/read", {"uri": "mqtt://latest/topic-other"}), 400)
-    assert denied["error"]["code"] == (-32602 if client.revision == MODERN else -32002)
-
-    def latest():
-        result = client.call("resources/read", {"uri": uri})
-        return json.loads(result["contents"][0]["text"])
-
-    assert latest()["message"] is None
+def resource_update(client, peer, uri, topic, payload):
     with contextlib.ExitStack() as stack:
         if client.revision == MODERN:
             watch, channel = client.submit("subscriptions/listen", {"notifications": {"resourceSubscriptions": [uri]}})
@@ -590,20 +639,37 @@ def resources(client, peer):
 
         if client.revision == MODERN:
             assert notice()["method"] == "notifications/subscriptions/acknowledged"
-        send(peer, 0x30, text("in//%? ä") + b"\x80\0")
+        send(peer, 0x30, text(topic) + payload)
         update = notice()
         assert update["method"] == "notifications/resources/updated" and update["params"]["uri"] == uri
         if client.revision == MODERN:
             assert update["params"]["_meta"]["io.modelcontextprotocol/subscriptionId"] == watch
         else:
             client.call("resources/unsubscribe", {"uri": uri})
-        message = client.tool("mqtt_receive")["message"]
-        assert client.tool("mqtt_peek")["status"] == "empty"
-        snapshot = latest()
-        assert snapshot["message"] == message and snapshot["ageMs"] >= 0
-        assert base64.b64decode(message["payload"]) == b"\x80\0"
         if not client.port and client.revision == MODERN:
             client.submit("notifications/cancelled", {"requestId": watch}, notify=True)
+
+
+def resources(client, peer):
+    uri = "mqtt://latest/topic-in%2F%2F%25%3F%20%C3%A4"
+    items = client.call("resources/list")["resources"]
+    assert {item["uri"] for item in items} == {uri, "mqtt://latest/topic-in%2F%25%3F%20%C3%A4"}, items
+    templates = client.call("resources/templates/list")["resourceTemplates"]
+    assert templates[0]["uriTemplate"] == "mqtt://latest/topic-{topic}"
+    denied = client.read(client.submit("resources/read", {"uri": "mqtt://latest/topic-other"}), 400)
+    assert denied["error"]["code"] == (-32602 if client.revision == MODERN else -32002)
+
+    def latest():
+        result = client.call("resources/read", {"uri": uri})
+        return json.loads(result["contents"][0]["text"])
+
+    assert latest()["message"] is None
+    resource_update(client, peer, uri, "in//%? ä", b"\x80\0")
+    message = client.tool("mqtt_receive")["message"]
+    assert client.tool("mqtt_peek")["status"] == "empty"
+    snapshot = latest()
+    assert snapshot["message"] == message and snapshot["ageMs"] >= 0
+    assert base64.b64decode(message["payload"]) == b"\x80\0"
 
 
 def channel_event(client, expected_size=None):
@@ -699,10 +765,19 @@ def channels(directory):
         # A local rejection, before or after escaping, leaves the next offer eligible.
         # A valid body refused by the actual writer spends the same interval as a successful offer.
         limits = options[:-1] + ["60000", "--allow-subscribe", topic]
-        for payload, refused in [(b"x" * 8192, False), (b"<" * 1500, False), (b"x" * 2500, True)]:
-            extra = ["--maximum-output-bytes", "2048"] if refused else []
+        # Isolate the message limit and the output limit. Both observations must fit retrieval.
+        for payload, bound in [(b"x" * 8192, None), (b"<" * 1500, None),
+                               (b"x" * 2500, "--maximum-message-bytes"), (b"<" * 400, "--maximum-output-bytes")]:
+            refused = bound is not None
+            extra = [bound, "2048"] if refused else []
             with application(directory, port, "stdio", LEGACY, limits + extra) as client:
                 assert client.tool("mqtt_wait")["message"]["retained"]
+                if bound == "--maximum-output-bytes":
+                    # Retrieval rejection precedes the channel offer and leaves the interval available.
+                    send(peer, 0x30, text("in/next") + b"x" * 2500)
+                    wait_until(lambda: client.tool("mqtt_status")["dropped"] == 1)
+                    status = client.tool("mqtt_status")
+                    assert status["buffered"] == status["claudeRejected"] == 0
                 send(peer, 0x30, text("in/next") + payload)
                 wait_until(lambda: client.tool("mqtt_status")["claudeRejected"] == 1)
                 assert client.tool("mqtt_status")["buffered"] == 1
@@ -863,6 +938,10 @@ if __name__ == "__main__":
             tls_session(Path(work))
         else:
             exercise(Path(work), *sys.argv[3:5])
+            if sys.argv[3] in ("stdio", "http"):
+                result_capacity(Path(work), *sys.argv[3:5], 'in/ä"\\', ('sample "ß"\\\n' + "\x01" * 96).encode(), "utf8")
+                result_capacity(Path(work), *sys.argv[3:5], "in/binary", b"\xff" * 463, "base64")
+                result_capacity(Path(work), *sys.argv[3:5], "%" * 256, b"plain", "utf8")
             if sys.argv[3] != "stdio":
                 result_acceptance(Path(work), *sys.argv[3:5])
             if sys.argv[3:5] == ["http", LEGACY]:

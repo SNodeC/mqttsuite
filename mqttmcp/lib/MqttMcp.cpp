@@ -410,21 +410,19 @@ namespace mqtt::mqttmcp::lib {
 
     void MqttMcp::published(const iot::mqtt::packets::Publish& publish) {
         const auto topic = publish.getTopic();
-        const bool interested = std::ranges::any_of(subscriptions, [&topic](const auto& entry) {
-            const auto& [filter, subscription] = entry;
-            return subscription.desired && (subscription.state == "active" || subscription.state == "pending") &&
-                   iot::mqtt::matchTopic(topic, filter);
-        });
-        if (interested) {
+        if (std::ranges::any_of(subscriptions, [&topic](const auto& entry) {
+                const auto& [filter, subscription] = entry;
+                return subscription.desired && (subscription.state == "active" || subscription.state == "pending") &&
+                       iot::mqtt::matchTopic(topic, filter);
+            })) {
             auto payload = publish.getMessage();
-            const auto bytes = payload.size();
-            if (bytes > config.getMaxIncomingPayloadBytes()) {
+            if (payload.size() > config.getMaxIncomingPayloadBytes()) {
                 ++dropped;
             } else {
                 const bool text = iot::mqtt::types::String::isValidUtf8(payload);
                 Json value = {{"id", ++received},
                               {"topic", topic},
-                              {"bytes", bytes},
+                              {"bytes", payload.size()},
                               {"encoding", text ? "utf8" : "base64"},
                               {"payload", text ? std::move(payload) : encode(payload)},
                               {"qos", publish.getQoS()},
@@ -432,44 +430,49 @@ namespace mqtt::mqttmcp::lib {
                               {"dup", publish.getDup()},
                               {"receivedMs", timestamp()}};
                 const auto content = value.dump();
-                if (!resources.empty() && topic.size() <= 256) {
-                    const auto it = resources.find(resourceUri(topic));
+                const auto it = resources.empty() || topic.size() > 256 ? resources.end() : resources.find(resourceUri(topic));
+                const auto quotedBytes = content.size() + 2 + std::ranges::count_if(content, [](char c) {
+                                             return c == '"' || c == '\\';
+                                         });
+                constexpr std::size_t envelopeReserve = 512;
+                const auto uriBytes = it == resources.end() ? 0 : it->first.size();
+                if (quotedBytes + std::max(content.size(), uriBytes) + envelopeReserve > config.getMaximumOutputBytes()) {
+                    ++dropped;
+                } else {
                     if (it != resources.end()) {
                         it->second = value;
                         server.resourceUpdated(it->first);
                     }
-                }
-                enqueue(topic, {std::move(value), content.size()});
-                if (!publish.getRetain() && !config.getClaudeChannel().empty()) {
-                    offerClaude(topic, content);
+                    enqueue(topic, {std::move(value), content.size()});
+                    const auto& channels = config.getClaudeChannel();
+                    if (!publish.getRetain() && std::ranges::find(channels, topic) != channels.end()) {
+                        offerClaude(content);
+                    }
                 }
             }
         }
     }
 
-    void MqttMcp::offerClaude(const std::string& topic, const std::string& content) {
-        const auto& channels = config.getClaudeChannel();
-        if (std::ranges::find(channels, topic) != channels.end()) {
-            bool accepted = false;
-            constexpr std::size_t limit = 8192;
-            if (claude && std::chrono::steady_clock::now() >= nextClaudeOffer && content.size() <= limit) {
-                // Keep untrusted topic and payload text inside the channel tag without changing the decoded JSON.
-                std::string body;
-                for (const char byte : content) {
-                    if (byte == '<') {
-                        body += "\\u003c";
-                    } else {
-                        body += byte;
-                    }
-                }
-                if (body.size() <= limit) {
-                    nextClaudeOffer = std::chrono::steady_clock::now() + std::chrono::milliseconds(config.getClaudeMinInterval());
-                    accepted = claude(claudeMethod, {{"content", std::move(body)}, {"meta", {{"event_id", std::to_string(received)}}}});
+    void MqttMcp::offerClaude(const std::string& content) {
+        bool accepted = false;
+        constexpr std::size_t limit = 8192;
+        if (claude && std::chrono::steady_clock::now() >= nextClaudeOffer && content.size() <= limit) {
+            // Keep untrusted topic and payload text inside the channel tag without changing the decoded JSON.
+            std::string body;
+            for (const char byte : content) {
+                if (byte == '<') {
+                    body += "\\u003c";
+                } else {
+                    body += byte;
                 }
             }
-            if (!accepted) {
-                ++claudeRejected;
+            if (body.size() <= limit) {
+                nextClaudeOffer = std::chrono::steady_clock::now() + std::chrono::milliseconds(config.getClaudeMinInterval());
+                accepted = claude(claudeMethod, {{"content", std::move(body)}, {"meta", {{"event_id", std::to_string(received)}}}});
             }
+        }
+        if (!accepted) {
+            ++claudeRejected;
         }
     }
 
