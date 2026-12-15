@@ -1,0 +1,422 @@
+#!/usr/bin/env bash
+# Start one foreground role. Never source the deployment as shell code.
+set -euo pipefail
+
+bootstrap_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+dry_run=false
+tls_dir=
+
+fail() {
+    printf '%s: %s\n' "${0##*/}" "$*" >&2
+    exit 2
+}
+
+usage() {
+    cat <<EOF
+Usage: ${0##*/} ROLE [deployment.json] [options]
+
+Roles
+  mqttbroker    Start the selected MQTT listener.
+  mqttmcp       Start standalone HTTP(S) MQTTMCP. Codex owns stdio MQTTMCP.
+  app-server    Start a Unix or WS app-server. The bridge owns stdio app-servers.
+  bridge        Start the bridge and its stdio child or connect to an app-server.
+  controller    Run unattended observations using the controller configuration.
+  certificates  Create short-lived loopback certificates in a new --tls-dir.
+
+Options
+  --ROLE-transport TYPE    mqttbroker: tcp                 mqttmcp: stdio, http
+                           app-server: stdio, unix, ws     bridge: tcp, ws, unix, rfcomm, stdio
+  --ROLE-family FAMILY     ipv4 or ipv6 (IPv6 for bridge and app-server only)
+  --ROLE-security MODE     tls or legacy (unencrypted)
+  --ROLE-host HOST         IP address or hostname
+  --ROLE-port PORT         TCP port, for example --bridge-port 4601
+  --tls-dir DIR            Use local test certificates in DIR
+  --dry-run                Show the launch command without starting services
+  -h, --help               Show this help
+
+Replace ROLE with the endpoint name. Defaults: TCP, IPv4, TLS, loopback.
+MQTTMCP and app-server default to stdio. App-server WS requires explicit legacy.
+Use identical overrides on both sides. Default file: deployment.json beside this script.
+Keep credentials in native configuration files or the environment.
+For bridge.transport=stdio, CodexUI owns the bridge and its private pipes.
+
+Example: ${0##*/} bridge --bridge-family ipv6 --bridge-port 4601 --dry-run
+EOF
+}
+
+load_deployment() {
+    local file="$bootstrap_dir/deployment.json" directory option value
+    local -a overrides=()
+
+    if [[ $# -gt 0 && $1 != -* ]]; then
+        file=$1
+        shift
+    fi
+
+    while (( $# )); do
+        option=${1%%=*}
+        [[ $1 != --dry-run=* && $1 != --help=* && $1 != -h=* ]] || fail "$option takes no value"
+        case $option in
+            -h|--help) usage; exit 0 ;;
+            --dry-run) dry_run=true ;;
+            --*)
+                [[ $option == --tls-dir || $option =~ ^--(mqttbroker|mqttmcp|app-server|bridge)-(host|port|transport|family|security)$ ]] ||
+                    fail "Unknown option '$option'. See --help."
+                if [[ $1 == *=* ]]; then
+                    value=${1#*=}
+                else
+                    shift
+                    value=${1-}
+                fi
+                [[ -n $value && $value != -* ]] || fail "Missing value for $option"
+                if [[ $option == *-port && ! $value =~ ^[0-9]+$ ]]; then
+                    fail "Expected a decimal port for $option"
+                fi
+                if [[ $option == --tls-dir ]]; then
+                    tls_dir=$value
+                    if [[ $tls_dir != /* ]]; then
+                        tls_dir=$PWD/$tls_dir
+                    fi
+                else
+                    option=${option#--}
+                    overrides+=("${option%-*}" "${option##*-}" "$value")
+                fi
+                ;;
+            *) fail "Unknown option '$1'. See --help." ;;
+        esac
+        shift
+    done
+
+    command -v jq >/dev/null || fail "jq is required"
+    [[ -f $file && -r $file ]] || fail "Cannot read deployment: $file"
+    directory=$(cd -- "$(dirname -- "$file")" && pwd -P)
+    deployment=$(jq -ces --arg directory "$directory" --slurpfile schema "$bootstrap_dir/deployment.schema.json" \
+        -f "$bootstrap_dir/deployment.jq" \
+        --args -- "${overrides[@]}" < "$file") || fail "Invalid deployment: $file"
+}
+
+setting() {
+    jq -r --arg role "$1" --arg field "$2" '.[$role][$field] // empty' <<< "$deployment"
+}
+
+# SNode.C command lines use named instances followed by local or remote.
+application() {
+    native_config=$(setting "$1" config)
+    command_line=("$(setting "$1" command)" --config-file "${native_config:-/dev/null}" --daemonize=false)
+    if [[ $dry_run == false && -n $native_config && ( ! -r $native_config || -d $native_config ) ]]; then
+        fail "Cannot read $1 configuration: $native_config"
+    fi
+}
+
+launch() {
+    if [[ $dry_run == true ]]; then
+        printf '%q' "$1"
+        printf ' %q' "${@:2}"
+        printf '\n'
+    else
+        exec -- "$@"
+    fi
+}
+
+require_loopback() {
+    case $(setting "$1" host) in
+        127.0.0.1|::1|localhost) ;;
+        *) fail "Local test certificates require a loopback host for $1. Use native TLS settings instead." ;;
+    esac
+}
+
+create_certificates() {
+    local role
+    local -a servers=()
+
+    [[ -n $tls_dir ]] || fail "Specify a new private directory with --tls-dir DIR."
+    for role in mqttbroker mqttmcp bridge; do
+        if [[ $(setting "$role" security) == tls ]]; then
+            require_loopback "$role"
+            servers+=("$role")
+        fi
+    done
+    (( ${#servers[@]} )) || fail "This deployment has no TLS listeners."
+
+    if [[ $dry_run == false ]]; then
+        command -v openssl >/dev/null || fail "Certificate creation requires OpenSSL."
+        umask 077
+        mkdir -m 700 -- "$tls_dir" || fail "Choose a new directory. Existing certificates are never replaced."
+    fi
+
+    for role in "${servers[@]}"; do
+        if [[ $dry_run == false ]]; then
+            openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 7 \
+                -subj "/CN=localhost" \
+                -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1" \
+                -addext "basicConstraints=critical,CA:FALSE" \
+                -addext "extendedKeyUsage=serverAuth" \
+                -keyout "$tls_dir/$role.key" -out "$tls_dir/$role.crt"
+        fi
+        printf '%s: %s/%s.{crt,key}\n' "$role" "$tls_dir" "$role"
+    done
+}
+
+# Leave provisioned deployments to native TLS configuration. A local test
+# client gets only the public certificate for the service it connects to.
+tls_options() {
+    local role=$1 direction=$2
+    if [[ $(setting "$role" security) == tls ]]; then
+        if [[ -n $tls_dir ]]; then
+            require_loopback "$role"
+            local certificate="$tls_dir/$role.crt" key="$tls_dir/$role.key"
+            [[ $dry_run == true || -r $certificate ]] || fail "Cannot read $certificate"
+            if [[ $direction == local ]]; then
+                [[ $dry_run == true || -r $key ]] || fail "Cannot read $key"
+                command_line+=(tls --cert "$certificate" --cert-key "$key")
+            else
+                command_line+=(tls --ca-cert "$certificate" --ca-cert-accept-unknown=false --sni localhost)
+            fi
+        elif [[ $direction == local && $dry_run == false && -z $native_config ]]; then
+            fail "$role needs a TLS certificate and key. Supply a native config or use certificates and --tls-dir."
+        elif [[ $direction == remote && -z $native_config ]]; then
+            command_line+=(tls --ca-cert-dir-use-default=true --ca-cert-accept-unknown=false)
+        fi
+    fi
+}
+
+broker_instance() {
+    broker_name=in-mqtt
+    if [[ $(setting mqttbroker security) == tls ]]; then
+        broker_name=in-mqtts
+    fi
+    broker_address=(--host "$(setting mqttbroker host)" --port "$(setting mqttbroker port)")
+}
+
+mcp_transport() {
+    if [[ $(setting mqttmcp security) == tls ]]; then
+        printf 'https'
+    else
+        setting mqttmcp transport
+    fi
+}
+
+mqttmcp_command() {
+    local transport
+    transport=$(mcp_transport)
+    application mqttmcp
+    broker_instance
+
+    command_line+=("$broker_name")
+    tls_options mqttbroker remote
+    command_line+=(remote "${broker_address[@]}"
+                   mcp --broker "${broker_name#in-}" --transport "$transport")
+    if [[ $transport == stdio ]]; then
+        local -a extra_args
+        mapfile -d '' -t extra_args < <(jq -j '.mqttmcp.args[]? | ., "\u0000"' <<< "$deployment")
+        if [[ $dry_run == true && ${#extra_args[@]} -gt 0 ]]; then
+            command_line+=("<${#extra_args[@]} configured arguments omitted>")
+        else
+            command_line+=("${extra_args[@]}")
+        fi
+    else
+        command_line+=("mcp-$transport")
+        tls_options mqttmcp local
+        command_line+=(local --host "$(setting mqttmcp host)" --port "$(setting mqttmcp port)")
+    fi
+}
+
+# One endpoint mapping for each SNode.C listener and its matching client.
+endpoint() {
+    local role=$1 transport family host security
+    transport=$(setting "$role" transport)
+    security=$(setting "$role" security)
+    family=$(setting "$role" family)
+    host=$(setting "$role" host)
+
+    case $transport in
+        unix)
+            instance=unix
+            address=(--sun-path "$(setting "$role" path)")
+            ;;
+        rfcomm)
+            instance=$transport
+            if [[ $security == tls ]]; then
+                instance=rfcomm-tls
+            fi
+            address=(--host "$host" --channel "$(setting "$role" channel)")
+            ;;
+        *)
+            case $transport/$security in
+                tcp/legacy) instance=$family ;;
+                tcp/tls) instance=tls-$family ;;
+                ws/legacy) instance=websocket-$family ;;
+                ws/tls) instance=wss-$family ;;
+            esac
+            address=(--host "$host" --port "$(setting "$role" port)")
+            ;;
+    esac
+}
+
+bridge_endpoint() {
+    local direction=$1 prefix default_instance selected_instance path
+    endpoint bridge
+
+    if [[ $instance == websocket-* || $instance == wss-* ]]; then
+        path=$(setting bridge endpoint)
+        command_line+=(--bridge-websocket-endpoint "${path:-/codex}")
+    fi
+
+    prefix=codex-bridge
+    default_instance=codex-bridge
+    if [[ $direction == remote ]]; then
+        prefix=codex-bridge-client
+        default_instance=codex-bridge-client-unix
+    fi
+
+    selected_instance=$default_instance
+    if [[ $instance != unix ]]; then
+        command_line+=("$default_instance" --disabled=true)
+        selected_instance=$prefix-$instance
+    fi
+    command_line+=("$selected_instance" --disabled=false)
+    tls_options bridge "$direction"
+    command_line+=("$direction" "${address[@]}")
+}
+
+start_broker() {
+    local listener
+    application mqttbroker
+    broker_instance
+
+    # The full MQTTSuite build enables all broker listeners by default.
+    for listener in {in,in6,un}-{mqtt,mqtts,http,https}; do
+        if [[ $listener == "$broker_name" ]]; then
+            command_line+=("$listener" --disabled=false)
+            tls_options mqttbroker local
+            command_line+=(local "${broker_address[@]}")
+        else
+            command_line+=("$listener" --disabled=true)
+        fi
+    done
+
+    launch "${command_line[@]}"
+}
+
+start_mqttmcp() {
+    if [[ $(setting mqttmcp transport) == stdio && $dry_run == false ]]; then
+        fail "The Codex app-server starts its own stdio MQTTMCP."
+    fi
+
+    mqttmcp_command
+    launch "${command_line[@]}"
+}
+
+start_app_server() {
+    local host codex_home transport executable arguments url native_config
+    local -a command_line server_args=(app-server "$@")
+
+    case $(setting app-server transport) in
+        stdio)
+            if [[ $dry_run == false && -z ${MQTTMCP_BRIDGE_DEPLOYMENT-} ]]; then
+                fail "The bridge starts its own stdio app-server."
+            fi
+            unset MQTTMCP_BRIDGE_DEPLOYMENT
+            ;;
+        unix)
+            server_args+=(--listen "unix://$(setting app-server path)")
+            ;;
+        ws)
+            host=$(setting app-server host)
+            if [[ $(setting app-server family) == ipv6 ]]; then
+                host="[$host]"
+            fi
+            server_args+=(--listen "ws://$host:$(setting app-server port)")
+            ;;
+    esac
+
+    codex_home=$(setting app-server codex-home)
+    if [[ -n $codex_home ]]; then
+        if [[ $dry_run == true ]]; then
+            printf 'CODEX_HOME=%q ' "$codex_home"
+        else
+            export CODEX_HOME=$codex_home
+        fi
+    fi
+
+    # Override only this invocation's connection fields. Leave config.toml intact.
+    transport=$(mcp_transport)
+    if [[ $transport == stdio ]]; then
+        mqttmcp_command
+        executable=$(jq -Rn --arg command "${command_line[0]}" '$command')
+        arguments=$(jq -cn --args '$ARGS.positional' -- "${command_line[@]:1}")
+        server_args+=(-c "mcp_servers.mqtt.command=$executable" -c "mcp_servers.mqtt.args=$arguments")
+    else
+        url="$transport://$(setting mqttmcp host):$(setting mqttmcp port)/mcp"
+        server_args+=(-c "mcp_servers.mqtt.url=$(jq -Rn --arg url "$url" '$url')"
+                      -c 'mcp_servers.mqtt.bearer_token_env_var="MCP_BEARER_TOKEN"')
+    fi
+
+    launch "$(setting app-server command)" "${server_args[@]}"
+}
+
+start_bridge() {
+    local -a app_server_address=()
+
+    if [[ $(setting bridge transport) == stdio ]]; then
+        if [[ $dry_run == true ]]; then
+            printf 'CodexUI owns %q over stdio. No standalone bridge or listener.\n' "$(setting bridge command)"
+            exit 0
+        fi
+        fail "CodexUI owns the stdio bridge. This profile requires a stdio-capable CodexUI and bridge."
+    fi
+
+    application bridge
+    command_line+=(codex)
+
+    if [[ $(setting app-server transport) == stdio ]]; then
+        # The bridge invokes this script with the app-server role and its Codex arguments.
+        command_line+=(--app-server-transport stdio --app-server-executable "$bootstrap_dir/bootstrap.sh")
+        if [[ $dry_run == true ]]; then
+            start_app_server
+        else
+            export MQTTMCP_BRIDGE_DEPLOYMENT="$deployment"
+            export MQTTMCP_BRIDGE_TLS_DIR="$tls_dir"
+        fi
+    else
+        endpoint app-server
+        command_line+=(--app-server-transport "$instance")
+        app_server_address=("codex-bridge-app-server-$instance" remote "${address[@]}")
+    fi
+
+    bridge_endpoint local
+    launch "${command_line[@]}" "${app_server_address[@]}"
+}
+
+start_controller() {
+    if [[ $(setting bridge transport) == stdio ]]; then
+        fail "The stdio bridge is private to CodexUI. Use a listening bridge for unattended observations."
+    fi
+
+    application controller
+    command_line+=(codex-client --events --event-server mqtt)
+    bridge_endpoint remote
+    launch "${command_line[@]}"
+}
+
+case ${1-} in
+    -h|--help) usage; exit 0 ;;
+    '') usage >&2; exit 2 ;;
+    mqttbroker) launcher=start_broker ;;
+    mqttmcp) launcher=start_mqttmcp ;;
+    app-server) launcher=start_app_server ;;
+    bridge) launcher=start_bridge ;;
+    controller) launcher=start_controller ;;
+    certificates) launcher=create_certificates ;;
+    *) fail "Unknown role '$1'. See --help." ;;
+esac
+
+if [[ $1 == app-server && -n ${MQTTMCP_BRIDGE_DEPLOYMENT-} ]]; then
+    deployment=$MQTTMCP_BRIDGE_DEPLOYMENT
+    tls_dir=${MQTTMCP_BRIDGE_TLS_DIR-}
+    unset MQTTMCP_BRIDGE_TLS_DIR
+    start_app_server "${@:2}"
+else
+    load_deployment "${@:2}"
+    "$launcher"
+fi

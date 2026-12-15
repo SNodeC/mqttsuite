@@ -129,6 +129,8 @@ The [production acceptance test](../../tests/mqttmcp_controllers.py) exercises A
 
 ### Production deployments
 
+The following arrangement uses a listening bridge. For the distinction between an independently running bridge and the planned CodexUI-owned stdio profile, see [Who starts the Codex bridge?](../../mqttmcp/docs/deployment.md).
+
 ```mermaid
 flowchart TD
     Manager["codex-manager"] --> UI["CodexUI"]

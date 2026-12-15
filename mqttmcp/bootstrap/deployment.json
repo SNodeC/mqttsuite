@@ -1,0 +1,13 @@
+{
+    "mqttbroker": {},
+
+    "mqttmcp": {},
+
+    "app-server": {},
+
+    "bridge": {},
+
+    "controller": {
+        "config": "controller.conf"
+    }
+}

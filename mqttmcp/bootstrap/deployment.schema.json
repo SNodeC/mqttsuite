@@ -1,0 +1,422 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+
+    "title": "MQTTMCP Deployment",
+    "description": "Deployment description for an MQTTMCP-based Codex application.",
+
+    "type": "object",
+    "additionalProperties": false,
+
+    "required": [
+        "mqttbroker",
+        "mqttmcp",
+        "app-server",
+        "bridge"
+    ],
+
+    "if": {
+        "properties": {
+            "bridge": {
+                "$ref": "#/$defs/stdioEndpoint"
+            }
+        }
+    },
+    "then": {
+        "description": "CodexUI owns the bridge over private stdio. There is no separate observation controller.",
+        "properties": {
+            "controller": false
+        }
+    },
+    "else": {
+        "required": ["controller"]
+    },
+
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+
+        "mqttbroker": {
+            "$ref": "#/$defs/mqttbroker"
+        },
+
+        "mqttmcp": {
+            "$ref": "#/$defs/mqttmcp"
+        },
+
+        "app-server": {
+            "$ref": "#/$defs/appServer"
+        },
+
+        "bridge": {
+            "$ref": "#/$defs/bridge"
+        },
+
+        "controller": {
+            "$ref": "#/$defs/controller"
+        }
+    },
+
+    "$defs": {
+        "nonEmptyString": {
+            "type": "string",
+            "minLength": 1
+        },
+
+        "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+        },
+
+        "security": {
+            "enum": ["legacy", "tls"],
+            "default": "tls",
+            "description": "Use TLS unless the endpoint explicitly selects an unencrypted connection."
+        },
+
+        "arguments": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+
+        "application": {
+            "type": "object",
+
+            "properties": {
+                "command": {
+                    "$ref": "#/$defs/nonEmptyString"
+                },
+
+                "config": {
+                    "$ref": "#/$defs/nonEmptyString"
+                }
+            }
+        },
+
+        "ipEndpoint": {
+            "type": "object",
+
+            "properties": {
+                "family": {
+                    "enum": ["ipv4", "ipv6"],
+                    "default": "ipv4"
+                },
+
+                "host": {
+                    "$ref": "#/$defs/nonEmptyString"
+                },
+
+                "port": {
+                    "$ref": "#/$defs/port"
+                }
+            }
+        },
+
+        "ipv4Endpoint": {
+            "type": "object",
+            "$ref": "#/$defs/ipEndpoint",
+
+            "properties": {
+                "family": {
+                    "const": "ipv4"
+                }
+            }
+        },
+
+        "unixEndpoint": {
+            "type": "object",
+
+            "required": [
+                "transport",
+                "path"
+            ],
+
+            "properties": {
+                "transport": {
+                    "const": "unix"
+                },
+
+                "path": {
+                    "type": "string",
+                    "pattern": "^/"
+                }
+            }
+        },
+
+        "rfcommEndpoint": {
+            "type": "object",
+
+            "required": [
+                "transport",
+                "host",
+                "channel"
+            ],
+
+            "properties": {
+                "transport": {
+                    "const": "rfcomm"
+                },
+
+                "security": {
+                    "$ref": "#/$defs/security"
+                },
+
+                "host": {
+                    "$ref": "#/$defs/nonEmptyString"
+                },
+
+                "channel": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                }
+            }
+        },
+
+        "stdioEndpoint": {
+            "type": "object",
+
+            "required": ["transport"],
+
+            "properties": {
+                "transport": {
+                    "const": "stdio"
+                }
+            }
+        },
+
+        "mqttbroker": {
+            "type": "object",
+            "unevaluatedProperties": false,
+
+            "allOf": [
+                {
+                    "$ref": "#/$defs/application"
+                },
+                {
+                    "$ref": "#/$defs/ipv4Endpoint"
+                }
+            ],
+
+            "properties": {
+                "transport": {
+                    "const": "tcp",
+                    "default": "tcp"
+                },
+
+                "security": {
+                    "$ref": "#/$defs/security"
+                },
+
+                "command": {
+                    "default": "mqttbroker"
+                }
+            }
+        },
+
+        "mqttmcp": {
+            "type": "object",
+            "unevaluatedProperties": false,
+
+            "allOf": [
+                {
+                    "$ref": "#/$defs/application"
+                }
+            ],
+
+            "properties": {
+                "transport": {
+                    "enum": ["stdio", "http"],
+                    "default": "stdio"
+                },
+
+                "command": {
+                    "default": "mqttmcp"
+                }
+            },
+
+            "oneOf": [
+                {
+                    "properties": {
+                        "transport": {
+                            "const": "stdio"
+                        },
+
+                        "args": {
+                            "$ref": "#/$defs/arguments"
+                        }
+                    }
+                },
+
+                {
+                    "$ref": "#/$defs/ipv4Endpoint",
+
+                    "required": ["transport"],
+
+                    "properties": {
+                        "transport": {
+                            "const": "http"
+                        },
+
+                        "security": {
+                            "$ref": "#/$defs/security"
+                        }
+                    }
+                }
+            ]
+        },
+
+        "appServer": {
+            "type": "object",
+            "unevaluatedProperties": false,
+
+            "properties": {
+                "transport": {
+                    "enum": ["stdio", "unix", "ws"],
+                    "default": "stdio"
+                },
+
+                "command": {
+                    "$ref": "#/$defs/nonEmptyString",
+                    "default": "codex"
+                },
+
+                "codex-home": {
+                    "$ref": "#/$defs/nonEmptyString"
+                }
+            },
+
+            "oneOf": [
+                {
+                    "properties": {
+                        "transport": {
+                            "const": "stdio"
+                        }
+                    }
+                },
+
+                {
+                    "$ref": "#/$defs/unixEndpoint"
+                },
+
+                {
+                    "$ref": "#/$defs/ipEndpoint",
+
+                    "required": ["transport", "security"],
+
+                    "properties": {
+                        "transport": {
+                            "const": "ws"
+                        },
+
+                        "security": {
+                            "const": "legacy",
+                            "description": "The Codex app-server has no WSS listener. Opt in to plain WebSocket explicitly."
+                        },
+
+                        "port": {
+                            "default": 4500
+                        }
+                    }
+                }
+            ]
+        },
+
+        "bridge": {
+            "type": "object",
+            "description": "CodexUI starts a stdio bridge. Other transports expose a listener for the controller.",
+            "unevaluatedProperties": false,
+
+            "allOf": [
+                {
+                    "$ref": "#/$defs/application"
+                }
+            ],
+
+            "properties": {
+                "transport": {
+                    "enum": ["tcp", "ws", "unix", "stdio", "rfcomm"],
+                    "default": "tcp"
+                },
+
+                "command": {
+                    "default": "codex-bridge"
+                }
+            },
+
+            "oneOf": [
+                {
+                    "$ref": "#/$defs/stdioEndpoint"
+                },
+
+                {
+                    "$ref": "#/$defs/unixEndpoint"
+                },
+
+                {
+                    "$ref": "#/$defs/ipEndpoint",
+
+                    "properties": {
+                        "transport": {
+                            "const": "tcp"
+                        },
+
+                        "security": {
+                            "$ref": "#/$defs/security"
+                        },
+
+                        "port": {
+                            "default": 4600
+                        }
+                    }
+                },
+
+                {
+                    "$ref": "#/$defs/ipEndpoint",
+
+                    "required": ["transport"],
+
+                    "properties": {
+                        "transport": {
+                            "const": "ws"
+                        },
+
+                        "security": {
+                            "$ref": "#/$defs/security"
+                        },
+
+                        "port": {
+                            "default": 4600
+                        },
+
+                        "endpoint": {
+                            "type": "string",
+                            "pattern": "^/",
+                            "default": "/codex"
+                        }
+                    }
+                },
+
+                {
+                    "$ref": "#/$defs/rfcommEndpoint"
+                }
+            ]
+        },
+
+        "controller": {
+            "type": "object",
+            "unevaluatedProperties": false,
+
+            "$ref": "#/$defs/application",
+
+            "properties": {
+                "command": {
+                    "default": "codex-bridge-client"
+                }
+            }
+        }
+    }
+}

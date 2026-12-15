@@ -1,0 +1,46 @@
+{
+    "mqttbroker": {
+        "transport": "tcp",
+        "security": "tls",
+        "host": "192.168.10.10",
+        "port": 8883,
+
+        "command": "mqttbroker",
+        "config": "mqttbroker.conf"
+    },
+
+    "mqttmcp": {
+        "transport": "http",
+        "security": "tls",
+        "host": "192.168.10.11",
+        "port": 3338,
+
+        "command": "mqttmcp",
+        "config": "mqttmcp.conf"
+    },
+
+    "app-server": {
+        "transport": "ws",
+        "security": "legacy",
+        "host": "192.168.10.12",
+        "port": 4500,
+
+        "command": "codex",
+        "codex-home": "codex-home"
+    },
+
+    "bridge": {
+        "transport": "tcp",
+        "security": "tls",
+        "host": "192.168.10.13",
+        "port": 4600,
+
+        "command": "codex-bridge",
+        "config": "bridge.conf"
+    },
+
+    "controller": {
+        "command": "codex-bridge-client",
+        "config": "controller.conf"
+    }
+}
