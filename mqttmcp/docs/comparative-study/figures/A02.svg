@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="194.4mm" viewBox="0 0 1000 1080" role="img" aria-labelledby="A02title A02desc"><title id="A02title">A02 · EMQX MQTT Agent</title><desc id="A02desc">The broker starts a pipeline for a matching event. A session can outlive that pipeline. An event sent to an established idle session can start a model call. In other states the handler buffers the event. A busy session queues requests separately. A broker hook recognizes the $evt/ prefix. Each matching definition can start a pipeline. The LLM step subscribes for replies and sends a request. A persistent step key determines its session ID. A request can start a session. The handler distinguishes initial idle, idle and busy states. An event in idle calls start_llm_call. Other states add pending data, which can prompt another call. The pipeline forwards tool requests and results. The publish tool joins prefix and suffix and validates the payload.</desc><metadata>[{"letter":"A","label":"A broker hook recognizes the $evt/ prefix. Each matching definition can start a pipeline.","links":[{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_pipeline_mgr.erl","start":43,"end":82,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_pipeline_mgr.erl#L43-L82"},{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_pipeline.erl","start":64,"end":71,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_pipeline.erl#L64-L71"},{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_pipeline.erl","start":103,"end":142,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_pipeline.erl#L103-L142"}]},{"letter":"B","label":"The LLM step subscribes for replies and sends a request. A persistent step key determines its session ID.","links":[{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_pipeline.erl","start":244,"end":260,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_pipeline.erl#L244-L260"},{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_pipeline.erl","start":279,"end":317,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_pipeline.erl#L279-L317"}]},{"letter":"C","label":"A request can start a session. The handler distinguishes initial idle, idle and busy states.","links":[{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_session.erl","start":154,"end":174,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_session.erl#L154-L174"},{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_session.erl","start":618,"end":659,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_session.erl#L618-L659"},{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_session.erl","start":715,"end":738,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_session.erl#L715-L738"}]},{"letter":"D","label":"An event in idle calls start_llm_call. Other states add pending data, which can prompt another call.","links":[{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_session.erl","start":715,"end":725,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_session.erl#L715-L725"},{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_session.erl","start":543,"end":559,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_session.erl#L543-L559"}]},{"letter":"E","label":"The pipeline forwards tool requests and results. The publish tool joins prefix and suffix and validates the payload.","links":[{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/emqx_agent_pipeline.erl","start":495,"end":536,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/emqx_agent_pipeline.erl#L495-L536"},{"repo":"emqx/emqx","sha":"39a22b149f30c9c106b372edc7663e8e2546c4ed","path":"plugins/emqx_agent/src/tools/emqx_agent_tool_publish.erl","start":176,"end":201,"url":"https://github.com/emqx/emqx/blob/39a22b149f30c9c106b372edc7663e8e2546c4ed/plugins/emqx_agent/src/tools/emqx_agent_tool_publish.erl#L176-L201"}]}]</metadata>
+<defs><marker id="A02546e88" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#546e88" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A02105da9" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#105da9" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A02006b70" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#006b70" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A0264509f" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#64509f" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A02904215" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#904215" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A02152b42" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#152b42" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A02455c73" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#455c73" d="M1 1L12 6.5L1 12Z"/></marker></defs>
+<rect x="0" y="0" width="1000" height="1080" rx="16" fill="#f6f8fb" stroke="none" stroke-width="2"/>
+<rect x="32" y="27" width="73" height="35" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="68" y="52" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A02</text>
+<text x="121" y="52" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start" data-fit="790">AGENT ARCHITECTURE    /    BROKER PLUGIN</text>
+<text x="32" y="111" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="43" font-weight="700" text-anchor="start" data-fit="935">EMQX MQTT Agent</text>
+<text x="33" y="149" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" data-fit="935">The broker starts a pipeline for a matching event. A session can outlive that pipeline.</text>
+<g><title>Broker event</title>
+<rect x="32" y="184" width="403" height="99" rx="13" fill="#deedff" stroke="none" stroke-width="2"/>
+<path transform="translate(67 218.5) scale(0.93)" fill="none" stroke="#105da9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 H16 V-2 H-16 Z M-16 2 H16 V13 H-16 Z M-11 -7 H-9 M-11 8 H-9 M1 -7 H10 M1 8 H10"/>
+<g data-ref="A"><title>A broker hook recognizes the $evt/ prefix. Each matching definition can start a pipeline.</title>
+<rect x="396" y="204.5" width="28" height="28" rx="7" fill="#105da9" stroke="none" stroke-width="2"/>
+<text x="410" y="225.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">A</text>
+</g>
+<text x="96" y="227.5" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="290">Broker event</text>
+<text x="52" y="259.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="363">Topic begins with $evt/</text>
+</g>
+<g><title>Pipeline instance</title>
+<rect x="529" y="184" width="439" height="99" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(564 218.5) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 0 H-6 Q0 0 0 -7 V-10 H16 M-6 0 Q0 0 0 7 V10 H16 M11 -15 L16 -10 L11 -5 M11 5 L16 10 L11 15"/>
+<g data-ref="B"><title>The LLM step subscribes for replies and sends a request. A persistent step key determines its session ID.</title>
+<rect x="929" y="204.5" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="943" y="225.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">B</text>
+</g>
+<text x="593" y="227.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="326">Pipeline instance</text>
+<text x="549" y="259.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="399">Run the matching steps.</text>
+</g>
+<path d="M439 234H525" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A02105da9)"/>
+<path d="M747 288V387" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A02006b70)" stroke-dasharray="8 8"/>
+<text x="762" y="344.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">LLM request</text>
+<g><title>Session selected by ID</title>
+<rect x="32" y="392" width="936" height="102" rx="13" fill="#eee9fc" stroke="none" stroke-width="2"/>
+<path transform="translate(67 428) scale(0.93)" fill="none" stroke="#64509f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-3 -15 Q-2 -2 10 0 Q-2 2 -3 15 Q-5 2 -17 0 Q-5 -2 -3 -15 Z M10 -15 V-6 M5 -10.5 H15 M12 7 V15 M8 11 H16"/>
+<g data-ref="C"><title>A request can start a session. The handler distinguishes initial idle, idle and busy states.</title>
+<rect x="929" y="414" width="28" height="28" rx="7" fill="#64509f" stroke="none" stroke-width="2"/>
+<text x="943" y="435" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">C</text>
+</g>
+<text x="96" y="437" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="823">Session selected by ID</text>
+<text x="52" y="469" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="896">The pipeline can use a persistent step key or an ID specific to this run.</text>
+</g>
+<path d="M268 499V612" stroke="#64509f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A0264509f)"/>
+<path d="M733 499V612" stroke="#64509f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A0264509f)"/>
+<text x="152" y="550" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle">Idle session</text>
+<text x="849" y="550" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle">Other states</text>
+<text x="500" y="553" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle">On a session event</text>
+<g><title>Start a model call</title>
+<rect x="32" y="617" width="454" height="108" rx="13" fill="#eee9fc" stroke="none" stroke-width="2"/>
+<path transform="translate(67 656) scale(0.93)" fill="none" stroke="#64509f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-3 -15 Q-2 -2 10 0 Q-2 2 -3 15 Q-5 2 -17 0 Q-5 -2 -3 -15 Z M10 -15 V-6 M5 -10.5 H15 M12 7 V15 M8 11 H16"/>
+<g data-ref="D"><title>An event in idle calls start_llm_call. Other states add pending data, which can prompt another call.</title>
+<rect x="447" y="642" width="28" height="28" rx="7" fill="#64509f" stroke="none" stroke-width="2"/>
+<text x="461" y="663" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">D</text>
+</g>
+<text x="96" y="665" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="341">Start a model call</text>
+<text x="52" y="697" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="414">Append the event to the history.</text>
+</g>
+<g><title>Buffer the event</title>
+<rect x="514" y="617" width="454" height="108" rx="13" fill="#ffffff" stroke="#cedbe7" stroke-width="2"/>
+<path transform="translate(549 656) scale(0.93)" fill="none" stroke="#152b42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -10 V10 H-8 V-10 Z M-3 -10 H4 V10 H-3 Z M9 -10 H16 V10 H9 Z"/>
+<g data-ref="D"><title>An event in idle calls start_llm_call. Other states add pending data, which can prompt another call.</title>
+<rect x="929" y="642" width="28" height="28" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="943" y="663" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">D</text>
+</g>
+<text x="578" y="665" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="341">Buffer the event</text>
+<text x="534" y="697" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="414">Keep pending events separately.</text>
+</g>
+<path d="M598 388V287" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A02006b70)" stroke-dasharray="8 8"/>
+<text x="480" y="339" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle">Tool request</text>
+<g><title>MQTT publication through a tool</title>
+<rect x="32" y="786" width="936" height="103" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(67 822.5) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 L17 0 L-16 13 L-10 0 Z M-10 0 H14"/>
+<g data-ref="E"><title>The pipeline forwards tool requests and results. The publish tool joins prefix and suffix and validates the payload.</title>
+<rect x="929" y="808.5" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="943" y="829.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">E</text>
+</g>
+<text x="96" y="831.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="823">MQTT publication through a tool</text>
+<text x="52" y="863.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="896">The pipeline can invoke a tool that checks the payload and adds a topic prefix.</text>
+</g>
+<path d="M32 912H968" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="33" y="936" width="6" height="56" rx="3" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="56" y="955" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="913">An event sent to an established idle session can start a model call.</text>
+<text x="56" y="987" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" data-fit="913">In other states the handler buffers the event. A busy session queues requests separately.</text>
+<text x="33" y="1045" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" data-fit="937">emqx/emqx 39a22b14</text>
+</svg>

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="194.4mm" viewBox="0 0 1000 1080" role="img" aria-labelledby="S02title S02desc"><title id="S02title">S02 · mcpMQTT</title><desc id="S02desc">A query names a request topic and a response topic. The client waits by topic. A second wait on the same response topic replaces the pending entry. In this revision, the query path relies on an existing subscription for the reply to arrive. mqtt_query checks write and read rights, connects if needed and calls request_response. request_response starts a wait task before it publishes. wait_for_message creates a future per topic. The client sends the payload to the request topic. An external responder is assumed. The MQTT callback looks up the pending future by the delivered topic and schedules completion. The query does not call subscribe. The separate mqtt_read path explicitly subscribes before waiting.</desc><metadata>[{"letter":"A","label":"mqtt_query checks write and read rights, connects if needed and calls request_response.","links":[{"repo":"tspspi/mcpMQTT","sha":"89511ce9df65dd35399e41e6bd90dfdab3435c16","path":"mcpMQTT/app/mcp_server.py","start":240,"end":284,"url":"https://github.com/tspspi/mcpMQTT/blob/89511ce9df65dd35399e41e6bd90dfdab3435c16/mcpMQTT/app/mcp_server.py#L240-L284"}]},{"letter":"B","label":"request_response starts a wait task before it publishes. wait_for_message creates a future per topic.","links":[{"repo":"tspspi/mcpMQTT","sha":"89511ce9df65dd35399e41e6bd90dfdab3435c16","path":"mcpMQTT/app/mqtt_client.py","start":220,"end":261,"url":"https://github.com/tspspi/mcpMQTT/blob/89511ce9df65dd35399e41e6bd90dfdab3435c16/mcpMQTT/app/mqtt_client.py#L220-L261"},{"repo":"tspspi/mcpMQTT","sha":"89511ce9df65dd35399e41e6bd90dfdab3435c16","path":"mcpMQTT/app/mqtt_client.py","start":264,"end":295,"url":"https://github.com/tspspi/mcpMQTT/blob/89511ce9df65dd35399e41e6bd90dfdab3435c16/mcpMQTT/app/mqtt_client.py#L264-L295"}]},{"letter":"C","label":"The client sends the payload to the request topic. An external responder is assumed.","links":[{"repo":"tspspi/mcpMQTT","sha":"89511ce9df65dd35399e41e6bd90dfdab3435c16","path":"mcpMQTT/app/mqtt_client.py","start":147,"end":172,"url":"https://github.com/tspspi/mcpMQTT/blob/89511ce9df65dd35399e41e6bd90dfdab3435c16/mcpMQTT/app/mqtt_client.py#L147-L172"},{"repo":"tspspi/mcpMQTT","sha":"89511ce9df65dd35399e41e6bd90dfdab3435c16","path":"mcpMQTT/app/mqtt_client.py","start":278,"end":292,"url":"https://github.com/tspspi/mcpMQTT/blob/89511ce9df65dd35399e41e6bd90dfdab3435c16/mcpMQTT/app/mqtt_client.py#L278-L292"}]},{"letter":"D","label":"The MQTT callback looks up the pending future by the delivered topic and schedules completion.","links":[{"repo":"tspspi/mcpMQTT","sha":"89511ce9df65dd35399e41e6bd90dfdab3435c16","path":"mcpMQTT/app/mqtt_client.py","start":68,"end":91,"url":"https://github.com/tspspi/mcpMQTT/blob/89511ce9df65dd35399e41e6bd90dfdab3435c16/mcpMQTT/app/mqtt_client.py#L68-L91"}]},{"letter":"E","label":"The query does not call subscribe. The separate mqtt_read path explicitly subscribes before waiting.","links":[{"repo":"tspspi/mcpMQTT","sha":"89511ce9df65dd35399e41e6bd90dfdab3435c16","path":"mcpMQTT/app/mcp_server.py","start":191,"end":211,"url":"https://github.com/tspspi/mcpMQTT/blob/89511ce9df65dd35399e41e6bd90dfdab3435c16/mcpMQTT/app/mcp_server.py#L191-L211"},{"repo":"tspspi/mcpMQTT","sha":"89511ce9df65dd35399e41e6bd90dfdab3435c16","path":"mcpMQTT/app/mcp_server.py","start":255,"end":266,"url":"https://github.com/tspspi/mcpMQTT/blob/89511ce9df65dd35399e41e6bd90dfdab3435c16/mcpMQTT/app/mcp_server.py#L255-L266"},{"repo":"tspspi/mcpMQTT","sha":"89511ce9df65dd35399e41e6bd90dfdab3435c16","path":"mcpMQTT/app/mqtt_client.py","start":231,"end":248,"url":"https://github.com/tspspi/mcpMQTT/blob/89511ce9df65dd35399e41e6bd90dfdab3435c16/mcpMQTT/app/mqtt_client.py#L231-L248"}]}]</metadata>
+<defs><marker id="S02546e88" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#546e88" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S02105da9" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#105da9" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S02006b70" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#006b70" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S0264509f" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#64509f" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S02904215" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#904215" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S02152b42" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#152b42" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S02455c73" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#455c73" d="M1 1L12 6.5L1 12Z"/></marker></defs>
+<rect x="0" y="0" width="1000" height="1080" rx="16" fill="#f6f8fb" stroke="none" stroke-width="2"/>
+<rect x="32" y="27" width="73" height="35" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="68" y="52" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle">S02</text>
+<text x="121" y="52" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start" data-fit="790">STANDALONE SERVERS    /    TSPSPI</text>
+<text x="32" y="111" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="43" font-weight="700" text-anchor="start" data-fit="935">mcpMQTT</text>
+<text x="33" y="149" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" data-fit="935">A query names a request topic and a response topic. The client waits by topic.</text>
+<g><title>MCP client calls mqtt_query</title>
+<rect x="32" y="183" width="936" height="100" rx="13" fill="#eee9fc" stroke="none" stroke-width="2"/>
+<path transform="translate(67 218) scale(0.93)" fill="none" stroke="#64509f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -12 H16 V10 H-16 Z M-8 15 H8 M0 10 V15 M-9 -6 L-4 -1 L-9 4 M0 4 H9"/>
+<g data-ref="A"><title>mqtt_query checks write and read rights, connects if needed and calls request_response.</title>
+<rect x="929" y="204" width="28" height="28" rx="7" fill="#64509f" stroke="none" stroke-width="2"/>
+<text x="943" y="225" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">A</text>
+</g>
+<text x="96" y="227" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="823">MCP client calls mqtt_query</text>
+<text x="52" y="259" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="896">The server checks permission to write the request and read the reply.</text>
+</g>
+<path d="M245 288V337" stroke="#64509f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S0264509f)" stroke-dasharray="8 8"/>
+<text x="260" y="319.5" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Query</text>
+<path d="M757 337V288" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S02006b70)"/>
+<text x="772" y="319.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Return</text>
+<g><title>Register a wait for the reply</title>
+<rect x="32" y="342" width="936" height="99" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(67 376.5) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M0 -15 A15 15 0 1 1 -0.01 -15 M0 -9 V1 L7 6"/>
+<g data-ref="B"><title>request_response starts a wait task before it publishes. wait_for_message creates a future per topic.</title>
+<rect x="929" y="362.5" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="943" y="383.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">B</text>
+</g>
+<text x="96" y="385.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="823">Register a wait for the reply</text>
+<text x="52" y="417.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="896">Create a future for the response topic, then send the request.</text>
+</g>
+<g><title>Publish request</title>
+<rect x="32" y="531" width="433" height="120" rx="13" fill="#ffffff" stroke="#cedbe7" stroke-width="2"/>
+<path transform="translate(67 576) scale(0.93)" fill="none" stroke="#152b42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 L17 0 L-16 13 L-10 0 Z M-10 0 H14"/>
+<g data-ref="C"><title>The client sends the payload to the request topic. An external responder is assumed.</title>
+<rect x="426" y="562" width="28" height="28" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="440" y="583" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">C</text>
+</g>
+<text x="96" y="585" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="320">Publish request</text>
+<text x="52" y="617" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="393">Send to the request topic.</text>
+</g>
+<g><title>Resolve the future</title>
+<rect x="535" y="531" width="433" height="120" rx="13" fill="#ffffff" stroke="#cedbe7" stroke-width="2"/>
+<path transform="translate(570 576) scale(0.93)" fill="none" stroke="#152b42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -10 V10 H-8 V-10 Z M-3 -10 H4 V10 H-3 Z M9 -10 H16 V10 H9 Z"/>
+<g data-ref="D"><title>The MQTT callback looks up the pending future by the delivered topic and schedules completion.</title>
+<rect x="929" y="562" width="28" height="28" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="943" y="583" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">D</text>
+</g>
+<text x="599" y="585" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="320">Resolve the future</text>
+<text x="555" y="617" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="393">Match the incoming topic.</text>
+</g>
+<path d="M245 445V526" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S02006b70)" stroke-dasharray="8 8"/>
+<text x="260" y="492.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Send</text>
+<path d="M757 526V445" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S02006b70)"/>
+<text x="772" y="492.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Result</text>
+<path d="M245 655V721" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S02105da9)"/>
+<text x="260" y="695" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Request</text>
+<path d="M757 721V655" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S02105da9)"/>
+<text x="772" y="695" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Response</text>
+<g><title>MQTT broker and an external responder</title>
+<rect x="32" y="726" width="936" height="79" rx="13" fill="#deedff" stroke="none" stroke-width="2"/>
+<path transform="translate(67 765.5) scale(0.93)" fill="none" stroke="#105da9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 H16 V-2 H-16 Z M-16 2 H16 V13 H-16 Z M-11 -7 H-9 M-11 8 H-9 M1 -7 H10 M1 8 H10"/>
+<text x="96" y="774.5" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="start" data-fit="856">MQTT broker and an external responder</text>
+</g>
+<g data-ref="E"><title>The query does not call subscribe. The separate mqtt_read path explicitly subscribes before waiting.</title>
+<rect x="36" y="840" width="28" height="28" rx="7" fill="#904215" stroke="none" stroke-width="2"/>
+<text x="50" y="861" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">E</text>
+</g>
+<text x="80" y="862" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="885">The wait ends on a matching payload or timeout. The query supplies no correlation ID.</text>
+<path d="M32 912H968" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="33" y="936" width="6" height="56" rx="3" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="56" y="955" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="913">A second wait on the same response topic replaces the pending entry.</text>
+<text x="56" y="987" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" data-fit="913">In this revision, the query path relies on an existing subscription for the reply to arrive.</text>
+<text x="33" y="1045" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" data-fit="937">tspspi/mcpMQTT 89511ce9</text>
+</svg>

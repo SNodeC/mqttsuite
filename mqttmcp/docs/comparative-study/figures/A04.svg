@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="194.4mm" viewBox="0 0 1000 1080" role="img" aria-labelledby="A04title A04desc"><title id="A04title">A04 · Claude Code MQTT channel</title><desc id="A04desc">The plugin decides which messages reach the channel and which stay in its inbox. An admitted live message can reach Claude Code through an MCP notification. After a failed push, the plugin tries to store the message. Host inference is separate. The MQTT plugin checks incoming size and sender, parses the envelope and looks up a correlation ID. routeMessage resolves pending requests first, then checks admission and mute rules. Backlog, pull and watched messages can enter the SQLite inbox. The host can read it through a tool. The channel sends an MCP notification, falling back to buffering on a failed push. Publishing uses the caller’s topic and can send raw text or a JSON envelope.</desc><metadata>[{"letter":"A","label":"The MQTT plugin checks incoming size and sender, parses the envelope and looks up a correlation ID.","links":[{"repo":"mattstein111/claude-code-mqtt","sha":"4a602df6a36d91e08f796e7526cf0b8997fe6664","path":"server.ts","start":754,"end":782,"url":"https://github.com/mattstein111/claude-code-mqtt/blob/4a602df6a36d91e08f796e7526cf0b8997fe6664/server.ts#L754-L782"}]},{"letter":"B","label":"routeMessage resolves pending requests first, then checks admission and mute rules.","links":[{"repo":"mattstein111/claude-code-mqtt","sha":"4a602df6a36d91e08f796e7526cf0b8997fe6664","path":"inbox.ts","start":163,"end":171,"url":"https://github.com/mattstein111/claude-code-mqtt/blob/4a602df6a36d91e08f796e7526cf0b8997fe6664/inbox.ts#L163-L171"},{"repo":"mattstein111/claude-code-mqtt","sha":"4a602df6a36d91e08f796e7526cf0b8997fe6664","path":"server.ts","start":783,"end":793,"url":"https://github.com/mattstein111/claude-code-mqtt/blob/4a602df6a36d91e08f796e7526cf0b8997fe6664/server.ts#L783-L793"}]},{"letter":"C","label":"Backlog, pull and watched messages can enter the SQLite inbox. The host can read it through a tool.","links":[{"repo":"mattstein111/claude-code-mqtt","sha":"4a602df6a36d91e08f796e7526cf0b8997fe6664","path":"server.ts","start":802,"end":809,"url":"https://github.com/mattstein111/claude-code-mqtt/blob/4a602df6a36d91e08f796e7526cf0b8997fe6664/server.ts#L802-L809"},{"repo":"mattstein111/claude-code-mqtt","sha":"4a602df6a36d91e08f796e7526cf0b8997fe6664","path":"inbox.ts","start":16,"end":28,"url":"https://github.com/mattstein111/claude-code-mqtt/blob/4a602df6a36d91e08f796e7526cf0b8997fe6664/inbox.ts#L16-L28"},{"repo":"mattstein111/claude-code-mqtt","sha":"4a602df6a36d91e08f796e7526cf0b8997fe6664","path":"inbox.ts","start":67,"end":86,"url":"https://github.com/mattstein111/claude-code-mqtt/blob/4a602df6a36d91e08f796e7526cf0b8997fe6664/inbox.ts#L67-L86"},{"repo":"mattstein111/claude-code-mqtt","sha":"4a602df6a36d91e08f796e7526cf0b8997fe6664","path":"server.ts","start":482,"end":504,"url":"https://github.com/mattstein111/claude-code-mqtt/blob/4a602df6a36d91e08f796e7526cf0b8997fe6664/server.ts#L482-L504"}]},{"letter":"D","label":"The channel sends an MCP notification, falling back to buffering on a failed push.","links":[{"repo":"mattstein111/claude-code-mqtt","sha":"4a602df6a36d91e08f796e7526cf0b8997fe6664","path":"server.ts","start":811,"end":821,"url":"https://github.com/mattstein111/claude-code-mqtt/blob/4a602df6a36d91e08f796e7526cf0b8997fe6664/server.ts#L811-L821"}]},{"letter":"E","label":"Publishing uses the caller’s topic and can send raw text or a JSON envelope.","links":[{"repo":"mattstein111/claude-code-mqtt","sha":"4a602df6a36d91e08f796e7526cf0b8997fe6664","path":"server.ts","start":423,"end":438,"url":"https://github.com/mattstein111/claude-code-mqtt/blob/4a602df6a36d91e08f796e7526cf0b8997fe6664/server.ts#L423-L438"}]}]</metadata>
+<defs><marker id="A04546e88" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#546e88" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A04105da9" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#105da9" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A04006b70" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#006b70" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A0464509f" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#64509f" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A04904215" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#904215" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A04152b42" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#152b42" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A04455c73" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#455c73" d="M1 1L12 6.5L1 12Z"/></marker></defs>
+<rect x="0" y="0" width="1000" height="1080" rx="16" fill="#f6f8fb" stroke="none" stroke-width="2"/>
+<rect x="32" y="27" width="73" height="35" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="68" y="52" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A04</text>
+<text x="121" y="52" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start" data-fit="790">AGENT ARCHITECTURE    /    HOST EXTENSION</text>
+<text x="32" y="111" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="43" font-weight="700" text-anchor="start" data-fit="935">Claude Code MQTT channel</text>
+<text x="33" y="149" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" data-fit="935">The plugin decides which messages reach the channel and which stay in its inbox.</text>
+<g><title>Broker delivery</title>
+<rect x="32" y="185" width="603" height="89" rx="13" fill="#deedff" stroke="none" stroke-width="2"/>
+<path transform="translate(67 214.5) scale(0.93)" fill="none" stroke="#105da9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 H16 V-2 H-16 Z M-16 2 H16 V13 H-16 Z M-11 -7 H-9 M-11 8 H-9 M1 -7 H10 M1 8 H10"/>
+<g data-ref="A"><title>The MQTT plugin checks incoming size and sender, parses the envelope and looks up a correlation ID.</title>
+<rect x="596" y="200.5" width="28" height="28" rx="7" fill="#105da9" stroke="none" stroke-width="2"/>
+<text x="610" y="221.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">A</text>
+</g>
+<text x="96" y="223.5" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="490">Broker delivery</text>
+<text x="52" y="255.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="563">Check size, sender and correlation ID.</text>
+</g>
+<path d="M326 278V330" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A04105da9)"/>
+<text x="341" y="311" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Incoming message</text>
+<g><title>routeMessage</title>
+<rect x="32" y="335" width="603" height="112" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(67 361) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 0 H-6 Q0 0 0 -7 V-10 H16 M-6 0 Q0 0 0 7 V10 H16 M11 -15 L16 -10 L11 -5 M11 5 L16 10 L11 15"/>
+<g data-ref="B"><title>routeMessage resolves pending requests first, then checks admission and mute rules.</title>
+<rect x="596" y="347" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="610" y="368" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">B</text>
+</g>
+<text x="96" y="370" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="490">routeMessage</text>
+<text x="52" y="402" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="563">Resolve a matching request first.</text>
+<text x="52" y="431" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="563">Drop muted or unmatched input next.</text>
+</g>
+<path d="M332 450V494H176" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M176 494V571" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A04006b70)"/>
+<path d="M332 494H485V571" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A04006b70)"/>
+<text x="103" y="541" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle">Watch only</text>
+<text x="406" y="541" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle">Admit live</text>
+<g><title>SQLite inbox</title>
+<rect x="32" y="576" width="286" height="148" rx="13" fill="#e7edf4" stroke="none" stroke-width="2"/>
+<path transform="translate(67 620) scale(0.93)" fill="none" stroke="#455c73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-15 -10 C-15 -18 15 -18 15 -10 C15 -2 -15 -2 -15 -10 V10 C-15 18 15 18 15 10 V-10 M-15 0 C-15 8 15 8 15 0"/>
+<g data-ref="C"><title>Backlog, pull and watched messages can enter the SQLite inbox. The host can read it through a tool.</title>
+<rect x="279" y="606" width="28" height="28" rx="7" fill="#455c73" stroke="none" stroke-width="2"/>
+<text x="293" y="627" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">C</text>
+</g>
+<text x="96" y="629" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="173">SQLite inbox</text>
+<text x="52" y="661" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="246">Watched, pull and</text>
+<text x="52" y="690" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="246">catch-up messages</text>
+</g>
+<g><title>Live push</title>
+<rect x="343" y="576" width="292" height="148" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(378 620) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 L17 0 L-16 13 L-10 0 Z M-10 0 H14"/>
+<g data-ref="D"><title>The channel sends an MCP notification, falling back to buffering on a failed push.</title>
+<rect x="596" y="606" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="610" y="627" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">D</text>
+</g>
+<text x="407" y="629" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="179">Live push</text>
+<text x="363" y="661" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="252">Send a channel</text>
+<text x="363" y="690" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="252">notification.</text>
+</g>
+<path d="M176 729V793" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A04006b70)"/>
+<text x="191" y="768" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Read</text>
+<path d="M485 729V793" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A04006b70)"/>
+<text x="500" y="768" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Push</text>
+<g><title>Publish tool</title>
+<rect x="671" y="335" width="297" height="389" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(706 454.5) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 L17 0 L-16 13 L-10 0 Z M-10 0 H14"/>
+<g data-ref="E"><title>Publishing uses the caller’s topic and can send raw text or a JSON envelope.</title>
+<rect x="929" y="440.5" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="943" y="461.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">E</text>
+</g>
+<text x="735" y="463.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="184">Publish tool</text>
+<text x="691" y="495.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="257">Use a caller-supplied</text>
+<text x="691" y="524.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="257">topic and send raw</text>
+<text x="691" y="553.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="257">text or an envelope.</text>
+<text x="691" y="582.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="257">A reply can carry a</text>
+<text x="691" y="611.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="257">correlation ID.</text>
+</g>
+<path d="M819 330V229H638" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A04105da9)"/>
+<path d="M819 793V728" stroke="#64509f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A0464509f)" stroke-dasharray="8 8"/>
+<text x="834" y="767.5" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Call</text>
+<g><title>Claude Code</title>
+<rect x="32" y="798" width="936" height="90" rx="13" fill="#eee9fc" stroke="none" stroke-width="2"/>
+<path transform="translate(67 828) scale(0.93)" fill="none" stroke="#64509f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -12 H16 V10 H-16 Z M-8 15 H8 M0 10 V15 M-9 -6 L-4 -1 L-9 4 M0 4 H9"/>
+<text x="96" y="837" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="856">Claude Code</text>
+<text x="52" y="869" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="896">The plugin boundary ends at the host’s MCP interface.</text>
+</g>
+<path d="M32 912H968" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="33" y="936" width="6" height="56" rx="3" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="56" y="955" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="913">An admitted live message can reach Claude Code through an MCP notification.</text>
+<text x="56" y="987" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" data-fit="913">After a failed push, the plugin tries to store the message. Host inference is separate.</text>
+<text x="33" y="1045" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" data-fit="937">mattstein111/claude-code-mqtt 4a602df6</text>
+</svg>

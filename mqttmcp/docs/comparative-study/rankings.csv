@@ -1,0 +1,49 @@
+Group,Profile,Rank,Project,Total,Maximum
+MQTT servers,Equal,1,MQTTMCP,8,12
+MQTT servers,Equal,1,Schimmilab,8,12
+MQTT servers,Equal,3,mqtt5-mcp-server,6,12
+MQTT servers,Equal,4,mqtt-bridge,5,12
+MQTT servers,Equal,5,mcpMQTT,4,12
+MQTT servers,Live reception,1,MQTTMCP,16,18
+MQTT servers,Live reception,2,mqtt5-mcp-server,14,18
+MQTT servers,Live reception,3,mcpMQTT,9,18
+MQTT servers,Live reception,4,Schimmilab,8,18
+MQTT servers,Live reception,5,mqtt-bridge,4,18
+MQTT servers,Investigation,1,Schimmilab,14,16
+MQTT servers,Investigation,2,mqtt-bridge,9,16
+MQTT servers,Investigation,3,MQTTMCP,7,16
+MQTT servers,Investigation,4,mqtt5-mcp-server,4,16
+MQTT servers,Investigation,5,mcpMQTT,3,16
+MQTT servers,Independent drains,1,mqtt5-mcp-server,12,12
+MQTT servers,Independent drains,2,MQTTMCP,8,12
+MQTT servers,Independent drains,3,Schimmilab,6,12
+MQTT servers,Independent drains,4,mqtt-bridge,5,12
+MQTT servers,Independent drains,5,mcpMQTT,2,12
+Agent paths,Equal,1,MQTTMCP + AISuite,17,20
+Agent paths,Equal,2,Pine,16,20
+Agent paths,Equal,3,EMQX MQTT Agent,14,20
+Agent paths,Equal,3,n8n,14,20
+Agent paths,Equal,5,Home Assistant,13,20
+Agent paths,Equal,6,MonsterMQ,12,20
+Agent paths,Equal,7,Claude Code channel,11,20
+Agent paths,Conversation,1,MQTTMCP + AISuite,25,26
+Agent paths,Conversation,2,Pine,23,26
+Agent paths,Conversation,3,n8n,17,26
+Agent paths,Conversation,3,Claude Code channel,17,26
+Agent paths,Conversation,5,MonsterMQ,16,26
+Agent paths,Conversation,6,EMQX MQTT Agent,15,26
+Agent paths,Conversation,7,Home Assistant,13,26
+Agent paths,Operations,1,EMQX MQTT Agent,24,30
+Agent paths,Operations,1,Home Assistant,24,30
+Agent paths,Operations,3,Pine,22,30
+Agent paths,Operations,3,n8n,22,30
+Agent paths,Operations,5,MQTTMCP + AISuite,21,30
+Agent paths,Operations,6,MonsterMQ,16,30
+Agent paths,Operations,7,Claude Code channel,12,30
+Agent paths,No conversation criteria,1,MQTTMCP + AISuite,13,16
+Agent paths,No conversation criteria,1,Pine,13,16
+Agent paths,No conversation criteria,1,EMQX MQTT Agent,13,16
+Agent paths,No conversation criteria,1,Home Assistant,13,16
+Agent paths,No conversation criteria,5,n8n,12,16
+Agent paths,No conversation criteria,6,MonsterMQ,10,16
+Agent paths,No conversation criteria,7,Claude Code channel,8,16

@@ -38,4 +38,5 @@ Start with the [repository README](../README.md#quick-start) for a first working
 - [Broker bridging](guides/bridging.md#banner)
 - [Storage walkthrough](guides/storage.md#banner)
 - [MQTTMCP tools and resources](guides/mqttmcp.md#banner)
+- [MQTT and AI Agent Integration · Comparative study](../mqttmcp/docs/comparative-study/README.md)
 - [Configuration and deployment](guides/deployment.md#banner)

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="194.4mm" viewBox="0 0 1000 1080" role="img" aria-labelledby="A03title A03desc"><title id="A03title">A03 · Pine</title><desc id="A03desc">A source emits an internal event. The route chooses whether a conversation receives it. A route can update shared state without submitting work to an agent. When a conversation is busy, steering depends on the active run and reply destination. The MQTT source subscribes, optionally limits frequency by topic and emits the parsed message on Pine’s bus. The router subscribes to matching events and can debounce, group or throttle them. State changes run separately from the optional agent branch. An agent route submits into a selected session. The manager tests steering eligibility and can enqueue instead. The running source handles outbound messages and checks the concrete topic against its publish list.</desc><metadata>[{"letter":"A","label":"The MQTT source subscribes, optionally limits frequency by topic and emits the parsed message on Pine’s bus.","links":[{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/sources/mqtt.ts","start":77,"end":120,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/sources/mqtt.ts#L77-L120"},{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/sources.ts","start":759,"end":765,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/sources.ts#L759-L765"}]},{"letter":"B","label":"The router subscribes to matching events and can debounce, group or throttle them.","links":[{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/router.ts","start":66,"end":78,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/router.ts#L66-L78"},{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/router.ts","start":134,"end":179,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/router.ts#L134-L179"},{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/router.ts","start":187,"end":219,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/router.ts#L187-L219"}]},{"letter":"C","label":"State changes run separately from the optional agent branch.","links":[{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/router.ts","start":220,"end":231,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/router.ts#L220-L231"},{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/router.ts","start":280,"end":305,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/router.ts#L280-L305"}]},{"letter":"D","label":"An agent route submits into a selected session. The manager tests steering eligibility and can enqueue instead.","links":[{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/router.ts","start":289,"end":305,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/router.ts#L289-L305"},{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/agents.ts","start":1848,"end":1876,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/agents.ts#L1848-L1876"},{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/agents.ts","start":1986,"end":2000,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/agents.ts#L1986-L2000"},{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/agents.ts","start":2131,"end":2145,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/agents.ts#L2131-L2145"}]},{"letter":"E","label":"The running source handles outbound messages and checks the concrete topic against its publish list.","links":[{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/sources.ts","start":608,"end":618,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/sources.ts#L608-L618"},{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/sources.ts","start":1075,"end":1082,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/sources.ts#L1075-L1082"},{"repo":"pmndre/pine","sha":"15af5a6cfa595b0e5f50ddcc2a03613e37ad068e","path":"src/sources/mqtt.ts","start":123,"end":132,"url":"https://github.com/pmndre/pine/blob/15af5a6cfa595b0e5f50ddcc2a03613e37ad068e/src/sources/mqtt.ts#L123-L132"}]}]</metadata>
+<defs><marker id="A03546e88" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#546e88" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A03105da9" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#105da9" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A03006b70" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#006b70" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A0364509f" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#64509f" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A03904215" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#904215" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A03152b42" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#152b42" d="M1 1L12 6.5L1 12Z"/></marker><marker id="A03455c73" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#455c73" d="M1 1L12 6.5L1 12Z"/></marker></defs>
+<rect x="0" y="0" width="1000" height="1080" rx="16" fill="#f6f8fb" stroke="none" stroke-width="2"/>
+<rect x="32" y="27" width="73" height="35" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="68" y="52" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle">A03</text>
+<text x="121" y="52" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start" data-fit="790">AGENT ARCHITECTURE    /    EVENT ROUTING</text>
+<text x="32" y="111" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="43" font-weight="700" text-anchor="start" data-fit="935">Pine</text>
+<text x="33" y="149" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" data-fit="935">A source emits an internal event. The route chooses whether a conversation receives it.</text>
+<g><title>MQTT broker</title>
+<rect x="32" y="187" width="317" height="100" rx="13" fill="#deedff" stroke="none" stroke-width="2"/>
+<path transform="translate(67 222) scale(0.93)" fill="none" stroke="#105da9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 H16 V-2 H-16 Z M-16 2 H16 V13 H-16 Z M-11 -7 H-9 M-11 8 H-9 M1 -7 H10 M1 8 H10"/>
+<text x="96" y="231" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="237">MQTT broker</text>
+<text x="52" y="263" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="277">Configured filters</text>
+</g>
+<g><title>MQTT source</title>
+<rect x="476" y="187" width="492" height="100" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(511 222) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-17 -6 H4 L-2 -12 M4 -6 L-2 0 M17 6 H-4 L2 0 M-4 6 L2 12 M9 -12 H16 V-4 M-16 4 V12 H-9"/>
+<g data-ref="A"><title>The MQTT source subscribes, optionally limits frequency by topic and emits the parsed message on Pine’s bus.</title>
+<rect x="929" y="208" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="943" y="229" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">A</text>
+</g>
+<text x="540" y="231" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="379">MQTT source</text>
+<text x="496" y="263" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="452">Emit the topic and decoded value.</text>
+</g>
+<path d="M353 237H472" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A03105da9)"/>
+<path d="M725 291V378" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A03006b70)"/>
+<text x="740" y="341.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Event bus</text>
+<g><title>Matching route</title>
+<rect x="135" y="383" width="833" height="99" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(170 417.5) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 0 H-6 Q0 0 0 -7 V-10 H16 M-6 0 Q0 0 0 7 V10 H16 M11 -15 L16 -10 L11 -5 M11 5 L16 10 L11 15"/>
+<g data-ref="B"><title>The router subscribes to matching events and can debounce, group or throttle them.</title>
+<rect x="929" y="403.5" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="943" y="424.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">B</text>
+</g>
+<text x="199" y="426.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="720">Matching route</text>
+<text x="155" y="458.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="793">Optionally combine or pace events before applying the route.</text>
+</g>
+<path d="M540 486V531H289" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M289 531V577" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A03006b70)"/>
+<path d="M540 531H753V577" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A03006b70)" stroke-dasharray="8 8"/>
+<text x="392" y="565" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle">State update</text>
+<text x="850" y="565" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle">Agent route</text>
+<g><title>Shared state</title>
+<rect x="135" y="582" width="348" height="139" rx="13" fill="#ffffff" stroke="#cedbe7" stroke-width="2"/>
+<path transform="translate(170 621.5) scale(0.93)" fill="none" stroke="#152b42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-11 -15 H5 L12 -8 V15 H-11 Z M4 -15 V-7 H12 M-5 -1 H6 M-5 5 H6"/>
+<g data-ref="C"><title>State changes run separately from the optional agent branch.</title>
+<rect x="444" y="607.5" width="28" height="28" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="458" y="628.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">C</text>
+</g>
+<text x="199" y="630.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" data-fit="235">Shared state</text>
+<text x="155" y="662.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="308">Update the configured</text>
+<text x="155" y="691.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="308">keys from the event.</text>
+</g>
+<g><title>Selected conversation</title>
+<rect x="513" y="582" width="455" height="139" rx="13" fill="#eee9fc" stroke="none" stroke-width="2"/>
+<path transform="translate(548 621.5) scale(0.93)" fill="none" stroke="#64509f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -12 H16 V8 H-4 L-12 15 V8 H-16 Z M-9 -5 H9 M-9 1 H4"/>
+<g data-ref="D"><title>An agent route submits into a selected session. The manager tests steering eligibility and can enqueue instead.</title>
+<rect x="929" y="607.5" width="28" height="28" rx="7" fill="#64509f" stroke="none" stroke-width="2"/>
+<text x="943" y="628.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">D</text>
+</g>
+<text x="577" y="630.5" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="342">Selected conversation</text>
+<text x="533" y="662.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="415">Submit to the named session or main.</text>
+<text x="533" y="691.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="415">Steer eligible work or queue a task.</text>
+</g>
+<path d="M751 725V780" stroke="#64509f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A0364509f)" stroke-dasharray="8 8"/>
+<g><title>Optional outbound message</title>
+<rect x="135" y="785" width="833" height="103" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(170 821.5) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 L17 0 L-16 13 L-10 0 Z M-10 0 H14"/>
+<g data-ref="E"><title>The running source handles outbound messages and checks the concrete topic against its publish list.</title>
+<rect x="929" y="807.5" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="943" y="828.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">E</text>
+</g>
+<text x="199" y="830.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="720">Optional outbound message</text>
+<text x="155" y="862.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="793">Publish only to a concrete topic allowed by this source.</text>
+</g>
+<path d="M131 837H70V292" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#A03105da9)"/>
+<path d="M32 912H968" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="33" y="936" width="6" height="56" rx="3" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="56" y="955" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="913">A route can update shared state without submitting work to an agent.</text>
+<text x="56" y="987" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" data-fit="913">When a conversation is busy, steering depends on the active run and reply destination.</text>
+<text x="33" y="1045" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" data-fit="937">pmndre/pine 15af5a6c</text>
+</svg>

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="194.4mm" viewBox="0 0 1000 1080" role="img" aria-labelledby="F00title F00desc"><title id="F00title">F00 · One reading, two roof shades</title><desc id="F00desc">The grower wants to reduce heat while keeping daylight on the less sunny side. One MQTT measurement can lead to three independent publications. Example targets only. Confirming movement would require feedback from each shade. The example sensor publishes five fields. Morning and afternoon swap the two irradiance values. The workspace instructions request two independent targets. The illustrated percentages are sample outputs. The setup script grants two patterns. Each concrete topic is checked by the outbound tool. The independent MQTT monitor subscribes to greenhouse/#. The tool reports submission separately.</desc><metadata>[{"letter":"A","label":"The example sensor publishes five fields. Morning and afternoon swap the two irradiance values.","links":[{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":305,"end":324,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L305-L324"},{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":468,"end":477,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L468-L477"},{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":502,"end":508,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L502-L508"}]},{"letter":"B","label":"The workspace instructions request two independent targets. The illustrated percentages are sample outputs.","links":[{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":181,"end":216,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L181-L216"},{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":478,"end":497,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L478-L497"},{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":510,"end":522,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L510-L522"}]},{"letter":"C","label":"The setup script grants two patterns. Each concrete topic is checked by the outbound tool.","links":[{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":150,"end":158,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L150-L158"},{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/bootstrap/bootstrap.sh","start":199,"end":215,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/bootstrap/bootstrap.sh#L199-L215"},{"repo":"SNodeC/mqttsuite","sha":"6498b7d4385903369e48fd8f10944dfbc81e8641","path":"mqttmcp/lib/MqttMcp.cpp","start":165,"end":202,"url":"https://github.com/SNodeC/mqttsuite/blob/6498b7d4385903369e48fd8f10944dfbc81e8641/mqttmcp/lib/MqttMcp.cpp#L165-L202"}]},{"letter":"D","label":"The independent MQTT monitor subscribes to greenhouse/#. The tool reports submission separately.","links":[{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":288,"end":297,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L288-L297"},{"repo":"SNodeC/mqttsuite","sha":"6498b7d4385903369e48fd8f10944dfbc81e8641","path":"mqttmcp/lib/MqttMcp.cpp","start":534,"end":565,"url":"https://github.com/SNodeC/mqttsuite/blob/6498b7d4385903369e48fd8f10944dfbc81e8641/mqttmcp/lib/MqttMcp.cpp#L534-L565"}]}]</metadata>
+<defs><marker id="F00546e88" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#546e88" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F00105da9" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#105da9" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F00006b70" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#006b70" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F0064509f" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#64509f" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F00904215" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#904215" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F00152b42" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#152b42" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F00455c73" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#455c73" d="M1 1L12 6.5L1 12Z"/></marker></defs>
+<rect x="0" y="0" width="1000" height="1080" rx="16" fill="#f6f8fb" stroke="none" stroke-width="2"/>
+<rect x="32" y="27" width="73" height="35" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="68" y="52" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle">F00</text>
+<text x="121" y="52" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start" data-fit="790">REFERENCE SCENARIO    /    QUICKSTART EXAMPLE</text>
+<text x="32" y="111" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="43" font-weight="700" text-anchor="start" data-fit="935">One reading, two roof shades</text>
+<text x="33" y="149" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" data-fit="935">The grower wants to reduce heat while keeping daylight on the less sunny side.</text>
+<g><title>greenhouse/measurements</title>
+<rect x="32" y="183" width="936" height="105" rx="13" fill="#deedff" stroke="none" stroke-width="2"/>
+<path transform="translate(67 220.5) scale(0.93)" fill="none" stroke="#105da9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 H16 V-2 H-16 Z M-16 2 H16 V13 H-16 Z M-11 -7 H-9 M-11 8 H-9 M1 -7 H10 M1 8 H10"/>
+<g data-ref="A"><title>The example sensor publishes five fields. Morning and afternoon swap the two irradiance values.</title>
+<rect x="929" y="206.5" width="28" height="28" rx="7" fill="#105da9" stroke="none" stroke-width="2"/>
+<text x="943" y="227.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">A</text>
+</g>
+<text x="96" y="229.5" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="823">greenhouse/measurements</text>
+<text x="52" y="261.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="896">34.8 °C air temperature      /      82% relative humidity      /      24% soil moisture</text>
+</g>
+<rect x="32" y="318" width="456" height="363" rx="14" fill="#ffffff" stroke="#cedbe7" stroke-width="2"/>
+<g data-ref="B"><title>The workspace instructions request two independent targets. The illustrated percentages are sample outputs.</title>
+<rect x="440" y="335" width="28" height="28" rx="7" fill="#64509f" stroke="none" stroke-width="2"/>
+<text x="454" y="356" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">B</text>
+</g>
+<text x="56" y="358" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">MORNING</text>
+<text x="155" y="408" fill="#904215" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" data-fit="199">East    820 W/m²</text>
+<rect x="56" y="427" width="198" height="177" rx="5" fill="#ffebc1" stroke="none" stroke-width="2"/>
+<path d="M122 429v173 M188 429v173" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="56" y="427" width="198" height="141.6" rx="3" fill="#006b70" stroke="none" stroke-width="2"/>
+<path d="M60 435h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 447h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 459h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 471h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 483h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 495h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 507h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 519h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 531h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 543h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 555h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M56 568.6h198" stroke="#152b42" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="155" y="647" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="middle">80% closed</text>
+<text x="365" y="408" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" data-fit="199">West    180 W/m²</text>
+<rect x="266" y="427" width="198" height="177" rx="5" fill="#edf4fb" stroke="none" stroke-width="2"/>
+<path d="M332 429v173 M398 429v173" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="266" y="427" width="198" height="26.55" rx="3" fill="#559796" stroke="none" stroke-width="2"/>
+<path d="M270 435h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M270 447h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M266 453.55h198" stroke="#152b42" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="365" y="647" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="middle">15% closed</text>
+<rect x="512" y="318" width="456" height="363" rx="14" fill="#ffffff" stroke="#cedbe7" stroke-width="2"/>
+<g data-ref="B"><title>The workspace instructions request two independent targets. The illustrated percentages are sample outputs.</title>
+<rect x="920" y="335" width="28" height="28" rx="7" fill="#64509f" stroke="none" stroke-width="2"/>
+<text x="934" y="356" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">B</text>
+</g>
+<text x="536" y="358" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">AFTERNOON</text>
+<text x="635" y="408" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" data-fit="199">East    180 W/m²</text>
+<rect x="536" y="427" width="198" height="177" rx="5" fill="#edf4fb" stroke="none" stroke-width="2"/>
+<path d="M602 429v173 M668 429v173" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="536" y="427" width="198" height="26.55" rx="3" fill="#559796" stroke="none" stroke-width="2"/>
+<path d="M540 435h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M540 447h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M536 453.55h198" stroke="#152b42" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="635" y="647" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="middle">15% closed</text>
+<text x="845" y="408" fill="#904215" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" data-fit="199">West    820 W/m²</text>
+<rect x="746" y="427" width="198" height="177" rx="5" fill="#ffebc1" stroke="none" stroke-width="2"/>
+<path d="M812 429v173 M878 429v173" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="746" y="427" width="198" height="141.6" rx="3" fill="#006b70" stroke="none" stroke-width="2"/>
+<path d="M750 435h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 447h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 459h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 471h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 483h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 495h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 507h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 519h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 531h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 543h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M750 555h190" stroke="#95d8ce" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M746 568.6h198" stroke="#152b42" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="845" y="647" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="25" font-weight="700" text-anchor="middle">80% closed</text>
+<text x="500" y="726" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle">Example morning publications</text>
+<g data-ref="D"><title>The independent MQTT monitor subscribes to greenhouse/#. The tool reports submission separately.</title>
+<rect x="698" y="704" width="28" height="28" rx="7" fill="#105da9" stroke="none" stroke-width="2"/>
+<text x="712" y="725" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">D</text>
+</g>
+<g><title>Assessment</title>
+<rect x="32" y="754" width="374" height="130" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(67 789) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -12 H16 V8 H-4 L-12 15 V8 H-16 Z M-9 -5 H9 M-9 1 H4"/>
+<g data-ref="C"><title>The setup script grants two patterns. Each concrete topic is checked by the outbound tool.</title>
+<rect x="367" y="775" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="381" y="796" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">C</text>
+</g>
+<text x="96" y="798" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" data-fit="261">Assessment</text>
+<text x="52" y="830" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="334">Explain the two percentages</text>
+<text x="52" y="859" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="334">to the grower.</text>
+</g>
+<g><title>East target</title>
+<rect x="419" y="754" width="268" height="130" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(454 804) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 L17 0 L-16 13 L-10 0 Z M-10 0 H14"/>
+<g data-ref="C"><title>The setup script grants two patterns. Each concrete topic is checked by the outbound tool.</title>
+<rect x="648" y="790" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="662" y="811" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">C</text>
+</g>
+<text x="483" y="813" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="155">East target</text>
+<text x="439" y="845" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="228">80</text>
+</g>
+<g><title>West target</title>
+<rect x="700" y="754" width="268" height="130" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(735 804) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 L17 0 L-16 13 L-10 0 Z M-10 0 H14"/>
+<g data-ref="C"><title>The setup script grants two patterns. Each concrete topic is checked by the outbound tool.</title>
+<rect x="929" y="790" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="943" y="811" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">C</text>
+</g>
+<text x="764" y="813" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="155">West target</text>
+<text x="720" y="845" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="228">15</text>
+</g>
+<path d="M32 912H968" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="33" y="936" width="6" height="56" rx="3" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="56" y="955" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="913">One MQTT measurement can lead to three independent publications.</text>
+<text x="56" y="987" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" data-fit="913">Example targets only. Confirming movement would require feedback from each shade.</text>
+<text x="33" y="1045" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" data-fit="937">SNodeC/mqttsuite d4aab171  /  SNodeC/mqttsuite 6498b7d4</text>
+</svg>

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="194.4mm" viewBox="0 0 1000 1080" role="img" aria-labelledby="S01title S01desc"><title id="S01title">S01 · mqtt5-mcp-server</title><desc id="S01desc">One MQTT client distributes a publication to every matching subscription session. The same incoming message can enter several independent buffers. Reading one session removes only its own copies. A caller can set a wait deadline. start_subscription creates a session ID and registers the filter on the shared MQTT client. Dispatch visits all matching sessions. Each has a bounded deque and a notification event. get_messages drains a specific session and may wait for its event. publish_message accepts MQTT 5 properties and optional acknowledgement waiting.</desc><metadata>[{"letter":"A","label":"start_subscription creates a session ID and registers the filter on the shared MQTT client.","links":[{"repo":"nagarjunr/iot-mcp-servers","sha":"eb4532aacbf0d42d05f6aad04038a997958fbd17","path":"mqtt/mqttmcpserver.py","start":134,"end":165,"url":"https://github.com/nagarjunr/iot-mcp-servers/blob/eb4532aacbf0d42d05f6aad04038a997958fbd17/mqtt/mqttmcpserver.py#L134-L165"},{"repo":"nagarjunr/iot-mcp-servers","sha":"eb4532aacbf0d42d05f6aad04038a997958fbd17","path":"mqtt/mqttmcpserver.py","start":265,"end":297,"url":"https://github.com/nagarjunr/iot-mcp-servers/blob/eb4532aacbf0d42d05f6aad04038a997958fbd17/mqtt/mqttmcpserver.py#L265-L297"}]},{"letter":"B","label":"Dispatch visits all matching sessions. Each has a bounded deque and a notification event.","links":[{"repo":"nagarjunr/iot-mcp-servers","sha":"eb4532aacbf0d42d05f6aad04038a997958fbd17","path":"mqtt/mqttmcpserver.py","start":52,"end":64,"url":"https://github.com/nagarjunr/iot-mcp-servers/blob/eb4532aacbf0d42d05f6aad04038a997958fbd17/mqtt/mqttmcpserver.py#L52-L64"},{"repo":"nagarjunr/iot-mcp-servers","sha":"eb4532aacbf0d42d05f6aad04038a997958fbd17","path":"mqtt/mqttmcpserver.py","start":102,"end":111,"url":"https://github.com/nagarjunr/iot-mcp-servers/blob/eb4532aacbf0d42d05f6aad04038a997958fbd17/mqtt/mqttmcpserver.py#L102-L111"}]},{"letter":"C","label":"get_messages drains a specific session and may wait for its event.","links":[{"repo":"nagarjunr/iot-mcp-servers","sha":"eb4532aacbf0d42d05f6aad04038a997958fbd17","path":"mqtt/mqttmcpserver.py","start":300,"end":335,"url":"https://github.com/nagarjunr/iot-mcp-servers/blob/eb4532aacbf0d42d05f6aad04038a997958fbd17/mqtt/mqttmcpserver.py#L300-L335"}]},{"letter":"D","label":"publish_message accepts MQTT 5 properties and optional acknowledgement waiting.","links":[{"repo":"nagarjunr/iot-mcp-servers","sha":"eb4532aacbf0d42d05f6aad04038a997958fbd17","path":"mqtt/mqttmcpserver.py","start":209,"end":258,"url":"https://github.com/nagarjunr/iot-mcp-servers/blob/eb4532aacbf0d42d05f6aad04038a997958fbd17/mqtt/mqttmcpserver.py#L209-L258"}]}]</metadata>
+<defs><marker id="S01546e88" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#546e88" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S01105da9" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#105da9" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S01006b70" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#006b70" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S0164509f" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#64509f" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S01904215" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#904215" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S01152b42" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#152b42" d="M1 1L12 6.5L1 12Z"/></marker><marker id="S01455c73" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#455c73" d="M1 1L12 6.5L1 12Z"/></marker></defs>
+<rect x="0" y="0" width="1000" height="1080" rx="16" fill="#f6f8fb" stroke="none" stroke-width="2"/>
+<rect x="32" y="27" width="73" height="35" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="68" y="52" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle">S01</text>
+<text x="121" y="52" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start" data-fit="790">STANDALONE SERVERS    /    NAGARJUNR</text>
+<text x="32" y="111" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="43" font-weight="700" text-anchor="start" data-fit="935">mqtt5-mcp-server</text>
+<text x="33" y="149" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" data-fit="935">One MQTT client distributes a publication to every matching subscription session.</text>
+<g><title>MQTT broker</title>
+<rect x="32" y="185" width="603" height="91" rx="13" fill="#deedff" stroke="none" stroke-width="2"/>
+<path transform="translate(67 215.5) scale(0.93)" fill="none" stroke="#105da9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 H16 V-2 H-16 Z M-16 2 H16 V13 H-16 Z M-11 -7 H-9 M-11 8 H-9 M1 -7 H10 M1 8 H10"/>
+<g data-ref="A"><title>start_subscription creates a session ID and registers the filter on the shared MQTT client.</title>
+<rect x="596" y="201.5" width="28" height="28" rx="7" fill="#105da9" stroke="none" stroke-width="2"/>
+<text x="610" y="222.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">A</text>
+</g>
+<text x="96" y="224.5" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="490">MQTT broker</text>
+<text x="52" y="256.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="563">Example topic   greenhouse/east</text>
+</g>
+<g><title>Shared MQTT client</title>
+<rect x="32" y="340" width="603" height="95" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(67 372.5) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 0 H-6 Q0 0 0 -7 V-10 H16 M-6 0 Q0 0 0 7 V10 H16 M11 -15 L16 -10 L11 -5 M11 5 L16 10 L11 15"/>
+<g data-ref="B"><title>Dispatch visits all matching sessions. Each has a bounded deque and a notification event.</title>
+<rect x="596" y="358.5" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="610" y="379.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">B</text>
+</g>
+<text x="96" y="381.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="490">Shared MQTT client</text>
+<text x="52" y="413.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="563">Match the topic against each session filter.</text>
+</g>
+<path d="M332 280V335" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S01105da9)"/>
+<text x="347" y="314.5" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">One publication</text>
+<path d="M331 439V482H179V527" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S01006b70)"/>
+<path d="M331 482H487V527" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S01006b70)"/>
+<g><title>Session 1</title>
+<rect x="32" y="532" width="294" height="156" rx="13" fill="#ffffff" stroke="#cedbe7" stroke-width="2"/>
+<path transform="translate(67 580) scale(0.93)" fill="none" stroke="#152b42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -10 V10 H-8 V-10 Z M-3 -10 H4 V10 H-3 Z M9 -10 H16 V10 H9 Z"/>
+<g data-ref="B"><title>Dispatch visits all matching sessions. Each has a bounded deque and a notification event.</title>
+<rect x="287" y="566" width="28" height="28" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="301" y="587" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">B</text>
+</g>
+<text x="96" y="589" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" data-fit="181">Session 1</text>
+<text x="52" y="621" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="254">greenhouse/+</text>
+<text x="52" y="650" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="254">Up to 10,000 entries</text>
+</g>
+<g><title>Session 2</title>
+<rect x="342" y="532" width="293" height="156" rx="13" fill="#ffffff" stroke="#cedbe7" stroke-width="2"/>
+<path transform="translate(377 580) scale(0.93)" fill="none" stroke="#152b42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -10 V10 H-8 V-10 Z M-3 -10 H4 V10 H-3 Z M9 -10 H16 V10 H9 Z"/>
+<g data-ref="B"><title>Dispatch visits all matching sessions. Each has a bounded deque and a notification event.</title>
+<rect x="596" y="566" width="28" height="28" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="610" y="587" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">B</text>
+</g>
+<text x="406" y="589" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" data-fit="180">Session 2</text>
+<text x="362" y="621" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="253">greenhouse/east</text>
+<text x="362" y="650" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="253">Up to 10,000 entries</text>
+</g>
+<path d="M179 692V776" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S01006b70)"/>
+<text x="194" y="741" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Drain 1</text>
+<path d="M487 692V776" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S01006b70)"/>
+<text x="502" y="741" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Drain 2</text>
+<g><title>Publish</title>
+<rect x="663" y="340" width="305" height="348" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(698 454) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 L17 0 L-16 13 L-10 0 Z M-10 0 H14"/>
+<g data-ref="D"><title>publish_message accepts MQTT 5 properties and optional acknowledgement waiting.</title>
+<rect x="929" y="440" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="943" y="461" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">D</text>
+</g>
+<text x="727" y="463" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="192">Publish</text>
+<text x="683" y="495" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="265">Set MQTT 5 properties.</text>
+<text x="683" y="524" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="265">Optionally wait for a</text>
+<text x="683" y="553" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="265">broker acknowledgement</text>
+<text x="683" y="582" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="265">at QoS 1 or 2.</text>
+</g>
+<path d="M814 336V232H640" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S01105da9)"/>
+<path d="M814 776V692" stroke="#64509f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#S0164509f)" stroke-dasharray="8 8"/>
+<text x="829" y="741" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">Tool call</text>
+<g><title>MCP client</title>
+<rect x="32" y="781" width="936" height="110" rx="13" fill="#eee9fc" stroke="none" stroke-width="2"/>
+<path transform="translate(67 821) scale(0.93)" fill="none" stroke="#64509f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -12 H16 V10 H-16 Z M-8 15 H8 M0 10 V15 M-9 -6 L-4 -1 L-9 4 M0 4 H9"/>
+<g data-ref="C"><title>get_messages drains a specific session and may wait for its event.</title>
+<rect x="929" y="807" width="28" height="28" rx="7" fill="#64509f" stroke="none" stroke-width="2"/>
+<text x="943" y="828" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">C</text>
+</g>
+<text x="96" y="830" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="823">MCP client</text>
+<text x="52" y="862" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="896">start_subscription returns an ID. The client passes that ID to get_messages.</text>
+</g>
+<path d="M32 912H968" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="33" y="936" width="6" height="56" rx="3" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="56" y="955" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="913">The same incoming message can enter several independent buffers.</text>
+<text x="56" y="987" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" data-fit="913">Reading one session removes only its own copies. A caller can set a wait deadline.</text>
+<text x="33" y="1045" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" data-fit="937">nagarjunr/iot-mcp-servers eb4532aa</text>
+</svg>

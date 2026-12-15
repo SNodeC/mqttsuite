@@ -1,0 +1,65 @@
+Group,Profile,Criterion,Weight
+MQTT servers,Equal,Wait,1
+MQTT servers,Equal,Readers,1
+MQTT servers,Equal,Past,1
+MQTT servers,Equal,Topics,1
+MQTT servers,Equal,Receipt,1
+MQTT servers,Equal,Restart,1
+MQTT servers,Live reception,Wait,3
+MQTT servers,Live reception,Readers,2
+MQTT servers,Live reception,Past,0
+MQTT servers,Live reception,Topics,2
+MQTT servers,Live reception,Receipt,2
+MQTT servers,Live reception,Restart,0
+MQTT servers,Investigation,Wait,0
+MQTT servers,Investigation,Readers,1
+MQTT servers,Investigation,Past,3
+MQTT servers,Investigation,Topics,1
+MQTT servers,Investigation,Receipt,1
+MQTT servers,Investigation,Restart,2
+MQTT servers,Independent drains,Wait,1
+MQTT servers,Independent drains,Readers,4
+MQTT servers,Independent drains,Past,0
+MQTT servers,Independent drains,Topics,0
+MQTT servers,Independent drains,Receipt,1
+MQTT servers,Independent drains,Restart,0
+Agent paths,Equal,Input,1
+Agent paths,Equal,Start,1
+Agent paths,Equal,Thread,1
+Agent paths,Equal,Later,1
+Agent paths,Equal,Busy,1
+Agent paths,Equal,Split,1
+Agent paths,Equal,Scope,1
+Agent paths,Equal,Proof,1
+Agent paths,Equal,Schema,1
+Agent paths,Equal,Trace,1
+Agent paths,Conversation,Input,1
+Agent paths,Conversation,Start,1
+Agent paths,Conversation,Thread,3
+Agent paths,Conversation,Later,3
+Agent paths,Conversation,Busy,2
+Agent paths,Conversation,Split,1
+Agent paths,Conversation,Scope,1
+Agent paths,Conversation,Proof,0
+Agent paths,Conversation,Schema,0
+Agent paths,Conversation,Trace,1
+Agent paths,Operations,Input,1
+Agent paths,Operations,Start,1
+Agent paths,Operations,Thread,0
+Agent paths,Operations,Later,0
+Agent paths,Operations,Busy,2
+Agent paths,Operations,Split,1
+Agent paths,Operations,Scope,2
+Agent paths,Operations,Proof,2
+Agent paths,Operations,Schema,3
+Agent paths,Operations,Trace,3
+Agent paths,No conversation criteria,Input,1
+Agent paths,No conversation criteria,Start,1
+Agent paths,No conversation criteria,Thread,0
+Agent paths,No conversation criteria,Later,0
+Agent paths,No conversation criteria,Busy,1
+Agent paths,No conversation criteria,Split,1
+Agent paths,No conversation criteria,Scope,1
+Agent paths,No conversation criteria,Proof,1
+Agent paths,No conversation criteria,Schema,1
+Agent paths,No conversation criteria,Trace,1

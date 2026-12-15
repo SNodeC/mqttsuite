@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="194.4mm" viewBox="0 0 1000 1080" role="img" aria-labelledby="F06title F06desc"><title id="F06title">F06 · Who can send a shade command?</title><desc id="F06desc">Two publication grants cover three messages in the Quickstart. Each tool call can succeed or fail independently. QoS 0 reports local submission. The topic grant checks the destination. The model selects the percentages. The Quickstart supplies the model instructions, three named destinations and QoS 0. This is example configuration. Codex processes approved MCP tool calls. The MQTTMCP tool validates the topic and representation. The sample passes a literal assessment grant and a wildcard shade grant as command arguments. The server submits each publication independently. Acknowledged QoS operations follow a separate path. The three example topics are monitored independently. These are expected results, not measured output.</desc><metadata>[{"letter":"A","label":"The Quickstart supplies the model instructions, three named destinations and QoS 0. This is example configuration.","links":[{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":180,"end":221,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L180-L221"},{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":468,"end":500,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L468-L500"}]},{"letter":"B","label":"Codex processes approved MCP tool calls. The MQTTMCP tool validates the topic and representation.","links":[{"repo":"openai/codex","sha":"092d3acd6bec3e3a14bdc7e7a2810ab628ab759d","path":"codex-rs/core/src/mcp_tool_call.rs","start":443,"end":483,"url":"https://github.com/openai/codex/blob/092d3acd6bec3e3a14bdc7e7a2810ab628ab759d/codex-rs/core/src/mcp_tool_call.rs#L443-L483"},{"repo":"SNodeC/mqttsuite","sha":"6498b7d4385903369e48fd8f10944dfbc81e8641","path":"mqttmcp/lib/MqttMcp.cpp","start":165,"end":202,"url":"https://github.com/SNodeC/mqttsuite/blob/6498b7d4385903369e48fd8f10944dfbc81e8641/mqttmcp/lib/MqttMcp.cpp#L165-L202"}]},{"letter":"C","label":"The sample passes a literal assessment grant and a wildcard shade grant as command arguments.","links":[{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":147,"end":159,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L147-L159"},{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/bootstrap/bootstrap.sh","start":199,"end":215,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/bootstrap/bootstrap.sh#L199-L215"},{"repo":"SNodeC/mqttsuite","sha":"6498b7d4385903369e48fd8f10944dfbc81e8641","path":"mqttmcp/lib/MqttMcp.cpp","start":183,"end":191,"url":"https://github.com/SNodeC/mqttsuite/blob/6498b7d4385903369e48fd8f10944dfbc81e8641/mqttmcp/lib/MqttMcp.cpp#L183-L191"}]},{"letter":"D","label":"The server submits each publication independently. Acknowledged QoS operations follow a separate path.","links":[{"repo":"SNodeC/mqttsuite","sha":"6498b7d4385903369e48fd8f10944dfbc81e8641","path":"mqttmcp/lib/MqttMcp.cpp","start":534,"end":596,"url":"https://github.com/SNodeC/mqttsuite/blob/6498b7d4385903369e48fd8f10944dfbc81e8641/mqttmcp/lib/MqttMcp.cpp#L534-L596"},{"repo":"SNodeC/mqttsuite","sha":"6498b7d4385903369e48fd8f10944dfbc81e8641","path":"mqttmcp/lib/Mqtt.cpp","start":68,"end":74,"url":"https://github.com/SNodeC/mqttsuite/blob/6498b7d4385903369e48fd8f10944dfbc81e8641/mqttmcp/lib/Mqtt.cpp#L68-L74"}]},{"letter":"E","label":"The three example topics are monitored independently. These are expected results, not measured output.","links":[{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":283,"end":299,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L283-L299"},{"repo":"SNodeC/mqttsuite","sha":"d4aab171db3cd2f494c07a3dc1fda5d276e6f59c","path":"mqttmcp/docs/quickstart.md","start":478,"end":522,"url":"https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L478-L522"}]}]</metadata>
+<defs><marker id="F06546e88" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#546e88" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F06105da9" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#105da9" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F06006b70" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#006b70" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F0664509f" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#64509f" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F06904215" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#904215" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F06152b42" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#152b42" d="M1 1L12 6.5L1 12Z"/></marker><marker id="F06455c73" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11.5" refY="6.5" orient="auto-start-reverse"><path fill="#455c73" d="M1 1L12 6.5L1 12Z"/></marker></defs>
+<rect x="0" y="0" width="1000" height="1080" rx="16" fill="#f6f8fb" stroke="none" stroke-width="2"/>
+<rect x="32" y="27" width="73" height="35" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="68" y="52" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle">F06</text>
+<text x="121" y="52" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start" data-fit="790">PUBLICATION AUTHORITY    /    MQTTMCP</text>
+<text x="32" y="111" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="43" font-weight="700" text-anchor="start" data-fit="935">Who can send a shade command?</text>
+<text x="33" y="149" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="400" text-anchor="start" data-fit="935">Two publication grants cover three messages in the Quickstart.</text>
+<g><title>Grower’s instructions in the workspace</title>
+<rect x="153" y="187" width="694" height="89" rx="13" fill="#eee9fc" stroke="none" stroke-width="2"/>
+<path transform="translate(188 216.5) scale(0.93)" fill="none" stroke="#64509f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-3 -15 Q-2 -2 10 0 Q-2 2 -3 15 Q-5 2 -17 0 Q-5 -2 -3 -15 Z M10 -15 V-6 M5 -10.5 H15 M12 7 V15 M8 11 H16"/>
+<g data-ref="A"><title>The Quickstart supplies the model instructions, three named destinations and QoS 0. This is example configuration.</title>
+<rect x="808" y="202.5" width="28" height="28" rx="7" fill="#64509f" stroke="none" stroke-width="2"/>
+<text x="822" y="223.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">A</text>
+</g>
+<text x="217" y="225.5" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="581">Grower’s instructions in the workspace</text>
+<text x="173" y="257.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="654">Request an explanation and two absolute targets.</text>
+</g>
+<path d="M500 280V326" stroke="#64509f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#F0664509f)" stroke-dasharray="8 8"/>
+<text x="515" y="310" fill="#64509f" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start">One call per output</text>
+<g><title>mqtt_publish checks each request</title>
+<rect x="153" y="331" width="694" height="91" rx="13" fill="#d4f1ef" stroke="none" stroke-width="2"/>
+<path transform="translate(188 361.5) scale(0.93)" fill="none" stroke="#006b70" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M0 -16 L14 -10 V-1 Q13 9 0 16 Q-13 9 -14 -1 V-10 Z M-6 -1 L-1 5 L7 -5"/>
+<g data-ref="B"><title>Codex processes approved MCP tool calls. The MQTTMCP tool validates the topic and representation.</title>
+<rect x="808" y="347.5" width="28" height="28" rx="7" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="822" y="368.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">B</text>
+</g>
+<text x="217" y="370.5" fill="#006b70" font-family="Liberation Sans,Arial,sans-serif" font-size="26" font-weight="700" text-anchor="start" data-fit="581">mqtt_publish checks each request</text>
+<text x="173" y="402.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="654">Topic match, retain permission, encoding and size</text>
+</g>
+<path d="M500 426V454H194V490" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#F06006b70)"/>
+<path d="M500 454H672V490" stroke="#006b70" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#F06006b70)"/>
+<g><title>Exact grant</title>
+<rect x="32" y="495" width="316" height="106" rx="13" fill="#ffffff" stroke="#cedbe7" stroke-width="2"/>
+<path transform="translate(67 533) scale(0.93)" fill="none" stroke="#152b42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-11 -15 H5 L12 -8 V15 H-11 Z M4 -15 V-7 H12 M-5 -1 H6 M-5 5 H6"/>
+<g data-ref="C"><title>The sample passes a literal assessment grant and a wildcard shade grant as command arguments.</title>
+<rect x="309" y="519" width="28" height="28" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="323" y="540" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">C</text>
+</g>
+<text x="96" y="542" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="203">Exact grant</text>
+<text x="52" y="574" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="276">greenhouse/assessment</text>
+</g>
+<g><title>One wildcard grant</title>
+<rect x="374" y="495" width="594" height="106" rx="13" fill="#ffffff" stroke="#cedbe7" stroke-width="2"/>
+<path transform="translate(409 533) scale(0.93)" fill="none" stroke="#152b42" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 0 H-6 Q0 0 0 -7 V-10 H16 M-6 0 Q0 0 0 7 V10 H16 M11 -15 L16 -10 L11 -5 M11 5 L16 10 L11 15"/>
+<g data-ref="C"><title>The sample passes a literal assessment grant and a wildcard shade grant as command arguments.</title>
+<rect x="929" y="519" width="28" height="28" rx="7" fill="#152b42" stroke="none" stroke-width="2"/>
+<text x="943" y="540" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">C</text>
+</g>
+<text x="438" y="542" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" data-fit="481">One wildcard grant</text>
+<text x="394" y="574" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="554">greenhouse/shade/+/set</text>
+</g>
+<path d="M190 605V733" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#F06105da9)"/>
+<path d="M671 605V656H521" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M521 656V733" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#F06105da9)"/>
+<path d="M671 656H819V733" stroke="#105da9" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#F06105da9)"/>
+<text x="351" y="690" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle">Three separate submissions</text>
+<g data-ref="D"><title>The server submits each publication independently. Acknowledged QoS operations follow a separate path.</title>
+<rect x="148" y="638" width="28" height="28" rx="7" fill="#105da9" stroke="none" stroke-width="2"/>
+<text x="162" y="659" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">D</text>
+</g>
+<g><title>Assessment</title>
+<rect x="32" y="738" width="316" height="145" rx="13" fill="#deedff" stroke="none" stroke-width="2"/>
+<path transform="translate(67 780.5) scale(0.93)" fill="none" stroke="#105da9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -12 H16 V8 H-4 L-12 15 V8 H-16 Z M-9 -5 H9 M-9 1 H4"/>
+<g data-ref="E"><title>The three example topics are monitored independently. These are expected results, not measured output.</title>
+<rect x="309" y="766.5" width="28" height="28" rx="7" fill="#105da9" stroke="none" stroke-width="2"/>
+<text x="323" y="787.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">E</text>
+</g>
+<text x="96" y="789.5" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="203">Assessment</text>
+<text x="52" y="821.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="276">Explain the east and</text>
+<text x="52" y="850.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="276">west percentages.</text>
+</g>
+<g><title>East shade</title>
+<rect x="374" y="738" width="288" height="145" rx="13" fill="#deedff" stroke="none" stroke-width="2"/>
+<path transform="translate(409 780.5) scale(0.93)" fill="none" stroke="#105da9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 L17 0 L-16 13 L-10 0 Z M-10 0 H14"/>
+<g data-ref="E"><title>The three example topics are monitored independently. These are expected results, not measured output.</title>
+<rect x="623" y="766.5" width="28" height="28" rx="7" fill="#105da9" stroke="none" stroke-width="2"/>
+<text x="637" y="787.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">E</text>
+</g>
+<text x="438" y="789.5" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="175">East shade</text>
+<text x="394" y="821.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="248">…/shade/east/set</text>
+<text x="394" y="850.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="248">Example target 80</text>
+</g>
+<g><title>West shade</title>
+<rect x="680" y="738" width="288" height="145" rx="13" fill="#deedff" stroke="none" stroke-width="2"/>
+<path transform="translate(715 780.5) scale(0.93)" fill="none" stroke="#105da9" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M-16 -13 L17 0 L-16 13 L-10 0 Z M-10 0 H14"/>
+<g data-ref="E"><title>The three example topics are monitored independently. These are expected results, not measured output.</title>
+<rect x="929" y="766.5" width="28" height="28" rx="7" fill="#105da9" stroke="none" stroke-width="2"/>
+<text x="943" y="787.5" fill="#ffffff" font-family="Liberation Sans,Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">E</text>
+</g>
+<text x="744" y="789.5" fill="#105da9" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="175">West shade</text>
+<text x="700" y="821.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="248">…/shade/west/set</text>
+<text x="700" y="850.5" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start" data-fit="248">Example target 15</text>
+</g>
+<path d="M32 912H968" stroke="#cedbe7" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="33" y="936" width="6" height="56" rx="3" fill="#006b70" stroke="none" stroke-width="2"/>
+<text x="56" y="955" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="700" text-anchor="start" data-fit="913">Each tool call can succeed or fail independently. QoS 0 reports local submission.</text>
+<text x="56" y="987" fill="#152b42" font-family="Liberation Sans,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start" data-fit="913">The topic grant checks the destination. The model selects the percentages.</text>
+<text x="33" y="1045" fill="#455c73" font-family="Liberation Sans,Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" data-fit="937">SNodeC/mqttsuite d4aab171  /  openai/codex 092d3acd  /  SNodeC/mqttsuite 6498b7d4</text>
+</svg>
