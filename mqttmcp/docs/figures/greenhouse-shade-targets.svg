@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="355" viewBox="0 0 600 333" role="img" aria-labelledby="title description">
+  <title id="title">East and west shade commands on a single roof slope</title>
+  <desc id="description">Morning and afternoon have the same air temperature of 34.8 °C. With stronger light in the east, the example targets are 80% closed in the east and 15% in the west. When the light shifts west the targets reverse. At 21 °C under cloud, both receive 0.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+  </style>
+  <defs>
+    <!-- Both bays share one ridge. The sloping surface has a length of 100 local units. -->
+    <g id="greenhouse">
+      <path d="M12 138L32 78H172L188 138V184H12Z" class="sky"/>
+      <path d="M152 138L172 78L188 138V184H152Z" class="aqua"/>
+      <path class="rule" d="M47 138V184M117 138V184M12 161H188"/>
+      <path class="line" d="M12 138H188V184H12ZM82 138V184M152 184V138L172 78L188 138M172 78V184"/>
+      <path d="M13 180Q42 171 70 179T126 179T151 179V183H13Z" class="mint"/>
+      <g class="green">
+        <defs><path id="seedling" d="M0 181V170Q-14 170-14 157Q-3 157 0 168Q3 151 15 153Q16 166 2 170V181Z"/></defs>
+        <use xlink:href="#seedling" x="30"/>
+        <use xlink:href="#seedling" x="65"/>
+        <use xlink:href="#seedling" x="100"/>
+        <use xlink:href="#seedling" x="135"/>
+      </g>
+    </g>
+    <g id="roof">
+      <rect width="140" height="100" class="sky"/>
+      <path class="line" opacity=".32" d="M35 0V100M105 0V100M0 50H140"/>
+    </g>
+    <g id="shade-80">
+      <rect width="70" height="80" class="cream"/>
+      <path class="amber" opacity=".8" d="M0 0H70V8H0ZM0 16H70V24H0ZM0 32H70V40H0ZM0 48H70V56H0ZM0 64H70V72H0Z"/>
+      <path class="line" d="M0 80H70"/>
+    </g>
+    <g id="shade-15">
+      <rect width="70" height="15" class="cream"/>
+      <rect width="70" height="8" class="amber" opacity=".8"/>
+      <path class="line" d="M0 15H70"/>
+    </g>
+    <g id="frame">
+      <path class="line" d="M12 138L32 78H172L152 138ZM102 78L82 138"/>
+      <path class="line" d="M31 78H173" style="stroke-width:4"/>
+      <text x="54" y="209" class="b" text-anchor="middle">East</text>
+      <text x="145" y="209" class="b" text-anchor="middle">West</text>
+    </g>
+  </defs>
+  <rect width="600" height="333" rx="10" class="paper"/>
+  <g transform="translate(0 0)">
+    <rect x="6" y="8" width="188" height="279" rx="9" class="white"/>
+    <text x="100" y="35" class="big amber" text-anchor="middle">Morning</text>
+    <text x="100" y="59" class="soft" text-anchor="middle">34.8 °C</text>
+    <use xlink:href="#greenhouse"/>
+    <g transform="matrix(1 0 -.2 .6 32 78)">
+      <use xlink:href="#roof"/>
+      <use xlink:href="#shade-80"/>
+      <use xlink:href="#shade-15" x="70"/>
+    </g>
+    <use xlink:href="#frame"/>
+    <text x="54" y="234" class="small soft" text-anchor="middle">820 W/m²</text>
+    <text x="145" y="234" class="small soft" text-anchor="middle">180 W/m²</text>
+    <text x="54" y="266" class="plum big" text-anchor="middle">80%</text>
+    <text x="145" y="266" class="plum big" text-anchor="middle">15%</text>
+  </g>
+  <g transform="translate(200 0)">
+    <rect x="6" y="8" width="188" height="279" rx="9" class="white"/>
+    <text x="100" y="35" class="big amber" text-anchor="middle">Afternoon</text>
+    <text x="100" y="59" class="soft" text-anchor="middle">34.8 °C</text>
+    <use xlink:href="#greenhouse"/>
+    <g transform="matrix(1 0 -.2 .6 32 78)">
+      <use xlink:href="#roof"/>
+      <use xlink:href="#shade-15"/>
+      <use xlink:href="#shade-80" x="70"/>
+    </g>
+    <use xlink:href="#frame"/>
+    <text x="54" y="234" class="small soft" text-anchor="middle">180 W/m²</text>
+    <text x="145" y="234" class="small soft" text-anchor="middle">820 W/m²</text>
+    <text x="54" y="266" class="plum big" text-anchor="middle">15%</text>
+    <text x="145" y="266" class="plum big" text-anchor="middle">80%</text>
+  </g>
+  <g transform="translate(400 0)">
+    <rect x="6" y="8" width="188" height="279" rx="9" class="white"/>
+    <text x="100" y="35" class="big blue" text-anchor="middle">Overcast</text>
+    <text x="100" y="59" class="soft" text-anchor="middle">21 °C</text>
+    <use xlink:href="#greenhouse"/>
+    <g transform="matrix(1 0 -.2 .6 32 78)">
+      <use xlink:href="#roof"/>
+    </g>
+    <use xlink:href="#frame"/>
+    <text x="54" y="234" class="small soft" text-anchor="middle">60 W/m²</text>
+    <text x="145" y="234" class="small soft" text-anchor="middle">65 W/m²</text>
+    <text x="54" y="266" class="plum big" text-anchor="middle">0%</text>
+    <text x="145" y="266" class="plum big" text-anchor="middle">0%</text>
+  </g>
+  <text x="300" y="316" class="plum b" text-anchor="middle">Shade closure · 0% fully open · 100% fully closed</text>
+</svg>

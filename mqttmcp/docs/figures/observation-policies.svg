@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="378" viewBox="0 0 600 354" role="img" aria-labelledby="title description">
+  <title id="title">One MQTT reading, three observation policies</title>
+  <desc id="description">The same 26.4 °C reading has three possible outcomes. Display shows it locally. Context inserts it into the selected conversation without inference. A later question starts a turn that can use the reading. With the turn policy, the controller requests inference for the reading once the conversation is idle.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .white{fill:#ffffff;color:#ffffff} .wash{fill:#e7edf4;color:#e7edf4} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .white{fill:#1e2937;color:#1e2937} .wash{fill:#253445;color:#253445} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="sensor" d="M-3 9a3 3 0 1 1 6 0a3 3 0 1 1-6 0M-5 2Q0-3 5 2M-9-3Q0-12 9-3M-13-8Q0-21 13-8" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="bubble" d="M-13-11H13V7H-3L-10 13V7H-13ZM-7-5H7M-7 1H3" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="eye" d="M-14 0Q0-17 14 0Q0 17-14 0ZM-4 0a4 4 0 1 1 8 0a4 4 0 1 1-8 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect width="600" height="354" rx="12" class="paper"/>
+  <rect x="14" y="14" width="572" height="51" rx="8" class="white"/>
+  <use xlink:href="#sensor" transform="translate(40 40)" class="blue"/>
+  <text x="66" y="46" class="blue b">Greenhouse reading · 26.4 °C</text>
+  <text x="568" y="46" class="teal mono" text-anchor="end">mqtt_wait</text>
+  <text x="15" y="96" class="ink b">Policy</text>
+  <text x="121" y="96" class="ink b">On arrival</text>
+  <text x="383" y="96" class="ink b">Inference</text>
+  <!-- Display stops at the local controller. -->
+  <rect x="14" y="109" width="96" height="69" rx="7" class="sky"/>
+  <use xlink:href="#eye" transform="translate(62 130)" class="blue"/>
+  <text x="62" y="163" class="mono b blue" text-anchor="middle">display</text>
+  <rect x="120" y="109" width="199" height="69" rx="7" class="white"/>
+  <text x="133" y="138" class="ink">Show the reading</text>
+  <text x="133" y="161" class="ink">on the controller</text>
+  <path class="line" d="M325 144H354M354 134V154"/>
+  <rect x="382" y="109" width="204" height="69" rx="7" class="wash"/>
+  <text x="394" y="138" class="ink b">No model call</text>
+  <text x="394" y="161" class="soft small">Thread unchanged</text>
+  <!-- Time separates insertion from the question. -->
+  <rect x="14" y="190" width="96" height="69" rx="7" class="aqua"/>
+  <use xlink:href="#bubble" transform="translate(62 212)" class="teal"/>
+  <text x="62" y="244" class="mono b teal" text-anchor="middle">context</text>
+  <rect x="120" y="190" width="199" height="69" rx="7" class="white"/>
+  <text x="133" y="219" class="ink">Add the reading</text>
+  <text x="133" y="242" class="ink">to the conversation</text>
+  <path class="line dash" d="M325 225H338M359 225H376" marker-end="url(#arrow-line)"/>
+  <path d="M344 217V233M352 217V233" fill="none" stroke="currentColor" stroke-width="3" class="teal"/>
+  <rect x="382" y="190" width="204" height="69" rx="7" class="aqua"/>
+  <text x="394" y="219" class="teal b">Later, when asked</text>
+  <text x="394" y="242" class="teal small">The user starts a turn</text>
+  <!-- An authorized event turn needs no typed question. -->
+  <rect x="14" y="271" width="96" height="69" rx="7" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(62 293)" class="plum"/>
+  <text x="62" y="325" class="mono b plum" text-anchor="middle">turn</text>
+  <rect x="120" y="271" width="199" height="69" rx="7" class="white"/>
+  <text x="133" y="300" class="ink">Request a turn</text>
+  <text x="133" y="323" class="ink">on an idle thread</text>
+  <path class="line" d="M325 306H376" marker-end="url(#arrow-line)"/>
+  <rect x="382" y="271" width="204" height="69" rx="7" class="lilac"/>
+  <text x="394" y="300" class="plum b">Automatic</text>
+  <text x="394" y="323" class="plum small">No question needed</text>
+</svg>

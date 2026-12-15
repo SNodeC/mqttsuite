@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="697" viewBox="0 0 600 653" role="img" aria-labelledby="title description">
+  <title id="title">Greenhouse monitoring and shade control through MQTT</title>
+  <desc id="description">Two shades share one roof slope. Afternoon irradiance is 180 W/m² on the east half and 820 W/m² on the west. At 34.8 °C the model requests 15% closure on the east and 80% on the west. MQTTMCP publishes the assessment and two separate shade commands.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="temp" d="M-4 1V-9A4 4 0 0 1 4-9V1A7 7 0 1 1-4 1ZM0-4V7M9-8H12M9-3H11" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="drop" d="M0-13C-4-6-10-1-10 4A10 10 0 0 0 10 4C10-1 4-6 0-13ZM-5 4Q-5 8-1 9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="pot" d="M-11 0H11L8 12H-8ZM-13 0H13M0 0V-5Q-1-13-11-12Q-10-4 0-5M0-4Q0-12 10-12Q10-4 0-4" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="bubble" d="M-13-11H13V7H-3L-10 13V7H-13ZM-7-5H7M-7 1H3" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <g id="plant">
+      <path class="soil" d="M-16 0H16L12 16H-12Z"/>
+      <rect x="-19" y="-3" width="38" height="5" rx="1" class="amber"/>
+      <path class="line" d="M0-2V-30"/>
+      <path class="leaf" d="M0-8Q-21-9-20-25Q-4-24 0-8Z"/>
+      <path class="green" d="M0-16Q2-31 19-33Q16-16 0-16ZM0-24Q-8-31-5-40Q7-36 0-24Z"/>
+    </g>
+    <g id="sun">
+      <circle r="13" class="cream"/>
+      <path d="M-19 0H-25M19 0H25M0-19V-25M0 19V25M-13-13L-18-18M13 13L18 18M-13 13L-18 18M13-13L18-18" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      <circle r="12" stroke="currentColor" stroke-width="2" fill="none"/>
+    </g>
+  </defs>
+  <rect x="0" y="0" width="600" height="653" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="299" rx="10" class="white"/>
+  <!-- Afternoon light reaches the west half of one continuous roof plane. -->
+  <text x="146" y="47" text-anchor="middle" class="blue b">East</text>
+  <text x="146" y="72" text-anchor="middle" class="blue big">180 W/m²</text>
+  <text x="298" y="47" text-anchor="middle" class="amber b">West</text>
+  <text x="298" y="72" text-anchor="middle" class="amber big">820 W/m²</text>
+  <use xlink:href="#sun" transform="translate(405 51)" class="amber"/>
+  <path d="M372 62L346 88M382 74L368 88M397 81L390 88" class="amber" stroke="currentColor" stroke-width="2" fill-opacity="0" opacity=".7"/>
+  <!-- The gable, glazing and plants are visible below the two shades. -->
+  <path class="aqua" d="M338 194L382 94L426 194V290H338Z"/>
+  <rect x="34" y="194" width="304" height="96" class="sky"/>
+  <path class="rule" d="M34 244H426M84 194V290M135 194V290M237 194V290M288 194V290M360 194V290M404 194V290"/>
+  <path class="line" d="M34 194H426V290H34ZM186 194V290M338 290V194L382 94L426 194M382 94V290"/>
+  <path class="mint" d="M35 279Q65 268 95 278T155 278T215 278T275 278T337 278V289H35Z"/>
+  <use xlink:href="#plant" transform="translate(60 272) scale(.97)"/>
+  <use xlink:href="#plant" transform="translate(110 270) scale(1.12)"/>
+  <use xlink:href="#plant" transform="translate(160 274) scale(.9)"/>
+  <use xlink:href="#plant" transform="translate(212 271) scale(1.06)"/>
+  <use xlink:href="#plant" transform="translate(262 273) scale(.95)"/>
+  <use xlink:href="#plant" transform="translate(312 270) scale(1.12)"/>
+  <use xlink:href="#plant" transform="translate(381 273) scale(.94)"/>
+  <path class="line" d="M29 290H430"/>
+  <!-- The roof is 100 units long from ridge to eave. Each panel starts at the ridge. -->
+  <g transform="matrix(1 0 -.44 1 78 94)">
+    <rect width="152" height="100" class="sky"/>
+    <rect x="152" width="152" height="100" class="aqua"/>
+    <path d="M38 0V100M76 0V100M114 0V100M190 0V100M228 0V100M266 0V100M0 50H304" class="line" opacity=".36"/>
+    <path class="white" opacity=".7" d="M10 80L40 28H50L20 80ZM25 80L55 28H59L29 80ZM83 91L118 29H129L94 91Z"/>
+    <g id="east-shade">
+      <rect width="152" height="15" class="cream"/>
+      <rect width="152" height="8" class="amber" opacity=".78"/>
+      <path class="line" d="M0 15H152"/>
+    </g>
+    <g id="west-shade">
+      <rect x="152" width="152" height="80" class="cream"/>
+      <path class="amber" opacity=".78" d="M152 0H304V8H152ZM152 16H304V24H152ZM152 32H304V40H152ZM152 48H304V56H152ZM152 64H304V72H152Z"/>
+      <path class="line" d="M152 80H304"/>
+    </g>
+    <path class="line" d="M0 0H304V100H0ZM152 0V100"/>
+  </g>
+  <path style="stroke-width:4" class="line" d="M76 94H383M33 194H339"/>
+  <path class="line" d="M146 80V94M298 80V94"/>
+  <circle cx="146" cy="94" r="5" class="blue" stroke="#fff" stroke-width="2"/>
+  <circle cx="298" cy="94" r="5" class="amber" stroke="#fff" stroke-width="2"/>
+  <rect x="437" y="83" width="134" height="61" rx="8" class="cream"/>
+  <use xlink:href="#temp" transform="translate(459 121) scale(.85)" class="amber"/>
+  <text x="504" y="103" class="soft small" text-anchor="middle">Temperature</text>
+  <text x="481" y="132" class="big amber">34.8 °C</text>
+  <rect x="437" y="156" width="134" height="61" rx="8" class="sky"/>
+  <use xlink:href="#drop" transform="translate(459 196) scale(.85)" class="blue"/>
+  <text x="504" y="176" class="soft small" text-anchor="middle">Air humidity</text>
+  <text x="481" y="205" class="big blue">82%</text>
+  <rect x="437" y="229" width="134" height="61" rx="8" class="mint"/>
+  <use xlink:href="#pot" transform="translate(459 270) scale(.85)" class="green"/>
+  <text x="504" y="249" class="soft small" text-anchor="middle">Soil moisture</text>
+  <text x="481" y="278" class="big green">24%</text>
+  <g transform="translate(0 75)">
+  <path class="line" d="M172 246V280" marker-end="url(#arrow-line)"/>
+  <text x="190" y="270" class="soft">One measurement</text>
+  <rect x="16" y="286" width="186" height="60" rx="8" class="sky"/>
+  <use xlink:href="#broker" transform="translate(43 316)" class="blue"/>
+  <text x="66" y="322" class="blue b">MQTTBroker</text>
+  <path class="line" d="M206 307H241" marker-end="url(#arrow-line)"/>
+  <path class="line" d="M242 326H206" marker-end="url(#arrow-line)"/>
+  <rect x="247" y="286" width="154" height="60" rx="8" class="aqua"/>
+  <use xlink:href="#mcp" transform="translate(270 316)" class="teal"/>
+  <text x="292" y="322" class="teal b">MQTTMCP</text>
+  <path class="line" d="M405 307H440" marker-end="url(#arrow-line)"/>
+  <path class="line" d="M441 326H405" marker-end="url(#arrow-line)"/>
+  <rect x="446" y="286" width="138" height="60" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(474 316)" class="plum"/>
+  <text x="502" y="322" class="plum b">Codex</text>
+  <path class="line" d="M110 350V383" marker-end="url(#arrow-line)"/>
+  <text x="126" y="373" class="soft">Three MQTT publications</text>
+  <rect x="16" y="389" width="568" height="77" rx="8" class="mint"/>
+  <use xlink:href="#bubble" transform="translate(46 416)" class="green"/>
+  <text x="74" y="420" class="green mono">greenhouse/assessment</text>
+  <text x="74" y="448" class="green b">34.8 °C. Close the east shade to 15% and west to 80%.</text>
+  <rect x="16" y="477" width="568" height="85" rx="8" class="lilac"/>
+  <text x="36" y="511" class="plum mono">greenhouse/shade/east/set</text>
+  <text x="36" y="545" class="plum mono">greenhouse/shade/west/set</text>
+  <text x="332" y="511" class="plum big" text-anchor="end">15</text>
+  <text x="332" y="545" class="plum big" text-anchor="end">80</text>
+  <rect x="360" y="497" width="200" height="14" rx="3" class="white"/>
+  <rect x="360" y="531" width="200" height="14" rx="3" class="white"/>
+  <rect x="360" y="497" width="30" height="14" rx="3" class="plum"/>
+  <rect x="360" y="531" width="160" height="14" rx="3" class="plum"/>
+  </g>
+</svg>

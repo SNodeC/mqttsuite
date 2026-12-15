@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="719" viewBox="0 0 600 674" role="img" aria-labelledby="title description">
+  <title id="title">Publishing and subscribing under greenhouse</title>
+  <desc id="description">The controller waits for greenhouse/measurements. MQTTMCP subscribes to greenhouse/sensors/+/status. It may publish to greenhouse/assessment and to any topic matching greenhouse/shade/+/set. The grower chooses east and west. An independent monitor subscribes to greenhouse/#.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="eye" d="M-14 0Q0-17 14 0Q0 17-14 0ZM-4 0A4 4 0 1 0 4 0A4 4 0 1 0-4 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="674" rx="12" class="paper"/>
+  <!-- The broker routes each publication independently. -->
+  <rect x="16" y="16" width="568" height="399" rx="10" class="white"/>
+  <use xlink:href="#broker" transform="translate(47 47)" class="blue"/>
+  <text x="74" y="54" class="big blue">MQTTBroker</text>
+  <path class="rule" d="M34 73H566"/>
+  <text x="78" y="106" class="b" text-anchor="middle">Publisher</text>
+  <text x="522" y="106" class="teal b" text-anchor="middle">MQTTMCP</text>
+  <path class="line" d="M60 124H540" marker-end="url(#arrow-line)"/>
+  <rect x="134" y="104" width="332" height="40" rx="8" class="sky"/>
+  <text x="300" y="130" class="blue mono" text-anchor="middle">greenhouse/measurements</text>
+  <circle cx="59" cy="124" r="4" class="blue"/>
+  <path class="line" d="M60 202H540" marker-end="url(#arrow-line)"/>
+  <circle cx="59" cy="202" r="4" class="blue"/>
+  <rect x="110" y="151" width="380" height="102" rx="8" class="aqua"/>
+  <text x="300" y="175" class="teal mono" text-anchor="middle">greenhouse/sensors/<tspan font-weight="bold">air</tspan>/status</text>
+  <text x="300" y="197" class="teal mono" text-anchor="middle">greenhouse/sensors/<tspan font-weight="bold">soil</tspan>/status</text>
+  <text x="300" y="219" class="teal mono" text-anchor="middle">greenhouse/sensors/<tspan font-weight="bold">shade-west</tspan>/status</text>
+  <text x="300" y="241" class="teal mono" text-anchor="middle">greenhouse/sensors/<tspan font-weight="bold">shade-east</tspan>/status</text>
+  <path class="rule" d="M34 266H566"/>
+  <g transform="translate(0 119)">
+  <text x="78" y="219" class="b" text-anchor="middle">Subscriber</text>
+  <text x="522" y="219" class="teal b" text-anchor="middle">MQTTMCP</text>
+  <path class="line" d="M540 187H60" marker-end="url(#arrow-line)"/>
+  <rect x="134" y="167" width="332" height="41" rx="8" class="mint"/>
+  <text x="300" y="193" class="green mono" text-anchor="middle">greenhouse/assessment</text>
+  <circle cx="541" cy="187" r="4" class="teal"/>
+  <path class="line" d="M540 248H60" marker-end="url(#arrow-line)"/>
+  <rect x="134" y="218" width="332" height="60" rx="8" class="lilac"/>
+  <text x="300" y="243" class="plum mono" text-anchor="middle">greenhouse/shade/<tspan font-weight="bold">east</tspan>/set</text>
+  <text x="300" y="266" class="plum mono" text-anchor="middle">greenhouse/shade/<tspan font-weight="bold">west</tspan>/set</text>
+  <circle cx="541" cy="248" r="4" class="teal"/>
+  </g>
+  <g transform="translate(0 44)">
+  <!-- The + on the publication side is a permission filter only. -->
+  <rect x="16" y="384" width="568" height="70" rx="8" class="aqua"/>
+  <use xlink:href="#mcp" transform="translate(47 406)" class="teal"/>
+  <text x="75" y="413" class="teal b">MQTTMCP subscription</text>
+  <text x="565" y="413" class="mono teal" text-anchor="end">greenhouse/sensors/<tspan font-weight="bold">+</tspan>/status</text>
+  <text x="36" y="439" class="teal">One filter covers all four sensor status topics.</text>
+  <rect x="16" y="464" width="568" height="70" rx="8" class="lilac"/>
+  <use xlink:href="#mcp" transform="translate(47 486)" class="plum"/>
+  <text x="75" y="493" class="plum b">MQTTMCP permission</text>
+  <text x="565" y="493" class="mono plum" text-anchor="end">greenhouse/shade/<tspan font-weight="bold">+</tspan>/set</text>
+  <text x="36" y="519" class="plum">The grant covers any shade name at this level.</text>
+  <rect x="16" y="544" width="568" height="70" rx="8" class="mint"/>
+  <use xlink:href="#eye" transform="translate(47 566)" class="green"/>
+  <text x="76" y="573" class="green b">Independent monitor</text>
+  <text x="565" y="573" class="mono green" text-anchor="end">greenhouse/#</text>
+  <text x="36" y="599" class="green">Covers all eight topics, including the three application outputs.</text>
+  </g>
+</svg>

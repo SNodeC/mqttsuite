@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="834" viewBox="0 0 600 782" role="img" aria-labelledby="title description">
+  <title id="title">MQTT-triggered inference and response publication</title>
+  <desc id="description">With mqtt_wait pending, a reading reaches the controller. Under the turn policy, the controller requests inference for the selected idle thread. For each output, the model requests mqtt_publish. If authorized, Codex calls the tool and the broker delivers that message. The subscriber checks the assessment and the two shade commands separately.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .wash{fill:#e7edf4;color:#e7edf4} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .wash{fill:#253445;color:#253445} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="send" d="M-12-10L14 0L-12 10L-8 0ZM-8 0H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ctrl" d="M-12-8H-6M0-8H12M-12 0H2M8 0H12M-12 8H-8M-2 8H12M-6-8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-8 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="tray" d="M-12 1V11H12V1M0-12V5M-6-1L0 5L6-1" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="782" rx="12" class="paper"/>
+  <!-- Time runs from top to bottom -->
+  <rect x="12.5" y="17" width="105" height="48" rx="8" class="wash"/>
+  <text x="65" y="47" class="ink b" text-anchor="middle">Controller</text>
+  <path class="rule dash" d="M65 65V699"/>
+  <rect x="130" y="17" width="94" height="48" rx="8" class="wash"/>
+  <text x="177" y="47" class="ink b" text-anchor="middle">Bridge</text>
+  <path class="rule dash" d="M177 65V699"/>
+  <rect x="233" y="17" width="116" height="48" rx="8" class="wash"/>
+  <text x="291" y="47" class="ink b" text-anchor="middle">App-server</text>
+  <path class="rule dash" d="M291 65V699"/>
+  <rect x="359" y="17" width="112" height="48" rx="8" class="aqua"/>
+  <text x="415" y="47" class="teal b" text-anchor="middle">MQTTMCP</text>
+  <path class="rule dash" d="M415 65V699"/>
+  <rect x="489" y="17" width="96" height="48" rx="8" class="sky"/>
+  <text x="537" y="47" class="blue b" text-anchor="middle">Broker</text>
+  <path class="rule dash" d="M537 65V699"/>
+  <!-- A subscription and mqtt_wait are already active -->
+  <rect x="18" y="85" width="365" height="66" rx="8" class="sky"/>
+  <use xlink:href="#send" transform="translate(46 118)" class="blue"/>
+  <text x="72" y="113" class="blue b">Independent publisher</text>
+  <text x="72" y="136" class="blue mono">greenhouse/measurements</text>
+  <path class="line" d="M387 120H537" marker-end="url(#arrow-line)"/>
+  <circle cx="387" cy="120" r="4" class="blue"/>
+  <text x="464" y="108" class="blue small" text-anchor="middle">PUBLISH</text>
+  <text x="476" y="151" class="blue" text-anchor="middle">PUBLISH</text>
+  <path class="line" d="M537 162H415" marker-end="url(#arrow-line)"/>
+  <circle cx="537" cy="162" r="4" class="blue"/>
+  <text x="353" y="191" class="teal" text-anchor="middle">Tool result</text>
+  <path class="line dash" d="M415 202H291" marker-end="url(#arrow-line)"/>
+  <circle cx="415" cy="202" r="4" class="teal"/>
+  <rect x="422" y="181" width="157" height="41" rx="8" class="aqua"/>
+  <text x="500" y="198" class="teal mono" text-anchor="middle">mqtt_wait</text>
+  <text x="500" y="215" class="teal small" text-anchor="middle">completes</text>
+  <text x="234" y="231" class="ink" text-anchor="middle">Forward</text>
+  <path class="line dash" d="M291 242H177" marker-end="url(#arrow-line)"/>
+  <circle cx="291" cy="242" r="4" class="ink"/>
+  <text x="121" y="271" class="ink" text-anchor="middle">Observation</text>
+  <path class="line dash" d="M177 282H65" marker-end="url(#arrow-line)"/>
+  <circle cx="177" cy="282" r="4" class="ink"/>
+  <rect x="20" y="303" width="560" height="46" rx="8" class="wash"/>
+  <use xlink:href="#ctrl" transform="translate(47 326)" class="ink"/>
+  <text x="75" y="332" class="b">“turn” policy · The selected conversation must be idle.</text>
+  <text x="121" y="380" class="ink" text-anchor="middle">Start turn</text>
+  <path class="line" d="M65 391H177" marker-end="url(#arrow-line)"/>
+  <circle cx="65" cy="391" r="4" class="ink"/>
+  <text x="234" y="420" class="mono ink" text-anchor="middle">turn/start</text>
+  <path class="line" d="M177 431H291" marker-end="url(#arrow-line)"/>
+  <circle cx="177" cy="431" r="4" class="ink"/>
+  <rect x="10" y="485" width="580" height="287" rx="10" class="line dash"/>
+  <g transform="translate(0 37)">
+  <rect x="16" y="407" width="138" height="135" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(85 433)" class="plum"/>
+  <text x="85" y="480" class="plum b" text-anchor="middle">Language</text>
+  <text x="85" y="502" class="plum b" text-anchor="middle">model</text>
+  </g>
+  <path class="line" d="M291 472H155" marker-end="url(#arrow-line)"/>
+  <circle cx="291" cy="472" r="4" class="plum"/>
+  <text x="225" y="461" class="plum" text-anchor="middle">Inference</text>
+  <rect x="315" y="472" width="260" height="28" rx="6" class="wash"/>
+  <text x="445" y="492" class="b small" text-anchor="middle">3 calls · one per topic</text>
+  <g transform="translate(0 37)">
+  <path class="line" d="M159 519H291" marker-end="url(#arrow-line)"/>
+  <circle cx="159" cy="519" r="4" class="plum"/>
+  <text x="225" y="508" class="plum" text-anchor="middle">Tool request</text>
+  <text x="353" y="551" class="mono teal" text-anchor="middle">mqtt_publish</text>
+  <path class="line" d="M291 562H415" marker-end="url(#arrow-line)"/>
+  <circle cx="291" cy="562" r="4" class="teal"/>
+  <text x="476" y="592" class="blue" text-anchor="middle">PUBLISH</text>
+  <path class="line" d="M415 603H537" marker-end="url(#arrow-line)"/>
+  <circle cx="415" cy="603" r="4" class="blue"/>
+  <rect x="18" y="613" width="365" height="109" rx="8" class="mint"/>
+  <use xlink:href="#tray" transform="translate(46 646)" class="green"/>
+  <text x="72" y="641" class="green b">Independent subscriber</text>
+  <text x="72" y="664" class="green mono">greenhouse/assessment</text>
+  <text x="72" y="687" class="plum mono">greenhouse/shade/east/set</text>
+  <text x="72" y="710" class="plum mono">greenhouse/shade/west/set</text>
+  <path class="line" d="M537 646H388" marker-end="url(#arrow-line)"/>
+  <circle cx="537" cy="646" r="4" class="green"/>
+  <text x="463" y="634" class="green small" text-anchor="middle">PUBLISH</text>
+  </g>
+</svg>

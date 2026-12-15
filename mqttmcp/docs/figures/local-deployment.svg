@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="580" viewBox="0 0 600 544" role="img" aria-labelledby="title description">
+  <title id="title">Local MQTTMCP deployment with a remote AI provider</title>
+  <desc id="description">The controller connects to the bridge over a Unix socket. The bridge starts Codex app-server, which starts MQTTMCP. Both child connections use stdio. MQTTMCP and independent MQTT clients connect to the local broker over TLS. Codex contacts an external model provider.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .white{fill:#ffffff;color:#ffffff} .wash{fill:#e7edf4;color:#e7edf4} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .white{fill:#1e2937;color:#1e2937} .wash{fill:#253445;color:#253445} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="ctrl" d="M-12-8H-6M0-8H12M-12 0H2M8 0H12M-12 8H-8M-2 8H12M-6-8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-8 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="bridge" d="M-14 6H14M-10 11V-10M10 11V-10M-10-7Q0 6 10-7M-5-2V6M5-2V6M-14 0L-10-7M10-7L14 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="app" d="M-14-10H14V9H-14ZM-6 13H6M0 9V13M-8-4L-4 0L-8 4M0 4H7" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="cloud" d="M-8 9A7 7 0 0 1-9-5A10 10 0 0 1 10-3A6 6 0 0 1 10 9Z" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="544" rx="12" class="paper"/>
+  <!-- The local machine and its external model provider -->
+  <rect x="16" y="16" width="394" height="474" rx="12" class="white"/>
+  <text x="34" y="48" class="big">Local Linux host</text>
+  <rect x="33" y="66" width="234" height="54" rx="8" class="wash"/>
+  <use xlink:href="#ctrl" transform="translate(59 93)" class="soft"/>
+  <text x="83" y="99" class="soft b">codex-bridge-client</text>
+  <rect x="33" y="151" width="234" height="54" rx="8" class="wash"/>
+  <use xlink:href="#bridge" transform="translate(59 178)" class="ink"/>
+  <text x="83" y="184" class="ink b">codex-bridge</text>
+  <rect x="33" y="236" width="234" height="54" rx="8" class="wash"/>
+  <use xlink:href="#app" transform="translate(59 263)" class="ink"/>
+  <text x="83" y="269" class="ink b">Codex app-server</text>
+  <rect x="33" y="321" width="234" height="54" rx="8" class="aqua"/>
+  <use xlink:href="#mcp" transform="translate(59 348)" class="teal"/>
+  <text x="83" y="354" class="teal b">MQTTMCP</text>
+  <rect x="33" y="406" width="234" height="54" rx="8" class="sky"/>
+  <use xlink:href="#broker" transform="translate(59 433)" class="blue"/>
+  <text x="83" y="439" class="blue b">MQTTBroker</text>
+  <path class="line" d="M70 124v22" marker-end="url(#arrow-line)"/>
+  <text x="90" y="141" class="soft">Unix socket</text>
+  <path class="line dash" d="M70 209v22" marker-end="url(#arrow-line)"/>
+  <text x="90" y="226" class="soft">stdio</text>
+  <path class="line dash" d="M70 294v22" marker-end="url(#arrow-line)"/>
+  <text x="90" y="311" class="soft">MCP over stdio</text>
+  <path class="line" d="M70 379v22" marker-end="url(#arrow-line)"/>
+  <text x="90" y="396" class="soft">MQTT over TLS</text>
+  <rect x="426" y="206" width="158" height="112" rx="8" class="lilac"/>
+  <use xlink:href="#cloud" transform="translate(505 231) scale(1.2)" class="plum"/>
+  <text x="505" y="269" class="plum b" text-anchor="middle">AI provider</text>
+  <text x="505" y="294" class="small plum" text-anchor="middle">Language model</text>
+  <path class="line" d="M272 263H421" marker-end="url(#arrow-line)"/>
+  <text x="339" y="250" class="soft" text-anchor="middle">HTTPS</text>
+  <rect x="294" y="391" width="102" height="84" rx="8" class="sky"/>
+  <use xlink:href="#app" transform="translate(345 409) scale(0.85)" class="blue"/>
+  <text x="345" y="439" class="blue b" text-anchor="middle">MQTT</text>
+  <text x="345" y="460" class="blue b" text-anchor="middle">clients</text>
+  <path class="line" d="M289 433H272" marker-end="url(#arrow-line)"/>
+  <!-- Dashed arrows indicate child processes -->
+  <path class="line" d="M27 518H64" marker-end="url(#arrow-line)"/>
+  <text x="76" y="524" class="soft">Connects to a service</text>
+  <path class="line dash" d="M317 518H354" marker-end="url(#arrow-line)"/>
+  <text x="366" y="524" class="soft">Starts a child process</text>
+</svg>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="601" viewBox="0 0 600 563" role="img" aria-labelledby="title description">
+  <title id="title">What guides an assessment and what authorizes publication</title>
+  <desc id="description">For a turn in the selected conversation the model receives instructions, context, readings and tool descriptions. Text can appear in the conversation. To publish through MQTT, the model must request a tool call permitted by the host and the MQTTMCP topic configuration.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .white{fill:#ffffff;color:#ffffff} .wash{fill:#e7edf4;color:#e7edf4} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .white{fill:#1e2937;color:#1e2937} .wash{fill:#253445;color:#253445} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="file" d="M-10-13H2L10-5V13H-10ZM2-13V-5H10M-5 1H5M-5 6H2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="bubble" d="M-13-11H13V7H-3L-10 13V7H-13ZM-7-5H7M-7 1H3" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="sensor" d="M-3 9a3 3 0 1 1 6 0a3 3 0 1 1-6 0M-5 2Q0-3 5 2M-9-3Q0-12 9-3M-13-8Q0-21 13-8" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="lock" d="M-10-1H10V12H-10ZM-6-1V-7A6 6 0 0 1 6-7V-1M0 4V7" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="563" rx="12" class="paper"/>
+  <!-- Inputs to a single turn in one conversation -->
+  <rect x="16" y="16" width="274" height="82" rx="8" class="mint"/>
+  <use xlink:href="#file" transform="translate(42 57)" class="green"/>
+  <text x="66" y="54" class="green b">Workspace instructions</text>
+  <text x="66" y="76" class="soft">Interpret the readings</text>
+  <rect x="310" y="16" width="274" height="82" rx="8" class="wash"/>
+  <use xlink:href="#bubble" transform="translate(336 57)" class="ink"/>
+  <text x="360" y="54" class="ink b">Selected conversation</text>
+  <text x="360" y="76" class="soft">Prior messages</text>
+  <rect x="16" y="114" width="274" height="82" rx="8" class="sky"/>
+  <use xlink:href="#sensor" transform="translate(42 155)" class="blue"/>
+  <text x="66" y="152" class="blue b">Measurement</text>
+  <text x="66" y="174" class="soft">Sensor values as data</text>
+  <rect x="310" y="114" width="274" height="82" rx="8" class="aqua"/>
+  <use xlink:href="#mcp" transform="translate(336 155)" class="teal"/>
+  <text x="360" y="152" class="teal b">Available MCP tools</text>
+  <text x="360" y="174" class="soft">Tool names and inputs</text>
+  <path class="line" d="M290 57H310M290 155H310M300 57V199"/>
+  <path class="line" d="M300 199V227" marker-end="url(#arrow-line)"/>
+  <rect x="84" y="232" width="432" height="82" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(207 257)" class="plum"/>
+  <text x="233" y="264" class="big plum">Language model</text>
+  <text x="300" y="293" class="plum" text-anchor="middle">Interprets the reading in context</text>
+  <path class="line" d="M175 319V360" marker-end="url(#arrow-line)"/>
+  <path class="line" d="M425 319V360" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="365" width="282" height="74" rx="8" class="white"/>
+  <rect x="310" y="365" width="274" height="74" rx="8" class="white"/>
+  <text x="157" y="394" class="b" text-anchor="middle">Text response</text>
+  <text x="157" y="420" class="soft" text-anchor="middle">Visible in the conversation</text>
+  <text x="447" y="394" class="teal b" text-anchor="middle">Tool request</text>
+  <text x="447" y="420" class="mono teal" text-anchor="middle">mqtt_publish</text>
+  <path class="line" d="M448 444V471" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="476" width="568" height="71" rx="8" class="cream"/>
+  <use xlink:href="#lock" transform="translate(47 511)" class="amber"/>
+  <text x="76" y="504" class="amber b">Publication requires approval under the host policy</text>
+  <text x="76" y="529" class="amber">and MQTTMCP permission for the destination topic.</text>
+</svg>
