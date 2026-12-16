@@ -4,7 +4,7 @@
 
 ## What works today
 
-AISuite’s `codex-bridge-client` uses the asynchronous path verified by the [Phase 4 acceptance test](../../tests/mqttmcp_aisuite.py). The authorized controller sends `mcpServer/tool/call` through AISuite's existing `codex-bridge` and app-server connection. The loaded thread's MCP connection carries `mqtt_wait` to MQTTMCP. An MQTT publication can complete that request while the thread is idle or a turn is active. The model does no polling. No additional MCP connection is needed.
+AISuite’s `codex-controller` uses the asynchronous path verified by the [Phase 4 acceptance test](../../tests/mqttmcp_aisuite.py). The authorized controller sends `mcpServer/tool/call` through AISuite's existing `codex-bridge` and app-server connection. The loaded thread's MCP connection carries `mqtt_wait` to MQTTMCP. An MQTT publication can complete that request while the thread is idle or a turn is active. The model does no polling. No additional MCP connection is needed.
 
 | Evidence | What Phase 4 established |
 | --- | --- |
@@ -86,7 +86,7 @@ The ordinary [tool processor](https://github.com/openai/codex/blob/rust-v0.162.1
 
 ## Wire example
 
-Wait for the bridge provider to be ready and for controller authority. Use `thread/start` for the isolated test only. In production resolve a previously authorized conversation and load or resume its actual thread. The examples below show the inner payloads. The controller sends each in `{"kind":"appserver","payload":...}` over the private socket. Replace T with the returned thread ID. Route replies by ID, even when notifications intervene.
+Wait for the bridge provider to be ready and for controller authority. In this test use `thread/start` for an isolated conversation. In production resolve a previously authorized conversation and load or resume its actual thread. The examples below show the inner payloads. The controller sends each in `{"kind":"appserver","payload":...}` over the private socket. Replace T with the returned thread ID. Route replies by ID, even when notifications intervene.
 
 ```jsonl
 {"jsonrpc":"2.0","id":1,"method":"mcpServerStatus/list","params":{"threadId":"T","serverName":"mqtt"}}
@@ -129,12 +129,12 @@ The [production acceptance test](../../tests/mqttmcp_controllers.py) exercises A
 
 ### Production deployments
 
-The following arrangement uses a listening bridge. For the distinction between an independently running bridge and the planned CodexUI-owned stdio profile, see [Who starts the Codex bridge?](../../mqttmcp/docs/deployment.md).
+For a self-contained headless deployment use the [private controller profile](../../mqttmcp/docs/deployment.md#private-terminal-session). The following supervised arrangement uses a listening bridge. For the distinction between an independently running bridge and private stdio profiles owned by the terminal or CodexUI, see [Who starts the Codex bridge?](../../mqttmcp/docs/deployment.md).
 
 ```mermaid
 flowchart TD
     Manager["codex-manager"] --> UI["CodexUI"]
-    Script["codex-mqtt-run"] --> CLI["codex-bridge-client"]
+    Script["codex-mqtt-run"] --> CLI["codex-controller"]
     CLI --> Observations["AISuite observations and MQTTMCP source"]
     Observations --> Bridge["codex-bridge"]
     UI -->|Generic observer or controller| Bridge
@@ -145,7 +145,7 @@ flowchart TD
     MQTTMCP <--> Broker
 ```
 
-**Primary unattended deployment.** Use an independently configured MQTTMCP over Streamable HTTP or HTTPS, an existing broker, `codex-bridge` and `codex-bridge-client`. The bridge starts or connects to its configured Codex app-server. The CLI runs the authorized observation policy. The installed AISuite script `codex-mqtt-run` handles startup, readiness, failure reporting and shutdown. It starts no broker or parallel app-server. Use AISuite’s `docs/guides/agent-providers.md` under **External observations** for a complete private profile example.
+**Supervised deployment with handover.** Use an independently configured MQTTMCP over Streamable HTTP or HTTPS, an existing broker, `codex-bridge` and `codex-controller`. The bridge starts or connects to its configured Codex app-server. The CLI runs the authorized observation policy. The installed AISuite script `codex-mqtt-run` handles startup, readiness, failure reporting and shutdown. It starts no broker or parallel app-server. Use AISuite’s `docs/guides/agent-providers.md` under **External observations** for a complete private profile example.
 
 Set the same endpoint in the [Codex profile](#standalone-http-and-conversation-handover) and launcher. Supply the bearer token through the configured environment variable. Use a private 0700 directory with `mqttmcp.conf`, `bridge.conf` and `client.conf`. A 401 response establishes listener readiness. The client normally signals controller readiness after authorized discovery, source checks and local admission of the first wait. An explicit disable or suspension during startup takes precedence, including before provider readiness, during conversation resolution and during source preparation. In this case the controller reports readiness when it has authority and the provider is ready. It stays disarmed until explicit enable or resume. Check the effective state and broker connection too. A terminal unattended startup failure returns a nonzero client status after applicable transport retries. Explicit quit and ordinary interactive EOF remain normal exits.
 
@@ -160,17 +160,17 @@ printf 'events status\n' > "$profile/run/commands"
 
 Use `external` in place of the URL for an existing MQTTMCP or `stdio` when Codex owns the subprocess. Both skip standalone startup. Never configure a second consumer for the same inbox. An optional final `external` keeps an independently managed bridge under its existing owner.
 
-**Interactive handover.** Keep `codex-manager` and CodexUI generic. Register the existing private bridge as external. The UI can observe or explicitly claim available control for ordinary conversation work. It has no automatic observation controls and receives no event grant. A thread containing only tool outputs can be absent from the UI browser despite being loaded or readable. There is no added lookup by ID in CodexUI. Keep the exact conversation ID for the CLI.
+**Interactive handover.** Keep `codex-manager` and CodexUI generic. Register the existing listening bridge as external. Manager checks readiness with `codex-controller` and `--events=false`. A private stdio bridge has no endpoint for that probe or a second frontend. The UI can observe or explicitly claim available control for ordinary conversation work. It has no automatic observation controls and receives no event grant. A thread containing only tool outputs can be absent from the UI browser despite being loaded or readable. There is no added lookup by ID in CodexUI. Keep the exact conversation ID for the CLI.
 
-To run just the controller against an existing private Unix bridge, set `XDG_RUNTIME_DIR` to its private runtime directory. Use the exact authorized thread ID and configure MQTTMCP with `mcp --allow-subscribe test/in`.
+To run just the controller against an existing bridge listening on a user-owned Unix socket, set `XDG_RUNTIME_DIR` to its private runtime directory. Use the exact authorized thread ID and configure MQTTMCP with `mcp --allow-subscribe test/in`.
 
 ```sh
-codex-bridge-client --config-file /dev/null codex-client --json --events \
+codex-controller --config-file /dev/null codex-controller --json --events \
   --event-server mqtt --event-topic test/in --event-thread "$thread" \
   --event-policy display --event-wait-ms 2000 --event-interval-ms 1000
 ```
 
-The unattended client stays running with stdin at EOF. Use commands in the CLI or write one line at a time to the private `run/commands` FIFO only while the client is running. Inspect `events status` after transitions.
+The unattended client stays running with stdin at EOF. The following supervisor commands apply to `codex-mqtt-run` with a listening bridge. Quitting a private controller also stops its owned bridge. Use commands in the CLI or write one line at a time to the private `run/commands` FIFO only while the client is running. Inspect `events status` after transitions.
 
 | Action | Scope |
 | --- | --- |
@@ -197,7 +197,7 @@ AISuite paths refer to `feature/external-observations` based on `14b884b1658721c
 | Typed operations | `protocol/generated/manifest.json` pins the schema. `ProtocolTypes.h` registers threadStart, threadResume, mcpServerStatusList, mcpServerToolCall, threadInjectItems, turnStart, turnSteer and turnInterrupt. `frontend/CodexBridge.{h,cpp}` provides typed callbacks, provider readiness and generation tracking. The TypeScript frontend lives in `packages/codex-frontend/src/CodexBridgeClient.ts`. |
 | CodexUI controller | `src/codex/ClientRuntime.cpp` handles provider events, resume, creation, turn submission, interruption and pending server requests. `PendingRequestPolicy.cpp` classifies approvals and elicitation. `nodegraph/ProtocolCatalog.cpp` lists the MCP operations. `nodegraph/ProtocolUpdater.cpp` projects server notifications by subscription or server and tracks turn status. This projection does not bind MQTT observations to conversations. |
 | Interactive startup | CodexUI `src/manager/LaunchPlan.cpp` builds the profile's backend, probe and UI commands. `src/manager/ProfileRuntime.cpp` handles startup, provider readiness, probe control release, UI activation and shutdown. |
-| Headless host | AISuite `src/apps/codex-bridge-client/main.cpp` constructs the frontend SDK, connection and session. `ClientSession.cpp` claims and releases control and invokes typed thread and turn operations. `StdinReader.cpp` handles EOF and `Presenter.cpp` reports bridge and client events. |
+| Headless host | AISuite `src/apps/codex-controller/main.cpp` constructs the frontend SDK, connection and session. `ClientSession.cpp` claims and releases control and invokes typed thread and turn operations. `StdinReader.cpp` handles EOF and `Presenter.cpp` reports bridge and client events. |
 
 ### Shared handling and provider boundary
 
@@ -241,3 +241,8 @@ The fixture uses the real broker, an independent publisher, bearer-authenticated
 The restarted CLI’s next request contains the context once and excludes revoked content. A subsequent restart resolves the exact thread ID using Codex-owned stdio. The fixture also checks the actual creation workspace, duplicate supervision, independent lifecycle commands, terminal-free operation, stop and termination during initial and restarted readiness, startup failure and cleanup.
 
 For each of direct Responses and AISuite’s native Anthropic Messages path the fixture compares every document with the original MQTTMCP resource. Two context insertions and three turn submissions at 8,192 bytes include multibyte UTF-8, escaped text and Base64. The three outgoing requests retain three, four and five complete documents respectively. Both policies drop 8,193 bytes before submission. This verifies the tested pre-compaction requests with synthetic endpoints. No authenticated model inference, autonomous MQTT acknowledgement, personal desktop session or live service activation is part of this test.
+
+
+### Verify controller specialization
+
+Use the same isolated broker, MQTTMCP, launcher and pinned Codex executables as for controller acceptance. Run `tests/mqttmcp_specialization.py` with those four arguments. The test uses a loopback model endpoint, a temporary workspace and a test-only grant. It exercises private stdio with owned and external providers, a shared Unix bridge, independent instructions, explicit native skill input, exact document equality and the number of model requests. Run `tests/mqttmcp_bootstrap.py` with Python jsonschema and jq for the schema, normalized endpoint and dry-run matrix.
