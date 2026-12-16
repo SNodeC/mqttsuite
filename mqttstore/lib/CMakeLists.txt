@@ -14,7 +14,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
-    snodec
+    snodec 6.0.0
     COMPONENTS mqtt-client db-mariadb
     REQUIRED
 )

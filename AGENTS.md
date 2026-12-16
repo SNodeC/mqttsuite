@@ -1,6 +1,6 @@
 # MQTTSuite versioning policy
 
-The next coordinated release of MQTTSuite and SNode.C is `v5.1.0`. The framework change is B-level and consumers are expected to rebuild. Use a matching development stage until release preparation updates VERSION, SOVERSION and ordinary version-based dependencies. Keep dependency discovery in the existing `find_package()` calls.
+MQTTSuite requires SNode.C 6.0.0 or a later 6.x release. The framework change is A-level; custom MQTT transports require source changes and consumers must rebuild against matching headers and libraries. Keep dependency discovery in the existing `find_package()` calls and package range `>=6.0.0,<7.0.0`. MQTTSuite retains its independent release version.
 
 Use semantic release versions `MAJOR.MINOR.PATCH`:
 

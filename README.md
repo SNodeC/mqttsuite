@@ -387,7 +387,7 @@ The Rocky Linux 9 package hook activates GCC Toolset 14.
 ## Releases
 
 
-[Release history and release notes](https://github.com/SNodeC/mqttsuite/releases). SNode.C and MQTTSuite have independent release histories. The released SNode.C 5.0.1 SDK lacks interfaces required by this development tree. Rebuild applications, libraries and transport plugins together with the matching development SDK. See [upgrade checks](docs/guides/deployment.md#before-an-upgrade).
+[Release history and release notes](https://github.com/SNodeC/mqttsuite/releases). SNode.C and MQTTSuite have independent release histories. This tree requires SNode.C 6.0.0 or a later 6.x release. Rebuild applications, libraries and transport plugins together with the matching development SDK. See [upgrade checks](docs/guides/deployment.md#before-an-upgrade).
 
 ## Contributing
 
