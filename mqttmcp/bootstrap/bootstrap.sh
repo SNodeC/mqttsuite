@@ -38,7 +38,7 @@ Replace ROLE with the endpoint name. Defaults: TCP, IPv4, TLS, loopback.
 MQTTMCP and app-server default to stdio. App-server WS requires explicit legacy.
 Use identical overrides on both sides. Default file: deployment.json beside this script.
 Keep credentials in native configuration files or the environment.
-For bridge.transport=stdio, CodexUI owns the bridge and its private pipes.
+For bridge.transport=stdio, run controller if configured. Otherwise CodexUI owns the private bridge.
 
 Example: ${0##*/} bridge --bridge-family ipv6 --bridge-port 4601 --dry-run
 EOF
@@ -230,6 +230,9 @@ endpoint() {
     host=$(setting "$role" host)
 
     case $transport in
+        stdio)
+            instance=stdio
+            ;;
         unix)
             instance=unix
             address=(--sun-path "$(setting "$role" path)")
@@ -265,8 +268,8 @@ bridge_endpoint() {
     prefix=codex-bridge
     default_instance=codex-bridge
     if [[ $direction == remote ]]; then
-        prefix=codex-bridge-client
-        default_instance=codex-bridge-client-unix
+        prefix=codex-controller
+        default_instance=codex-controller-unix
     fi
 
     selected_instance=$default_instance
@@ -275,8 +278,10 @@ bridge_endpoint() {
         selected_instance=$prefix-$instance
     fi
     command_line+=("$selected_instance" --disabled=false)
-    tls_options bridge "$direction"
-    command_line+=("$direction" "${address[@]}")
+    if [[ $instance != stdio ]]; then
+        tls_options bridge "$direction"
+        command_line+=("$direction" "${address[@]}")
+    fi
 }
 
 start_broker() {
@@ -355,17 +360,8 @@ start_app_server() {
     launch "$(setting app-server command)" "${server_args[@]}"
 }
 
-start_bridge() {
+bridge_command() {
     local -a app_server_address=()
-
-    if [[ $(setting bridge transport) == stdio ]]; then
-        if [[ $dry_run == true ]]; then
-            printf 'CodexUI owns %q over stdio. No standalone bridge or listener.\n' "$(setting bridge command)"
-            exit 0
-        fi
-        fail "CodexUI owns the stdio bridge. This profile requires a stdio-capable CodexUI and bridge."
-    fi
-
     application bridge
     command_line+=(codex)
 
@@ -385,17 +381,41 @@ start_bridge() {
     fi
 
     bridge_endpoint local
-    launch "${command_line[@]}" "${app_server_address[@]}"
+    command_line+=("${app_server_address[@]}")
+}
+
+start_bridge() {
+    if [[ $(setting bridge transport) == stdio ]]; then
+        local owner=CodexUI
+        if [[ -n $(setting controller command) ]]; then
+            owner=codex-controller
+        fi
+        if [[ $dry_run == true ]]; then
+            printf '%s owns %q over stdio. No standalone bridge or listener.\n' "$owner" "$(setting bridge command)"
+        else
+            fail "$owner owns the stdio bridge. Start the selected frontend."
+        fi
+    else
+        bridge_command
+        launch "${command_line[@]}"
+    fi
 }
 
 start_controller() {
+    local child=
     if [[ $(setting bridge transport) == stdio ]]; then
-        fail "The stdio bridge is private to CodexUI. Use a listening bridge for unattended observations."
+        [[ -n $(setting controller command) ]] || fail "CodexUI owns the private stdio bridge."
+        bridge_command
+        # ConfigProgram splits double-quoted arguments directly, without a shell.
+        child=$(jq -nr --args '$ARGS.positional | map(@json) | join(" ")' -- "${command_line[@]}")
     fi
 
     application controller
-    command_line+=(codex-client --events --event-server mqtt)
+    command_line+=(codex-controller --events --event-server mqtt)
     bridge_endpoint remote
+    if [[ -n $child ]]; then
+        command_line+=(remote --exec "$child")
+    fi
     launch "${command_line[@]}"
 }
 

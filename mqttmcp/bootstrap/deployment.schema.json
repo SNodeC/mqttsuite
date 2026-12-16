@@ -22,10 +22,7 @@
         }
     },
     "then": {
-        "description": "CodexUI owns the bridge over private stdio. There is no separate observation controller.",
-        "properties": {
-            "controller": false
-        }
+        "description": "On private stdio the controller, when present, owns the bridge. Omit it for CodexUI ownership."
     },
     "else": {
         "required": ["controller"]
@@ -414,7 +411,7 @@
 
             "properties": {
                 "command": {
-                    "default": "codex-bridge-client"
+                    "default": "codex-controller"
                 }
             }
         }

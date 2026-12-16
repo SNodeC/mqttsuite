@@ -36,7 +36,7 @@
     },
 
     "controller": {
-        "command": "codex-bridge-client",
+        "command": "codex-controller",
         "config": "controller.conf"
     }
 }

@@ -1,0 +1,7 @@
+{
+    "mqttbroker": {},
+    "mqttmcp": {"transport": "stdio"},
+    "app-server": {"transport": "stdio"},
+    "bridge": {"transport": "stdio"},
+    "controller": {"config": "controller.conf"}
+}

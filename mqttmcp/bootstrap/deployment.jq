@@ -84,9 +84,7 @@ if length != 1 or (.[0] | type) != "object" then error("Expected one deployment 
 | reduce ["mqttbroker", "mqttmcp", "app-server", "bridge"][] as $role (.;
     .[$role] |= service($role; $definitions)
   )
-| if .bridge.transport == "stdio" then
-      if has("controller") then error("CodexUI owns the stdio bridge. Omit the separate controller.") else . end
-  else .controller |= service("controller"; $definitions) end
+| if has("controller") or .bridge.transport != "stdio" then .controller |= service("controller"; $definitions) else . end
 
 | if .["app-server"] | has("codex-home") then
       .["app-server"]["codex-home"] |= (required_string("codex-home") | local_path)
