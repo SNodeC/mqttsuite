@@ -60,7 +60,7 @@ tool_timeout_sec = 15
                     "--anthropic-base-url", f"http://127.0.0.1:{model.server_port}"]
     save("codex-bridge", "bridge.conf", "codex", "--codex-home", str(home),
          "--app-server-executable", str(Path(sys.argv[4]).resolve(strict=True)), "--bridge-first-frontend-controller=false", *provider)
-    save("codex-bridge-client", "client.conf", "codex-client", "--json", "--events",
+    save("codex-controller", "client.conf", "codex-controller", "--json", "--events",
          "--event-server", "mqtt", "--event-topic", "test/in", "--event-thread", "new",
          "--event-workspace", str(workspace), "--event-max-bytes", "65536", "--event-policy", "turn",
          "--event-wait-ms", "2000", "--event-interval-ms", "200")
@@ -216,7 +216,7 @@ def exercise(directory, peer, model, port, log, process, env):
     context.write_text(config.read_text().replace('event-policy="turn"', 'event-policy="context"'))
     secondary = directory / "context.log"
     with secondary.open("w") as output:
-        owner = subprocess.Popen(["codex-bridge-client", "--config-file", str(context)], env=env, cwd=directory,
+        owner = subprocess.Popen(["codex-controller", "--config-file", str(context)], env=env, cwd=directory,
                                  stdin=subprocess.PIPE, stdout=output, stderr=output, text=True)
         try:
             wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
@@ -231,7 +231,10 @@ def exercise(directory, peer, model, port, log, process, env):
             owner.stdin.write("release\n")
             owner.stdin.flush()
             wait_until(lambda: '"controllerConnectionId":null' in secondary.read_text()[before:])
-            assert '"reason":"controller released"' in secondary.read_text()[before:]
+            wait_until(lambda: report(secondary).get("state") == "suspended")
+            revoked = report(secondary)
+            assert revoked["reason"] == "controller lost" and not revoked["controller"]
+            assert revoked["conversation"] == thread and revoked["inserted"] == 1
             assert client.tool("mqtt_status")["waits"] == 1
             publish(b"discard-context")
             wait_until(lambda: '"stale":1' in secondary.read_text())
@@ -258,7 +261,7 @@ def exercise(directory, peer, model, port, log, process, env):
     wait_until(lambda: latest().get("completed") == 1)
     ready()
     print("Inserted CLI context reached the next request without revoked content")
-    duplicate = subprocess.run(["codex-bridge-client", "--config-file", str(config)], stdin=subprocess.DEVNULL,
+    duplicate = subprocess.run(["codex-controller", "--config-file", str(config)], stdin=subprocess.DEVNULL,
                                env=env, cwd=directory, capture_output=True, timeout=6)
     assert duplicate.returncode and b"controller" in duplicate.stdout + duplicate.stderr, duplicate
     assert client.tool("mqtt_status")["waits"] == 1
@@ -267,7 +270,7 @@ def exercise(directory, peer, model, port, log, process, env):
     wait_until(lambda: log.read_text().count("controller stopped") >= 2)
     wait_until(lambda: client.tool("mqtt_status")["waits"] == 0)
     with (directory / "headless.log").open("w") as out:
-        detached = subprocess.Popen(["codex-bridge-client", "--config-file", str(config)], stdin=subprocess.DEVNULL,
+        detached = subprocess.Popen(["codex-controller", "--config-file", str(config)], stdin=subprocess.DEVNULL,
                                     env=env, cwd=directory, stdout=out, stderr=out)
         try:
             wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
