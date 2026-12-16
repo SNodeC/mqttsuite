@@ -2,22 +2,17 @@
 
 MQTTSuite requires SNode.C 6.0.0 or a later 6.x release. The framework change is A-level; custom MQTT transports require source changes and consumers must rebuild against matching headers and libraries. Keep dependency discovery in the existing `find_package()` calls and package range `>=6.0.0,<7.0.0`. MQTTSuite retains its independent release version.
 
-Use semantic release versions `MAJOR.MINOR.PATCH`:
+Use `vA.B.C` according to the action required of existing consumers:
 
-- Increment **major** for a backward-incompatible public API or ABI change.
-- Increment **minor** for API additions or new features that preserve both API
-  and ABI compatibility.
-- Increment **patch** for backward-compatible bug fixes that preserve API and ABI
-  compatibility. Correcting observable buggy behaviour can be a patch change.
+- **A:** Consumer source changes are required.
+- **B:** Recompiling or relinking is sufficient; consumer source remains valid.
+- **C:** Existing consumers require no action.
 
-Assess source and binary compatibility separately. In C++, adding a data member
-to a public class or changing its virtual interface can break ABI even when
-existing application source still compiles. Such changes require a major release.
-Use the highest required increment among the changes included in a release.
+The highest required action wins. Internal source edits and compatible API additions alone do not require A. The agreed next MQTTSuite release is `v1.4.0` (B), rebuilt against SNode.C 6.
 
 MQTTSuite has an independent release version from SNode.C. Its own libraries use
 the complete MQTTSuite release as VERSION and its major number as SOVERSION.
-SNode.C WebSocket plugins follow SNode.C's ABI major instead. Version numbering
+SNode.C WebSocket plugins follow the framework's SOVERSION instead. Version numbering
 does not automatically prove ABI compatibility.
 
 Never create, move, or push a version tag without the user's explicit approval for that
