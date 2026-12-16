@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="738" viewBox="0 0 600 692" role="img" aria-labelledby="title description">
+  <title id="title">Did the west shade move?</title>
+  <desc id="description">The greenhouse example ends at subscriber reception. In a separate installation, an automation controller could validate the request and a sensor could publish a measured position. The example values show why the two observations must stay distinct.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="eye" d="M-14 0Q0-17 14 0Q0 17-14 0ZM-4 0a4 4 0 1 1 8 0a4 4 0 1 1-8 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ctrl" d="M-12-8H-6M0-8H12M-12 0H2M8 0H12M-12 8H-8M-2 8H12M-6-8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-8 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="sensor" d="M-3 9a3 3 0 1 1 6 0a3 3 0 1 1-6 0M-5 2Q0-3 5 2M-9-3Q0-12 9-3M-13-8Q0-21 13-8" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="692" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="72" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(42 52)" class="plum"/>
+  <text x="65" y="47" class="plum b">Requested position</text>
+  <text x="65" y="70" class="plum sm">greenhouse/shade/west/set</text>
+  <rect x="445" y="35" width="121" height="34" rx="7" class="lilac"/>
+  <text x="505.5" y="58" class="plum b" text-anchor="middle">80% closed</text>
+  <path d="M139 91L139 134" class="line" marker-end="url(#arrow-line)"/>
+  <text x="159" y="119" class="teal mid">MQTTMCP publishes 80</text>
+  <rect x="16" y="138" width="568" height="64" rx="8" class="sky"/>
+  <use xlink:href="#broker" transform="translate(47 170)" class="blue"/>
+  <text x="78" y="176" class="blue big">MQTTBroker</text>
+  <path d="M250 170L338 170" class="line" marker-end="url(#arrow-line)"/>
+  <use xlink:href="#eye" transform="translate(365 170)" class="green"/>
+  <text x="394" y="163" class="green b">Test subscriber</text>
+  <text x="394" y="186" class="green sm">Receives 80</text>
+  <path d="M18 248H582" class="line dash"/>
+  <rect x="140" y="224" width="320" height="41" rx="1" class="paper"/>
+  <text x="300" y="251" class="soft b" text-anchor="middle">Optional equipment integration</text>
+  <path d="M70 206L70 278" class="line dash" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="282" width="568" height="86" rx="8" class="white"/>
+  <use xlink:href="#ctrl" transform="translate(47 324)" class="teal"/>
+  <text x="78" y="313" class="teal big">Automation controller</text>
+  <text x="78" y="342" class="soft mid">Checks the request against local limits and interlocks.</text>
+  <path d="M70 371L70 419" class="line" marker-end="url(#arrow-line)"/>
+  <text x="90" y="400" class="soft sm">If permitted</text>
+  <rect x="16" y="423" width="273" height="110" rx="8" class="white"/>
+  <rect x="311" y="423" width="273" height="110" rx="8" class="white"/>
+  <rect x="35" y="442" width="61" height="72" rx="2" class="sky"/>
+  <rect x="35" y="442" width="61" height="45" rx="2" class="cream"/>
+  <rect x="35" y="442" width="61" height="6" rx="0" class="amber"/>
+  <rect x="35" y="454" width="61" height="6" rx="0" class="amber"/>
+  <rect x="35" y="466" width="61" height="6" rx="0" class="amber"/>
+  <rect x="35" y="478" width="61" height="6" rx="0" class="amber"/>
+  <path d="M35 442H96V514H35ZM35 487H96" class="line"/>
+  <text x="112" y="461" class="ink b">Actuator</text>
+  <text x="112" y="485" class="soft sm">Moves the</text>
+  <text x="112" y="506" class="soft sm">west shade.</text>
+  <path d="M291 477L309 477" class="line" marker-end="url(#arrow-line)"/>
+  <use xlink:href="#sensor" transform="translate(341 479)" class="teal"/>
+  <text x="370" y="462" class="teal b">Position sensor</text>
+  <text x="370" y="487" class="soft sm">Measures actual</text>
+  <text x="370" y="508" class="soft sm">closure.</text>
+  <path d="M455 536L455 589" class="line" marker-end="url(#arrow-line)"/>
+  <text x="437" y="565" class="soft mid" text-anchor="end">New MQTT publication via the broker</text>
+  <rect x="16" y="593" width="568" height="83" rx="8" class="mint"/>
+  <use xlink:href="#eye" transform="translate(46 634)" class="green"/>
+  <text x="74" y="627" class="green big">Observed position</text>
+  <text x="74" y="655" class="green sm">A separate measurement at this instant</text>
+  <rect x="425" y="618" width="138" height="34" rx="7" class="mint"/>
+  <text x="494" y="641" class="green big" text-anchor="middle">62% closed</text>
+</svg>

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="884" viewBox="0 0 600 829" role="img" aria-labelledby="title description">
+  <title id="title">What survives a restart?</title>
+  <desc id="description">The effect of a restart depends on which process ended. A transient broker disconnect can leave older readings in MQTTMCP. Restarting MQTTMCP clears its in-memory data. Recheck saved conversations after app-server loss, restore control and observation grants, and account for owned children.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} .red{fill:#a53036;color:#a53036} .rose{fill:#fce5e6;color:#fce5e6} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} .red{fill:#ffaaa7;color:#ffaaa7} .rose{fill:#512a33;color:#512a33} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    
+  </defs>
+  <rect x="0" y="0" width="600" height="829" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="56" rx="9" class="sky"/>
+  <path transform="translate(48 45) scale(1)" d="M12-3A12 12 0 1 0 10 7M12-11V-3H4" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="77" y="51" class="blue big" text-anchor="start">What survives a restart?</text>
+  <rect x="16" y="87" width="568" height="83" rx="9" class="white"/>
+  <rect x="26" y="96" width="144" height="65" rx="9" class="sky"/>
+  <path transform="translate(98 116) scale(0.82)" d="M-14-11H14V-2H-14ZM-14 3H14V12H-14ZM-9-6H-7M-9 7H-7M1-6H9M1 7H9" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="98" y="149" class="blue b sm" text-anchor="middle">MQTT broker</text>
+  <text x="181" y="121" class="ink sm" text-anchor="start">Recheck the MQTT connection and active filters.</text>
+  <text x="181" y="145" class="soft sm" text-anchor="start">A surviving MQTTMCP can still hold older data.</text>
+  <rect x="16" y="182" width="568" height="83" rx="9" class="white"/>
+  <rect x="26" y="191" width="144" height="65" rx="9" class="aqua"/>
+  <path transform="translate(98 211) scale(0.82)" d="M-15 1L-9-11H9L15 1V12H-15ZM-15 1H-6Q0 11 6 1H15" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="98" y="244" class="teal b sm" text-anchor="middle">MQTTMCP</text>
+  <text x="181" y="216" class="ink sm" text-anchor="start">Its inbox, latest values and pending waits are lost.</text>
+  <text x="181" y="240" class="soft sm" text-anchor="start">Restore the required subscriptions and verify them.</text>
+  <rect x="16" y="277" width="568" height="83" rx="9" class="white"/>
+  <rect x="26" y="286" width="144" height="65" rx="9" class="lilac"/>
+  <path transform="translate(98 306) scale(0.82)" d="M-14-10H14V7H0L-9 14V7H-14ZM-8-4H8M-8 1H3" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="98" y="339" class="plum b sm" text-anchor="middle">App-server</text>
+  <text x="181" y="311" class="ink sm" text-anchor="start">Reconnect and check the saved conversation ID.</text>
+  <text x="181" y="335" class="soft sm" text-anchor="start">A stored thread may resume. Check unfinished work.</text>
+  <rect x="16" y="372" width="568" height="83" rx="9" class="white"/>
+  <rect x="26" y="381" width="144" height="65" rx="9" class="lilac"/>
+  <path transform="translate(98 401) scale(0.82)" d="M-5-13H5V-5H-5ZM-14 5H-5V13H-14ZM5 5H14V13H5ZM0-5V0M-10 5V0H10V5" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="98" y="434" class="plum b sm" text-anchor="middle">Bridge</text>
+  <text x="181" y="406" class="ink sm" text-anchor="start">Reconnect clients and regain control explicitly.</text>
+  <text x="181" y="430" class="soft sm" text-anchor="start">An owned stdio app-server also needs to restart.</text>
+  <rect x="16" y="467" width="568" height="83" rx="9" class="white"/>
+  <rect x="26" y="476" width="144" height="65" rx="9" class="lilac"/>
+  <path transform="translate(98 496) scale(0.82)" d="M6-7A6 6 0 1 1-6-7A6 6 0 1 1 6-7ZM-12 12Q-12 2 0 2Q12 2 12 12Z" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="98" y="529" class="plum b sm" text-anchor="middle">Controller</text>
+  <text x="181" y="501" class="ink sm" text-anchor="start">The old grant ends. Check the new binding and ID.</text>
+  <text x="181" y="525" class="soft sm" text-anchor="start">Counters start again. The bridge can remain up.</text>
+  <rect x="16" y="562" width="568" height="83" rx="9" class="white"/>
+  <rect x="26" y="571" width="144" height="65" rx="9" class="lilac"/>
+  <path transform="translate(98 591) scale(0.82)" d="M-15-11H15V8H-15ZM0 8V13M-8 13H8M-10-6L-5-2L-10 2M0 2H8" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="98" y="624" class="plum b sm" text-anchor="middle">CodexUI</text>
+  <text x="181" y="596" class="ink sm" text-anchor="start">A listening bridge can stay up. Recheck control.</text>
+  <text x="181" y="620" class="soft sm" text-anchor="start">A private bridge ends with its owning UI session.</text>
+  <rect x="16" y="657" width="568" height="72" rx="8" class="cream"/>
+  <path transform="translate(44 693) scale(1)" d="M0-14L15 12H-15ZM0-5V3M0 7V8" class="amber" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="68" y="688" class="amber b" text-anchor="start">Check outstanding publications before retrying</text>
+  <text x="68" y="711" class="amber sm" text-anchor="start">A missing acknowledgment can leave the outcome unknown.</text>
+  <rect x="16" y="741" width="568" height="72" rx="8" class="mint"/>
+  <path transform="translate(44 777) scale(1)" d="M-10-1L-3 6L10-7M14 0A14 14 0 1 1-14 0A14 14 0 1 1 14 0" class="green" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="68" y="772" class="green b" text-anchor="start">Verify recovery with a known test input</text>
+  <text x="68" y="795" class="green sm" text-anchor="start">Confirm the policy, conversation and expected delivery first.</text>
+</svg>

@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="806" viewBox="0 0 600 756" role="img" aria-labelledby="title description">
+  <title id="title">Where MQTTMCP fits in a larger installation</title>
+  <desc id="description">Independent applications can share a broker. Each AI application uses its own MQTTMCP instance and controller. A dashboard, a database writer and an automation controller can subscribe directly to the topics they need. The dashed path shows optional integrations.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="plug" d="M-5-13V-6M5-13V-6M-10-6H10V-1Q10 7 0 7Q-10 7-10-1ZM0 7V14" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="sun" d="M-7 0A7 7 0 1 1 7 0A7 7 0 1 1-7 0M0-10V-14M0 10V14M10 0H14M-10 0H-14M7 7L10 10M-7-7L-10-10M7-7L10-10M-7 7L-10 10" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="alarm" d="M0-13L14 11H-14ZM0-4V2M0 6V7" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="chart" d="M-12 -12V12H13M-7 6V-1M0 6V-9M7 6V-5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="database" d="M-12 -8C-12 -14 12 -14 12 -8V8C12 14-12 14-12 8ZM-12 -8C-12 -2 12 -2 12 -8M-12 0C-12 6 12 6 12 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ctrl" d="M-12-8H-6M0-8H12M-12 0H2M8 0H12M-12 8H-8M-2 8H12M-6-8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-8 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <!-- Both bays share one ridge. The sloping surface has a length of 100 local units. -->
+    <g id="greenhouse">
+      <path d="M12 138L32 78H172L188 138V184H12Z" class="sky"/>
+      <path d="M152 138L172 78L188 138V184H152Z" class="aqua"/>
+      <path class="rule" d="M47 138V184M117 138V184M12 161H188"/>
+      <path class="line" d="M12 138H188V184H12ZM82 138V184M152 184V138L172 78L188 138M172 78V184"/>
+      <path d="M13 180Q42 171 70 179T126 179T151 179V183H13Z" class="mint"/>
+      <g class="green">
+        <defs><path id="seedling" d="M0 181V170Q-14 170-14 157Q-3 157 0 168Q3 151 15 153Q16 166 2 170V181Z"/></defs>
+        <use xlink:href="#seedling" x="30"/>
+        <use xlink:href="#seedling" x="65"/>
+        <use xlink:href="#seedling" x="100"/>
+        <use xlink:href="#seedling" x="135"/>
+      </g>
+    </g>
+    <g id="roof">
+      <rect width="140" height="100" class="sky"/>
+      <path class="line" opacity=".32" d="M35 0V100M105 0V100M0 50H140"/>
+    </g>
+    <g id="shade-80">
+      <rect width="70" height="80" class="cream"/>
+      <path class="amber" opacity=".8" d="M0 0H70V8H0ZM0 16H70V24H0ZM0 32H70V40H0ZM0 48H70V56H0ZM0 64H70V72H0Z"/>
+      <path class="line" d="M0 80H70"/>
+    </g>
+    <g id="shade-15">
+      <rect width="70" height="15" class="cream"/>
+      <rect width="70" height="8" class="amber" opacity=".8"/>
+      <path class="line" d="M0 15H70"/>
+    </g>
+  </defs>
+  <rect x="0" y="0" width="600" height="756" rx="12" class="paper"/>
+  <!-- Three sources publish observations through the same broker. -->
+  <rect x="16" y="16" width="568" height="147" rx="8" class="white"/>
+  <g transform="translate(18 -22) scale(0.8)">
+    <use xlink:href="#greenhouse"/>
+    <g transform="matrix(1 0 -.2 .6 32 78)">
+      <use xlink:href="#roof"/><use xlink:href="#shade-15"/><use xlink:href="#shade-80" x="70"/>
+    </g>
+    <path d="M12 138L32 78H172L152 138ZM102 78L82 138" class="line"/>
+  </g>
+  <g transform="translate(189 5) scale(0.68)">
+    <path d="M64 108L112 57H218L264 108Z" class="sky"/>
+  <path d="M64 108L112 57H218L264 108ZM90 108V178H243V108" class="line"/>
+  <path d="M101 101L132 64H211L240 101Z" class="blue"/>
+  <path d="M118 81H225M127 101L148 64M154 101L164 64M184 101L180 64M212 101L196 64" class="rule"/>
+  <rect x="100" y="115" width="133" height="61" rx="1" class="aqua"/>
+  <rect x="110" y="125" width="34" height="32" rx="1" class="white"/>
+  <path d="M127 125V157M110 141H144" class="line"/>
+  <rect x="158" y="125" width="26" height="52" rx="2" class="teal"/>
+  <circle cx="178" cy="152" r="2" class="white"/>
+    <use xlink:href="#plug" transform="translate(209 145)" class="teal"/>
+    <use xlink:href="#sun" transform="translate(80 47) scale(1.45)" class="amber"/>
+  </g>
+  <g transform="translate(430 37) scale(0.83)">
+    <path d="M0 70H49M64 39V14H127" class="line" style="stroke-width:13"/>
+    <path d="M0 70H49M64 39V14H127" class="sky" fill-opacity="0" stroke="currentColor" style="stroke-width:8"/>
+    <rect x="31" y="92" width="139" height="14" rx="2" class="soft"/>
+    <rect x="86" y="51" width="79" height="41" rx="6" class="aqua"/>
+    <rect x="149" y="51" width="20" height="41" rx="4" class="teal"/>
+    <path d="M103 58v25M113 58v25M123 58v25M133 58v25" class="line"/>
+    <circle cx="64" cy="68" r="34" class="blue"/>
+    <circle cx="64" cy="68" r="24" class="sky"/>
+    <circle cx="64" cy="68" r="8" class="blue"/>
+    <path d="M65 46Q78 48 69 65M86 69Q84 82 67 73M63 90Q50 88 59 71M42 67Q44 54 61 63" class="line"/>
+    <path d="M96 4v20M103 4v20M12 61v18M19 61v18" class="line"/>
+    <rect x="117" y="0" width="9" height="28" rx="2" class="blue"/>
+    <use xlink:href="#alarm" transform="translate(164 17) scale(1.25)" class="amber"/>
+  </g>
+  <text x="98" y="149" class="ink b mid" text-anchor="middle">Greenhouse</text>
+  <path d="M98 166L98 194" class="line" marker-end="url(#arrow-line)"/>
+  <text x="300" y="149" class="ink b mid" text-anchor="middle">Energy meter</text>
+  <path d="M300 166L300 194" class="line" marker-end="url(#arrow-line)"/>
+  <text x="501" y="149" class="ink b mid" text-anchor="middle">Pump monitor</text>
+  <path d="M501 166L501 194" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="198" width="568" height="70" rx="8" class="sky"/>
+  <use xlink:href="#broker" transform="translate(42 233)" class="blue"/>
+  <text x="65" y="228" class="blue big">MQTTBroker</text>
+  <text x="65" y="251" class="blue sm">Measurements, alarms, assessments and commands</text>
+  <path d="M90 271L90 337" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M129 337L129 271" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M271 271L271 337" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M310 337L310 271" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M494 271L494 337" class="line dash" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="341" width="365" height="399" rx="8" class="white"/>
+  <rect x="393" y="341" width="191" height="399" rx="8" class="mint"/>
+  <rect x="29" y="352" width="160" height="34" rx="7" class="aqua"/>
+  <text x="109" y="375" class="teal b" text-anchor="middle">MQTTMCP</text>
+  <text x="109" y="412" class="teal mid" text-anchor="middle">Climate data</text>
+  <path d="M109 424L109 450" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="29" y="454" width="160" height="164" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(109 480)" class="plum"/>
+  <text x="109" y="517" class="plum b" text-anchor="middle">Cultivation</text>
+  <text x="109" y="547" class="plum mid" text-anchor="middle">Controller</text>
+  <text x="109" y="571" class="plum mid" text-anchor="middle">Conversation</text>
+  <text x="109" y="595" class="plum mid" text-anchor="middle">Workspace</text>
+  <path d="M109 621L109 649" class="line" marker-end="url(#arrow-line)"/>
+  <text x="109" y="674" class="ink b mid" text-anchor="middle">Assessment</text>
+  <text x="109" y="697" class="ink b mid" text-anchor="middle">and shade</text>
+  <text x="109" y="720" class="ink b mid" text-anchor="middle">commands</text>
+  <rect x="210" y="352" width="160" height="34" rx="7" class="aqua"/>
+  <text x="290" y="375" class="teal b" text-anchor="middle">MQTTMCP</text>
+  <text x="290" y="412" class="teal mid" text-anchor="middle">Pump alarms</text>
+  <path d="M290 424L290 450" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="210" y="454" width="160" height="164" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(290 480)" class="plum"/>
+  <text x="290" y="517" class="plum b" text-anchor="middle">Diagnostics</text>
+  <text x="290" y="547" class="plum mid" text-anchor="middle">Controller</text>
+  <text x="290" y="571" class="plum mid" text-anchor="middle">Conversation</text>
+  <text x="290" y="595" class="plum mid" text-anchor="middle">Workspace</text>
+  <path d="M290 621L290 649" class="line" marker-end="url(#arrow-line)"/>
+  <text x="290" y="674" class="ink b mid" text-anchor="middle">Assessment</text>
+  <text x="290" y="697" class="ink b mid" text-anchor="middle">for a service</text>
+  <text x="290" y="720" class="ink b mid" text-anchor="middle">technician</text>
+  <path d="M199 352L199 726" class="rule"/>
+  <text x="489" y="375" class="green b" text-anchor="middle">Other subscribers</text>
+  <use xlink:href="#chart" transform="translate(489 413)" class="green"/>
+  <text x="489" y="447" class="green b" text-anchor="middle">Dashboard</text>
+  <text x="489" y="471" class="green sm" text-anchor="middle">Live readings</text>
+  <path d="M412 489L566 489" class="rule"/>
+  <use xlink:href="#database" transform="translate(489 524)" class="green"/>
+  <text x="489" y="558" class="green b" text-anchor="middle">MQTTStore</text>
+  <text x="489" y="582" class="green sm" text-anchor="middle">MariaDB history</text>
+  <path d="M412 600L566 600" class="rule"/>
+  <use xlink:href="#ctrl" transform="translate(489 635)" class="green"/>
+  <text x="489" y="669" class="green b" text-anchor="middle">Automation</text>
+  <text x="489" y="693" class="green sm" text-anchor="middle">Local checks and</text>
+  <text x="489" y="713" class="green sm" text-anchor="middle">equipment control</text>
+</svg>

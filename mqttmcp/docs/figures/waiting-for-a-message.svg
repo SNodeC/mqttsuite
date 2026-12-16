@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="603" viewBox="0 0 600 565" role="img" aria-labelledby="title description">
+  <title id="title">When does mqtt_wait return?</title>
+  <desc id="description">A matching inbox entry can complete the call immediately. Otherwise the wait remains pending until a match arrives or the timeout expires. A timeout ends that call. The subscription can remain active.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="clock" d="M0 -12A12 12 0 1 1 0 12A12 12 0 1 1 0 -12M0 -7V0L6 4" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="565" rx="12" class="paper"/>
+  <use xlink:href="#clock" transform="translate(37 38)" class="teal"/>
+  <text x="63" y="45" class="teal big">One call, three possible outcomes</text>
+  <g transform="translate(0 65) scale(1)">
+    <rect x="16" y="0" width="568" height="141" rx="8" class="white"/>
+    <circle cx="47" cy="27" r="14" class="teal"/>
+    <text x="47" y="32.5" class="white b sm" text-anchor="middle">1</text>
+    <text x="72" y="34" class="b">A match is already in the inbox</text>
+    <path d="M44 88L555 88" class="line" marker-end="url(#arrow-line)"/>
+    <path d="M503 47L503 109" class="line dash"/>
+    <text x="502" y="129" class="soft sm" text-anchor="middle">Deadline</text>
+    <rect x="42" y="53" width="52" height="22" rx="5" class="sky"/>
+    <text x="68" y="69" class="blue b sm" text-anchor="middle">A</text>
+    <circle cx="102" cy="88" r="6" class="teal"/>
+    <circle cx="115" cy="88" r="7" class="green"/>
+    <text x="45" y="123" class="teal mono b">mqtt_wait</text>
+    <text x="174" y="123" class="green b sm">Return A immediately.</text>
+    <text x="138" y="69" class="green b sm">A consumed</text>
+  </g>
+  <g transform="translate(0 217) scale(1)">
+    <rect x="16" y="0" width="568" height="141" rx="8" class="white"/>
+    <circle cx="47" cy="27" r="14" class="teal"/>
+    <text x="47" y="32.5" class="white b sm" text-anchor="middle">2</text>
+    <text x="72" y="34" class="b">A matching message arrives later</text>
+    <path d="M44 88L555 88" class="line" marker-end="url(#arrow-line)"/>
+    <path d="M503 47L503 109" class="line dash"/>
+    <text x="502" y="129" class="soft sm" text-anchor="middle">Deadline</text>
+    <text x="327" y="64" class="blue b" text-anchor="middle">B arrives</text>
+    <path d="M327 69L327 83" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="102" y="80" width="225" height="16" rx="4" class="aqua"/>
+    <text x="214.5" y="72" class="teal sm" text-anchor="middle">Pending</text>
+    <circle cx="102" cy="88" r="6" class="teal"/>
+    <circle cx="327" cy="88" r="7" class="green"/>
+    <text x="45" y="123" class="teal mono b">mqtt_wait</text>
+    <text x="174" y="123" class="green b sm">Return B when it arrives.</text>
+  </g>
+  <g transform="translate(0 369) scale(1)">
+    <rect x="16" y="0" width="568" height="141" rx="8" class="white"/>
+    <circle cx="47" cy="27" r="14" class="teal"/>
+    <text x="47" y="32.5" class="white b sm" text-anchor="middle">3</text>
+    <text x="72" y="34" class="b">No match arrives in time</text>
+    <path d="M44 88L555 88" class="line" marker-end="url(#arrow-line)"/>
+    <path d="M503 47L503 109" class="line dash"/>
+    <text x="502" y="129" class="soft sm" text-anchor="middle">Deadline</text>
+    <rect x="102" y="80" width="401" height="16" rx="4" class="aqua"/>
+    <text x="302.5" y="72" class="teal sm" text-anchor="middle">Pending</text>
+    <circle cx="102" cy="88" r="6" class="teal"/>
+    <circle cx="503" cy="88" r="7" class="amber"/>
+    <text x="45" y="123" class="teal mono b">mqtt_wait</text>
+    <text x="174" y="123" class="amber b sm">Return timeout.</text>
+  </g>
+  <text x="300" y="546" class="soft mid" text-anchor="middle">Time runs from left to right. Each row starts a fresh call.</text>
+</svg>

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="846" viewBox="0 0 600 793" role="img" aria-labelledby="title description">
+  <title id="title">Two clients sharing the same inbox</title>
+  <desc id="description">Client A peeks at 21 degrees. Client B consumes that message. Client A then receives 24 degrees. The latest-value resource continues to report 26 degrees. Subscriptions, waits and inbox contents are shared by both clients of the same process.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} .red{fill:#a53036;color:#a53036} .rose{fill:#fce5e6;color:#fce5e6} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} .red{fill:#ffaaa7;color:#ffaaa7} .rose{fill:#512a33;color:#512a33} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="to-ink" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+  </defs>
+  <rect x="0" y="0" width="600" height="793" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="56" rx="9" class="aqua"/>
+  <path transform="translate(48 45) scale(1)" d="M-15 1L-9-11H9L15 1V12H-15ZM-15 1H-6Q0 11 6 1H15" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="77" y="51" class="teal big" text-anchor="start">Two MCP clients, one MQTTMCP inbox</text>
+  <rect x="16" y="87" width="278" height="72" rx="8" class="lilac"/>
+  <path transform="translate(44 123) scale(1)" d="M-15-11H15V8H-15ZM0 8V13M-8 13H8M-10-6L-5-2L-10 2M0 2H8" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="68" y="118" class="plum b" text-anchor="start">Client A</text>
+  <text x="68" y="141" class="plum sm" text-anchor="start">Session A</text>
+  <rect x="306" y="87" width="278" height="72" rx="8" class="lilac"/>
+  <path transform="translate(334 123) scale(1)" d="M-15-11H15V8H-15ZM0 8V13M-8 13H8M-10-6L-5-2L-10 2M0 2H8" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="358" y="118" class="plum b" text-anchor="start">Client B</text>
+  <text x="358" y="141" class="plum sm" text-anchor="start">Session B</text>
+  <path d="M155 161v49" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <text x="167" y="190.5" class="ink sm" text-anchor="start">HTTPS</text>
+  <path d="M445 161v49" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <text x="457" y="190.5" class="ink sm" text-anchor="start">HTTPS</text>
+  <rect x="16" y="213" width="568" height="247" rx="9" class="white"/>
+  <path transform="translate(48 242) scale(1)" d="M-6-14V-7M6-14V-7M-11-7H11V0Q10 10 0 9Q-10 10-11 0ZM0 9V14" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="77" y="248" class="teal big" text-anchor="start">One MQTTMCP process</text>
+  <text x="565" y="247" class="soft sm" text-anchor="end">One MQTT connection</text>
+  <rect x="34" y="268" width="532" height="38" rx="7" class="sky"/>
+  <text x="300" y="293" class="blue mono" text-anchor="middle">Active subscription     network/rack/temperature</text>
+  <text x="176" y="337" class="ink b mid" text-anchor="middle">Inbox   ·   oldest first</text>
+  <text x="445" y="337" class="ink b mid" text-anchor="middle">Latest-value resource</text>
+  <rect x="35" y="351" width="90" height="45" rx="7" class="aqua"/>
+  <text x="80" y="379.5" class="teal mid b" text-anchor="middle">#1  21 °C</text>
+  <rect x="132" y="351" width="90" height="45" rx="7" class="aqua"/>
+  <text x="177" y="379.5" class="teal mid b" text-anchor="middle">#2  24 °C</text>
+  <rect x="229" y="351" width="90" height="45" rx="7" class="aqua"/>
+  <text x="274" y="379.5" class="teal mid b" text-anchor="middle">#3  26 °C</text>
+  <path d="M330 324V410" class="rule"/>
+  <rect x="347" y="351" width="219" height="45" rx="7" class="lilac"/>
+  <text x="456.5" y="379.5" class="plum b" text-anchor="middle">#3   26 °C</text>
+  <text x="300" y="435" class="soft sm" text-anchor="middle">A matching pending wait can consume a new arrival directly.</text>
+  <rect x="16" y="476" width="568" height="214" rx="9" class="white"/>
+  <text x="134" y="506" class="soft b sm" text-anchor="middle">Tool calls in order</text>
+  <text x="358" y="506" class="soft b sm" text-anchor="middle">Result</text>
+  <text x="501" y="506" class="soft b sm" text-anchor="middle">Inbox after call</text>
+  <rect x="33" y="522" width="82" height="39" rx="7" class="lilac"/>
+  <text x="74" y="547.5" class="plum sm b" text-anchor="middle">Client A</text>
+  <text x="130" y="547" class="ink mono" text-anchor="start">mqtt_peek</text>
+  <rect x="305" y="522" width="102" height="39" rx="7" class="mint"/>
+  <text x="356" y="547.5" class="green b mid" text-anchor="middle">21 °C</text>
+  <rect x="436" y="522" width="130" height="39" rx="7" class="aqua"/>
+  <text x="501" y="547.5" class="teal b mid" text-anchor="middle">#1  #2  #3</text>
+  <rect x="33" y="573" width="82" height="39" rx="7" class="lilac"/>
+  <text x="74" y="598.5" class="plum sm b" text-anchor="middle">Client B</text>
+  <text x="130" y="598" class="ink mono" text-anchor="start">mqtt_receive</text>
+  <rect x="305" y="573" width="102" height="39" rx="7" class="mint"/>
+  <text x="356" y="598.5" class="green b mid" text-anchor="middle">21 °C</text>
+  <rect x="436" y="573" width="130" height="39" rx="7" class="aqua"/>
+  <text x="501" y="598.5" class="teal b mid" text-anchor="middle">#2   #3</text>
+  <rect x="33" y="624" width="82" height="39" rx="7" class="lilac"/>
+  <text x="74" y="649.5" class="plum sm b" text-anchor="middle">Client A</text>
+  <text x="130" y="649" class="ink mono" text-anchor="start">mqtt_receive</text>
+  <rect x="305" y="624" width="102" height="39" rx="7" class="mint"/>
+  <text x="356" y="649.5" class="green b mid" text-anchor="middle">24 °C</text>
+  <rect x="436" y="624" width="130" height="39" rx="7" class="aqua"/>
+  <text x="501" y="649.5" class="teal b mid" text-anchor="middle">#3</text>
+  <rect x="16" y="705" width="568" height="72" rx="8" class="lilac"/>
+  <path transform="translate(44 741) scale(1)" d="M-14 0Q0-18 14 0Q0 18-14 0ZM4 0A4 4 0 1 1-4 0A4 4 0 1 1 4 0" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="68" y="736" class="plum b" text-anchor="start">Reading the resource still gives 26 °C</text>
+  <text x="68" y="759" class="plum sm" text-anchor="start">Use separate MQTTMCP processes for independent inboxes.</text>
+</svg>

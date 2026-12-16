@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="846" viewBox="0 0 600 793" role="img" aria-labelledby="title description">
+  <title id="title">Where is the missing message?</title>
+  <desc id="description">Trace one publication using independent evidence at each boundary. An intentional stop, a refusal, an uncertain outcome and a missing delivery require different responses. Check existing evidence before repeating anything that could start a turn.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="scope" d="M-11-3A8 8 0 1 0 5-3A8 8 0 1 0-11-3M3 3L12 12" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="793" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="62" rx="8" class="wash"/>
+  <use xlink:href="#scope" transform="translate(45 47)" class="ink"/>
+  <text x="70" y="53" class="ink big">What should this particular event produce?</text>
+  <text x="164" y="109" class="ink b" text-anchor="middle">Evidence to follow</text>
+  <text x="451" y="109" class="ink b" text-anchor="middle">If the trail stops here</text>
+  <rect x="16" y="124" width="274" height="58" rx="8" class="white"/>
+  <circle cx="39" cy="143" r="14" class="blue"/>
+  <text x="39" y="148.5" class="white b sm" text-anchor="middle">1</text>
+  <text x="62" y="149" class="blue b mid">MQTT publication</text>
+  <text x="28" y="171" class="soft sm">Check a live subscriber.</text>
+  <path d="M292 153L312 153" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="316" y="124" width="268" height="58" rx="8" class="wash"/>
+  <text x="328" y="148" class="soft b mid">No independent copy</text>
+  <text x="328" y="171" class="soft sm">Check timing, topic and broker.</text>
+  <path d="M154 183L154 195" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="196" width="274" height="58" rx="8" class="white"/>
+  <circle cx="39" cy="215" r="14" class="teal"/>
+  <text x="39" y="220.5" class="white b sm" text-anchor="middle">2</text>
+  <text x="62" y="221" class="teal b mid">MQTTMCP reception</text>
+  <text x="28" y="243" class="soft sm">Check active filters and drops.</text>
+  <path d="M292 225L312 225" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="316" y="196" width="268" height="58" rx="8" class="cream"/>
+  <text x="328" y="220" class="amber b mid">No match</text>
+  <text x="328" y="243" class="amber sm">Check the grant and SUBACK.</text>
+  <path d="M154 255L154 267" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="268" width="274" height="58" rx="8" class="white"/>
+  <circle cx="39" cy="287" r="14" class="teal"/>
+  <text x="39" y="292.5" class="white b sm" text-anchor="middle">3</text>
+  <text x="62" y="293" class="teal b mid">Observation accepted</text>
+  <text x="28" y="315" class="soft sm">Check the controller report.</text>
+  <path d="M292 297L312 297" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="316" y="268" width="268" height="58" rx="8" class="mint"/>
+  <text x="328" y="292" class="green mono b">display</text>
+  <text x="328" y="315" class="green sm">Shown locally. Processing ends.</text>
+  <path d="M154 327L154 339" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="340" width="274" height="58" rx="8" class="white"/>
+  <circle cx="39" cy="359" r="14" class="plum"/>
+  <text x="39" y="364.5" class="white b sm" text-anchor="middle">4</text>
+  <text x="62" y="365" class="plum b mid">Correct conversation</text>
+  <text x="28" y="387" class="soft sm">Match the saved thread ID.</text>
+  <path d="M292 369L312 369" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="316" y="340" width="268" height="58" rx="8" class="mint"/>
+  <text x="328" y="364" class="green mono b">context</text>
+  <text x="328" y="387" class="green sm">Inserted. A question can follow.</text>
+  <path d="M154 399L154 411" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="412" width="274" height="58" rx="8" class="white"/>
+  <circle cx="39" cy="431" r="14" class="plum"/>
+  <text x="39" y="436.5" class="white b sm" text-anchor="middle">5</text>
+  <text x="62" y="437" class="plum b mid">Inference started</text>
+  <text x="28" y="459" class="soft sm">Check turn notifications.</text>
+  <path d="M292 441L312 441" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="316" y="412" width="268" height="58" rx="8" class="cream"/>
+  <text x="328" y="436" class="amber b mid">Deferred or expired</text>
+  <text x="328" y="459" class="amber sm">Check thread activity and age.</text>
+  <path d="M154 471L154 483" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="484" width="274" height="58" rx="8" class="white"/>
+  <circle cx="39" cy="503" r="14" class="plum"/>
+  <text x="39" y="508.5" class="white b sm" text-anchor="middle">6</text>
+  <text x="62" y="509" class="plum b mid">Tool call requested</text>
+  <text x="28" y="531" class="soft sm">Inspect instructions and calls.</text>
+  <path d="M292 513L312 513" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="316" y="484" width="268" height="58" rx="8" class="wash"/>
+  <text x="328" y="508" class="soft b mid">No request</text>
+  <text x="328" y="531" class="soft sm">West shade under maintenance?</text>
+  <path d="M154 543L154 555" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="556" width="274" height="58" rx="8" class="white"/>
+  <circle cx="39" cy="575" r="14" class="teal"/>
+  <text x="39" y="580.5" class="white b sm" text-anchor="middle">7</text>
+  <text x="62" y="581" class="teal b mid">Call permitted</text>
+  <text x="28" y="603" class="soft sm">Check host and topic grants.</text>
+  <path d="M292 585L312 585" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="316" y="556" width="268" height="58" rx="8" class="cream"/>
+  <text x="328" y="580" class="amber b mid">Refused</text>
+  <text x="328" y="603" class="amber sm">Check the exact destination.</text>
+  <path d="M154 615L154 627" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="628" width="274" height="58" rx="8" class="white"/>
+  <circle cx="39" cy="647" r="14" class="blue"/>
+  <text x="39" y="652.5" class="white b sm" text-anchor="middle">8</text>
+  <text x="62" y="653" class="blue b mid">Publication submitted</text>
+  <text x="28" y="675" class="soft sm">Inspect the tool result.</text>
+  <path d="M292 657L312 657" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="316" y="628" width="268" height="58" rx="8" class="cream"/>
+  <text x="328" y="652" class="amber b mid">Outcome uncertain</text>
+  <text x="328" y="675" class="amber sm">Check before sending again.</text>
+  <path d="M154 687L154 699" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="700" width="274" height="58" rx="8" class="white"/>
+  <circle cx="39" cy="719" r="14" class="green"/>
+  <text x="39" y="724.5" class="white b sm" text-anchor="middle">9</text>
+  <text x="62" y="725" class="green b mid">Subscriber received it</text>
+  <text x="28" y="747" class="soft sm">Check topic and payload.</text>
+  <path d="M292 729L312 729" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="316" y="700" width="268" height="58" rx="8" class="mint"/>
+  <text x="328" y="724" class="green b mid">Command delivered</text>
+  <text x="328" y="747" class="green sm">Actual position needs feedback.</text>
+</svg>

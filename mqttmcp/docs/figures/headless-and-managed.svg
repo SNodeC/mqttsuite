@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="718" viewBox="0 0 600 673" role="img" aria-labelledby="title description">
+  <title id="title">Two arrangements of the same system</title>
+  <desc id="description">In these local examples each frontend connects to a listening bridge. The operator starts the headless roles. Codex Manager manages the graphical profile. The bridge owns its stdio app-server, which starts MQTTMCP. Both arrangements use an independent MQTT broker.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="person" d="M-6 -7a6 6 0 1 1 12 0a6 6 0 1 1-12 0M-12 12Q-12 2 0 2T12 12Z" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ctrl" d="M-12-8H-6M0-8H12M-12 0H2M8 0H12M-12 8H-8M-2 8H12M-6-8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-8 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="bridge" d="M-14 6H14M-10 11V-10M10 11V-10M-10-7Q0 6 10-7M-5-2V6M5-2V6M-14 0L-10-7M10-7L14 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="app" d="M-14-10H14V9H-14ZM-6 13H6M0 9V13M-8-4L-4 0L-8 4M0 4H7" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="673" rx="12" class="paper"/>
+  <g transform="translate(15 0) scale(1)">
+    <text x="139" y="40" class="big ink" text-anchor="middle">Headless</text>
+    <rect x="0" y="57" width="278" height="86" rx="8" class="wash"/>
+    <use xlink:href="#person" transform="translate(26 82)" class="soft"/>
+    <text x="50" y="87" class="ink b">Operator</text>
+    <text x="139" y="120" class="soft mid" text-anchor="middle">Starts client and bridge</text>
+    <path d="M135 147L135 176" class="line dash" marker-end="url(#arrow-line)"/>
+    <path d="M260 147L260 283" class="line dash" marker-end="url(#arrow-line)"/>
+    <rect x="0" y="180" width="243" height="58" rx="8" class="white"/>
+    <use xlink:href="#ctrl" transform="translate(26 209)" class="ink"/>
+    <text x="49" y="215" class="ink b">codex-bridge-client</text>
+    <path d="M42 241L42 283" class="line" marker-end="url(#arrow-line)"/>
+    <text x="64" y="268" class="soft mid">Unix socket</text>
+    <rect x="0" y="287" width="278" height="57" rx="8" class="wash"/>
+    <use xlink:href="#bridge" transform="translate(26 315.5)" class="ink"/>
+    <text x="49" y="310.5" class="ink b">codex-bridge</text>
+    <text x="49" y="333.5" class="ink sm">Listening bridge</text>
+    <path d="M42 347L42 389" class="line dash" marker-end="url(#arrow-line)"/>
+    <text x="64" y="375" class="soft mono">stdio</text>
+    <rect x="0" y="393" width="278" height="53" rx="8" class="lilac"/>
+    <use xlink:href="#ai" transform="translate(26 419.5)" class="plum"/>
+    <text x="49" y="425.5" class="plum b">Codex app-server</text>
+    <path d="M42 449L42 491" class="line dash" marker-end="url(#arrow-line)"/>
+    <text x="64" y="476" class="soft mid">MCP over stdio</text>
+    <rect x="0" y="495" width="278" height="52" rx="8" class="aqua"/>
+    <use xlink:href="#mcp" transform="translate(26 521)" class="teal"/>
+    <text x="49" y="527" class="teal b">MQTTMCP</text>
+    <path d="M42 550L42 589" class="line" marker-end="url(#arrow-line)"/>
+    <text x="64" y="575" class="soft mid">MQTT over TLS</text>
+  </g>
+  <g transform="translate(306 0) scale(1)">
+    <text x="139" y="40" class="big ink" text-anchor="middle">Managed graphical</text>
+    <rect x="0" y="57" width="278" height="86" rx="8" class="wash"/>
+    <use xlink:href="#app" transform="translate(26 82)" class="soft"/>
+    <text x="50" y="87" class="ink b">Codex Manager</text>
+    <text x="139" y="120" class="soft mid" text-anchor="middle">Starts UI and local bridge</text>
+    <path d="M135 147L135 176" class="line dash" marker-end="url(#arrow-line)"/>
+    <path d="M260 147L260 283" class="line dash" marker-end="url(#arrow-line)"/>
+    <rect x="0" y="180" width="243" height="58" rx="8" class="white"/>
+    <use xlink:href="#app" transform="translate(26 209)" class="ink"/>
+    <text x="49" y="215" class="ink b">CodexUI</text>
+    <path d="M42 241L42 283" class="line" marker-end="url(#arrow-line)"/>
+    <text x="64" y="268" class="soft mid">Unix socket</text>
+    <rect x="0" y="287" width="278" height="57" rx="8" class="wash"/>
+    <use xlink:href="#bridge" transform="translate(26 315.5)" class="ink"/>
+    <text x="49" y="310.5" class="ink b">codex-bridge</text>
+    <text x="49" y="333.5" class="ink sm">Listening bridge</text>
+    <path d="M42 347L42 389" class="line dash" marker-end="url(#arrow-line)"/>
+    <text x="64" y="375" class="soft mono">stdio</text>
+    <rect x="0" y="393" width="278" height="53" rx="8" class="lilac"/>
+    <use xlink:href="#ai" transform="translate(26 419.5)" class="plum"/>
+    <text x="49" y="425.5" class="plum b">Codex app-server</text>
+    <path d="M42 449L42 491" class="line dash" marker-end="url(#arrow-line)"/>
+    <text x="64" y="476" class="soft mid">MCP over stdio</text>
+    <rect x="0" y="495" width="278" height="52" rx="8" class="aqua"/>
+    <use xlink:href="#mcp" transform="translate(26 521)" class="teal"/>
+    <text x="49" y="527" class="teal b">MQTTMCP</text>
+    <path d="M42 550L42 589" class="line" marker-end="url(#arrow-line)"/>
+    <text x="64" y="575" class="soft mid">MQTT over TLS</text>
+  </g>
+  <rect x="15" y="592" width="569" height="36" rx="8" class="sky"/>
+  <text x="300" y="616" class="blue b" text-anchor="middle">MQTTBroker   ·   separate service</text>
+  <path d="M32 651L82 651" class="line" marker-end="url(#arrow-line)"/>
+  <text x="96" y="657" class="soft sm">Connects</text>
+  <path d="M279 651L329 651" class="line dash" marker-end="url(#arrow-line)"/>
+  <text x="345" y="657" class="soft sm">Starts a process</text>
+</svg>

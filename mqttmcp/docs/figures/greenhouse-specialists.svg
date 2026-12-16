@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="658" viewBox="0 0 600 617" role="img" aria-labelledby="title description">
+  <title id="title">One reading, three assignments</title>
+  <desc id="description">These are alternative applications of the same sample. Each has its own instructions and purpose. The illustrative answers are independent. An observation binding sends its input to only one conversation.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <path id="sensor" d="M-3 9a3 3 0 1 1 6 0a3 3 0 1 1-6 0M-5 2Q0-3 5 2M-9-3Q0-12 9-3M-13-8Q0-21 13-8" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="pot" d="M-11 0H11L8 12H-8ZM-13 0H13M0 0V-5Q-1-13-11-12Q-10-4 0-5M0-4Q0-12 10-12Q10-4 0-4" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="chart" d="M-12 -12V12H13M-7 6V-1M0 6V-9M7 6V-5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ctrl" d="M-12-8H-6M0-8H12M-12 0H2M8 0H12M-12 8H-8M-2 8H12M-6-8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-8 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="617" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="129" rx="8" class="white"/>
+  <use xlink:href="#sensor" transform="translate(46 44)" class="blue"/>
+  <text x="72" y="51" class="blue big">The same afternoon reading</text>
+  <text x="74" y="91" class="soft sm" text-anchor="middle">Air</text>
+  <text x="74" y="121" class="blue b" text-anchor="middle">34.8 °C</text>
+  <path d="M131 72L131 132" class="rule"/>
+  <text x="187" y="91" class="soft sm" text-anchor="middle">Humidity</text>
+  <text x="187" y="121" class="blue b" text-anchor="middle">82%</text>
+  <path d="M244 72L244 132" class="rule"/>
+  <text x="300" y="91" class="soft sm" text-anchor="middle">Soil</text>
+  <text x="300" y="121" class="blue b" text-anchor="middle">24%</text>
+  <path d="M357 72L357 132" class="rule"/>
+  <text x="413" y="91" class="soft sm" text-anchor="middle">East</text>
+  <text x="413" y="121" class="blue b" text-anchor="middle">180 W/m²</text>
+  <path d="M470 72L470 132" class="rule"/>
+  <text x="526" y="91" class="soft sm" text-anchor="middle">West</text>
+  <text x="526" y="121" class="blue b" text-anchor="middle">820 W/m²</text>
+  <text x="300" y="180" class="ink b" text-anchor="middle">Compare three separate configurations</text>
+  <g transform="translate(0 198) scale(1)">
+    <rect x="16" y="0" width="568" height="126" rx="8" class="white"/>
+    <rect x="16" y="0" width="65" height="126" rx="8" class="mint"/>
+    <use xlink:href="#pot" transform="translate(48 62) scale(1.4)" class="green"/>
+    <text x="99" y="28" class="green big">Cultivation assistant</text>
+    <text x="99" y="53" class="soft sm">Interpret growing conditions</text>
+    <text x="99" y="84" class="ink mid">“The west half receives much stronger light.</text>
+    <text x="99" y="107" class="ink mid">Keep the east shade mostly open.”</text>
+  </g>
+  <g transform="translate(0 335) scale(1)">
+    <rect x="16" y="0" width="568" height="126" rx="8" class="white"/>
+    <rect x="16" y="0" width="65" height="126" rx="8" class="sky"/>
+    <use xlink:href="#chart" transform="translate(48 62) scale(1.4)" class="blue"/>
+    <text x="99" y="28" class="blue big">Environmental reporter</text>
+    <text x="99" y="53" class="soft sm">Compare with the 24–28 °C daytime target</text>
+    <text x="99" y="84" class="ink mid">“Air temperature is 6.8 °C above the daytime maximum.</text>
+    <text x="99" y="107" class="ink mid">Humidity is 82% and the soil reading is 24%.”</text>
+  </g>
+  <g transform="translate(0 472) scale(1)">
+    <rect x="16" y="0" width="568" height="126" rx="8" class="white"/>
+    <rect x="16" y="0" width="65" height="126" rx="8" class="cream"/>
+    <use xlink:href="#ctrl" transform="translate(48 62) scale(1.4)" class="amber"/>
+    <text x="99" y="28" class="amber big">Maintenance assistant</text>
+    <text x="99" y="53" class="soft sm">Identify the next check</text>
+    <text x="99" y="84" class="ink mid">“Check the soil probe’s calibration status before</text>
+    <text x="99" y="107" class="ink mid">using this reading to make a watering decision.”</text>
+  </g>
+</svg>

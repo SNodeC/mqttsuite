@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="878" viewBox="0 0 600 823" role="img" aria-labelledby="title description">
+  <title id="title">Trust and authorization boundaries</title>
+  <desc id="description">Separate checks govern the provider account, bridge controller, host tools, MCP listener, MQTTMCP topic grants and broker policy. Secure each network link. Workspace instructions and message content cannot establish authority.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} .red{fill:#a53036;color:#a53036} .rose{fill:#fce5e6;color:#fce5e6} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} .red{fill:#ffaaa7;color:#ffaaa7} .rose{fill:#512a33;color:#512a33} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    
+  </defs>
+  <rect x="0" y="0" width="600" height="823" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="56" rx="9" class="aqua"/>
+  <path transform="translate(48 45) scale(1)" d="M0-14L12-9V-1Q12 8 0 14Q-12 8-12-1V-9ZM-5-1L-1 3L6-5" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="77" y="51" class="teal big" text-anchor="start">Where each access decision is made</text>
+  <rect x="16" y="88" width="568" height="547" rx="9" class="white"/>
+  <rect x="29" y="100" width="145" height="72" rx="9" class="lilac"/>
+  <path transform="translate(101 122) scale(0.88)" d="M6-7A6 6 0 1 1-6-7A6 6 0 1 1 6-7ZM-12 12Q-12 2 0 2Q12 2 12 12Z" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="101" y="158" class="plum b sm" text-anchor="middle">Codex profile</text>
+  <text x="190" y="130" class="ink b mid" text-anchor="start">Provider account and model access</text>
+  <text x="190" y="155" class="soft sm" text-anchor="start">The workspace supplies instructions.</text>
+  <path d="M188 180H565" class="rule"/>
+  <rect x="29" y="188" width="145" height="72" rx="9" class="lilac"/>
+  <path transform="translate(101 210) scale(0.88)" d="M-5-13H5V-5H-5ZM-14 5H-5V13H-14ZM5 5H14V13H5ZM0-5V0M-10 5V0H10V5" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="101" y="246" class="plum b sm" text-anchor="middle">Bridge</text>
+  <text x="190" y="218" class="ink b mid" text-anchor="start">Trusted frontend connection and control</text>
+  <text x="190" y="243" class="soft sm" text-anchor="start">The active controller can request observations.</text>
+  <path d="M188 268H565" class="rule"/>
+  <rect x="29" y="276" width="145" height="72" rx="9" class="lilac"/>
+  <path transform="translate(101 298) scale(0.88)" d="M-10-1L-3 6L10-7M14 0A14 14 0 1 1-14 0A14 14 0 1 1 14 0" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="101" y="334" class="plum b sm" text-anchor="middle">AI host</text>
+  <text x="190" y="306" class="ink b mid" text-anchor="start">Tool availability and approval policy</text>
+  <text x="190" y="331" class="soft sm" text-anchor="start">A model request still needs permission.</text>
+  <path d="M188 356H565" class="rule"/>
+  <rect x="29" y="364" width="145" height="72" rx="9" class="aqua"/>
+  <path transform="translate(101 386) scale(0.88)" d="M-10-2H10V13H-10ZM-6-2V-7A6 6 0 0 1 6-7V-2M0 4V8" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="101" y="422" class="teal b sm" text-anchor="middle">MCP listener</text>
+  <text x="190" y="394" class="ink b mid" text-anchor="start">HTTPS trust and bearer authorization</text>
+  <text x="190" y="419" class="soft sm" text-anchor="start">The MCP client needs access to this service.</text>
+  <path d="M188 444H565" class="rule"/>
+  <rect x="29" y="452" width="145" height="72" rx="9" class="aqua"/>
+  <path transform="translate(101 474) scale(0.88)" d="M-6-14V-7M6-14V-7M-11-7H11V0Q10 10 0 9Q-10 10-11 0ZM0 9V14" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="101" y="510" class="teal b sm" text-anchor="middle">MQTTMCP</text>
+  <text x="190" y="482" class="ink b mid" text-anchor="start">Subscription and publication grants</text>
+  <text x="190" y="507" class="soft sm" text-anchor="start">Check each direction and topic separately.</text>
+  <path d="M188 532H565" class="rule"/>
+  <rect x="29" y="540" width="145" height="72" rx="9" class="sky"/>
+  <path transform="translate(101 562) scale(0.88)" d="M-14-11H14V-2H-14ZM-14 3H14V12H-14ZM-9-6H-7M-9 7H-7M1-6H9M1 7H9" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="101" y="598" class="blue b sm" text-anchor="middle">MQTT broker</text>
+  <text x="190" y="570" class="ink b mid" text-anchor="start">Client authentication and broker policy</text>
+  <text x="190" y="595" class="soft sm" text-anchor="start">The broker decides which operations it accepts.</text>
+  <rect x="16" y="650" width="568" height="72" rx="8" class="sky"/>
+  <path transform="translate(44 686) scale(1)" d="M-10-2H10V13H-10ZM-6-2V-7A6 6 0 0 1 6-7V-2M0 4V8" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="68" y="681" class="blue b" text-anchor="start">Transport security applies to individual links</text>
+  <text x="68" y="704" class="blue sm" text-anchor="start">Keep server keys on their hosts. Configure trust at each client.</text>
+  <rect x="16" y="735" width="568" height="72" rx="8" class="cream"/>
+  <path transform="translate(44 771) scale(1)" d="M0-14L15 12H-15ZM0-5V3M0 7V8" class="amber" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="68" y="766" class="amber b" text-anchor="start">A valid reading can contain untrusted text</text>
+  <text x="68" y="789" class="amber sm" text-anchor="start">An MQTT payload cannot grant control or permission to publish.</text>
+</svg>

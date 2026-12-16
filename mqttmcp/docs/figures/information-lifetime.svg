@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="738" viewBox="0 0 600 692" role="img" aria-labelledby="title description">
+  <title id="title">Where does a reading remain available?</title>
+  <desc id="description">Each owner has a separate view of the information. Codex can resume a stored thread by ID. Direct file reads depend on file permissions. An application would need an authorized interface to query a database.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <path id="send" d="M-12-10L14 0L-12 10L-8 0ZM-8 0H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="bubble" d="M-13-11H13V7H-3L-10 13V7H-13ZM-7-5H7M-7 1H3" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="folder" d="M-13 10V-10H-3L1-6H13V10ZM-12-2H12" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="database" d="M-12 -8C-12 -14 12 -14 12 -8V8C12 14-12 14-12 8ZM-12 -8C-12 -2 12 -2 12 -8M-12 0C-12 6 12 6 12 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="692" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="66" rx="8" class="sky"/>
+  <use xlink:href="#send" transform="translate(42 49)" class="blue"/>
+  <text x="65" y="44" class="blue b">One publication   ·   34.8 °C</text>
+  <text x="65" y="67" class="blue sm">Which copy can you retrieve later?</text>
+  <rect x="16" y="96" width="568" height="108" rx="8" class="white"/>
+  <rect x="16" y="96" width="183" height="108" rx="8" class="sky"/>
+  <use xlink:href="#broker" transform="translate(107 122)" class="blue"/>
+  <text x="107" y="157" class="blue b" text-anchor="middle">MQTTBroker</text>
+  <text x="107" y="184" class="blue sm" text-anchor="middle">Retained value</text>
+  <text x="214" y="131" class="ink sm">A retained publication can supply the latest</text>
+  <text x="214" y="154" class="ink sm">value on subscription. This example uses</text>
+  <text x="214" y="177" class="ink sm">non-retained messages.</text>
+  <rect x="16" y="214" width="568" height="108" rx="8" class="white"/>
+  <rect x="16" y="214" width="183" height="108" rx="8" class="aqua"/>
+  <use xlink:href="#mcp" transform="translate(107 240)" class="teal"/>
+  <text x="107" y="275" class="teal b" text-anchor="middle">MQTTMCP</text>
+  <text x="107" y="302" class="teal sm" text-anchor="middle">Process memory</text>
+  <text x="214" y="249" class="ink sm">The bounded inbox can hold a message until</text>
+  <text x="214" y="272" class="ink sm">consumption or eviction. A configured latest</text>
+  <text x="214" y="295" class="ink sm">value lives separately until replaced or cleared.</text>
+  <rect x="16" y="332" width="568" height="108" rx="8" class="white"/>
+  <rect x="16" y="332" width="183" height="108" rx="8" class="lilac"/>
+  <use xlink:href="#bubble" transform="translate(107 358)" class="plum"/>
+  <text x="107" y="393" class="plum b" text-anchor="middle">Conversation</text>
+  <text x="107" y="420" class="plum sm" text-anchor="middle">Selected thread</text>
+  <text x="214" y="367" class="ink sm">An inserted reading can inform a later turn.</text>
+  <text x="214" y="390" class="ink sm">The model uses available context. Earlier</text>
+  <text x="214" y="413" class="ink sm">observations may fall outside that context.</text>
+  <rect x="16" y="450" width="568" height="108" rx="8" class="white"/>
+  <rect x="16" y="450" width="183" height="108" rx="8" class="lilac"/>
+  <use xlink:href="#folder" transform="translate(107 476)" class="plum"/>
+  <text x="107" y="511" class="plum mono b" text-anchor="middle">CODEX_HOME</text>
+  <text x="107" y="538" class="plum sm" text-anchor="middle">Session storage</text>
+  <text x="214" y="485" class="ink sm">Codex can reopen a saved conversation by ID.</text>
+  <text x="214" y="508" class="ink sm">Reading session files directly depends on</text>
+  <text x="214" y="531" class="ink sm">workspace and filesystem permissions.</text>
+  <rect x="16" y="568" width="568" height="108" rx="8" class="white"/>
+  <rect x="16" y="568" width="183" height="108" rx="8" class="mint"/>
+  <use xlink:href="#database" transform="translate(107 594)" class="green"/>
+  <text x="107" y="629" class="green b" text-anchor="middle">MQTTStore</text>
+  <text x="107" y="656" class="green sm" text-anchor="middle">Optional history</text>
+  <text x="214" y="603" class="ink sm">An independent subscriber can write selected</text>
+  <text x="214" y="626" class="ink sm">publications to MariaDB. Stored rows remain</text>
+  <text x="214" y="649" class="ink sm">subject to database retention policy.</text>
+</svg>

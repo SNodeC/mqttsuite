@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="639" viewBox="0 0 600 599" role="img" aria-labelledby="title description">
+  <title id="title">What stays in the inbox?</title>
+  <desc id="description">A, B and C arrive in order on one topic. Each call selects the oldest matching message. The configured resource keeps C even after the inbox is empty. A resource notification identifies the URI to read for the latest value.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="tray" d="M-12 1V11H12V1M0-12V5M-6-1L0 5L6-1" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="file" d="M-10-13H2L10-5V13H-10ZM2-13V-5H10M-5 1H5M-5 6H2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="info" d="M-12 0A12 12 0 1 1 12 0A12 12 0 1 1-12 0M0-1V6M0-7V-6" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="599" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="99" rx="8" class="white"/>
+  <use xlink:href="#tray" transform="translate(46 44)" class="blue"/>
+  <text x="70" y="50" class="blue big">Three arrivals on one topic</text>
+  <rect x="39" y="70" width="36" height="28" rx="4" class="sky"/>
+  <path d="M41 73l16 10 16-10m-32 22 12-10m20 10-12-10" class="blue" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="57" cy="84" r="10" class="sky"/>
+  <text x="57" y="89" class="blue sm b" text-anchor="middle">A</text>
+  <text x="87" y="90" class="ink b">21 °C</text>
+  <path d="M151 84L199 84" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="217" y="70" width="36" height="28" rx="4" class="aqua"/>
+  <path d="M219 73l16 10 16-10m-32 22 12-10m20 10-12-10" class="teal" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="235" cy="84" r="10" class="aqua"/>
+  <text x="235" y="89" class="teal sm b" text-anchor="middle">B</text>
+  <text x="265" y="90" class="ink b">24 °C</text>
+  <path d="M329 84L377 84" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="395" y="70" width="36" height="28" rx="4" class="lilac"/>
+  <path d="M397 73l16 10 16-10m-32 22 12-10m20 10-12-10" class="plum" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="413" cy="84" r="10" class="lilac"/>
+  <text x="413" y="89" class="plum sm b" text-anchor="middle">C</text>
+  <text x="443" y="90" class="ink b">26 °C</text>
+  <text x="99" y="154" class="ink b" text-anchor="middle">Tool</text>
+  <text x="255" y="154" class="ink b" text-anchor="middle">Before</text>
+  <text x="381" y="154" class="ink b" text-anchor="middle">Result</text>
+  <text x="499" y="154" class="ink b" text-anchor="middle">After</text>
+  <rect x="16" y="168" width="568" height="50" rx="8" class="white"/>
+  <text x="31" y="198" class="mono teal b">mqtt_peek</text>
+  <rect x="194" y="179" width="36" height="28" rx="4" class="sky"/>
+  <path d="M196 182l16 10 16-10m-32 22 12-10m20 10-12-10" class="blue" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="212" cy="193" r="10" class="sky"/>
+  <text x="212" y="198" class="blue sm b" text-anchor="middle">A</text>
+  <rect x="237" y="179" width="36" height="28" rx="4" class="aqua"/>
+  <path d="M239 182l16 10 16-10m-32 22 12-10m20 10-12-10" class="teal" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="255" cy="193" r="10" class="aqua"/>
+  <text x="255" y="198" class="teal sm b" text-anchor="middle">B</text>
+  <rect x="280" y="179" width="36" height="28" rx="4" class="lilac"/>
+  <path d="M282 182l16 10 16-10m-32 22 12-10m20 10-12-10" class="plum" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="298" cy="193" r="10" class="lilac"/>
+  <text x="298" y="198" class="plum sm b" text-anchor="middle">C</text>
+  <rect x="363" y="179" width="36" height="28" rx="4" class="sky"/>
+  <path d="M365 182l16 10 16-10m-32 22 12-10m20 10-12-10" class="blue" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="381" cy="193" r="10" class="sky"/>
+  <text x="381" y="198" class="blue sm b" text-anchor="middle">A</text>
+  <rect x="438" y="179" width="36" height="28" rx="4" class="sky"/>
+  <path d="M440 182l16 10 16-10m-32 22 12-10m20 10-12-10" class="blue" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="456" cy="193" r="10" class="sky"/>
+  <text x="456" y="198" class="blue sm b" text-anchor="middle">A</text>
+  <rect x="481" y="179" width="36" height="28" rx="4" class="aqua"/>
+  <path d="M483 182l16 10 16-10m-32 22 12-10m20 10-12-10" class="teal" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="499" cy="193" r="10" class="aqua"/>
+  <text x="499" y="198" class="teal sm b" text-anchor="middle">B</text>
+  <rect x="524" y="179" width="36" height="28" rx="4" class="lilac"/>
+  <path d="M526 182l16 10 16-10m-32 22 12-10m20 10-12-10" class="plum" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="542" cy="193" r="10" class="lilac"/>
+  <text x="542" y="198" class="plum sm b" text-anchor="middle">C</text>
+  <path d="M173 176L173 210" class="rule"/>
+  <path d="M332 176L332 210" class="rule"/>
+  <path d="M427 176L427 210" class="rule"/>
+  <rect x="16" y="225" width="568" height="50" rx="8" class="white"/>
+  <text x="31" y="255" class="mono teal b">mqtt_receive</text>
+  <rect x="194" y="236" width="36" height="28" rx="4" class="sky"/>
+  <path d="M196 239l16 10 16-10m-32 22 12-10m20 10-12-10" class="blue" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="212" cy="250" r="10" class="sky"/>
+  <text x="212" y="255" class="blue sm b" text-anchor="middle">A</text>
+  <rect x="237" y="236" width="36" height="28" rx="4" class="aqua"/>
+  <path d="M239 239l16 10 16-10m-32 22 12-10m20 10-12-10" class="teal" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="255" cy="250" r="10" class="aqua"/>
+  <text x="255" y="255" class="teal sm b" text-anchor="middle">B</text>
+  <rect x="280" y="236" width="36" height="28" rx="4" class="lilac"/>
+  <path d="M282 239l16 10 16-10m-32 22 12-10m20 10-12-10" class="plum" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="298" cy="250" r="10" class="lilac"/>
+  <text x="298" y="255" class="plum sm b" text-anchor="middle">C</text>
+  <rect x="363" y="236" width="36" height="28" rx="4" class="sky"/>
+  <path d="M365 239l16 10 16-10m-32 22 12-10m20 10-12-10" class="blue" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="381" cy="250" r="10" class="sky"/>
+  <text x="381" y="255" class="blue sm b" text-anchor="middle">A</text>
+  <rect x="459.5" y="236" width="36" height="28" rx="4" class="aqua"/>
+  <path d="M461.5 239l16 10 16-10m-32 22 12-10m20 10-12-10" class="teal" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="477.5" cy="250" r="10" class="aqua"/>
+  <text x="477.5" y="255" class="teal sm b" text-anchor="middle">B</text>
+  <rect x="502.5" y="236" width="36" height="28" rx="4" class="lilac"/>
+  <path d="M504.5 239l16 10 16-10m-32 22 12-10m20 10-12-10" class="plum" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="520.5" cy="250" r="10" class="lilac"/>
+  <text x="520.5" y="255" class="plum sm b" text-anchor="middle">C</text>
+  <path d="M173 233L173 267" class="rule"/>
+  <path d="M332 233L332 267" class="rule"/>
+  <path d="M427 233L427 267" class="rule"/>
+  <rect x="16" y="282" width="568" height="50" rx="8" class="white"/>
+  <text x="31" y="312" class="mono teal b">mqtt_receive</text>
+  <rect x="215.5" y="293" width="36" height="28" rx="4" class="aqua"/>
+  <path d="M217.5 296l16 10 16-10m-32 22 12-10m20 10-12-10" class="teal" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="233.5" cy="307" r="10" class="aqua"/>
+  <text x="233.5" y="312" class="teal sm b" text-anchor="middle">B</text>
+  <rect x="258.5" y="293" width="36" height="28" rx="4" class="lilac"/>
+  <path d="M260.5 296l16 10 16-10m-32 22 12-10m20 10-12-10" class="plum" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="276.5" cy="307" r="10" class="lilac"/>
+  <text x="276.5" y="312" class="plum sm b" text-anchor="middle">C</text>
+  <rect x="363" y="293" width="36" height="28" rx="4" class="aqua"/>
+  <path d="M365 296l16 10 16-10m-32 22 12-10m20 10-12-10" class="teal" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="381" cy="307" r="10" class="aqua"/>
+  <text x="381" y="312" class="teal sm b" text-anchor="middle">B</text>
+  <rect x="481" y="293" width="36" height="28" rx="4" class="lilac"/>
+  <path d="M483 296l16 10 16-10m-32 22 12-10m20 10-12-10" class="plum" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="499" cy="307" r="10" class="lilac"/>
+  <text x="499" y="312" class="plum sm b" text-anchor="middle">C</text>
+  <path d="M173 290L173 324" class="rule"/>
+  <path d="M332 290L332 324" class="rule"/>
+  <path d="M427 290L427 324" class="rule"/>
+  <rect x="16" y="339" width="568" height="50" rx="8" class="white"/>
+  <text x="31" y="369" class="mono teal b">mqtt_receive</text>
+  <rect x="237" y="350" width="36" height="28" rx="4" class="lilac"/>
+  <path d="M239 353l16 10 16-10m-32 22 12-10m20 10-12-10" class="plum" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="255" cy="364" r="10" class="lilac"/>
+  <text x="255" y="369" class="plum sm b" text-anchor="middle">C</text>
+  <rect x="363" y="350" width="36" height="28" rx="4" class="lilac"/>
+  <path d="M365 353l16 10 16-10m-32 22 12-10m20 10-12-10" class="plum" stroke="currentColor" fill-opacity="0" opacity=".55"/>
+  <circle cx="381" cy="364" r="10" class="lilac"/>
+  <text x="381" y="369" class="plum sm b" text-anchor="middle">C</text>
+  <text x="499" y="369" class="soft" text-anchor="middle">empty</text>
+  <path d="M173 347L173 381" class="rule"/>
+  <path d="M332 347L332 381" class="rule"/>
+  <path d="M427 347L427 381" class="rule"/>
+  <rect x="16" y="405" width="568" height="96" rx="8" class="lilac"/>
+  <use xlink:href="#file" transform="translate(45 433)" class="plum"/>
+  <text x="70" y="439" class="plum big">Latest value for this topic</text>
+  <rect x="425" y="418" width="138" height="34" rx="7" class="lilac"/>
+  <text x="494" y="441" class="plum b" text-anchor="middle">C   ·   26 °C</text>
+  <text x="37" y="476" class="plum mid">Reading the resource leaves the bounded inbox untouched.</text>
+  <rect x="16" y="515" width="568" height="68" rx="8" class="cream"/>
+  <use xlink:href="#info" transform="translate(42 549)" class="amber"/>
+  <text x="65" y="544" class="amber b">Both are held in memory</text>
+  <text x="65" y="567" class="amber sm">Restarting MQTTMCP clears both the inbox and the latest value.</text>
+</svg>

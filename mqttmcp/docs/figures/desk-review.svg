@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="595" viewBox="0 0 600 558" role="img" aria-labelledby="title description">
+  <title id="title">Two conversations at the technician’s desk</title>
+  <desc id="description">Both conversations use the same review procedure. The first knows a paired measurement of 24% and 37%. The technician supplies only the new reading of 38% to the second thread, which lacks a hand measurement for that occasion.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="to-blue" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="blue"/></marker>
+    <marker id="to-teal" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="teal"/></marker>
+  </defs>
+  <rect x="0" y="0" width="600" height="558" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="80" rx="9" class="lilac"/>
+  <path transform="translate(50 45) scale(1)" d="M-15-11H15V8H-15ZM0 8V13M-8 13H8M-10-6L-5-2L-10 2M0 2H8" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="79" y="51" class="plum big" text-anchor="start">CodexUI   ·   One reviewer workspace</text>
+  <text x="36" y="78" class="plum" text-anchor="start">Same instructions, skill and access to MQTTMCP</text>
+  <path d="M156 98v28" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-blue)"/>
+  <rect x="16" y="129" width="280" height="320" rx="9" class="white"/>
+  <text x="156" y="164" class="blue b" text-anchor="middle">Original conversation</text>
+  <path d="M32 182h248" class="rule"/>
+  <text x="156" y="214" class="ink mid" text-anchor="middle">Which meter read higher?</text>
+  <path transform="translate(156 258) scale(1.3)" d="M-14-10H14V7H0L-9 14V7H-14ZM-8-4H8M-8 1H3" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="156" y="302" class="blue mid b" text-anchor="middle">Earlier conversation</text>
+  <rect x="30" y="325" width="252" height="102" rx="9" class="sky"/>
+  <text x="156" y="356" class="blue big" text-anchor="middle">Probe 24%</text>
+  <text x="156" y="385" class="blue b" text-anchor="middle">Hand meter 37%</text>
+  <text x="156" y="411" class="blue mid" text-anchor="middle">Gap of 13 points</text>
+  <path d="M444 98v28" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-teal)"/>
+  <rect x="304" y="129" width="280" height="320" rx="9" class="white"/>
+  <text x="444" y="164" class="teal b" text-anchor="middle">New conversation</text>
+  <path d="M320 182h248" class="rule"/>
+  <text x="444" y="214" class="ink mid" text-anchor="middle">What is still missing?</text>
+  <path transform="translate(444 258) scale(1.3)" d="M-15 1L-9-11H9L15 1V12H-15ZM-15 1H-6Q0 11 6 1H15" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="444" y="302" class="teal mid b" text-anchor="middle">Value supplied by user</text>
+  <rect x="318" y="325" width="252" height="102" rx="9" class="aqua"/>
+  <text x="444" y="356" class="teal big" text-anchor="middle">Probe 38%</text>
+  <text x="444" y="385" class="teal b" text-anchor="middle">No paired reading</text>
+  <text x="444" y="411" class="teal mid" text-anchor="middle">Ask for a new check.</text>
+  <rect x="16" y="465" width="568" height="77" rx="9" class="cream"/>
+  <path transform="translate(49 492) scale(1)" d="M13 0A13 13 0 1 1-13 0A13 13 0 1 1 13 0M0-8V0L6 3" class="amber" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="78" y="498" class="amber big" text-anchor="start">The hand reading belongs to the first sample.</text>
+  <text x="36" y="525" class="amber mid" text-anchor="start">Combining 37% and 38% would compare different occasions.</text>
+</svg>

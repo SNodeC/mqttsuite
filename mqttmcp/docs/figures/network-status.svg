@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="673" viewBox="0 0 600 631" role="img" aria-labelledby="title description">
+  <title id="title">Which device reported a problem?</title>
+  <desc id="description">Four devices publish on individual status topics. A single filter, network/+/status, matches all four. After the subscription is active, an administrator can ask the AI application to compare the reports. The warning comes from a switch. A missing report alone would leave the device state unknown.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="yes" d="M-11 0L-3 8L12 -8" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="alarm" d="M0-13L14 11H-14ZM0-4V2M0 6V7" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="person" d="M-6 -7a6 6 0 1 1 12 0a6 6 0 1 1-12 0M-12 12Q-12 2 0 2T12 12Z" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="631" rx="12" class="paper"/>
+  <!-- The LEDs and labels identify the reporting devices. -->
+  <g transform="translate(15 16) scale(1)">
+    <rect x="0" y="0" width="138" height="152" rx="8" class="white"/>
+    <text x="69" y="28" class="blue mono b" text-anchor="middle">router-01</text>
+    <path d="M23 77V45M114 77V45" class="line"/>
+    <circle cx="23" cy="43" r="3" class="soft"/>
+    <circle cx="114" cy="43" r="3" class="soft"/>
+    <path d="M42 57Q68 34 94 57M51 64Q68 49 85 64" class="line"/>
+    <circle cx="68" cy="66" r="3" class="teal"/>
+    <rect x="14" y="77" width="110" height="30" rx="5" class="sky"/>
+    <rect x="14" y="98" width="110" height="9" rx="3" class="blue"/>
+    <circle cx="26" cy="88" r="2.4" class="green"/>
+    <circle cx="36" cy="88" r="2.4" class="green"/>
+    <circle cx="46" cy="88" r="2.4" class="green"/>
+    <circle cx="56" cy="88" r="2.4" class="green"/>
+    <path d="M88 88L114 88" class="line"/>
+    <use xlink:href="#yes" transform="translate(42 132) scale(0.75)" class="green"/>
+    <text x="61" y="138" class="green b sm">OK</text>
+  </g>
+  <path d="M84 171L84 201" class="line" marker-end="url(#arrow-line)"/>
+  <g transform="translate(159 16) scale(1)">
+    <rect x="0" y="0" width="138" height="152" rx="8" class="white"/>
+    <text x="69" y="28" class="blue mono b" text-anchor="middle">router-02</text>
+    <path d="M23 77V45M114 77V45" class="line"/>
+    <circle cx="23" cy="43" r="3" class="soft"/>
+    <circle cx="114" cy="43" r="3" class="soft"/>
+    <path d="M42 57Q68 34 94 57M51 64Q68 49 85 64" class="line"/>
+    <circle cx="68" cy="66" r="3" class="teal"/>
+    <rect x="14" y="77" width="110" height="30" rx="5" class="sky"/>
+    <rect x="14" y="98" width="110" height="9" rx="3" class="blue"/>
+    <circle cx="26" cy="88" r="2.4" class="green"/>
+    <circle cx="36" cy="88" r="2.4" class="green"/>
+    <circle cx="46" cy="88" r="2.4" class="green"/>
+    <circle cx="56" cy="88" r="2.4" class="green"/>
+    <path d="M88 88L114 88" class="line"/>
+    <use xlink:href="#yes" transform="translate(42 132) scale(0.75)" class="green"/>
+    <text x="61" y="138" class="green b sm">OK</text>
+  </g>
+  <path d="M228 171L228 201" class="line" marker-end="url(#arrow-line)"/>
+  <g transform="translate(303 16) scale(1)">
+    <rect x="0" y="0" width="138" height="152" rx="8" class="white"/>
+    <text x="69" y="28" class="blue mono b" text-anchor="middle">switch-01</text>
+    <rect x="16" y="52" width="106" height="27" rx="4" class="wash"/>
+    <rect x="22" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="36" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="50" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="64" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="78" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="92" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="106" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="14" y="77" width="110" height="30" rx="5" class="sky"/>
+    <rect x="14" y="98" width="110" height="9" rx="3" class="blue"/>
+    <rect x="22" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="36" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="50" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="64" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="78" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="92" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="106" y="83" width="9" height="10" rx="1" class="blue"/>
+    <use xlink:href="#yes" transform="translate(42 132) scale(0.75)" class="green"/>
+    <text x="61" y="138" class="green b sm">OK</text>
+  </g>
+  <path d="M372 171L372 201" class="line" marker-end="url(#arrow-line)"/>
+  <g transform="translate(447 16) scale(1)">
+    <rect x="0" y="0" width="138" height="152" rx="8" class="white"/>
+    <text x="69" y="28" class="blue mono b" text-anchor="middle">switch-02</text>
+    <rect x="16" y="52" width="106" height="27" rx="4" class="wash"/>
+    <rect x="22" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="36" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="50" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="64" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="78" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="92" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="106" y="61" width="9" height="10" rx="1" class="soft"/>
+    <rect x="14" y="77" width="110" height="30" rx="5" class="sky"/>
+    <rect x="14" y="98" width="110" height="9" rx="3" class="blue"/>
+    <rect x="22" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="36" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="50" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="64" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="78" y="83" width="9" height="10" rx="1" class="blue"/>
+    <rect x="92" y="83" width="9" height="10" rx="1" class="amber"/>
+    <rect x="106" y="83" width="9" height="10" rx="1" class="blue"/>
+    <use xlink:href="#alarm" transform="translate(20 132) scale(0.73)" class="amber"/>
+    <text x="39" y="138" class="amber b sm">Link down</text>
+  </g>
+  <path d="M516 171L516 201" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="205" width="568" height="62" rx="8" class="sky"/>
+  <use xlink:href="#broker" transform="translate(42 236)" class="blue"/>
+  <text x="65" y="231" class="blue b">MQTTBroker</text>
+  <text x="65" y="254" class="blue sm">Each device has its own status topic.</text>
+  <path d="M300 271L300 306" class="line" marker-end="url(#arrow-line)"/>
+  <text x="318" y="294" class="blue mono">network/+/status</text>
+  <rect x="16" y="310" width="568" height="64" rx="8" class="aqua"/>
+  <use xlink:href="#mcp" transform="translate(42 342)" class="teal"/>
+  <text x="65" y="337" class="teal b">MQTTMCP</text>
+  <text x="65" y="360" class="teal sm">One active filter receives four reports.</text>
+  <path d="M300 378L300 413" class="line" marker-end="url(#arrow-line)"/>
+  <text x="318" y="400" class="teal sm">MCP tools</text>
+  <rect x="16" y="417" width="568" height="198" rx="8" class="white"/>
+  <use xlink:href="#person" transform="translate(44 447)" class="ink"/>
+  <text x="70" y="453" class="ink big">Which device reported a fault?</text>
+  <rect x="32" y="472" width="536" height="77" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(56 496)" class="plum"/>
+  <text x="81" y="502" class="plum b">Switch 02 reported a lost link.</text>
+  <text x="81" y="531" class="plum mono">network/switch-02/status</text>
+  <text x="33" y="581" class="soft mid">Check the broker connection and active filters first.</text>
+  <text x="33" y="604" class="teal mono">mqtt_status   ·   mqtt_subscriptions</text>
+</svg>

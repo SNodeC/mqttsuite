@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="617" viewBox="0 0 600 578" role="img" aria-labelledby="title description">
+  <title id="title">An observation arrives during a turn</title>
+  <desc id="description">The controller holds one accepted observation while its destination is busy. Before submission it checks authority, thread state and age. If the observation expires, the controller drops it and reports the reason.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+  </defs>
+  <rect x="0" y="0" width="600" height="578" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="253" rx="8" class="white"/>
+  <text x="32" y="49" class="teal big">The conversation becomes idle in time</text>
+  <g transform="translate(0 0) scale(1)">
+    <text x="32" y="104" class="ink b">Thread</text>
+    <text x="32" y="167" class="ink b">Controller</text>
+    <rect x="156" y="78" width="191" height="41" rx="6" class="lilac"/>
+    <text x="251.5" y="105" class="plum b" text-anchor="middle">Active turn</text>
+    <path d="M235 122L235 188" class="line dash"/>
+    <circle cx="235" cy="119" r="3" class="soft"/>
+    <path d="M518 122L518 188" class="line dash"/>
+    <circle cx="518" cy="119" r="3" class="soft"/>
+    <rect x="235" y="140" width="112" height="42" rx="6" class="cream"/>
+    <text x="291" y="166" class="amber b sm" text-anchor="middle">Deferred</text>
+    <path d="M164 161L231 161" class="line" marker-end="url(#arrow-line)"/>
+    <circle cx="235" cy="161" r="5" class="amber"/>
+    <rect x="351" y="78" width="83" height="41" rx="5" class="wash"/>
+    <text x="393" y="105" class="soft b" text-anchor="middle">Idle</text>
+    <rect x="438" y="78" width="130" height="41" rx="5" class="lilac"/>
+    <text x="503" y="105" class="plum b" text-anchor="middle">New turn</text>
+    <path d="M347 161H458V122" class="line" marker-end="url(#arrow-line)"/>
+    <text x="396" y="148" class="green b sm" text-anchor="middle">Recheck</text>
+    <text x="235" y="211" class="soft sm" text-anchor="middle">Arrival</text>
+    <text x="518" y="211" class="soft sm" text-anchor="middle">Age limit</text>
+    <text x="32" y="246" class="green mid">A fresh observation can start a separate turn.</text>
+  </g>
+  <rect x="16" y="297" width="568" height="253" rx="8" class="white"/>
+  <text x="32" y="330" class="amber big">The observation expires first</text>
+  <g transform="translate(0 281) scale(1)">
+    <text x="32" y="104" class="ink b">Thread</text>
+    <text x="32" y="167" class="ink b">Controller</text>
+    <rect x="156" y="78" width="362" height="41" rx="6" class="lilac"/>
+    <text x="337" y="105" class="plum b" text-anchor="middle">Active turn</text>
+    <path d="M235 122L235 188" class="line dash"/>
+    <circle cx="235" cy="119" r="3" class="soft"/>
+    <path d="M395 122L395 188" class="line dash"/>
+    <circle cx="395" cy="119" r="3" class="soft"/>
+    <rect x="235" y="140" width="160" height="42" rx="6" class="cream"/>
+    <text x="315" y="166" class="amber b sm" text-anchor="middle">Deferred</text>
+    <path d="M164 161L231 161" class="line" marker-end="url(#arrow-line)"/>
+    <circle cx="235" cy="161" r="5" class="amber"/>
+    <circle cx="395" cy="161" r="6" class="amber"/>
+    <text x="413" y="166" class="amber b">Dropped</text>
+    <text x="235" y="211" class="soft sm" text-anchor="middle">Arrival</text>
+    <text x="395" y="211" class="soft sm" text-anchor="middle">Age limit</text>
+    <text x="32" y="246" class="amber mid">The next turn receives no input from this observation.</text>
+  </g>
+</svg>

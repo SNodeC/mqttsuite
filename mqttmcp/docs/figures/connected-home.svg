@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="747" viewBox="0 0 600 700" role="img" aria-labelledby="title description">
+  <title id="title">The connected home</title>
+  <desc id="description">A cutaway house shows a guest room, a study, a living room, a hall and a kitchen. The study is at 21 °C. A Zigbee contact reports an open kitchen window. The floor lamp and Philips Hue hall light are on. A push button beside the front door announces departure.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <path id="therm" d="M-6 3V-10A4 4 0 0 1 2-10V3A6 6 0 1 1-6 3ZM-2-5V9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="700" rx="12" class="paper"/>
+  <!-- The house at dusk -->
+  <rect x="14" y="14" width="572" height="456" rx="9" class="sky"/>
+  <circle cx="68" cy="66" r="29" fill="#fff9df"/>
+  <circle cx="80" cy="54" r="24" class="sky"/>
+  <g transform="translate(116 44) scale(1)">
+    <path d="M-6 0H6M0-6V6" class="line" opacity=".6"/>
+  </g>
+  <g transform="translate(165 74) scale(1)">
+    <path d="M-6 0H6M0-6V6" class="line" opacity=".6"/>
+  </g>
+  <g transform="translate(504 55) scale(1)">
+    <path d="M-6 0H6M0-6V6" class="line" opacity=".6"/>
+  </g>
+  <g transform="translate(546 92) scale(1)">
+    <path d="M-6 0H6M0-6V6" class="line" opacity=".6"/>
+  </g>
+  <g transform="translate(389 49) scale(1)">
+    <path d="M-6 0H6M0-6V6" class="line" opacity=".6"/>
+  </g>
+  <path d="M14 356Q100 295 192 352T386 332Q500 290 586 363V456Q586 470 572 470H28Q14 470 14 456Z" class="mint"/>
+  <circle cx="37" cy="364" r="20" class="leaf"/>
+  <circle cx="37" cy="346" r="15" class="leaf"/>
+  <path d="M37 351v90m0-47l-11-10m11-9l10-10" class="line"/>
+  <circle cx="563" cy="364" r="20" class="leaf"/>
+  <circle cx="563" cy="346" r="15" class="leaf"/>
+  <path d="M563 351v90m0-47l-11-10m11-9l10-10" class="line"/>
+  <rect x="53" y="131" width="494" height="310" rx="1" class="white"/>
+  <path d="M53 131L300 32L547 131Z" class="wash"/>
+  <rect x="430" y="56" width="33" height="57" rx="1" class="soft"/>
+  <rect x="426" y="53" width="41" height="9" rx="2" class="ink"/>
+  <path d="M34 134L300 24L566 134L557 146L300 42L43 146Z" class="blue"/>
+  <circle cx="300" cy="94" r="23" class="white"/>
+  <circle cx="300" cy="94" r="20" class="sky"/>
+  <path d="M277 94a23 23 0 1 0 46 0a23 23 0 1 0-46 0M300 71V117M277 94H323" class="line"/>
+  <path d="M53 130V440H547V130M53 131H547M53 280H547M300 131V280M227 280V440M362 280V440" class="line" style="stroke-width:5"/>
+  <rect x="43" y="440" width="514" height="8" rx="2" class="soft"/>
+  <rect x="246" y="448" width="96" height="7" rx="2" class="white"/>
+  <!-- Upstairs -->
+  <text x="71" y="158" class="ink b">Guest room</text>
+  <text x="317" y="158" class="ink b">Study</text>
+  <rect x="150" y="171" width="54" height="44" rx="1" class="sky"/>
+  <path d="M150 171h54v44h-54ZM177 171v44m-27 -22h54" class="line"/>
+  <rect x="74" y="204" width="11" height="71" rx="4" class="soft"/>
+  <rect x="82" y="222" width="140" height="41" rx="8" class="lilac"/>
+  <rect x="84" y="215" width="40" height="17" rx="8" class="white"/>
+  <rect x="85" y="221" width="41" height="11" rx="4" class="wash"/>
+  <rect x="123" y="226" width="100" height="35" rx="5" class="plum"/>
+  <rect x="122" y="225" width="18" height="37" rx="3" class="lilac"/>
+  <path d="M77 263H223M87 265V277M215 263V277" class="line" style="stroke-width:5"/>
+  <rect x="239" y="236" width="40" height="39" rx="3" class="wash"/>
+  <path d="M240 253H277M254 245H265M254 264H265" class="line"/>
+  <g transform="translate(260 232) scale(0.94)">
+    <path d="M0 0V-28Q-7-40-18-39Q-18-22-3-21L-1-12Q3-36 19-30Q17-17 1-13L1 0Z" class="green"/>
+    <path d="M-12-10H12L9 5H-9Z" class="soil"/>
+  </g>
+  <rect x="408" y="151" width="57" height="51" rx="1" class="sky"/>
+  <path d="M408 151h57v51h-57ZM436.5 151v51m-28.5 -25.5h57" class="line"/>
+  <rect x="317" y="185" width="69" height="44" rx="3" class="ink"/>
+  <rect x="321" y="189" width="61" height="34" rx="1" class="sky"/>
+  <path d="M329 215l13-10 10 5 17-13" class="line"/>
+  <rect x="348" y="229" width="8" height="7" rx="1" class="soft"/>
+  <rect x="336" y="235" width="32" height="3" rx="0" class="soft"/>
+  <rect x="311" y="238" width="151" height="8" rx="2" class="soil"/>
+  <path d="M321 246V277M452 246V277" class="line" style="stroke-width:4"/>
+  <rect x="393" y="215" width="29" height="12" rx="2" class="teal"/>
+  <rect x="390" y="227" width="35" height="11" rx="2" class="blue"/>
+  <g transform="translate(445 234) scale(0.62)">
+    <path d="M0 0V-28Q-7-40-18-39Q-18-22-3-21L-1-12Q3-36 19-30Q17-17 1-13L1 0Z" class="green"/>
+    <path d="M-12-10H12L9 5H-9Z" class="soil"/>
+  </g>
+  <rect x="479" y="206" width="51" height="70" rx="3" class="wash"/>
+  <path d="M479 206H530V276H479ZM479 241H530" class="line"/>
+  <rect x="484" y="212" width="8" height="27" rx="1" class="plum"/>
+  <rect x="484" y="251" width="8" height="23" rx="1" class="teal"/>
+  <rect x="495" y="217" width="8" height="22" rx="1" class="green"/>
+  <rect x="495" y="247" width="8" height="27" rx="1" class="plum"/>
+  <rect x="506" y="212" width="8" height="27" rx="1" class="teal"/>
+  <rect x="506" y="251" width="8" height="23" rx="1" class="soil"/>
+  <rect x="517" y="217" width="8" height="22" rx="1" class="blue"/>
+  <rect x="517" y="247" width="8" height="27" rx="1" class="green"/>
+  <rect x="478" y="166" width="43" height="28" rx="5" class="aqua"/>
+  <use xlink:href="#therm" transform="translate(488 180) scale(0.61)" class="teal"/>
+  <text x="495" y="185" class="teal tiny b">21°</text>
+  <circle cx="522" cy="150" r="14" class="teal"/>
+  <text x="522" y="155.5" class="white b sm" text-anchor="middle">1</text>
+  <!-- Ground floor -->
+  <text x="140" y="310" class="ink b" text-anchor="middle">Living room</text>
+  <text x="294" y="310" class="ink b" text-anchor="middle">Hall</text>
+  <text x="455" y="310" class="ink b" text-anchor="middle">Kitchen</text>
+  <path d="M70 355H103L130 436H59Z" class="cream"/>
+  <path d="M86 350V430M73 432H99" class="line" style="stroke-width:3"/>
+  <path d="M67 356L75 332H97L105 356Z" class="amber"/>
+  <rect x="72" y="356" width="28" height="5" rx="2" class="cream"/>
+  <rect x="114" y="372" width="89" height="51" rx="8" class="teal"/>
+  <rect x="119" y="378" width="36" height="26" rx="5" class="aqua"/>
+  <rect x="161" y="378" width="36" height="26" rx="5" class="aqua"/>
+  <rect x="105" y="390" width="13" height="36" rx="5" class="teal"/>
+  <rect x="199" y="390" width="13" height="36" rx="5" class="teal"/>
+  <rect x="119" y="406" width="79" height="13" rx="5" class="aqua"/>
+  <path d="M115 426V436M202 426V436" class="line" style="stroke-width:4"/>
+  <rect x="139" y="327" width="54" height="33" rx="3" class="wash"/>
+  <path d="M143 356L161 338L170 348L178 341L189 356Z" class="leaf"/>
+  <circle cx="175" cy="336" r="4" class="amber"/>
+  <circle cx="121" cy="345" r="14" class="blue"/>
+  <text x="121" y="350.5" class="white b sm" text-anchor="middle">3</text>
+  <path d="M289 339L242 434H349L300 339Z" class="cream"/>
+  <rect x="263" y="351" width="62" height="86" rx="2" class="soft"/>
+  <rect x="268" y="356" width="52" height="81" rx="0" class="sky"/>
+  <rect x="276" y="365" width="36" height="28" rx="1" class="white"/>
+  <path d="M294 365V393M276 379H312" class="line"/>
+  <circle cx="312" cy="412" r="3.8" class="blue"/>
+  <path d="M294 316v14" class="line"/>
+  <circle cx="294" cy="342" r="6" class="amber"/>
+  <path d="M277 341Q294 314 311 341Z" class="amber"/>
+  <circle cx="333" cy="332" r="14" class="blue"/>
+  <text x="333" y="337.5" class="white b sm" text-anchor="middle">4</text>
+  <rect x="234" y="367" width="21" height="28" rx="3" class="aqua"/>
+  <circle cx="244" cy="381" r="6" class="teal"/>
+  <circle cx="244" cy="415" r="14" class="teal"/>
+  <text x="244" y="420.5" class="white b sm" text-anchor="middle">5</text>
+  <rect x="405" y="325" width="73" height="55" rx="1" class="sky"/>
+  <path d="M405 325h73v55h-73ZM441.5 325v55m-36.5 -27.5h73" class="line"/>
+  <path d="M441 325L469 334V369L441 380Z" class="aqua"/>
+  <path d="M441 325L469 334V369L441 380Z" class="line"/>
+  <rect x="473" y="344" width="8" height="19" rx="1" class="teal"/>
+  <rect x="460" y="345" width="6" height="16" rx="1" class="teal"/>
+  <circle cx="488" cy="330" r="14" class="teal"/>
+  <text x="488" y="335.5" class="white b sm" text-anchor="middle">2</text>
+  <rect x="374" y="398" width="163" height="39" rx="2" class="aqua"/>
+  <rect x="373" y="392" width="165" height="7" rx="1" class="soft"/>
+  <path d="M463 401V437M411 400V437M497 399V437M374 418H411M386 407H398M386 425H398M432 408H443" class="line"/>
+  <rect x="469" y="408" width="23" height="21" rx="2" class="soft"/>
+  <path d="M501 392V376Q512 361 521 377V381" class="line" style="stroke-width:3"/>
+  <g transform="translate(387 388) scale(0.76)">
+    <path d="M0 0V-28Q-7-40-18-39Q-18-22-3-21L-1-12Q3-36 19-30Q17-17 1-13L1 0Z" class="green"/>
+    <path d="M-12-10H12L9 5H-9Z" class="soil"/>
+  </g>
+  <rect x="495" y="392" width="29" height="5" rx="1" class="sky"/>
+  <rect x="17" y="482" width="279" height="64" rx="8" class="white"/>
+  <circle cx="39" cy="507" r="14" class="teal"/>
+  <text x="39" y="512.5" class="white b sm" text-anchor="middle">1</text>
+  <text x="62" y="511" class="teal b">Study sensor</text>
+  <text x="62" y="534" class="soft sm">ESP32   ·   21 °C and 48% RH</text>
+  <rect x="304" y="482" width="279" height="64" rx="8" class="white"/>
+  <circle cx="326" cy="507" r="14" class="teal"/>
+  <text x="326" y="512.5" class="white b sm" text-anchor="middle">2</text>
+  <text x="349" y="511" class="teal b">Kitchen window</text>
+  <text x="349" y="534" class="soft sm">Zigbee contact   ·   Open</text>
+  <rect x="17" y="553" width="279" height="64" rx="8" class="white"/>
+  <circle cx="39" cy="578" r="14" class="blue"/>
+  <text x="39" y="583.5" class="white b sm" text-anchor="middle">3</text>
+  <text x="62" y="582" class="blue b">Floor lamp</text>
+  <text x="62" y="605" class="soft sm">MQTT smart plug   ·   On</text>
+  <rect x="304" y="553" width="279" height="64" rx="8" class="white"/>
+  <circle cx="326" cy="578" r="14" class="blue"/>
+  <text x="326" y="583.5" class="white b sm" text-anchor="middle">4</text>
+  <text x="349" y="582" class="blue b">Hall light</text>
+  <text x="349" y="605" class="soft sm">Philips Hue   ·   On</text>
+  <rect x="17" y="624" width="566" height="60" rx="8" class="aqua"/>
+  <circle cx="39" cy="654" r="14" class="teal"/>
+  <text x="39" y="659.5" class="white b sm" text-anchor="middle">5</text>
+  <text x="62" y="651" class="teal b">Departure button</text>
+  <text x="62" y="673" class="teal sm">ESP32   ·   Press once when leaving the house.</text>
+</svg>

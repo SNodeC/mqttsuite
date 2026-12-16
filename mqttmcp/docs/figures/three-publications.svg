@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="634" viewBox="0 0 600 594" role="img" aria-labelledby="title description">
+  <title id="title">One turn, three publications</title>
+  <desc id="description">The afternoon observation starts one authorized turn. Codex calls mqtt_publish separately for each destination. Compare both integers with the assessment at the independent subscriber. A QoS 0 submission alone cannot establish delivery.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="sensor" d="M-3 9a3 3 0 1 1 6 0a3 3 0 1 1-6 0M-5 2Q0-3 5 2M-9-3Q0-12 9-3M-13-8Q0-21 13-8" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="shade" d="M-11-12H11V12H-11ZM-11-6H11M-11 0H11M-11 6H11" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="eye" d="M-14 0Q0-17 14 0Q0 17-14 0ZM-4 0a4 4 0 1 1 8 0a4 4 0 1 1-8 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="594" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="66" rx="8" class="sky"/>
+  <use xlink:href="#sensor" transform="translate(42 49)" class="blue"/>
+  <text x="65" y="44" class="blue mono b">greenhouse/measurements</text>
+  <text x="65" y="67" class="blue sm">34.8 °C    ·    East 180 W/m²    ·    West 820 W/m²</text>
+  <path d="M300 85L300 122" class="line" marker-end="url(#arrow-line)"/>
+  <text x="319" y="110" class="soft sm">Controller requests a turn</text>
+  <rect x="16" y="125" width="568" height="69" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(42 159.5)" class="plum"/>
+  <text x="65" y="154.5" class="plum b">One model decision</text>
+  <text x="65" y="177.5" class="plum sm">Preserve light on the east. Shade the brighter west side.</text>
+  <path d="M300 194V213H35V445" class="line"/>
+  <path d="M35 251L65 251" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="70" y="219" width="513" height="84" rx="8" class="white"/>
+  <circle cx="97" cy="245" r="14" class="teal"/>
+  <text x="97" y="250.5" class="white b sm" text-anchor="middle">1</text>
+  <text x="123" y="250" class="mono teal b">mqtt_publish</text>
+  <text x="276" y="250" class="green b sm">Assessment for the grower</text>
+  <text x="91" y="283" class="green mono">greenhouse/assessment</text>
+  <text x="565" y="283" class="green sm" text-anchor="end">East 15% closed, west 80% closed.</text>
+  <path d="M35 348L65 348" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="70" y="316" width="513" height="84" rx="8" class="white"/>
+  <circle cx="97" cy="342" r="14" class="teal"/>
+  <text x="97" y="347.5" class="white b sm" text-anchor="middle">2</text>
+  <text x="123" y="347" class="mono teal b">mqtt_publish</text>
+  <text x="276" y="347" class="plum b sm">Shade command</text>
+  <text x="91" y="380" class="plum mono">greenhouse/shade/east/set</text>
+  <use xlink:href="#shade" transform="translate(425 372) scale(0.8)" class="plum"/>
+  <rect x="462" y="355" width="99" height="34" rx="7" class="lilac"/>
+  <text x="511.5" y="378" class="plum big" text-anchor="middle">15</text>
+  <path d="M35 445L65 445" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="70" y="413" width="513" height="84" rx="8" class="white"/>
+  <circle cx="97" cy="439" r="14" class="teal"/>
+  <text x="97" y="444.5" class="white b sm" text-anchor="middle">3</text>
+  <text x="123" y="444" class="mono teal b">mqtt_publish</text>
+  <text x="276" y="444" class="plum b sm">Shade command</text>
+  <text x="91" y="477" class="plum mono">greenhouse/shade/west/set</text>
+  <use xlink:href="#shade" transform="translate(425 469) scale(0.8)" class="plum"/>
+  <rect x="462" y="452" width="99" height="34" rx="7" class="lilac"/>
+  <text x="511.5" y="475" class="plum big" text-anchor="middle">80</text>
+  <rect x="16" y="509" width="568" height="69" rx="8" class="mint"/>
+  <use xlink:href="#eye" transform="translate(42 543.5)" class="green"/>
+  <text x="65" y="538.5" class="green b">Independent MQTT subscriber</text>
+  <text x="65" y="561.5" class="green sm">Verify the assessment and both command payloads on greenhouse/#.</text>
+</svg>

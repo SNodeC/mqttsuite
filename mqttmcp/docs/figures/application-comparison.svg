@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="711" viewBox="0 0 600 667" role="img" aria-labelledby="title description">
+  <title id="title">From cultivation to diagnostics</title>
+  <desc id="description">The two applications can use the same software and communication paths. The topics, knowledge, permitted outputs and audience change. A pump assessment gives the technician information without authority to operate the equipment.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="pot" d="M-11 0H11L8 12H-8ZM-13 0H13M0 0V-5Q-1-13-11-12Q-10-4 0-5M0-4Q0-12 10-12Q10-4 0-4" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="alarm" d="M0-13L14 11H-14ZM0-4V2M0 6V7" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="667" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="156" rx="8" class="white"/>
+  <text x="300" y="45" class="ink big" text-anchor="middle">Shared software design</text>
+  <rect x="31" y="60" width="162" height="70" rx="8" class="sky"/>
+  <use xlink:href="#broker" transform="translate(112 81)" class="blue"/>
+  <text x="112" y="116" class="blue b" text-anchor="middle">MQTTBroker</text>
+  <path d="M195 88L217 88" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M217 102L195 102" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="219" y="60" width="162" height="70" rx="8" class="aqua"/>
+  <use xlink:href="#mcp" transform="translate(300 81)" class="teal"/>
+  <text x="300" y="116" class="teal b" text-anchor="middle">MQTTMCP</text>
+  <path d="M383 88L405 88" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M405 102L383 102" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="407" y="60" width="162" height="70" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(488 81)" class="plum"/>
+  <text x="488" y="116" class="plum b" text-anchor="middle">Codex</text>
+  <text x="300" y="155" class="soft sm" text-anchor="middle">The bridge client requests a turn for a selected conversation.</text>
+  <rect x="16" y="187" width="276" height="66" rx="8" class="mint"/>
+  <use xlink:href="#pot" transform="translate(42 220)" class="green"/>
+  <text x="65" y="215" class="green b">Greenhouse</text>
+  <text x="65" y="238" class="green sm">Grower</text>
+  <rect x="308" y="187" width="276" height="66" rx="8" class="cream"/>
+  <use xlink:href="#alarm" transform="translate(334 220)" class="amber"/>
+  <text x="357" y="215" class="amber b">Equipment diagnostics</text>
+  <text x="357" y="238" class="amber sm">Technician</text>
+  <rect x="16" y="267" width="568" height="71" rx="8" class="white"/>
+  <text x="300" y="289" class="soft b sm" text-anchor="middle">Trigger topic</text>
+  <path d="M300 300L300 329" class="rule"/>
+  <text x="154" y="318" class="green mono" text-anchor="middle">greenhouse/measurements</text>
+  <text x="446" y="318" class="amber mono" text-anchor="middle">factory/pump-07/alarm</text>
+  <rect x="16" y="348" width="568" height="71" rx="8" class="white"/>
+  <text x="300" y="370" class="soft b sm" text-anchor="middle">Domain knowledge</text>
+  <path d="M300 381L300 410" class="rule"/>
+  <text x="154" y="399" class="green mid" text-anchor="middle">Daytime target and sunlight</text>
+  <text x="446" y="399" class="amber mid" text-anchor="middle">Equipment documentation</text>
+  <rect x="16" y="429" width="568" height="71" rx="8" class="white"/>
+  <text x="300" y="451" class="soft b sm" text-anchor="middle">Task</text>
+  <path d="M300 462L300 491" class="rule"/>
+  <text x="154" y="480" class="green mid" text-anchor="middle">Choose both shade targets</text>
+  <text x="446" y="480" class="amber mid" text-anchor="middle">Describe the reported fault</text>
+  <rect x="16" y="510" width="568" height="71" rx="8" class="white"/>
+  <text x="300" y="532" class="soft b sm" text-anchor="middle">Permitted publications</text>
+  <path d="M300 543L300 572" class="rule"/>
+  <text x="154" y="561" class="green mid" text-anchor="middle">Assessment and two targets</text>
+  <text x="446" y="561" class="amber mid" text-anchor="middle">Diagnostic assessment only</text>
+  <rect x="16" y="595" width="568" height="56" rx="8" class="wash"/>
+  <text x="300" y="629" class="ink b" text-anchor="middle">New purpose   ·   New instructions   ·   New topic grants</text>
+</svg>

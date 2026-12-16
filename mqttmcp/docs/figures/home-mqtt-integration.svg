@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="815" viewBox="0 0 600 764" role="img" aria-labelledby="title description">
+  <title id="title">How household devices reach MQTTMCP</title>
+  <desc id="description">The ESP32 devices and smart plug speak MQTT directly. The kitchen window contact reports through a ConBee USB adapter to Zigbee2MQTT on a Raspberry Pi. The hall light uses the Philips Hue Bridge and hue2mqtt. All three paths meet at MQTTBroker. Codex uses MQTTMCP to read reports and request permitted actions.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="764" rx="12" class="paper"/>
+  <!-- Three independent paths to the same MQTT broker -->
+  <rect x="16" y="16" width="182" height="368" rx="8" class="white"/>
+  <text x="107" y="47" class="ink big" text-anchor="middle">Direct MQTT</text>
+  <rect x="209" y="16" width="182" height="368" rx="8" class="white"/>
+  <text x="300" y="47" class="ink big" text-anchor="middle">Zigbee</text>
+  <rect x="402" y="16" width="182" height="368" rx="8" class="white"/>
+  <text x="493" y="47" class="ink big" text-anchor="middle">Philips Hue</text>
+  <g transform="translate(86 61) scale(0.64)">
+    <rect x="0" y="0" width="66" height="98" rx="6" class="teal"/>
+    <rect x="16" y="10" width="34" height="18" rx="1" class="aqua"/>
+    <path d="M18 25V14H24V22H30V14H36V22H42V14H48" class="line"/>
+    <rect x="15" y="35" width="36" height="32" rx="2" class="white"/>
+    <path d="M19 41H47M19 47H47M19 53H47M19 59H47" class="rule"/>
+    <circle cx="7" cy="11" r="2.4" class="aqua"/>
+    <circle cx="59" cy="11" r="2.4" class="aqua"/>
+    <circle cx="7" cy="20" r="2.4" class="aqua"/>
+    <circle cx="59" cy="20" r="2.4" class="aqua"/>
+    <circle cx="7" cy="29" r="2.4" class="aqua"/>
+    <circle cx="59" cy="29" r="2.4" class="aqua"/>
+    <circle cx="7" cy="38" r="2.4" class="aqua"/>
+    <circle cx="59" cy="38" r="2.4" class="aqua"/>
+    <circle cx="7" cy="47" r="2.4" class="aqua"/>
+    <circle cx="59" cy="47" r="2.4" class="aqua"/>
+    <circle cx="7" cy="56" r="2.4" class="aqua"/>
+    <circle cx="59" cy="56" r="2.4" class="aqua"/>
+    <circle cx="7" cy="65" r="2.4" class="aqua"/>
+    <circle cx="59" cy="65" r="2.4" class="aqua"/>
+    <circle cx="7" cy="74" r="2.4" class="aqua"/>
+    <circle cx="59" cy="74" r="2.4" class="aqua"/>
+    <circle cx="7" cy="83" r="2.4" class="aqua"/>
+    <circle cx="59" cy="83" r="2.4" class="aqua"/>
+    <rect x="23" y="80" width="20" height="20" rx="2" class="soft"/>
+    <rect x="26" y="86" width="14" height="9" rx="2" class="white"/>
+    <circle cx="18" cy="73" r="3" class="mint"/>
+    <circle cx="49" cy="73" r="3" class="cream"/>
+  </g>
+  <text x="107" y="149" class="teal b" text-anchor="middle">ESP32 devices</text>
+  <text x="107" y="174" class="soft sm" text-anchor="middle">Study sensor and</text>
+  <text x="107" y="195" class="soft sm" text-anchor="middle">departure button</text>
+  <path d="M35 212L179 212" class="rule"/>
+  <g transform="translate(74 233) scale(0.76)">
+    <path d="M31 19V-3M55 19V-3" class="line" style="stroke-width:6"/>
+    <rect x="5" y="15" width="76" height="71" rx="14" class="wash"/>
+    <rect x="5" y="15" width="76" height="71" rx="14" class="line"/>
+    <circle cx="43" cy="49" r="26" class="white"/>
+    <circle cx="43" cy="49" r="24" class="aqua"/>
+    <circle cx="34" cy="49" r="3.8" class="teal"/>
+    <circle cx="52" cy="49" r="3.8" class="teal"/>
+    <rect x="37" y="76" width="12" height="4" rx="2" class="teal"/>
+  </g>
+  <text x="107" y="324" class="teal b" text-anchor="middle">Smart plug</text>
+  <text x="107" y="347" class="soft sm" text-anchor="middle">Floor lamp control</text>
+  <text x="107" y="368" class="soft sm" text-anchor="middle">and plug status</text>
+  <!-- Zigbee window contact and its own coordinator -->
+  <g transform="translate(258 64) scale(1)">
+    <rect x="0" y="0" width="84" height="54" rx="1" class="sky"/>
+    <path d="M0 0H84V54H0ZM0 27H42M42 0V54" class="line"/>
+    <path d="M42 0L70 9V45L42 54Z" class="aqua"/>
+    <path d="M42 0L70 9V45L42 54Z" class="line"/>
+    <rect x="79" y="15" width="9" height="24" rx="2" class="teal"/>
+    <rect x="61" y="17" width="6" height="20" rx="1" class="teal"/>
+  </g>
+  <text x="300" y="149" class="ink b mid" text-anchor="middle">Window contact</text>
+  <path d="M259 159L259 205" class="line" marker-end="url(#arrow-line)"/>
+  <text x="275" y="187" class="soft sm">Zigbee</text>
+  <g transform="translate(228 202) scale(1)">
+    <rect x="59" y="0" width="85" height="56" rx="5" class="green"/>
+    <rect x="69" y="6" width="64" height="7" rx="1" class="ink"/>
+    <circle cx="73" cy="9" r="1.1" class="cream"/>
+    <circle cx="77" cy="9" r="1.1" class="cream"/>
+    <circle cx="81" cy="9" r="1.1" class="cream"/>
+    <circle cx="85" cy="9" r="1.1" class="cream"/>
+    <circle cx="89" cy="9" r="1.1" class="cream"/>
+    <circle cx="93" cy="9" r="1.1" class="cream"/>
+    <circle cx="97" cy="9" r="1.1" class="cream"/>
+    <circle cx="101" cy="9" r="1.1" class="cream"/>
+    <circle cx="105" cy="9" r="1.1" class="cream"/>
+    <circle cx="109" cy="9" r="1.1" class="cream"/>
+    <circle cx="113" cy="9" r="1.1" class="cream"/>
+    <circle cx="117" cy="9" r="1.1" class="cream"/>
+    <circle cx="121" cy="9" r="1.1" class="cream"/>
+    <circle cx="125" cy="9" r="1.1" class="cream"/>
+    <circle cx="129" cy="9" r="1.1" class="cream"/>
+    <rect x="88" y="19" width="23" height="22" rx="2" class="wash"/>
+    <rect x="92" y="23" width="15" height="14" rx="1" class="soft"/>
+    <rect x="51" y="11" width="26" height="15" rx="2" class="soft"/>
+    <rect x="51" y="29" width="26" height="15" rx="2" class="soft"/>
+    <rect x="114" y="45" width="17" height="13" rx="1" class="soft"/>
+    <rect x="78" y="45" width="17" height="13" rx="1" class="soft"/>
+    <circle cx="136" cy="7" r="2.1" class="mint"/>
+    <circle cx="136" cy="49" r="2.1" class="mint"/>
+    <rect x="122" y="18" width="24" height="22" rx="2" class="wash"/>
+    <rect x="129" y="22" width="17" height="14" rx="1" class="soft"/>
+    <rect x="37" y="13" width="16" height="11" rx="1" class="wash"/>
+    <rect x="37" y="13" width="16" height="11" rx="1" class="line"/>
+    <rect x="0" y="8" width="42" height="21" rx="4" class="ink"/>
+    <circle cx="9" cy="18" r="2.1" class="aqua"/>
+    <path d="M12 29v43h12" class="line"/>
+  </g>
+  <text x="312" y="278" class="ink b mid" text-anchor="middle">ConBee USB</text>
+  <path d="M300 282L300 302" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="217" y="303" width="166" height="69" rx="8" class="aqua"/>
+  <text x="300" y="331" class="teal b" text-anchor="middle">Zigbee2MQTT</text>
+  <text x="300" y="355" class="teal sm" text-anchor="middle">on Raspberry Pi</text>
+  <!-- Hue lamp and the separate Philips Hue Bridge -->
+  <g transform="translate(493 61) scale(1)">
+    <path d="M0 0V13" class="line"/>
+    <path d="M-25 34Q0-8 25 34Z" class="amber"/>
+    <path d="M-34 25l-8-4M34 25l8-4M-34 39l-9 5M34 39l9 5M0 48v8" class="amber" fill-opacity="0" stroke="currentColor" style="stroke-width:2.4"/>
+    <path d="M-8 37a8 8 0 0 0 16 0Z" class="amber"/>
+  </g>
+  <text x="493" y="149" class="ink b mid" text-anchor="middle">Hall light</text>
+  <path d="M445 159L445 195" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M459 195L459 159" class="line" marker-end="url(#arrow-line)"/>
+  <text x="472" y="184" class="soft sm">Zigbee</text>
+  <g transform="translate(464 200) scale(0.81)">
+    <rect x="0" y="1" width="71" height="65" rx="10" class="wash"/>
+    <rect x="0" y="1" width="71" height="65" rx="10" class="line"/>
+    <circle cx="35" cy="38" r="18" class="white"/>
+    <circle cx="35" cy="38" r="15" class="sky"/>
+    <circle cx="35" cy="38" r="12" class="white"/>
+    <circle cx="19" cy="12" r="2.7" class="blue"/>
+    <circle cx="35" cy="12" r="2.7" class="blue"/>
+    <circle cx="51" cy="12" r="2.7" class="blue"/>
+  </g>
+  <text x="493" y="278" class="ink b mid" text-anchor="middle">Hue Bridge</text>
+  <rect x="410" y="303" width="166" height="69" rx="8" class="aqua"/>
+  <text x="493" y="331" class="teal b" text-anchor="middle">hue2mqtt</text>
+  <text x="493" y="355" class="teal sm" text-anchor="middle">via the Hue API</text>
+  <path d="M487 282L487 302" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M499 302L499 282" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M60 387L60 442" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M75 442L75 387" class="line" marker-end="url(#arrow-line)"/>
+  <text x="93" y="420" class="soft mid">MQTT</text>
+  <path d="M253 387L253 442" class="line" marker-end="url(#arrow-line)"/>
+  <text x="286" y="420" class="soft mid">MQTT</text>
+  <path d="M446 387L446 442" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M461 442L461 387" class="line" marker-end="url(#arrow-line)"/>
+  <text x="479" y="420" class="soft mid">MQTT</text>
+  <g transform="translate(0 66) scale(1)">
+    <rect x="16" y="380" width="568" height="60" rx="8" class="sky"/>
+    <use xlink:href="#broker" transform="translate(48 410)" class="blue"/>
+    <text x="77" y="417" class="blue big">MQTTBroker</text>
+    <text x="559" y="416" class="blue mid" text-anchor="end">One broker for the whole house</text>
+    <path d="M279 443L279 492" class="line" marker-end="url(#arrow-line)"/>
+    <path d="M321 492L321 443" class="line" marker-end="url(#arrow-line)"/>
+    <text x="262" y="475" class="soft mid" text-anchor="end">Status and events</text>
+    <text x="337" y="475" class="soft mid">Commands and reports</text>
+    <rect x="16" y="496" width="568" height="69" rx="8" class="aqua"/>
+    <use xlink:href="#mcp" transform="translate(42 530.5)" class="teal"/>
+    <text x="65" y="525.5" class="teal big">MQTTMCP</text>
+    <text x="65" y="548.5" class="teal sm">Topic grants limit the subscriptions and publications available to Codex.</text>
+    <path d="M279 568L279 612" class="line" marker-end="url(#arrow-line)"/>
+    <path d="M321 612L321 568" class="line" marker-end="url(#arrow-line)"/>
+    <text x="262" y="596" class="soft mid" text-anchor="end">MCP results</text>
+    <text x="337" y="596" class="soft mid">MCP tool calls</text>
+    <rect x="16" y="615" width="568" height="67" rx="8" class="lilac"/>
+    <use xlink:href="#ai" transform="translate(42 648.5)" class="plum"/>
+    <text x="65" y="643.5" class="plum big">Codex app-server</text>
+    <text x="65" y="666.5" class="plum sm">One conversation for the household’s questions and instructions.</text>
+  </g>
+</svg>

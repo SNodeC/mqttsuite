@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="800" viewBox="0 0 600 750" role="img" aria-labelledby="title description">
+  <title id="title">Leaving home with a guest still inside</title>
+  <desc id="description">A press of the departure button publishes to home/leave. MQTTMCP returns the event to the observation controller through Codex. The turn policy starts a turn in the selected idle conversation. In this example the model requests a floor lamp command and a household report. It sends no hall light command.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ctrl" d="M-12-8H-6M0-8H12M-12 0H2M8 0H12M-12 8H-8M-2 8H12M-6-8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-8 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="plug" d="M-5-13V-6M5-13V-6M-10-6H10V-1Q10 7 0 7Q-10 7-10-1ZM0 7V14" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="bubble" d="M-13-11H13V7H-3L-10 13V7H-13ZM-7-5H7M-7 1H3" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="eye" d="M-14 0Q0-17 14 0Q0 17-14 0ZM-4 0a4 4 0 1 1 8 0a4 4 0 1 1-8 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="750" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="84" rx="8" class="sky"/>
+  <rect x="36" y="30" width="48" height="57" rx="8" class="white"/>
+  <circle cx="60" cy="59" r="15" class="blue"/>
+  <circle cx="60" cy="59" r="10" class="sky"/>
+  <circle cx="60" cy="59" r="7" class="blue"/>
+  <path d="M90 41L97 34M93 57H102M90 73L97 80" class="line"/>
+  <text x="123" y="51" class="blue big">Press the departure button</text>
+  <text x="123" y="79" class="blue mono b">home/leave</text>
+  <text x="560" y="79" class="blue mono" text-anchor="end">pressed</text>
+  <path d="M60 103L60 142" class="line" marker-end="url(#arrow-line)"/>
+  <text x="82" y="129" class="soft mid">MQTTBroker delivers the event.</text>
+  <rect x="16" y="146" width="568" height="71" rx="8" class="aqua"/>
+  <use xlink:href="#mcp" transform="translate(48 181)" class="teal"/>
+  <text x="78" y="175" class="teal big">MQTTMCP</text>
+  <text x="78" y="202" class="teal mid">The pending mqtt_wait call returns the button event.</text>
+  <path d="M60 220L60 258" class="line" marker-end="url(#arrow-line)"/>
+  <text x="82" y="245" class="soft mid">Via Codex app-server and the bridge</text>
+  <rect x="16" y="262" width="568" height="73" rx="8" class="white"/>
+  <use xlink:href="#ctrl" transform="translate(48 299)" class="blue"/>
+  <text x="78" y="291" class="ink big">Observation controller</text>
+  <rect x="442" y="272" width="124" height="34" rx="7" class="lilac"/>
+  <text x="504" y="295" class="plum b mono" text-anchor="middle">turn</text>
+  <text x="78" y="317" class="soft mid">Only home/leave is bound to this conversation.</text>
+  <path d="M60 338L60 375" class="line" marker-end="url(#arrow-line)"/>
+  <text x="82" y="363" class="soft mid">Request a turn in the selected idle thread.</text>
+  <rect x="16" y="379" width="568" height="75" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(48 417)" class="plum"/>
+  <text x="78" y="408" class="plum big">Codex uses the guest instruction</text>
+  <text x="78" y="435" class="plum mid">The model requests two calls to mqtt_publish.</text>
+  <path d="M299 454V469H35V583" class="line"/>
+  <path d="M35 497L62 497" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="66" y="480" width="518" height="76" rx="8" class="white"/>
+  <use xlink:href="#plug" transform="translate(93 518)" class="teal"/>
+  <text x="122" y="509" class="teal mono b">home/living/plug/set</text>
+  <text x="122" y="536" class="teal mono b">OFF</text>
+  <path d="M35 583L62 583" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="66" y="566" width="518" height="76" rx="8" class="white"/>
+  <use xlink:href="#bubble" transform="translate(93 604)" class="green"/>
+  <text x="122" y="595" class="green mono b">home/departure/report</text>
+  <text x="122" y="622" class="green mid">Please check the open kitchen window.</text>
+  <rect x="16" y="656" width="568" height="78" rx="8" class="mint"/>
+  <use xlink:href="#eye" transform="translate(47 695)" class="green"/>
+  <text x="78" y="687" class="green b">Check the independent subscriber</text>
+  <text x="78" y="713" class="green mid">Look for both messages and no command for the hall light.</text>
+</svg>

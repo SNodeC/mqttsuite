@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="755" viewBox="0 0 600 708" role="img" aria-labelledby="title description">
+  <title id="title">Who is staying in the house?</title>
+  <desc id="description">In two runs the same readings are available in the selected conversation. The kitchen window is open and both lights are on. With everyone leaving, the household asks for both lights to be switched off. When a guest stays, the household asks to leave the hall light alone. Both runs call for a window reminder.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <path id="person" d="M-6 -7a6 6 0 1 1 12 0a6 6 0 1 1-12 0M-12 12Q-12 2 0 2T12 12Z" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="therm" d="M-6 3V-10A4 4 0 0 1 2-10V3A6 6 0 1 1-6 3ZM-2-5V9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="plug" d="M-5-13V-6M5-13V-6M-10-6H10V-1Q10 7 0 7Q-10 7-10-1ZM0 7V14" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="lamp" d="M-7 -1H7V7H-7ZM-10 10H10M0 -6V-12M-6-5L-10-10M6-5L10-10M-10 0H-14M10 0H14" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ai" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="info" d="M-12 0A12 12 0 1 1 12 0A12 12 0 1 1-12 0M0-1V6M0-7V-6" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="708" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="73" rx="8" class="white"/>
+  <use xlink:href="#person" transform="translate(47 52)" class="ink"/>
+  <text x="78" y="46" class="ink big">“What should I check before I leave?”</text>
+  <text x="78" y="72" class="soft mid">Codex reads fresh reports through MQTTMCP.</text>
+  <rect x="16" y="104" width="568" height="99" rx="8" class="aqua"/>
+  <use xlink:href="#therm" transform="translate(87 128)" class="teal"/>
+  <text x="87" y="163" class="teal mid" text-anchor="middle">Study</text>
+  <text x="87" y="187" class="teal b" text-anchor="middle">21 °C</text>
+  <path d="M158 116L158 191" class="rule"/>
+  <g transform="translate(229 128) scale(1)">
+    <path d="M-13-11H12V11H-13ZM-13 0H0M0-11V11L8 7V-7L0-11" class="teal" fill-opacity="0" stroke="currentColor" style="stroke-width:2.1"/>
+  </g>
+  <text x="229" y="163" class="teal mid" text-anchor="middle">Window</text>
+  <text x="229" y="187" class="teal b" text-anchor="middle">Open</text>
+  <path d="M300 116L300 191" class="rule"/>
+  <use xlink:href="#plug" transform="translate(371 128)" class="teal"/>
+  <text x="371" y="163" class="teal mid" text-anchor="middle">Floor lamp</text>
+  <text x="371" y="187" class="teal b" text-anchor="middle">On</text>
+  <path d="M442 116L442 191" class="rule"/>
+  <use xlink:href="#lamp" transform="translate(513 128)" class="teal"/>
+  <text x="513" y="163" class="teal mid" text-anchor="middle">Hall light</text>
+  <text x="513" y="187" class="teal b" text-anchor="middle">On</text>
+  <rect x="16" y="217" width="568" height="66" rx="8" class="lilac"/>
+  <use xlink:href="#ai" transform="translate(47 250)" class="plum"/>
+  <text x="76" y="245" class="plum b">“The kitchen window is open. The floor lamp</text>
+  <text x="76" y="268" class="plum b">and the hall light are both on.”</text>
+  <text x="300" y="322" class="ink b" text-anchor="middle">Same reports and departure event, different instructions</text>
+  <g transform="translate(16 341) scale(1)">
+    <rect x="0" y="0" width="278" height="282" rx="8" class="white"/>
+    <rect x="10" y="10" width="258" height="34" rx="7" class="sky"/>
+    <text x="139" y="33" class="blue b" text-anchor="middle">Everyone is leaving</text>
+    <text x="139" y="72" class="ink mid" text-anchor="middle">“When I leave, switch off</text>
+    <text x="139" y="95" class="ink mid" text-anchor="middle">both lights.”</text>
+    <rect x="13" y="114" width="252" height="95" rx="3" class="wash"/>
+    <path d="M13 114H265M138 114V209M13 209H265" class="line"/>
+    <path d="M54 162V203M42 203H67M36 162L44 138H64L72 162Z" class="line"/>
+    <rect x="79" y="170" width="45" height="33" rx="5" class="aqua"/>
+    <rect x="74" y="180" width="9" height="23" rx="2" class="teal"/>
+    <rect x="120" y="180" width="9" height="23" rx="2" class="teal"/>
+    <path d="M79 204V208M124 204V208" class="line"/>
+    <rect x="184" y="157" width="42" height="51" rx="1" class="white"/>
+    <path d="M184 208V157H226V208M205 114V129" class="line"/>
+    <circle cx="219" cy="188" r="2.7" class="soft"/>
+    <path d="M187 145Q205 115 223 145Z" class="wash"/>
+    <path d="M187 145Q205 115 223 145Z" class="line"/>
+    <text x="76" y="234" class="ink sm b" text-anchor="middle">Floor lamp</text>
+    <text x="202" y="234" class="ink sm b" text-anchor="middle">Hall light</text>
+    <text x="76" y="262" class="blue b sm" text-anchor="middle">Send OFF</text>
+    <text x="202" y="262" class="blue b sm" text-anchor="middle">Send 0 (off)</text>
+  </g>
+  <g transform="translate(306 341) scale(1)">
+    <rect x="0" y="0" width="278" height="282" rx="8" class="white"/>
+    <rect x="10" y="10" width="258" height="34" rx="7" class="mint"/>
+    <text x="139" y="33" class="green b" text-anchor="middle">A guest is staying</text>
+    <text x="139" y="72" class="ink mid" text-anchor="middle">“When I leave, switch off</text>
+    <text x="139" y="95" class="ink mid" text-anchor="middle">only the floor lamp.”</text>
+    <rect x="13" y="114" width="252" height="95" rx="3" class="wash"/>
+    <rect x="142" y="114" width="123" height="95" rx="3" class="cream"/>
+    <path d="M13 114H265M138 114V209M13 209H265" class="line"/>
+    <path d="M54 162V203M42 203H67M36 162L44 138H64L72 162Z" class="line"/>
+    <rect x="79" y="170" width="45" height="33" rx="5" class="aqua"/>
+    <rect x="74" y="180" width="9" height="23" rx="2" class="teal"/>
+    <rect x="120" y="180" width="9" height="23" rx="2" class="teal"/>
+    <path d="M79 204V208M124 204V208" class="line"/>
+    <rect x="184" y="157" width="42" height="51" rx="1" class="white"/>
+    <path d="M184 208V157H226V208M205 114V129" class="line"/>
+    <circle cx="219" cy="188" r="2.7" class="soft"/>
+    <path d="M187 145Q205 115 223 145Z" class="amber"/>
+    <path d="M187 145Q205 115 223 145Z" class="line"/>
+    <path d="M184 136L177 133M226 136L233 133M205 148V152M180 148L173 152M230 148L237 152" class="amber" fill-opacity="0" stroke="currentColor" style="stroke-width:2"/>
+    <text x="76" y="234" class="ink sm b" text-anchor="middle">Floor lamp</text>
+    <text x="202" y="234" class="ink sm b" text-anchor="middle">Hall light</text>
+    <text x="76" y="262" class="blue b sm" text-anchor="middle">Send OFF</text>
+    <text x="202" y="262" class="green b sm" text-anchor="middle">No command</text>
+  </g>
+  <rect x="16" y="639" width="568" height="53" rx="8" class="cream"/>
+  <use xlink:href="#info" transform="translate(47 665)" class="amber"/>
+  <text x="75" y="671" class="amber b mid">Both reports should mention the open kitchen window.</text>
+</svg>

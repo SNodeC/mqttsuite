@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="754" viewBox="0 0 600 707" role="img" aria-labelledby="title description">
+  <title id="title">Four readings, one question</title>
+  <desc id="description">The controller adds four observations to the same conversation under the context policy. The operator’s question at 18:00 starts the only inference turn. The comparison covers four samples and says nothing about the intervals between them.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="sun" d="M-7 0A7 7 0 1 1 7 0A7 7 0 1 1-7 0M0-10V-14M0 10V14M10 0H14M-10 0H-14M7 7L10 10M-7-7L-10-10M7-7L10-10M-7 7L-10 10" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="plug" d="M-5-13V-6M5-13V-6M-10-6H10V-1Q10 7 0 7Q-10 7-10-1ZM0 7V14" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="bubble" d="M-13-11H13V7H-3L-10 13V7H-13ZM-7-5H7M-7 1H3" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="707" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="201" rx="8" class="white"/>
+  <!-- Solar panels, battery, loads and public grid -->
+  <use xlink:href="#sun" transform="translate(57 57) scale(1.45)" class="amber"/>
+  <path d="M45 178H554" class="line"/>
+  <path d="M64 108L112 57H218L264 108Z" class="sky"/>
+  <path d="M64 108L112 57H218L264 108ZM90 108V178H243V108" class="line"/>
+  <path d="M101 101L132 64H211L240 101Z" class="blue"/>
+  <path d="M118 81H225M127 101L148 64M154 101L164 64M184 101L180 64M212 101L196 64" class="rule"/>
+  <rect x="100" y="115" width="133" height="61" rx="1" class="aqua"/>
+  <rect x="110" y="125" width="34" height="32" rx="1" class="white"/>
+  <path d="M127 125V157M110 141H144" class="line"/>
+  <rect x="158" y="125" width="26" height="52" rx="2" class="teal"/>
+  <circle cx="178" cy="152" r="2" class="white"/>
+  <use xlink:href="#plug" transform="translate(209 145)" class="teal"/>
+  <rect x="296" y="108" width="52" height="68" rx="4" class="wash"/>
+  <path d="M296 176V108H348V176ZM310 107V100H334V107" class="line"/>
+  <rect x="304" y="159" width="36" height="9" rx="2" class="green"/>
+  <rect x="304" y="146" width="36" height="9" rx="2" class="green"/>
+  <rect x="304" y="133" width="36" height="9" rx="2" class="green"/>
+  <path d="M243 146H296M348 146H393V103H467" class="line dash"/>
+  <circle cx="393" cy="146" r="4" class="soft"/>
+  <path d="M441 178L477 41L514 178M456 122H499L449 155H507L461 122M465 91L496 121H457L489 91M425 80H532L488 66H469ZM478 42L457 65H498Z" class="line"/>
+  <path d="M426 80v9M531 80v9M449 80v9M507 80v9" class="line"/>
+  <text x="164" y="201" class="blue b sm" text-anchor="middle">Solar panels and loads</text>
+  <text x="322" y="201" class="green b sm" text-anchor="middle">Battery</text>
+  <text x="477" y="201" class="soft b sm" text-anchor="middle">Grid</text>
+  <rect x="16" y="229" width="568" height="270" rx="8" class="white"/>
+  <text x="37" y="259" class="ink big">Power at each sample</text>
+  <text x="560" y="258" class="soft b" text-anchor="end">kW</text>
+  <rect x="37" y="276" width="14" height="14" rx="2" class="blue"/>
+  <text x="60" y="289" class="blue b sm">Solar generation</text>
+  <rect x="239" y="276" width="14" height="14" rx="2" class="teal"/>
+  <text x="262" y="289" class="teal b sm">Consumption</text>
+  <path d="M61 450L559 450" class="rule"/>
+  <text x="49" y="455" class="soft sm" text-anchor="end">0</text>
+  <path d="M61 410L559 410" class="rule"/>
+  <text x="49" y="415" class="soft sm" text-anchor="end">2</text>
+  <path d="M61 370L559 370" class="rule"/>
+  <text x="49" y="375" class="soft sm" text-anchor="end">4</text>
+  <path d="M61 330L559 330" class="rule"/>
+  <text x="49" y="335" class="soft sm" text-anchor="end">6</text>
+  <rect x="84" y="426" width="34" height="24" rx="2" class="blue"/>
+  <text x="101" y="418" class="blue b sm" text-anchor="middle">1.2</text>
+  <rect x="126" y="402" width="34" height="48" rx="2" class="teal"/>
+  <text x="143" y="394" class="teal b sm" text-anchor="middle">2.4</text>
+  <text x="122" y="478" class="ink b" text-anchor="middle">08:00</text>
+  <path d="M122 490L122 520" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="209" y="334" width="34" height="116" rx="2" class="blue"/>
+  <text x="226" y="326" class="blue b sm" text-anchor="middle">5.8</text>
+  <rect x="251" y="408" width="34" height="42" rx="2" class="teal"/>
+  <text x="268" y="400" class="teal b sm" text-anchor="middle">2.1</text>
+  <text x="247" y="478" class="ink b" text-anchor="middle">11:00</text>
+  <path d="M247 490L247 520" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="334" y="322" width="34" height="128" rx="2" class="blue"/>
+  <text x="351" y="314" class="blue b sm" text-anchor="middle">6.4</text>
+  <rect x="376" y="386" width="34" height="64" rx="2" class="teal"/>
+  <text x="393" y="378" class="teal b sm" text-anchor="middle">3.2</text>
+  <text x="372" y="478" class="ink b" text-anchor="middle">14:00</text>
+  <path d="M372 490L372 520" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="459" y="414" width="34" height="36" rx="2" class="blue"/>
+  <text x="476" y="406" class="blue b sm" text-anchor="middle">1.8</text>
+  <rect x="501" y="376" width="34" height="74" rx="2" class="teal"/>
+  <text x="518" y="368" class="teal b sm" text-anchor="middle">3.7</text>
+  <text x="497" y="478" class="ink b" text-anchor="middle">17:00</text>
+  <path d="M497 490L497 520" class="line" marker-end="url(#arrow-line)"/>
+  <rect x="16" y="524" width="568" height="50" rx="8" class="aqua"/>
+  <use xlink:href="#bubble" transform="translate(44 549)" class="teal"/>
+  <text x="71" y="555" class="teal mono b">context</text>
+  <text x="172" y="555" class="teal">Four insertions into the conversation</text>
+  <path d="M62 578L62 605" class="line" marker-end="url(#arrow-line)"/>
+  <text x="84" y="599" class="plum b sm">18:00   ·   The operator asks a question</text>
+  <rect x="16" y="609" width="568" height="82" rx="8" class="lilac"/>
+  <text x="34" y="640" class="plum b">When did consumption exceed solar generation?</text>
+  <text x="34" y="670" class="plum">At 08:00 and 17:00, among the four readings.</text>
+</svg>

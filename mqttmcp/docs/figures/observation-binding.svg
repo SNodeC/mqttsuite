@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="857" viewBox="0 0 600 803" role="img" aria-labelledby="title description">
+  <title id="title">Establishing an observation binding</title>
+  <desc id="description">One active controller on a bridge binds one exact MQTT topic to one selected conversation. Display ends locally. Context inserts external output. Turn requests inference in the selected conversation when eligible. A new conversation needs a workspace.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} .red{fill:#a53036;color:#a53036} .rose{fill:#fce5e6;color:#fce5e6} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} .red{fill:#ffaaa7;color:#ffaaa7} .rose{fill:#512a33;color:#512a33} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="to-teal" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="teal"/></marker>
+    <marker id="to-plum" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="plum"/></marker>
+  </defs>
+  <rect x="0" y="0" width="600" height="803" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="56" rx="9" class="lilac"/>
+  <path transform="translate(48 45) scale(1)" d="M-5-13H5V-5H-5ZM-14 5H-5V13H-14ZM5 5H14V13H5ZM0-5V0M-10 5V0H10V5" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="77" y="51" class="plum big" text-anchor="start">One observation binding on a Codex bridge</text>
+  <rect x="16" y="87" width="568" height="157" rx="9" class="white"/>
+  <path transform="translate(48 118) scale(1)" d="M-6-14V-7M6-14V-7M-11-7H11V0Q10 10 0 9Q-10 10-11 0ZM0 9V14" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="77" y="124" class="teal big" text-anchor="start">Observation source</text>
+  <text x="564" y="123" class="teal mid b" text-anchor="end">One exact topic</text>
+  <rect x="34" y="144" width="532" height="44" rx="7" class="aqua"/>
+  <text x="300" y="172" class="teal mono b" text-anchor="middle">greenhouse/measurements</text>
+  <text x="300" y="220" class="ink mid" text-anchor="middle">MCP server  mqtt     ·     Consuming tool  mqtt_wait</text>
+  <path d="M300 245v39" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-teal)"/>
+  <text x="312" y="269.5" class="teal sm" text-anchor="start">Result</text>
+  <rect x="16" y="286" width="568" height="159" rx="9" class="white"/>
+  <path transform="translate(48 314) scale(1)" d="M0-14L12-9V-1Q12 8 0 14Q-12 8-12-1V-9ZM-5-1L-1 3L6-5" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="77" y="320" class="plum big" text-anchor="start">codex-bridge-client</text>
+  <text x="565" y="319" class="plum b mid" text-anchor="end">Active controller</text>
+  <path d="M34 338H566" class="rule"/>
+  <text x="36" y="367" class="ink b mid" text-anchor="start">Control held</text>
+  <text x="300" y="367" class="ink b mid" text-anchor="middle">Provider ready</text>
+  <text x="564" y="367" class="ink b mid" text-anchor="end">Thread resolved</text>
+  <rect x="34" y="383" width="532" height="43" rx="7" class="lilac"/>
+  <text x="300" y="410.5" class="plum b mid" text-anchor="middle">Configured policy for this binding</text>
+  <path d="M300 427V468H107M300 468H493" class="plum" style="fill:none;stroke:currentColor;stroke-width:2"/>
+  <path d="M107 468v22" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <rect x="16" y="493" width="182" height="72" rx="8" class="sky"/>
+  <text x="107" y="524" class="blue b" text-anchor="middle">display</text>
+  <text x="107" y="547" class="blue sm" text-anchor="middle">Show locally</text>
+  <path d="M300 468v22" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <rect x="209" y="493" width="182" height="72" rx="8" class="aqua"/>
+  <text x="300" y="524" class="teal b" text-anchor="middle">context</text>
+  <text x="300" y="547" class="teal sm" text-anchor="middle">Insert only</text>
+  <path d="M493 468v22" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <rect x="402" y="493" width="182" height="72" rx="8" class="lilac"/>
+  <text x="493" y="524" class="plum b" text-anchor="middle">turn</text>
+  <text x="493" y="547" class="plum sm" text-anchor="middle">Request inference</text>
+  <path d="M300 566V591H493V566" class="teal" style="fill:none;stroke:currentColor;stroke-width:2"/>
+  <path d="M397 591v24" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-teal)"/>
+  <path transform="translate(107 603) scale(0.85)" d="M-6-6H6V6H-6ZM13 0A13 13 0 1 1-13 0A13 13 0 1 1 13 0" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="107" y="639" class="blue b sm" text-anchor="middle">No insertion</text>
+  <text x="107" y="663" class="blue sm" text-anchor="middle">No turn</text>
+  <rect x="209" y="618" width="375" height="82" rx="9" class="lilac"/>
+  <text x="396" y="651" class="plum b" text-anchor="middle">One selected conversation</text>
+  <text x="396" y="677" class="plum sm" text-anchor="middle">Saved thread ID or a new thread</text>
+  <rect x="16" y="715" width="568" height="72" rx="8" class="aqua"/>
+  <path transform="translate(44 751) scale(1)" d="M-14-10H-4L0-6H14V11H-14ZM-14-2H14" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="68" y="746" class="teal b" text-anchor="start">A new thread needs a workspace</text>
+  <text x="68" y="769" class="teal sm" text-anchor="start">Save the resulting ID to resume that conversation later.</text>
+</svg>

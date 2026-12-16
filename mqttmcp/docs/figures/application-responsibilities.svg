@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="726" viewBox="0 0 600 681" role="img" aria-labelledby="title description">
+  <title id="title">What shapes application behavior?</title>
+  <desc id="description">A prompt, prior messages, project instructions and skills guide interpretation. The controller selects the observation policy. Available tools, Codex approvals and MQTTMCP grants govern what the application can actually do.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <path id="bubble" d="M-13-11H13V7H-3L-10 13V7H-13ZM-7-5H7M-7 1H3" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="person" d="M-6 -7a6 6 0 1 1 12 0a6 6 0 1 1-12 0M-12 12Q-12 2 0 2T12 12Z" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="folder" d="M-13 10V-10H-3L1-6H13V10ZM-12-2H12" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="book" d="M0 11Q-6 7-13 9V-10Q-6-12 0-8Q6-12 13-10V9Q6 7 0 11V-8" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="mcp" d="M-14-5H1M-3-10L2-5L-3 0M14 5H-1M3 0L-2 5L3 10M6-9H13V-2M-6 9H-13V2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="lock" d="M-10-1H10V12H-10ZM-6-1V-7A6 6 0 0 1 6-7V-1M0 4V7" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="key" d="M-12 4a7 7 0 1 1 14 0a7 7 0 1 1-14 0M0-1L11-12M6-7L10-3M9-10L13-6" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="ctrl" d="M-12-8H-6M0-8H12M-12 0H2M8 0H12M-12 8H-8M-2 8H12M-6-8a3 3 0 1 0 6 0a3 3 0 1 0-6 0M2 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M-8 8a3 3 0 1 0 6 0a3 3 0 1 0-6 0" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="681" rx="12" class="paper"/>
+  <text x="23" y="39" class="ink big">What guides the answer?</text>
+  <rect x="16" y="54" width="568" height="57" rx="8" class="white"/>
+  <use xlink:href="#bubble" transform="translate(43 83) scale(0.92)" class="plum"/>
+  <text x="68" y="89" class="plum b">User prompt</text>
+  <path d="M271 64L271 101" class="rule"/>
+  <text x="285" y="89" class="soft mid">The current request</text>
+  <rect x="16" y="117" width="568" height="57" rx="8" class="white"/>
+  <use xlink:href="#person" transform="translate(43 146) scale(0.92)" class="plum"/>
+  <text x="68" y="152" class="plum b">Conversation</text>
+  <path d="M271 127L271 164" class="rule"/>
+  <text x="285" y="152" class="soft mid">Earlier turns and observations</text>
+  <rect x="16" y="180" width="568" height="57" rx="8" class="white"/>
+  <use xlink:href="#folder" transform="translate(43 209) scale(0.92)" class="green"/>
+  <text x="68" y="215" class="green mono b">AGENTS.md</text>
+  <path d="M271 190L271 227" class="rule"/>
+  <text x="285" y="215" class="soft mid">Workspace instructions</text>
+  <rect x="16" y="243" width="568" height="57" rx="8" class="white"/>
+  <use xlink:href="#book" transform="translate(43 272) scale(0.92)" class="green"/>
+  <text x="68" y="278" class="green mono b">SKILL.md</text>
+  <path d="M271 253L271 290" class="rule"/>
+  <text x="285" y="278" class="soft mid">Specialized guidance when used</text>
+  <text x="23" y="336" class="ink big">What makes an operation available?</text>
+  <rect x="16" y="351" width="568" height="57" rx="8" class="white"/>
+  <use xlink:href="#mcp" transform="translate(43 380) scale(0.92)" class="teal"/>
+  <text x="68" y="386" class="teal b">MCP registration</text>
+  <path d="M271 361L271 398" class="rule"/>
+  <text x="285" y="386" class="soft mid">Server and tools available to Codex</text>
+  <rect x="16" y="414" width="568" height="57" rx="8" class="white"/>
+  <use xlink:href="#lock" transform="translate(43 443) scale(0.92)" class="amber"/>
+  <text x="68" y="449" class="amber b">Codex permissions</text>
+  <path d="M271 424L271 461" class="rule"/>
+  <text x="285" y="449" class="soft mid">Whether a tool call can proceed</text>
+  <rect x="16" y="477" width="568" height="57" rx="8" class="white"/>
+  <use xlink:href="#key" transform="translate(43 506) scale(0.92)" class="teal"/>
+  <text x="68" y="512" class="teal b">MQTTMCP grants</text>
+  <path d="M271 487L271 524" class="rule"/>
+  <text x="285" y="512" class="soft mid">Allowed topics and filters</text>
+  <text x="23" y="570" class="ink big">What starts an automatic turn?</text>
+  <rect x="16" y="585" width="568" height="57" rx="8" class="white"/>
+  <use xlink:href="#ctrl" transform="translate(43 614) scale(0.92)" class="blue"/>
+  <text x="68" y="620" class="blue b">Observation controller</text>
+  <path d="M271 595L271 632" class="rule"/>
+  <text x="285" y="620" class="soft mid">Source, thread and policy</text>
+  <text x="300" y="660" class="amber b mid" text-anchor="middle">Skills guide behavior. They grant no MQTT permissions.</text>
+</svg>

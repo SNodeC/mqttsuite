@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="803" viewBox="0 0 600 753" role="img" aria-labelledby="title description">
+  <title id="title">Independent applications on one broker</title>
+  <desc id="description">Each column is a separate deployment with its own client identity, grants, workspace and conversation. Each bridge permits one active controller with one authorized source and destination. Distinct CODEX_HOME directories can isolate profiles and session storage.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="pot" d="M-11 0H11L8 12H-8ZM-13 0H13M0 0V-5Q-1-13-11-12Q-10-4 0-5M0-4Q0-12 10-12Q10-4 0-4" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="plug" d="M-5-13V-6M5-13V-6M-10-6H10V-1Q10 7 0 7Q-10 7-10-1ZM0 7V14" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="alarm" d="M0-13L14 11H-14ZM0-4V2M0 6V7" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="info" d="M-12 0A12 12 0 1 1 12 0A12 12 0 1 1-12 0M0-1V6M0-7V-6" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect x="0" y="0" width="600" height="753" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="56" rx="8" class="sky"/>
+  <use xlink:href="#broker" transform="translate(48 44)" class="blue"/>
+  <text x="74" y="51" class="blue big">MQTTBroker</text>
+  <text x="561" y="50" class="blue mid" text-anchor="end">Shared MQTT infrastructure</text>
+  <g transform="translate(0 0) scale(1)">
+    <path d="M105 75L105 109" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="16" y="112" width="180" height="501" rx="8" class="white"/>
+    <use xlink:href="#pot" transform="translate(46 141) scale(0.92)" class="blue"/>
+    <text x="68" y="147" class="blue b mid">Greenhouse</text>
+    <text x="106" y="181" class="blue mono" text-anchor="middle">greenhouse/</text>
+    <text x="106" y="201" class="blue mono" text-anchor="middle">measurements</text>
+    <path d="M106 213L106 237" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="240" width="164" height="92" rx="8" class="aqua"/>
+    <text x="106" y="266" class="teal b" text-anchor="middle">MQTTMCP</text>
+    <text x="106" y="291" class="teal mono" text-anchor="middle">grower-01</text>
+    <text x="106" y="316" class="teal sm" text-anchor="middle">Shades + report</text>
+    <path d="M106 334L106 355" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="358" width="164" height="83" rx="8" class="lilac"/>
+    <text x="106" y="382" class="plum b" text-anchor="middle">App-server</text>
+    <text x="106" y="406" class="plum" text-anchor="middle">Thread G</text>
+    <text x="106" y="427" class="plum sm" text-anchor="middle">Workspace Crops</text>
+    <path d="M106 444L106 467" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="470" width="164" height="34" rx="7" class="wash"/>
+    <text x="106" y="493" class="ink b" text-anchor="middle">Bridge G</text>
+    <path d="M106 507L106 533" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="536" width="164" height="67" rx="8" class="sky"/>
+    <text x="106" y="561" class="blue b" text-anchor="middle">Controller G</text>
+    <text x="106" y="586" class="blue mono" text-anchor="middle">turn</text>
+  </g>
+  <g transform="translate(194 0) scale(1)">
+    <path d="M105 75L105 109" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="16" y="112" width="180" height="501" rx="8" class="white"/>
+    <use xlink:href="#plug" transform="translate(46 141) scale(0.92)" class="blue"/>
+    <text x="68" y="147" class="blue b mid">Energy</text>
+    <text x="106" y="181" class="blue mono" text-anchor="middle">building/energy/</text>
+    <text x="106" y="201" class="blue mono" text-anchor="middle">measurements</text>
+    <path d="M106 213L106 237" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="240" width="164" height="92" rx="8" class="aqua"/>
+    <text x="106" y="266" class="teal b" text-anchor="middle">MQTTMCP</text>
+    <text x="106" y="291" class="teal mono" text-anchor="middle">meter-01</text>
+    <text x="106" y="316" class="teal sm" text-anchor="middle">No publishing</text>
+    <path d="M106 334L106 355" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="358" width="164" height="83" rx="8" class="lilac"/>
+    <text x="106" y="382" class="plum b" text-anchor="middle">App-server</text>
+    <text x="106" y="406" class="plum" text-anchor="middle">Thread E</text>
+    <text x="106" y="427" class="plum sm" text-anchor="middle">Workspace Energy</text>
+    <path d="M106 444L106 467" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="470" width="164" height="34" rx="7" class="wash"/>
+    <text x="106" y="493" class="ink b" text-anchor="middle">Bridge E</text>
+    <path d="M106 507L106 533" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="536" width="164" height="67" rx="8" class="sky"/>
+    <text x="106" y="561" class="blue b" text-anchor="middle">Controller E</text>
+    <text x="106" y="586" class="blue mono" text-anchor="middle">context</text>
+  </g>
+  <g transform="translate(388 0) scale(1)">
+    <path d="M105 75L105 109" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="16" y="112" width="180" height="501" rx="8" class="white"/>
+    <use xlink:href="#alarm" transform="translate(46 141) scale(0.92)" class="blue"/>
+    <text x="68" y="147" class="blue b mid">Diagnostics</text>
+    <text x="106" y="181" class="blue mono" text-anchor="middle">factory/pump-07/</text>
+    <text x="106" y="201" class="blue mono" text-anchor="middle">alarm</text>
+    <path d="M106 213L106 237" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="240" width="164" height="92" rx="8" class="aqua"/>
+    <text x="106" y="266" class="teal b" text-anchor="middle">MQTTMCP</text>
+    <text x="106" y="291" class="teal mono" text-anchor="middle">pump-07</text>
+    <text x="106" y="316" class="teal sm" text-anchor="middle">Assessment only</text>
+    <path d="M106 334L106 355" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="358" width="164" height="83" rx="8" class="lilac"/>
+    <text x="106" y="382" class="plum b" text-anchor="middle">App-server</text>
+    <text x="106" y="406" class="plum" text-anchor="middle">Thread P</text>
+    <text x="106" y="427" class="plum sm" text-anchor="middle">Workspace Pumps</text>
+    <path d="M106 444L106 467" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="470" width="164" height="34" rx="7" class="wash"/>
+    <text x="106" y="493" class="ink b" text-anchor="middle">Bridge P</text>
+    <path d="M106 507L106 533" class="line" marker-end="url(#arrow-line)"/>
+    <rect x="24" y="536" width="164" height="67" rx="8" class="sky"/>
+    <text x="106" y="561" class="blue b" text-anchor="middle">Controller P</text>
+    <text x="106" y="586" class="blue mono" text-anchor="middle">turn</text>
+  </g>
+  <rect x="16" y="627" width="568" height="110" rx="8" class="wash"/>
+  <use xlink:href="#info" transform="translate(42 652)" class="ink"/>
+  <text x="68" y="658" class="ink b">Read each incoming path from top to bottom.</text>
+  <text x="35" y="688" class="soft mid">The two topic lines form one exact name. Each MQTTMCP</text>
+  <text x="35" y="712" class="soft mid">uses its own client ID and publication permissions.</text>
+</svg>
