@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="806" viewBox="0 0 600 756" role="img" aria-labelledby="title description">
+  <title id="title">A question starts a probe check</title>
+  <desc id="description">Two status reports have reached the inbox. The grower starts a turn, the model requests two authorized reads and the assistant identifies the soil probe. The replies stay in the conversation.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} .red{fill:#a53036;color:#a53036} .rose{fill:#fce5e6;color:#fce5e6} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} .red{fill:#ffaaa7;color:#ffaaa7} .rose{fill:#512a33;color:#512a33} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="to-blue" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="blue"/></marker>
+    <marker id="to-teal" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="teal"/></marker>
+    <marker id="to-ink" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <marker id="to-plum" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="plum"/></marker>
+    <marker id="to-green" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="green"/></marker>
+  </defs>
+  <rect x="0" y="0" width="600" height="756" rx="14" class="paper"/>
+  <rect x="12.5" y="17" width="105" height="48" rx="9" class="wash"/>
+  <text x="65" y="47" text-anchor="middle" class="ink b">Controller</text>
+  <path class="rule dash" d="M65 65V661"/>
+  <rect x="130" y="17" width="94" height="48" rx="9" class="wash"/>
+  <text x="177" y="47" text-anchor="middle" class="ink b">Bridge</text>
+  <path class="rule dash" d="M177 65V661"/>
+  <rect x="233" y="17" width="116" height="48" rx="9" class="wash"/>
+  <text x="291" y="47" text-anchor="middle" class="ink b">App-server</text>
+  <path class="rule dash" d="M291 65V661"/>
+  <rect x="359" y="17" width="112" height="48" rx="9" class="aqua"/>
+  <text x="415" y="47" text-anchor="middle" class="teal b">MQTTMCP</text>
+  <path class="rule dash" d="M415 65V661"/>
+  <rect x="489" y="17" width="96" height="48" rx="9" class="sky"/>
+  <text x="537" y="47" text-anchor="middle" class="blue b">Broker</text>
+  <path class="rule dash" d="M537 65V661"/>
+  <rect x="18" y="84" width="366" height="80" rx="9" class="sky"/>
+  <path transform="translate(49 124)" d="M-14 0L-8-10H8L14 0V10H-14ZM-14 0H-6L-3 5H3L6 0H14" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="78" y="115" text-anchor="start" class="blue b">Two sensor reports</text>
+  <text x="78" y="141" text-anchor="start" class="blue sm">air   ·   ok      soil   ·   calibration_due</text>
+  <path d="M537 112 L415 112" class="blue" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-blue)"/>
+  <circle cx="537" cy="112" r="3.9" class="blue"/>
+  <text x="476" y="101" text-anchor="middle" class="blue mid">PUBLISH</text>
+  <path d="M537 155 L415 155" class="blue" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-blue)"/>
+  <circle cx="537" cy="155" r="3.9" class="blue"/>
+  <text x="476" y="144" text-anchor="middle" class="blue mid">PUBLISH</text>
+  <rect x="16" y="184" width="568" height="44" rx="7" class="lilac"/>
+  <text x="300" y="212" text-anchor="middle" class="plum b">Grower    “Which probe needs attention?”</text>
+  <path d="M65 273 L177 273" class="ink" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-ink)"/>
+  <circle cx="65" cy="273" r="3.9" class="ink"/>
+  <text x="121" y="262" text-anchor="middle" class="ink mid">Typed turn</text>
+  <path d="M177 314 L291 314" class="ink" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-ink)"/>
+  <circle cx="177" cy="314" r="3.9" class="ink"/>
+  <text x="234" y="303" text-anchor="middle" class="ink mono">turn/start</text>
+  <rect x="20" y="336" width="130" height="106" rx="9" class="lilac"/>
+  <path transform="translate(85 364)" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="85" y="401" text-anchor="middle" class="plum b">Language</text>
+  <text x="85" y="424" text-anchor="middle" class="plum b">model</text>
+  <path d="M291 372 L151 372" class="plum" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-plum)"/>
+  <circle cx="291" cy="372" r="3.9" class="plum"/>
+  <text x="221" y="361" text-anchor="middle" class="plum mid">Prompt</text>
+  <path d="M151 420 L291 420" class="plum" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-plum)"/>
+  <circle cx="151" cy="420" r="3.9" class="plum"/>
+  <text x="221" y="409" text-anchor="middle" class="plum mid">Tool request</text>
+  <rect x="321" y="336" width="245" height="80" rx="9" class="aqua"/>
+  <text x="443" y="368" text-anchor="middle" class="teal b">Two calls</text>
+  <text x="443" y="396" text-anchor="middle" class="teal mid">One result per probe</text>
+  <rect x="203" y="438" width="302" height="100" rx="8" class="line dash" style="stroke-width:1.6"/>
+  <path d="M291 479 L415 479" class="teal" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-teal)"/>
+  <circle cx="291" cy="479" r="3.9" class="teal"/>
+  <text x="353" y="468" text-anchor="middle" class="teal mono">mqtt_receive</text>
+  <path d="M415 523 L291 523" class="teal dash" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-teal)"/>
+  <circle cx="415" cy="523" r="3.9" class="teal"/>
+  <text x="353" y="512" text-anchor="middle" class="teal mid">Report</text>
+  <rect x="20" y="550" width="130" height="106" rx="9" class="lilac"/>
+  <path transform="translate(85 578)" d="M-3-12C-2-4 0-2 8 0C0 2-2 4-3 12C-5 4-7 2-14 0C-7-2-5-4-3-12ZM9-13V-5M5-9H13M10 6V12M7 9H13" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="85" y="615" text-anchor="middle" class="plum b">Language</text>
+  <text x="85" y="638" text-anchor="middle" class="plum b">model</text>
+  <path d="M291 587 L151 587" class="plum" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-plum)"/>
+  <circle cx="291" cy="587" r="3.9" class="plum"/>
+  <text x="221" y="576" text-anchor="middle" class="plum mid">Tool results</text>
+  <path d="M151 635 L291 635" class="plum" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-plum)"/>
+  <circle cx="151" cy="635" r="3.9" class="plum"/>
+  <text x="221" y="624" text-anchor="middle" class="plum mid">Answer</text>
+  <rect x="16" y="672" width="568" height="68" rx="9" class="mint"/>
+  <path transform="translate(45 706)" d="M-14-10H14V7H0L-9 14V7H-14ZM-8-4H8M-8 1H3" class="green" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="72" y="700" text-anchor="start" class="green b">Reply to the grower</text>
+  <text x="72" y="723" text-anchor="start" class="green sm">The soil probe is due for calibration. No MQTT reply is sent.</text>
+</svg>

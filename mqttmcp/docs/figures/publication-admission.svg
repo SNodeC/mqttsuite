@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="755" viewBox="0 0 600 708" role="img" aria-labelledby="title description">
+  <title id="title">How an incoming publication reaches each consumer</title>
+  <desc id="description">MQTTMCP checks interest, decoded size and retrieval capacity. An admitted observation can update a resource, satisfy a waiter or enter the inbox and independently qualify for a Claude channel.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} .red{fill:#a53036;color:#a53036} .rose{fill:#fce5e6;color:#fce5e6} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} .red{fill:#ffaaa7;color:#ffaaa7} .rose{fill:#512a33;color:#512a33} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="to-blue" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="blue"/></marker>
+    <marker id="to-teal" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="teal"/></marker>
+    <marker id="to-ink" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <marker id="to-plum" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="plum"/></marker>
+    <marker id="to-green" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="green"/></marker>
+  </defs>
+  <rect x="0" y="0" width="600" height="708" rx="14" class="paper"/>
+  <rect x="16" y="16" width="568" height="56" rx="9" class="aqua"/>
+  <path transform="translate(46 44)" d="M-14 0L-8-10H8L14 0V10H-14ZM-14 0H-6L-3 5H3L6 0H14" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
+  <text x="73" y="51" text-anchor="start" class="teal big">Arrival of one MQTT publication</text>
+  <rect x="16" y="86" width="568" height="215" rx="9" class="white"/>
+  <rect x="31" y="100" width="307" height="70" rx="9" class="sky"/>
+  <text x="184.5" y="130" text-anchor="middle" class="blue b">Matching interest?</text>
+  <text x="184.5" y="153" text-anchor="middle" class="blue sm">Desired and active or pending</text>
+  <rect x="373" y="100" width="196" height="70" rx="9" class="wash"/>
+  <text x="471" y="130" text-anchor="middle" class="soft b">No match</text>
+  <text x="471" y="153" text-anchor="middle" class="soft sm">Ignore this arrival</text>
+  <path d="M339 135 L371 135" class="ink" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-ink)"/>
+  <path d="M184 171 L184 212" class="blue" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-blue)"/>
+  <text x="199" y="198" text-anchor="start" class="blue sm">Matched</text>
+  <rect x="31" y="214" width="307" height="70" rx="9" class="aqua"/>
+  <text x="184.5" y="244" text-anchor="middle" class="teal b">Fits both limits?</text>
+  <text x="184.5" y="267" text-anchor="middle" class="teal sm">Decoded bytes and response size</text>
+  <rect x="373" y="214" width="196" height="70" rx="9" class="cream"/>
+  <text x="471" y="244" text-anchor="middle" class="amber b">Too large</text>
+  <text x="471" y="267" text-anchor="middle" class="amber sm">Increment dropped</text>
+  <path d="M339 249 L371 249" class="ink" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-ink)"/>
+  <path d="M184 285 L184 329" class="teal" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-teal)"/>
+  <text x="200" y="313" text-anchor="start" class="teal sm">Admitted</text>
+  <rect x="16" y="330" width="568" height="358" rx="9" class="white"/>
+  <rect x="30" y="346" width="540" height="100" rx="9" class="sky"/>
+  <rect x="45" y="371" width="46" height="46" rx="7" class="wash"/>
+  <text x="68" y="400" text-anchor="middle" class="soft big">1</text>
+  <text x="110" y="374" text-anchor="start" class="blue b">Mapped resource</text>
+  <text x="110" y="401" text-anchor="start" class="ink mid">Replace the latest value and signal a change.</text>
+  <text x="110" y="425" text-anchor="start" class="soft sm">A subsequent read sees the newest value.</text>
+  <rect x="30" y="460" width="540" height="100" rx="9" class="aqua"/>
+  <rect x="45" y="485" width="46" height="46" rx="7" class="wash"/>
+  <text x="68" y="514" text-anchor="middle" class="soft big">2</text>
+  <text x="110" y="488" text-anchor="start" class="teal b">Consuming delivery</text>
+  <text x="110" y="515" text-anchor="start" class="ink mid">Offer the result to matching waits in order.</text>
+  <text x="110" y="539" text-anchor="start" class="soft sm">If none accepts it, try the bounded inbox.</text>
+  <rect x="30" y="574" width="540" height="100" rx="9" class="lilac"/>
+  <rect x="45" y="599" width="46" height="46" rx="7" class="wash"/>
+  <text x="68" y="628" text-anchor="middle" class="soft big">3</text>
+  <text x="110" y="602" text-anchor="start" class="plum b">Optional Claude channel</text>
+  <text x="110" y="629" text-anchor="start" class="ink mid">Offer a live event on an enabled exact topic.</text>
+  <text x="110" y="653" text-anchor="start" class="soft sm">This check is independent of inbox delivery.</text>
+</svg>
