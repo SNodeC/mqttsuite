@@ -47,7 +47,7 @@
   <rect x="16" y="294" width="252" height="70" rx="8" class="wash"/>
   <use xlink:href="#ctrl" transform="translate(42 329)" class="ink"/>
   <text x="66" y="326" class="ink b">Observation settings</text>
-  <text x="66" y="348" class="soft">codex-bridge-client</text>
+  <text x="66" y="348" class="soft">codex-controller</text>
   <path class="line" d="M275 329H305" marker-end="url(#arrow-line)"/>
   <rect x="312" y="294" width="272" height="70" rx="8" class="white"/>
   <text x="328" y="324">Input topic, thread ID</text>

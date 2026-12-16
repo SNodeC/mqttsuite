@@ -54,7 +54,7 @@
   <path d="M106 536V510H170V483" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <path d="M286 536V510H222V483" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <rect x="31" y="539" width="177" height="72" rx="8" class="aqua"/>
-  <text x="119.5" y="570" class="teal b" text-anchor="middle">Bridge client</text>
+  <text x="119.5" y="570" class="teal b" text-anchor="middle">codex-controller</text>
   <text x="119.5" y="593" class="teal sm" text-anchor="middle">Observation control</text>
   <rect x="218" y="539" width="143" height="72" rx="8" class="lilac"/>
   <text x="289.5" y="570" class="plum b" text-anchor="middle">CodexUI</text>

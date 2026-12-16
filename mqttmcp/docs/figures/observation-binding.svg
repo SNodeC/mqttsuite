@@ -28,7 +28,7 @@
   <text x="312" y="269.5" class="teal sm" text-anchor="start">Result</text>
   <rect x="16" y="286" width="568" height="159" rx="9" class="white"/>
   <path transform="translate(48 314) scale(1)" d="M0-14L12-9V-1Q12 8 0 14Q-12 8-12-1V-9ZM-5-1L-1 3L6-5" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
-  <text x="77" y="320" class="plum big" text-anchor="start">codex-bridge-client</text>
+  <text x="77" y="320" class="plum big" text-anchor="start">codex-controller</text>
   <text x="565" y="319" class="plum b mid" text-anchor="end">Active controller</text>
   <path d="M34 338H566" class="rule"/>
   <text x="36" y="367" class="ink b mid" text-anchor="start">Control held</text>

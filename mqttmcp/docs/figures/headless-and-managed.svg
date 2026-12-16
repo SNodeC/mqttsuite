@@ -29,7 +29,7 @@
     <path d="M260 147L260 283" class="line dash" marker-end="url(#arrow-line)"/>
     <rect x="0" y="180" width="243" height="58" rx="8" class="white"/>
     <use xlink:href="#ctrl" transform="translate(26 209)" class="ink"/>
-    <text x="49" y="215" class="ink b">codex-bridge-client</text>
+    <text x="49" y="215" class="ink b">codex-controller</text>
     <path d="M42 241L42 283" class="line" marker-end="url(#arrow-line)"/>
     <text x="64" y="268" class="soft mid">Unix socket</text>
     <rect x="0" y="287" width="278" height="57" rx="8" class="wash"/>

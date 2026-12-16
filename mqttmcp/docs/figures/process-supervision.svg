@@ -31,7 +31,7 @@
   <path d="M107 319v23" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <rect x="22" y="344" width="170" height="72" rx="8" class="aqua"/>
   <text x="107" y="375" class="teal b" text-anchor="middle">Controller</text>
-  <text x="107" y="398" class="teal sm" text-anchor="middle">Bridge client</text>
+  <text x="107" y="398" class="teal sm" text-anchor="middle">codex-controller</text>
   <path d="M300 319v23" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <rect x="215" y="344" width="170" height="72" rx="8" class="lilac"/>
   <text x="300" y="375" class="plum b" text-anchor="middle">Bridge</text>

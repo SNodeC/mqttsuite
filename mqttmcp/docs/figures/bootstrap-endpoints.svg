@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="789" viewBox="0 0 600 740" role="img" aria-labelledby="title description">
   <title id="title">How a broker endpoint reaches both processes</title>
-  <desc id="description">An explicit port of 9883 overrides port 8884 in the deployment and the default TLS port of 8883. Apply the same override to the broker and to the bridge launching the stdio chain. The broker listens where MQTTMCP connects.</desc>
+  <desc id="description">An explicit port of 9883 overrides port 8884 in the deployment and the default TLS port of 8883. Apply the same override to the broker and to the controller launching the stdio chain. The broker listens where MQTTMCP connects.</desc>
   <style>
     .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} .red{fill:#a53036;color:#a53036} .rose{fill:#fce5e6;color:#fce5e6} text{fill:#152b42}
     @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} .red{fill:#ffaaa7;color:#ffaaa7} .rose{fill:#512a33;color:#512a33} text{fill:#eff5fc} }
@@ -45,15 +45,15 @@
   <rect x="16" y="437" width="278" height="200" rx="9" class="white"/>
   <rect x="306" y="437" width="278" height="200" rx="9" class="white"/>
   <text x="155" y="469" class="blue big" text-anchor="middle">Broker role</text>
-  <text x="445" y="469" class="plum big" text-anchor="middle">Bridge role</text>
+  <text x="445" y="469" class="plum big" text-anchor="middle">Controller role</text>
   <rect x="32" y="486" width="246" height="43" rx="7" class="sky"/>
   <text x="155" y="513.5" class="blue mono b" text-anchor="middle">mqttbroker</text>
   <rect x="321" y="486" width="248" height="43" rx="7" class="lilac"/>
-  <text x="445" y="513.5" class="plum mono b" text-anchor="middle">codex-bridge</text>
+  <text x="445" y="513.5" class="plum mono b" text-anchor="middle">codex-controller</text>
   <text x="155" y="568" class="blue b" text-anchor="middle">Listens on</text>
   <text x="155" y="597" class="blue mono b" text-anchor="middle">127.0.0.1:9883</text>
-  <text x="445" y="557" class="plum mid" text-anchor="middle">Starts Codex app-server</text>
-  <text x="445" y="581" class="teal mid" text-anchor="middle">which launches MQTTMCP</text>
+  <text x="445" y="557" class="plum mid" text-anchor="middle">Starts the private bridge</text>
+  <text x="445" y="581" class="teal mid" text-anchor="middle">Codex starts MQTTMCP</text>
   <text x="445" y="611" class="teal mono b" text-anchor="middle">Peer  127.0.0.1:9883</text>
   <rect x="16" y="652" width="568" height="72" rx="8" class="aqua"/>
   <path transform="translate(44 688) scale(1)" d="M14 0A14 14 0 1 1-14 0A14 14 0 1 1 14 0M-2-2H1V7M-2 7H4M0-8V-7" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>

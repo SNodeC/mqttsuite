@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="580" viewBox="0 0 600 544" role="img" aria-labelledby="title description">
   <title id="title">Local MQTTMCP deployment with a remote AI provider</title>
-  <desc id="description">The controller connects to the bridge over a Unix socket. The bridge starts Codex app-server, which starts MQTTMCP. Both child connections use stdio. MQTTMCP and independent MQTT clients connect to the local broker over TLS. Codex contacts an external model provider.</desc>
+  <desc id="description">The controller starts a private bridge, the bridge starts Codex app-server and Codex starts MQTTMCP. All three child connections use stdio. MQTTMCP and independent MQTT clients connect to the local broker over TLS. Codex contacts an external model provider.</desc>
   <style>
     .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .white{fill:#ffffff;color:#ffffff} .wash{fill:#e7edf4;color:#e7edf4} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} text{fill:#152b42}
     @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .white{fill:#1e2937;color:#1e2937} .wash{fill:#253445;color:#253445} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} text{fill:#eff5fc} }
@@ -23,7 +23,7 @@
   <text x="34" y="48" class="big">Local Linux host</text>
   <rect x="33" y="66" width="234" height="54" rx="8" class="wash"/>
   <use xlink:href="#ctrl" transform="translate(59 93)" class="soft"/>
-  <text x="83" y="99" class="soft b">codex-bridge-client</text>
+  <text x="83" y="99" class="soft b">codex-controller</text>
   <rect x="33" y="151" width="234" height="54" rx="8" class="wash"/>
   <use xlink:href="#bridge" transform="translate(59 178)" class="ink"/>
   <text x="83" y="184" class="ink b">codex-bridge</text>
@@ -36,8 +36,8 @@
   <rect x="33" y="406" width="234" height="54" rx="8" class="sky"/>
   <use xlink:href="#broker" transform="translate(59 433)" class="blue"/>
   <text x="83" y="439" class="blue b">MQTTBroker</text>
-  <path class="line" d="M70 124v22" marker-end="url(#arrow-line)"/>
-  <text x="90" y="141" class="soft">Unix socket</text>
+  <path class="line dash" d="M70 124v22" marker-end="url(#arrow-line)"/>
+  <text x="90" y="141" class="soft">stdio</text>
   <path class="line dash" d="M70 209v22" marker-end="url(#arrow-line)"/>
   <text x="90" y="226" class="soft">stdio</text>
   <path class="line dash" d="M70 294v22" marker-end="url(#arrow-line)"/>

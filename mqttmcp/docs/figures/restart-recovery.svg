@@ -45,7 +45,7 @@
   <path transform="translate(98 496) scale(0.82)" d="M6-7A6 6 0 1 1-6-7A6 6 0 1 1 6-7ZM-12 12Q-12 2 0 2Q12 2 12 12Z" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="98" y="529" class="plum b sm" text-anchor="middle">Controller</text>
   <text x="181" y="501" class="ink sm" text-anchor="start">The old grant ends. Check the new binding and ID.</text>
-  <text x="181" y="525" class="soft sm" text-anchor="start">Counters start again. The bridge can remain up.</text>
+  <text x="181" y="525" class="soft sm" text-anchor="start">Its private bridge exits. A listener can stay up.</text>
   <rect x="16" y="562" width="568" height="83" rx="9" class="white"/>
   <rect x="26" y="571" width="144" height="65" rx="9" class="lilac"/>
   <path transform="translate(98 591) scale(0.82)" d="M-15-11H15V8H-15ZM0 8V13M-8 13H8M-10-6L-5-2L-10 2M0 2H8" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>

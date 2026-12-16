@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="612" viewBox="0 0 600 574" role="img" aria-labelledby="title description">
-  <title id="title">Starting the broker, bridge and observation controller</title>
-  <desc id="description">Start the broker, then the bridge and then the controller. Codex app-server and MQTTMCP are child processes. Verify the provider, MCP tools, controller authority and active reception before publishing. The checks can complete at different times.</desc>
+  <title id="title">Starting the broker and a private observation controller</title>
+  <desc id="description">Start the broker and then the controller. The controller starts a private bridge, which starts Codex app-server. Codex starts MQTTMCP. Verify the provider, MCP tools, controller authority and active reception before publishing. The checks can complete at different times.</desc>
   <style>
     .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .wash{fill:#e7edf4;color:#e7edf4} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} text{fill:#152b42}
     @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .wash{fill:#253445;color:#253445} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} text{fill:#eff5fc} }
@@ -27,25 +27,24 @@
   <rect x="16" y="153" width="287" height="70" rx="8" class="aqua"/>
   <circle cx="41" cy="188" r="13" class="teal"/>
   <text x="41" y="194" class="b white" text-anchor="middle">2</text>
-  <text x="65" y="183" class="teal b">codex-bridge</text>
-  <text x="65" y="206" class="soft">Unix socket</text>
-  <text x="340" y="183">The bridge is listening</text>
-  <text x="340" y="206">on its Unix socket.</text>
+  <text x="65" y="183" class="teal b">codex-controller</text>
+  <text x="65" y="206" class="soft">Private stdio</text>
+  <text x="340" y="183">The controller starts</text>
+  <text x="340" y="206">its own bridge.</text>
   <rect x="50" y="241" width="253" height="70" rx="8" class="wash"/>
-  <text x="68" y="271" class="ink b">Codex app-server</text>
-  <text x="68" y="294" class="soft">Child of the bridge</text>
-  <text x="340" y="271">The bridge completes</text>
-  <text x="340" y="294">provider initialization.</text>
+  <text x="68" y="271" class="ink b">codex-bridge</text>
+  <text x="68" y="294" class="soft">Child of the controller</text>
+  <text x="340" y="271">The bridge starts</text>
+  <text x="340" y="294">Codex app-server.</text>
   <rect x="84" y="329" width="219" height="70" rx="8" class="aqua"/>
-  <text x="102" y="359" class="teal b">MQTTMCP</text>
-  <text x="102" y="382" class="soft">Child of Codex</text>
-  <text x="340" y="359">Codex can call tools in</text>
-  <text x="340" y="382">the selected thread.</text>
+  <text x="102" y="359" class="teal b">Codex app-server</text>
+  <text x="102" y="382" class="soft">Child of the bridge</text>
+  <text x="340" y="359">Codex starts MQTTMCP</text>
+  <text x="340" y="382">for this thread.</text>
   <rect x="16" y="428" width="287" height="70" rx="8" class="wash"/>
-  <circle cx="41" cy="463" r="13" class="ink"/>
-  <text x="41" y="469" class="b white" text-anchor="middle">3</text>
-  <text x="65" y="458" class="ink b">codex-bridge-client</text>
-  <text x="65" y="481" class="soft">Observation controller</text>
+  <use xlink:href="#info" transform="translate(41 463) scale(0.82)" class="teal"/>
+  <text x="65" y="458" class="ink b">Controller ready</text>
+  <text x="65" y="481" class="soft">Check events status</text>
   <text x="340" y="458">Control is granted and</text>
   <text x="340" y="481">reception is active.</text>
   <path class="rule" d="M18 138H582M18 413H582"/>

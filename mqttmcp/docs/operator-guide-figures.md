@@ -32,13 +32,13 @@ Example layout on one host. Use paths on the host that opens each file. For a ne
 
 ![The deployment file defines endpoints and process relationships. TLS settings establish trust. MQTTMCP enforces topic permissions. The controller selects the observation policy and conversation. Workspace instructions guide the model. The Codex profile selects the provider and account.](figures/configuration.svg)
 
-Check which component reads each setting. The controller selects the conversation, the workspace supplies instructions and MQTTMCP checks each topic against its grants.
+Check which component reads each setting. The controller can supply a procedure when it creates a thread. Workspace instructions apply separately. MQTTMCP checks each topic against its grants.
 
 ### 06 · How a broker endpoint reaches both processes
 
-![An explicit port of 9883 overrides port 8884 in the deployment and the default TLS port of 8883. Apply the same override to the broker and to the bridge launching the stdio chain. The broker listens where MQTTMCP connects.](figures/bootstrap-endpoints.svg)
+![An explicit port of 9883 overrides port 8884 in the deployment and the default TLS port of 8883. Apply the same override to the broker and to the controller launching the stdio chain. The broker listens where MQTTMCP connects.](figures/bootstrap-endpoints.svg)
 
-In the local stdio arrangement the bridge invocation supplies the broker address to its descendants. Use the role previews to check both ends before startup.
+In the private headless arrangement the controller invocation supplies the broker address to its descendants. Use the role previews to check both ends before startup.
 
 ### 07 · Trust and authorization boundaries
 
@@ -50,13 +50,13 @@ The rows identify different decision makers. For private MCP over stdio the proc
 
 ### 08 · Local reference deployment
 
-![The controller connects to the bridge over a Unix socket. The bridge starts Codex app-server, which starts MQTTMCP. Both child connections use stdio. MQTTMCP and independent MQTT clients connect to the local broker over TLS. Codex contacts an external model provider.](figures/local-deployment.svg)
+![The controller starts a private bridge, the bridge starts Codex app-server and Codex starts MQTTMCP. All three child connections use stdio. MQTTMCP and independent MQTT clients connect to the local broker over TLS. Codex contacts an external model provider.](figures/local-deployment.svg)
 
-In A1, start the broker, bridge and controller separately. The bridge listens on a Unix socket. The provider connection leaves the local host.
+In A1 start the broker and controller separately with `deployment.controller.json`. The private bridge has no listener. The provider connection leaves the local host.
 
 ### 09 · Local startup and readiness
 
-![Start the broker, then the bridge and then the controller. Codex app-server and MQTTMCP are child processes. Verify the provider, MCP tools, controller authority and active reception before publishing. The checks can complete at different times.](figures/startup.svg)
+![Start the broker and then the controller. The controller starts a private bridge, which starts Codex app-server. Codex starts MQTTMCP. Verify the provider, MCP tools, controller authority and active reception before publishing. The checks can complete at different times.](figures/startup.svg)
 
 Check provider readiness, control and the exact subscription before sending a non-retained test measurement. A running process alone cannot confirm reception.
 
@@ -112,13 +112,13 @@ Use separate bridges for simultaneous, independently controlled applications. Ch
 
 ![In these local examples each frontend connects to a listening bridge. The operator starts the headless roles. Codex Manager manages the graphical profile. The bridge owns its stdio app-server, which starts MQTTMCP. Both arrangements use an independent MQTT broker.](figures/headless-and-managed.svg)
 
-Both deployments use a listening bridge. Identify the owner of each process before starting the graphical profile alongside an existing application.
+Both examples use a listening bridge for handover. Manager runs `codex-controller` with `--json --events=false` to check readiness. The probe does not run the observation policy.
 
 ### 19 · Private, managed and external bridges
 
 ![CodexUI owns a private stdio bridge. Codex Manager can start a listening bridge alongside CodexUI. With an external profile CodexUI connects to a service that is already running. A separate controller can join only a listening bridge.](figures/bridge-ownership.svg)
 
-Check the bridge type before closing the window. An independently operated app-server stays under its own owner even when a private bridge exits.
+F1 shows the graphical owner. In A1, `codex-controller` owns its own private bridge. CodexUI reports private readiness directly. An independently operated app-server stays under its own owner even when a private bridge exits.
 
 ### 20 · Operating MQTTMCP with Claude Code
 
@@ -138,7 +138,7 @@ Compare the permitted filters with the active subscriptions. Permission to subsc
 
 ![One active controller on a bridge binds one exact MQTT topic to one selected conversation. Display ends locally. Context inserts external output. Turn requests inference in the selected conversation when eligible. A new conversation needs a workspace.](figures/observation-binding.svg)
 
-Read the policy branches as alternatives. An MQTT publication cannot choose a thread, assign a controller or grant permission to publish a reply.
+Check the selected thread ID. A new conversation can receive instructions at creation. Native skill selection applies to an explicit turn. Read the policy branches as alternatives. An MQTT publication cannot choose a thread, assign a controller or grant permission to publish a reply.
 
 ### 23 · Handing over control
 
@@ -156,7 +156,7 @@ Dashed arrows show ownership. Losing an owned bridge or MQTTMCP ends this superv
 
 ![Pause input, disable observations and allow the last wait to finish. Check active work and any publications. Release control and quit the client. Stop only owned processes and confirm the expected services are still available.](figures/controlled-shutdown.svg)
 
-This sequence applies to the local foreground example. For a managed or supervised group use its owner’s stop procedure after accounting for outstanding work.
+In A1 the controller stops its private bridge. For a separate listener, respect its owner. For a managed or supervised group use its owner’s stop procedure after accounting for outstanding work.
 
 ### 26 · Evidence along the message path
 
@@ -176,4 +176,4 @@ Find the last confirmed step in the exchange. If a turn or publication may alrea
 
 ![The effect of a restart depends on which process ended. A transient broker disconnect can leave older readings in MQTTMCP. Restarting MQTTMCP clears its in-memory data. Recheck saved conversations after app-server loss, restore control and observation grants, and account for owned children.](figures/restart-recovery.svg)
 
-Read the row for each stopped process, including any children that exited with it. An external service may still be running. Reconcile uncertain outcomes before repeating an action.
+Read the row for each stopped process, including any children that exited with it. An external service may still be running. An empty thread can lack saved history after a restart. Reconcile uncertain outcomes before repeating an action.

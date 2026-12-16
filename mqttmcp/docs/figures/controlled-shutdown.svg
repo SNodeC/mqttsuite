@@ -51,7 +51,7 @@
   <circle cx="52" cy="509" r="14" class="plum"/>
   <text x="52" y="515" class="white b mid" text-anchor="middle">6</text>
   <text x="87" y="506" class="plum b" text-anchor="start">Stop the processes you own</text>
-  <text x="87" y="531" class="ink sm" text-anchor="start">Stop the monitor, the bridge with its children and your broker.</text>
+  <text x="87" y="531" class="ink sm" text-anchor="start">Check child exit. Stop the monitor and your own broker.</text>
   <path d="M87 547H564" class="rule"/>
   <circle cx="52" cy="585" r="14" class="green"/>
   <text x="52" y="591" class="white b mid" text-anchor="middle">7</text>
