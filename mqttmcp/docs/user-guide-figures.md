@@ -148,7 +148,7 @@ These are three alternative uses of one sample. Each configuration gives the mod
 
 ### 23 · A reviewer with no MQTT output
 
-![A 24% reading enters the conversation under the context policy. AGENTS.md assigns the job and the review-probe skill supplies the procedure. After a hand reading of 37% the gap is 13 percentage points. Neither question requires an MQTT command.](figures/probe-review.svg)
+![A 24% reading enters the conversation under the context policy. AGENTS.md assigns the job and the review-probe skill is selected explicitly for each question. After a hand reading of 37% the gap is 13 percentage points. Neither question requires an MQTT command.](figures/probe-review.svg)
 
 Compare the original grower’s responsibilities with the reviewer’s. The same sensor data supports a different question and a narrower set of permissions.
 
@@ -176,7 +176,7 @@ The operator supplies the three services. The analyst starts one client, verifie
 
 ![In these local examples each frontend connects to a listening bridge. The operator starts the headless roles. Codex Manager manages the graphical profile. The bridge owns its stdio app-server, which starts MQTTMCP. Both arrangements use an independent MQTT broker.](figures/headless-and-managed.svg)
 
-Both examples use a listening bridge. Follow the dashed arrows to see who starts each process. The solid arrows show connections to existing listeners.
+Both examples use a listening bridge for handover. For an exclusive session, either codex-controller or CodexUI can instead own a private stdio bridge.
 
 ### 28 · Who has control of the bridge?
 
@@ -194,7 +194,7 @@ CodexUI lets the technician separate two investigations. Check the subscription 
 
 ![Each column is a separate deployment with its own client identity, grants, workspace and conversation. Each bridge permits one active controller with one authorized source and destination. Distinct CODEX_HOME directories can isolate profiles and session storage.](figures/independent-ai-applications.svg)
 
-Read each column from top to bottom. Each application has a distinct MQTT client ID, its own bridge and one controller. The broker distributes publications by subscription.
+In the two-application check the greenhouse uses a listening bridge and the energy controller owns its private bridge. The broker distributes publications by subscription.
 
 ### 31 · Where is the missing message?
 

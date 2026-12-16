@@ -38,30 +38,23 @@ The broker, MQTT clients and Codex processes run on one Linux host. The only rem
 
 ![Arrows distinguish connections to a listener from the launch of a child process.](figures/local-deployment.svg)
 
-You start three foreground roles. **MQTTBroker** accepts MQTT over TLS on `127.0.0.1:8883`. **codex-bridge** listens on a Unix socket and starts Codex app-server. The app-server starts **MQTTMCP** as the MCP server named `mqtt`. Both parent–child connections use standard input and output (stdio).
+Start **MQTTBroker** on `127.0.0.1:8883` with TLS. Then start **codex-controller**. It launches its own `codex-bridge`, which starts Codex app-server. Codex launches **MQTTMCP** as the MCP server named `mqtt`. Each parent communicates with its child through standard input and output (stdio).
 
-The third process, **codex-bridge-client**, connects to the bridge and acquires control. It associates one input topic with one Codex conversation. Its observation policy determines what happens when MQTTMCP returns a message. The two independent MQTT clients need only the broker address and certificate.
+The controller associates one MQTT topic with one Codex conversation. Its policy determines what happens when a reading arrives. The two independent MQTT clients need only the broker address and certificate.
 
 ### Software versions
 
-MQTTCLI, MQTTBroker and MQTTMCP share the MQTTSuite version. For the development builds of MQTTSuite, SNode.C and AISuite, match the source revisions below.
-
-| Software | Base version | Source revision |
-|:-----------------------------------------------|:-------------|:----------------|
-| MQTTSuite · MQTTCLI, MQTTBroker and MQTTMCP | v1.3.0 | `6498b7d43859` |
-| SNode.C · Network framework | v5.0.1 | `820562faf990` |
-| AISuite · Bridge and observation controller | v2.0.0 | `dd9983fd359f` |
-| Codex CLI and app-server | v0.162.1 | Pinned release |
+The reference builds use MQTTSuite v1.3.0 (MQTTCLI, MQTTBroker and MQTTMCP), SNode.C v5.0.1, AISuite v2.0.0 and Codex v0.162.1. The development builds share version numbers with earlier revisions. Check for `deployment.controller.json` in the bootstrap directory and an AISuite build with `codex-controller` and a private stdio bridge. Earlier controller configuration keys can be silently ignored.
 
 ## 2. Prerequisites and preparation
 
-Use a regular Linux account on a trusted test host with Bash, jq, OpenSSL and the `ss` utility. You need the MQTTSuite checkout containing `mqttmcp/bootstrap/`, the full MQTTBroker build, MQTTCLI with IPv4 TLS support, MQTTMCP, the AISuite bridge and observation client, and a compatible Codex installation. Use a private `XDG_RUNTIME_DIR` and a free TCP port 8883.
+Use a regular Linux account on a trusted test host with Bash, jq, OpenSSL and the `ss` utility. You need the MQTTSuite checkout containing `mqttmcp/bootstrap/`, the full MQTTBroker build, MQTTCLI with IPv4 TLS support, MQTTMCP, the AISuite bridge and observation controller, and a compatible Codex installation. Use a private `XDG_RUNTIME_DIR` and a free TCP port 8883.
 
 In **terminal 1**, start at the root of the MQTTSuite checkout. Check that the first command prints a path for every program. The port check should print nothing.
 
 ```bash
 command -v bash jq openssl ss mqttbroker mqttcli mqttmcp \
-  codex codex-bridge codex-bridge-client
+  codex codex-bridge codex-controller
 ss -H -ltn 'sport = :8883'
 mqttcli --version
 ```
@@ -76,30 +69,29 @@ Use a Codex profile already signed in to the intended provider, with access to a
 
 ### Reading `deployment.json`
 
-Run `bootstrap.sh` separately for the broker, bridge and controller with the same deployment file. The bootstrap uses the broker endpoint for both MQTTBroker and MQTTMCP. The controller finds the bridge in the same way.
-
-In [mqttmcp/bootstrap/deployment.json](../bootstrap/deployment.json), `{}` selects the defaults for a role.
+The broker and controller read the same file. Start from [deployment.controller.json](../bootstrap/deployment.controller.json). An empty object selects defaults. The `controller` entry tells the launcher who owns the private bridge.
 
 ```json
 {
   "mqttbroker": {},
-  "mqttmcp": {},
-  "app-server": {},
-  "bridge": {},
+  "mqttmcp": {"transport": "stdio"},
+  "app-server": {"transport": "stdio"},
+  "bridge": {"transport": "stdio"},
   "controller": { "config": "controller.conf" }
 }
 ```
 
-The broker listens on `127.0.0.1:8883` and the bridge on `127.0.0.1:4600`, both over TLS. The bridge starts the app-server, which starts MQTTMCP. Each child uses stdio.
+Only the broker needs a listening address. Its default is `127.0.0.1:8883` with TLS. MQTTMCP uses the same endpoint to connect.
 
 ### The greenhouse deployment
 
-The setup command creates `$run/deployment.json` with a Unix socket in your runtime directory. `--allow-subscribe` lets the controller request measurements. `--subscribe` starts collecting probe reports when MQTTMCP connects.
+The setup command adds the greenhouse permissions to a copy in `$run/deployment.json`. `--allow-subscribe` lets the controller request measurements. `--subscribe` starts collecting probe reports when MQTTMCP connects.
 
 ```json
 {
   "mqttbroker": {},
   "mqttmcp": {
+    "transport": "stdio",
     "args": [
       "--allow-subscribe", "greenhouse/measurements",
       "--subscribe",       "greenhouse/sensors/+/status",
@@ -107,18 +99,15 @@ The setup command creates `$run/deployment.json` with a Unix socket in your runt
       "--allow-publish",   "greenhouse/shade/+/set"
     ]
   },
-  "app-server": {},
-  "bridge": {
-    "transport": "unix",
-    "path": "/run/user/1000/mqttmcp-greenhouse/bridge.sock"
-  },
+  "app-server": {"transport": "stdio"},
+  "bridge": {"transport": "stdio"},
   "controller": { "config": "controller.conf" }
 }
 ```
 
 The `+` in `greenhouse/shade/+/set` permits **any single shade identifier**. The workspace instructions select `east` and `west`. Restricting MQTTMCP itself to those two shades would require two exact grants in place of the wildcard.
 
-The controller reads its topic, conversation and policy from `controller.conf` beside this file. You can change the policy without restarting the broker or bridge.
+The controller reads its topic, conversation and policy from `controller.conf` beside this file. Changing policy here restarts the controller and its children. The broker stays up.
 
 ### How Codex finds MQTTMCP
 
@@ -126,7 +115,7 @@ When the bridge starts Codex app-server, the bootstrap supplies `mcp_servers.mqt
 
 ### Prepare the local deployment
 
-Open five Bash terminals as the same user. In **each terminal**, run these two lines from the checkout root. Keep the shells open throughout the demonstration.
+Open four Bash terminals as the same user. In **each terminal**, run these two lines from the checkout root. Keep the shells open throughout the demonstration.
 
 ```bash
 cd mqttmcp/bootstrap
@@ -147,24 +136,23 @@ Keep the printed path. The workspace holds the grower’s instructions. It must 
 Generate the greenhouse deployment from the supplied file. The command leaves the original intact. Use **`"$run/deployment.json"`** for every bootstrap command that follows.
 
 ```bash
-jq --arg socket "$run/bridge.sock" '
-  .bridge = {transport: "unix", path: $socket}
-  | .mqttmcp.args = [
+jq '
+  .mqttmcp.args = [
       "--allow-subscribe", "greenhouse/measurements",
       "--subscribe",       "greenhouse/sensors/+/status",
       "--allow-publish",   "greenhouse/assessment",
       "--allow-publish",   "greenhouse/shade/+/set"
     ]
-' deployment.json > "$run/deployment.json"
+' deployment.controller.json > "$run/deployment.json"
 
 jq . "$run/deployment.json"
 ```
 
-Check the printed socket path and topic permissions against the greenhouse example. Then create `controller.conf` beside the generated file. The first start creates a conversation in the greenhouse workspace and displays incoming messages locally.
+Check the three stdio links and topic permissions against the greenhouse example. Then create `controller.conf` beside the generated file. The first start creates a conversation in the greenhouse workspace and displays incoming messages locally.
 
 ```bash
 cat > "$run/controller.conf" <<EOF
-[codex-client]
+[codex-controller]
 event-topic="greenhouse/measurements"
 event-thread="new"
 event-workspace="$workspace"
@@ -224,9 +212,9 @@ The broker in this example uses server authentication only. Its loopback address
 
 ## 3. Starting the environment
 
-The first three terminals each run one foreground role. Use terminal 4 for the independent subscriber and terminal 5 for the sensor. The terminal numbers stay the same when the observation policy changes.
+The broker and controller each have their own terminal. Keep terminal 3 for the independent subscriber and terminal 4 for the sensor.
 
-![Five terminals let you follow a reading from the publisher to the controller and back to the subscriber.](figures/terminals.svg)
+![Four terminals let you follow a reading from the publisher to the controller and back to the subscriber.](figures/terminals.svg)
 
 ### Terminal 1 · Start MQTTBroker
 
@@ -242,18 +230,10 @@ ss -H -ltn 'sport = :8883'
 
 There should now be one `LISTEN` entry for `127.0.0.1:8883`. A listening socket is the first check. The subscriber will also verify the TLS connection and the MQTT subscription.
 
-### Terminal 2 · Start the bridge
+### Terminal 2 · Start the observation controller
 
 ```bash
-./bootstrap.sh bridge "$run/deployment.json" --tls-dir "$run/tls"
-```
-
-Look for `codex-bridge: unix listener bound at` followed by the socket path. The bridge passes the broker certificate location through to its child processes. Codex and MQTTMCP need no separate startup commands.
-
-### Terminal 3 · Start the observation controller
-
-```bash
-./bootstrap.sh controller "$run/deployment.json"
+./bootstrap.sh controller "$run/deployment.json" --tls-dir "$run/tls"
 ```
 
 Wait for a `client.observations` report with the following fields. Reports include more detail than the excerpt. To request another report, type `events status` directly into the running client and press Enter.
@@ -261,6 +241,7 @@ Wait for a `client.observations` report with the following fields. Reports inclu
 ```json
 {
   "kind": "client.observations",
+  "connected": true,
   "controller": true,
   "providerReady": true,
   "conversation": "<thread-id>",
@@ -279,13 +260,13 @@ The controller checks the MQTT connection and requests the exact measurement sub
 
 ## 4. Receiving MQTT measurements through MCP
 
-### Terminal 4 · Subscribe before publishing
+### Terminal 3 · Subscribe before publishing
 
 The independent monitor subscribes to `greenhouse/#` to follow the whole exchange. The controller requires an exact `event-topic`. Only `greenhouse/measurements` can trigger inference under the `turn` policy, so the shade commands cannot start another turn.
 
 ![Wildcards belong in filters. Each publication carries a concrete topic name.](figures/greenhouse-topics.svg)
 
-Start the monitor in **terminal 4**. Leave it running until shutdown.
+Start the monitor in **terminal 3**. Leave it running until shutdown.
 
 ```bash
 mqttcli --config-file /dev/null in-mqtts --disabled=false \
@@ -298,9 +279,9 @@ mqttcli --config-file /dev/null in-mqtts --disabled=false \
 
 Look for `MQTT Subscribe`, the filter `greenhouse/#` and the acknowledgement `r: 0` for the default quality of service. The monitor can now see new publications. The example uses non-retained messages, so a late subscriber can miss them.
 
-### Terminal 5 · Publish the first reading
+### Terminal 4 · Publish the first reading
 
-In **terminal 5**, keep the common publisher arguments in a Bash array. The array lives in this shell. Each invocation of MQTTCLI makes an independent MQTT connection.
+In **terminal 4**, keep the common publisher arguments in a Bash array. The array lives in this shell. Each invocation of MQTTCLI makes an independent MQTT connection.
 
 ```bash
 publisher=(
@@ -318,15 +299,15 @@ afternoon='{"temperature":34.8,"humidity":82,"soil_moisture":24,
 "${measurement[@]}" --message "$afternoon" socket --reconnect=false
 ```
 
-The publisher should return to the shell. In **terminal 4**, look for `greenhouse/measurements` and all five values. In **terminal 3**, find `observation` in the `processing` report. Its `payload` field contains the original JSON as a string, with escaped quotation marks and a `\n` for the line break.
+The publisher should return to the shell. In **terminal 3**, look for `greenhouse/measurements` and all five values. In **terminal 2**, find `observation` in the `processing` report. Its `payload` field contains the original JSON as a string, with escaped quotation marks and a `\n` for the line break.
 
 ![With `display` selected, the waiting MCP call returns the publication to the controller.](figures/observation.svg)
 
-**First success.** The controller shows `accepted` equal to 1, `started` equal to 0 and the same sensor values as the subscriber. Terminal 4 should show neither an assessment nor a shade command. The reading has crossed the MQTT and MCP connections without entering the conversation or starting inference.
+**First success.** The controller shows `accepted` equal to 1, `started` equal to 0 and the same sensor values as the subscriber. Terminal 3 should show neither an assessment nor a shade command. The reading has crossed the MQTT and MCP connections without entering the conversation or starting inference.
 
 ## 5. Interpreting a reading with AI
 
-In **terminal 3**, enter the following commands one at a time directly into the running client. Wait for `disabled` after the first command. The controller keeps its connection and the conversation remains available. Enabling `watch` makes the model’s reply visible in the stream of Codex notifications.
+In **terminal 2**, enter the following commands one at a time directly into the running client. Wait for `disabled` after the first command. The controller keeps its connection and the conversation remains available. Enabling `watch` makes the model’s reply visible in the stream of Codex notifications.
 
 ```text
 events disable
@@ -345,15 +326,15 @@ Look for the assistant’s message and the corresponding `turn/completed` notifi
 
 ![The conversation supplies context. Publishing also requires an authorized tool call for the chosen topic.](figures/inference-context.svg)
 
-The wording and percentages can vary. The temperature range comes from `AGENTS.md`. If the answer misses it, check the workspace and instructions before proceeding. Terminal 4 should still show only the measurement.
+The wording and percentages can vary. The temperature range comes from `AGENTS.md`. If the answer misses it, check the workspace and instructions before proceeding. Terminal 3 should still show only the measurement.
 
 ### Check two probes with one subscription
 
 Does the soil really need water, or should the grower check the probe first? This optional check adds one potentially billable question. To skip it, continue to section 6.
 
-In `greenhouse/sensors/+/status`, the wildcard `+` matches exactly one topic level, here the probe name. A single subscription covers both probes and excludes measurements, assessments and shade commands. Each probe publishes to its own topic.
+In `greenhouse/sensors/+/status`, the wildcard `+` matches exactly one topic level, here the probe name. The filter covers air, soil and both shade sensors. Here we publish just the air and soil reports. Measurements, assessments and shade commands fall outside this filter.
 
-Leave observation handling disabled in terminal 3. MQTTMCP keeps its broker subscriptions while the controller is idle. In **terminal 5**, publish each report once.
+Leave observation handling disabled in terminal 2. MQTTMCP keeps its broker subscriptions while the controller is idle. In **terminal 4**, publish each report once.
 
 ```bash
 "${publisher[@]}" --topic greenhouse/sensors/air/status \
@@ -363,14 +344,14 @@ Leave observation handling disabled in terminal 3. MQTTMCP keeps its broker subs
   --message 'calibration_due' socket --reconnect=false
 ```
 
-Check **terminal 4** for both reports. The independent monitor sees them through `greenhouse/#`. This multi-level filter also covers the measurement and all three application outputs.
+Check **terminal 3** for both reports. The independent monitor sees them through `greenhouse/#`. This multi-level filter also covers the measurement and all three application outputs.
 
 ```text
 greenhouse/sensors/air/status     ok
 greenhouse/sensors/soil/status    calibration_due
 ```
 
-In **terminal 3**, wait for the previous turn to finish. Leave `watch on` active and ask the question in the same conversation using the saved thread ID.
+In **terminal 2**, wait for the previous turn to finish. Leave `watch on` active and ask the question in the same conversation using the saved thread ID.
 
 ```text
 turn <thread-id> Check sensor status. Which probe needs attention?
@@ -380,7 +361,7 @@ Look for two calls to `mqtt_receive`. Both must use the exact filter `greenhouse
 
 > The air probe reports normal operation. The soil probe is due for calibration. Check it before relying on the 24% reading.
 
-The reports entered the conversation because the grower asked for them. Terminal 4 should show neither an assessment nor a shade command. To repeat the check, publish both reports again before asking the question.
+The reports entered the conversation because the grower asked for them. Terminal 3 should show neither an assessment nor a shade command. To repeat the check, publish both reports again before asking the question.
 
 ## 6. Updating the conversation without inference
 
@@ -388,7 +369,7 @@ Clouds have moved over the greenhouse. The grower wants the latest reading avail
 
 ### Keep the same conversation
 
-Leave the broker, bridge and subscriber running. Hold off on sending readings. In **terminal 3**, wait for the typed turn to finish. Enter the following commands separately, waiting for confirmation of the release before quitting.
+Keep the broker and subscriber running. Quitting the controller stops its private bridge, app-server and MQTTMCP. Hold off on sending readings. In **terminal 2**, wait for the typed turn to finish. Enter the following commands separately, waiting for confirmation of the release before quitting.
 
 ```text
 watch off
@@ -403,17 +384,17 @@ event-thread="<thread-id>"
 event-policy="context"
 ```
 
-Restart only the controller in **terminal 3**.
+Restart the controller and its children in **terminal 2**.
 
 ```bash
-./bootstrap.sh controller "$run/deployment.json"
+./bootstrap.sh controller "$run/deployment.json" --tls-dir "$run/tls"
 ```
 
 Enter `events status`. Check the saved ID in `conversation`, the policy `context` and the state `receiving`. Enter `watch on` to see turn notifications. The restarted controller has fresh counters.
 
 ### Publish a different reading
 
-In **terminal 5**, send a measurement with values that have never appeared in the conversation.
+In **terminal 4**, send a measurement with values that have never appeared in the conversation.
 
 ```bash
 mild='{"temperature":26.4,"humidity":67,"soil_moisture":39,
@@ -421,7 +402,7 @@ mild='{"temperature":26.4,"humidity":67,"soil_moisture":39,
 "${measurement[@]}" --message "$mild" socket --reconnect=false
 ```
 
-**Terminal 4** should show only the new measurement. In **terminal 3**, wait for the insertion to complete and check `events status`. Look for these fields in the report.
+**Terminal 3** should show only the new measurement. In **terminal 2**, wait for the insertion to complete and check `events status`. Look for these fields in the report.
 
 ```json
 { "accepted": 1, "inserted": 1, "started": 0 }
@@ -431,7 +412,7 @@ mild='{"temperature":26.4,"humidity":67,"soil_moisture":39,
 
 ### Ask about the greenhouse
 
-In **terminal 3**, enter `events disable` and wait for `disabled`. The reading stays in the conversation even with reception disabled. Use the same thread ID for the question below. **Asking starts a potentially billable turn.**
+In **terminal 2**, enter `events disable` and wait for `disabled`. The reading stays in the conversation even with reception disabled. Use the same thread ID for the question below. **Asking starts a potentially billable turn.**
 
 ```text
 turn <thread-id> What is the current situation in the greenhouse?
@@ -439,7 +420,7 @@ turn <thread-id> What is the current situation in the greenhouse?
 
 > The greenhouse is at 26.4 °C, within the daytime target. Relative humidity is 67% and soil moisture reads 39%. The east sensor reports 210 W/m² and the west sensor 310 W/m².
 
-The wording can vary. Compare the values with terminal 4 and check in terminal 3 that Codex made no new MQTT tool call. The question supplied no numbers. The reading was already in the conversation.
+The wording can vary. Compare the values with terminal 3 and check in terminal 2 that Codex made no new MQTT tool call. The question supplied no numbers. The reading was already in the conversation.
 
 ## 7. MQTT-triggered inference and shade commands
 
@@ -447,7 +428,7 @@ The wording can vary. Compare the values with terminal 4 and check in terminal 3
 
 ### Let the next measurement start a turn
 
-Wait for `turn/completed` in **terminal 3**. Keep the same conversation and let the next reading initiate the analysis.
+Wait for `turn/completed` in **terminal 2**. Keep the same conversation and let the next reading initiate the analysis.
 
 With reception still disabled, enter `watch off`, `release` and `quit` separately. Wait for the release confirmation before quitting. In `"$run/controller.conf"`, keep the thread ID and change only the policy.
 
@@ -455,19 +436,19 @@ With reception still disabled, enter `watch off`, `release` and `quit` separatel
 event-policy="turn"
 ```
 
-**Each automatic turn can incur charges.** MQTTMCP may have buffered readings while the controller was stopped. Use a trusted test publisher and keep this controller as the only writer to the idle conversation.
+**Each automatic turn can incur charges.** The private inbox starts empty. Wait for `receiving` before publishing a new measurement. Use a trusted test publisher and keep this controller as the only writer to the idle conversation.
 
-Restart just the controller in **terminal 3**.
+Restart the controller and its children in **terminal 2**.
 
 ```bash
-./bootstrap.sh controller "$run/deployment.json"
+./bootstrap.sh controller "$run/deployment.json" --tls-dir "$run/tls"
 ```
 
 Use `events status` to verify the saved ID, `policy` set to `turn` and `state` set to `receiving`. Both `controller` and `providerReady` should be true. Counters start afresh.
 
 ### Start with morning sun
 
-In **terminal 5**, simulate a hot morning. Keep the air and soil readings from section 4 and swap the two irradiance values. The east half now receives more sunlight. Send one message and watch **terminal 4**. No typed question is needed.
+In **terminal 4**, simulate a hot morning. Keep the air and soil readings from section 4 and swap the two irradiance values. The east half now receives more sunlight. Send one message and watch **terminal 3**. No typed question is needed.
 
 ```bash
 morning='{"temperature":34.8,"humidity":82,"soil_moisture":24,
@@ -477,7 +458,7 @@ morning='{"temperature":34.8,"humidity":82,"soil_moisture":24,
 
 ### Verify all three MQTT outputs
 
-Look for the incoming reading and three new publications in **terminal 4**. This example omits MQTTCLI log prefixes. The model chooses the percentages, so your values may differ.
+Look for the incoming reading and three new publications in **terminal 3**. This example omits MQTTCLI log prefixes. The model chooses the percentages, so your values may differ.
 
 ```text
 greenhouse/measurements
@@ -497,11 +478,11 @@ greenhouse/shade/west/set
 
 Check each command against the corresponding percentage in the assessment. Both payloads should contain only decimal digits representing an integer from 0 to 100. In this example the east shade should close further than the west shade.
 
-In **terminal 3**, enter `events status`. After one successful automatic turn, `accepted`, `started` and `completed` should each reach 1. One completed turn can involve several tool calls. At QoS 0, `mqtt_publish` reports local submission. Each publication can succeed or fail independently. Check all three topics in terminal 4 before proceeding.
+In **terminal 2**, enter `events status`. After one successful automatic turn, `accepted`, `started` and `completed` should each reach 1. One completed turn can involve several tool calls. At QoS 0, `mqtt_publish` reports local submission. Each publication can succeed or fail independently. Check all three topics in terminal 3 before proceeding.
 
 ### Move the sunlight to the west
 
-Wait until the turn has completed and the controller reports `receiving` again. In **terminal 5**, reuse the afternoon reading from section 4. Only the two irradiance values change. This publication starts another potentially billable turn.
+Wait until the turn has completed and the controller reports `receiving` again. In **terminal 4**, reuse the afternoon reading from section 4. Only the two irradiance values change. This publication starts another potentially billable turn.
 
 ```bash
 "${measurement[@]}" --message "$afternoon" socket --reconnect=false
@@ -523,7 +504,7 @@ The west shade should now receive the higher target. The two percentages need no
 
 ### Open both shades under cloud
 
-Wait for the previous turn to complete and reception to resume. In **terminal 5**, send one last reading. This starts a third potentially billable turn.
+Wait for the previous turn to complete and reception to resume. In **terminal 4**, send one last reading. This starts a third potentially billable turn.
 
 ```bash
 cloudy='{"temperature":21,"humidity":72,"soil_moisture":38,
@@ -531,7 +512,7 @@ cloudy='{"temperature":21,"humidity":72,"soil_moisture":38,
 "${measurement[@]}" --message "$cloudy" socket --reconnect=false
 ```
 
-The greenhouse is below its daytime target and both halves of the roof receive little sunlight. The grower’s instructions call for opening both shades fully. Check **terminal 4** for an assessment and a separate zero on each command topic.
+The greenhouse is below its daytime target and both halves of the roof receive little sunlight. The grower’s instructions call for opening both shades fully. Check **terminal 3** for an assessment and a separate zero on each command topic.
 
 ```text
 greenhouse/assessment
@@ -563,20 +544,19 @@ The broker has no knowledge of the conversation. The controller selects the thre
 
 ## 8. Stopping the environment
 
-Stop sending readings in terminal 5. In **terminal 3**, enter `events disable` and check `events status`. Disabling observations leaves a turn already in progress running. Wait for its outcome and check terminal 4. Allow the pending wait to expire before releasing control. The default wait lasts up to five seconds.
+Stop sending readings in terminal 4. In **terminal 2**, enter `events disable` and check `events status`. Disabling observations leaves a turn already in progress running. Wait for its outcome and check terminal 3. Allow the pending wait to expire before releasing control. The default wait lasts up to five seconds.
 
-Enter `release` and then `quit` in terminal 3. Press **Ctrl+C** in terminal 4 to stop the subscriber, then in terminal 2 to stop the bridge and its child processes. Stop MQTTBroker last with **Ctrl+C** in terminal 1.
+In terminal 2 enter `release`, wait for confirmation and enter `quit`. Wait for the controller and its children to exit. Press **Ctrl+C** in terminal 3 to stop the subscriber, then in terminal 1 to stop MQTTBroker.
 
 ### Verify shutdown and prepare for another run
 
-In terminal 1, check that neither listener remains. Both commands should produce no output. Confirm that all foreground commands have returned to their shells.
+Confirm that the foreground commands have returned to their shells. The broker was the only listener. In terminal 1 this check should now print nothing.
 
 ```bash
 ss -H -ltn 'sport = :8883'
-ss -H -lx | grep -F -- "$run/bridge.sock"
 ```
 
-Shutdown preserves the workspace and Codex conversation. The run files and test key remain until you remove them or your login session clears its runtime directory.
+The workspace survives shutdown. A conversation with saved exchanges can be resumed by ID. An empty thread may have no saved history. The run files and test key remain until you remove them or your login session clears its runtime directory.
 
 Before restarting, set `event-policy="display"` in `controller.conf` to avoid unexpected charges. Keep the thread ID to resume the same conversation or choose `new` for a fresh one. Reuse valid certificates. For a clean start, move the stopped run directory aside privately and repeat section 2. Certificate generation requires a new TLS directory.
 
@@ -584,7 +564,7 @@ Before restarting, set `event-policy="display"` in `controller.conf` to avoid un
 
 **The broker or subscriber fails to start.** Check whether another service owns port 8883. Leave other services alone. For TLS errors, check that the broker and clients use certificates from the same run and the seven-day certificate is still valid.
 
-**The controller never reaches `receiving`.** Check the bridge socket path, provider sign-in and the controller’s `reason` field. Another frontend may own control. For `consumer already waiting`, let the old wait finish and check that no second consumer is active. Correct the cause, then use `events resume` if suspended or restart the controller if it exited. Check the thread ID before any restart.
+**The controller never reaches `receiving`.** Check the private bridge launch, broker certificate, provider sign-in and the controller’s `reason` field. Check the `[codex-controller]` section and the thread ID. If the controller exited, restart it with `--tls-dir` after correcting the cause.
 
 **The subscriber sees the reading, but the controller does not.** Compare the exact input topic with `event-topic` and the subscription grant. Check `accepted` and `dropped`. Only `display` includes the full observation in the report. An increasing `timeouts` count alone is normal when no new reading arrives.
 
@@ -596,4 +576,4 @@ Before restarting, set `event-policy="display"` in `controller.conf` to avoid un
 
 The MQTTSuite checkout contains the [deployment notes](deployment.md), the [MQTTMCP tool and configuration reference](../../docs/guides/mqttmcp.md) and the [AISuite integration guide](../../docs/guides/mqttmcp-aisuite.md). The [deployment schema](../bootstrap/deployment.schema.json) defines the available roles and transports.
 
-The planned **System Documentation** covers message flow, the **Operator’s Guide** covers deployment and recovery, and the **User’s Guide** develops further applications. The **Conference Presentation** explores the distributed system behind these examples.
+See the [User’s Guide](user-guide.md) for other applications and the [System Guide](system-guide.md) for the architecture and message lifecycles.

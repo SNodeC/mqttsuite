@@ -33,7 +33,7 @@
   <rect x="407" y="60" width="162" height="70" rx="8" class="lilac"/>
   <use xlink:href="#ai" transform="translate(488 81)" class="plum"/>
   <text x="488" y="116" class="plum b" text-anchor="middle">Codex</text>
-  <text x="300" y="155" class="soft sm" text-anchor="middle">The bridge client requests a turn for a selected conversation.</text>
+  <text x="300" y="155" class="soft sm" text-anchor="middle">The controller requests a turn for a selected conversation.</text>
   <rect x="16" y="187" width="276" height="66" rx="8" class="mint"/>
   <use xlink:href="#pot" transform="translate(42 220)" class="green"/>
   <text x="65" y="215" class="green b">Greenhouse</text>
