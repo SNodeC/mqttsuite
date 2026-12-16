@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.18)
 
 find_package(
-    snodec 5.0.1 REQUIRED
+    snodec 6.0.0 REQUIRED
     COMPONENTS mqtt-client
                net-in-stream-legacy
                net-in-stream-tls

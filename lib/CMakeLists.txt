@@ -57,7 +57,7 @@ target_compile_options(
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
-    snodec
+    snodec 6.0.0
     COMPONENTS mqtt http-server-express
     REQUIRED
 )
