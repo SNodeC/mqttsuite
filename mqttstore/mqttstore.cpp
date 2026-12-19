@@ -9,7 +9,7 @@
  * any later version.
  */
 
-#include "SocketContextFactory.h"
+#include "SocketContextFactory.h" // IWYU pragma: keep  // SocketClient checks the factory base class.
 #include "config.h"
 #include "lib/ConfigSections.h"
 

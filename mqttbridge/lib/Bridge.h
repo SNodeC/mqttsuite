@@ -51,7 +51,7 @@ namespace iot::mqtt {
 } // namespace iot::mqtt
 
 namespace mqtt::bridge::lib {
-    class Mqtt; // IWYU pragma: export
+    class Mqtt;
 } // namespace mqtt::bridge::lib
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS

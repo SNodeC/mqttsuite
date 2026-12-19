@@ -44,16 +44,11 @@
 #include <express/Response.h>
 #include <web/http/server/SocketContext.h>
 
-// IWYU pragma: no_include <nlohmann/detail/json_ref.hpp>
-
-struct tm;
-
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include "lib/Log.h"
 
 #include <ctime>
-#include <functional>
 #include <iomanip>
 #include <nlohmann/json.hpp>
 #include <sstream>

@@ -14,7 +14,6 @@
 #include "SocketContextFactory.h"
 #include "lib/ConfigSections.h"
 
-#include <core/EventReceiver.h>
 #include <core/SNodeC.h>
 #include <core/file/File.h>
 #include <core/socket/stream/stdio/DescriptorOwnership.h>
@@ -27,6 +26,7 @@
 #include <net/in/stream/legacy/SocketClient.h>
 #include <net/in/stream/tls/SocketClient.h>
 #include <net/stdio/config/ConfigAddress.h>
+#include <net/stdio/phy/stream/PhysicalSocket.h>
 #include <net/stdio/stream/Server.h>
 #include <net/stdio/stream/config/ConfigServer.h>
 #include <utils/Config.h>
@@ -46,12 +46,16 @@
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <stdexcept>
-#include <string>
+#include <string> // IWYU pragma: keep  // std::getline and std::string
 #include <sys/stat.h>
 #include <system_error>
 #include <unistd.h>
 
 #endif
+
+namespace mcp::server {
+    class Config;
+}
 
 using namespace mqtt::mqttmcp;
 
@@ -125,7 +129,8 @@ int main(int argc, char* argv[]) {
     const express::tls::in::WebApp https("mcp-https");
     const auto configureHttp = [](auto* settings, std::uint16_t port) {
         settings->Local::setHost("127.0.0.1")->setPort(port);
-        auto* server = settings->net::config::ConfigInstance::template getSubCommand<web::http::server::ConfigHttpServer>();
+        web::http::server::ConfigHttpServer* server =
+            settings->net::config::ConfigInstance::template getSubCommand<web::http::server::ConfigHttpServer>();
         server->setAllowPipelining(false)->setMaximumPendingRequests(1);
         server->getParserConfig()->setMaximumBodyBytes(1048576)->setMaximumHeaderBytes(65536)->setMaximumHeaderFields(100);
         settings->Connection::setMaximumWriteQueueBytes(1048576);

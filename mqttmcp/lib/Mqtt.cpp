@@ -15,6 +15,7 @@
 #include "MqttMcp.h"
 #include "lib/Log.h"
 
+#include <functional>
 #include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/packets/Connack.h>
 #include <iot/mqtt/packets/Puback.h>

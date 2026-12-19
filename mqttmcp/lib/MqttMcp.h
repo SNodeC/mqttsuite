@@ -12,11 +12,10 @@
 #ifndef MQTTMCP_LIB_MQTTMCP_H
 #define MQTTMCP_LIB_MQTTMCP_H
 
-#include <core/timer/Timer.h>
+#include <core/timer/Timer.h> // IWYU pragma: keep  // Timer members require a complete type.
 #include <iot/mqtt/Mqtt.h>
 #include <mcp/Types.h>
 #include <mcp/server/Reply.h>
-#include <mcp/server/Request.h>
 #include <mcp/server/Server.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
@@ -32,6 +31,15 @@
 #include <vector>
 
 #endif
+
+namespace mcp::server {
+    class RequestContext;
+    struct ToolCall;
+} // namespace mcp::server
+
+namespace iot::mqtt::packets {
+    class Publish;
+}
 
 namespace mqtt::mqttmcp::lib {
     class Mqtt;

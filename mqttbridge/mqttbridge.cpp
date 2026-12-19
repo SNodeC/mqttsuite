@@ -40,7 +40,7 @@
  */
 
 #include "ConfigBridge.h"
-#include "SocketContextFactory.h"
+#include "SocketContextFactory.h" // IWYU pragma: keep  // SocketClient checks the factory base class.
 #include "config.h"
 #include "lib/BridgeStore.h"
 #include "lib/Mqtt.h"
@@ -62,7 +62,6 @@
 
 #include <utility>
 //
-#include <nlohmann/json_fwd.hpp>
 //
 
 // Select necessary include files

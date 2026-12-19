@@ -53,7 +53,6 @@
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include <algorithm>
-#include <functional>
 #include <tuple>
 
 #endif

@@ -47,7 +47,6 @@
 
 #include "lib/Log.h"
 
-#include <cmath>
 #include <exception>
 #include <fstream>
 #include <list>

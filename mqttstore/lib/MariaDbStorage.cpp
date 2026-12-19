@@ -24,7 +24,6 @@
 #include <cctype>
 #include <exception>
 #include <functional>
-#include <map>
 #include <sstream>
 #include <stdexcept>
 #include <utility>

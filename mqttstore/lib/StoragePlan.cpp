@@ -16,7 +16,6 @@
 #include <exception>
 #include <fstream>
 #include <iterator>
-#include <map>
 #include <nlohmann/json-schema.hpp>
 #include <nlohmann/json.hpp>
 #include <sstream>

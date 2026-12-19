@@ -54,18 +54,13 @@
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
-// IWYU pragma: no_include <nlohmann/detail/json_ref.hpp>
-
 #include "lib/Log.h"
 
 #include <cstdint>
 #include <ctime>
-#include <functional>
 #include <iomanip>
 #include <sstream>
 #include <utility>
-
-struct tm;
 
 #endif // DOXYGEN_SHOULD_SKIP_THIS
 

@@ -46,16 +46,15 @@
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
-#include <nlohmann/json-schema.hpp>
-
 #include <map>
+#include <nlohmann/json-schema.hpp>
 #include <nlohmann/json.hpp>
-// IWYU pragma: no_include <nlohmann/json_fwd.hpp>
 #include <string>
 
 #endif // DOXYGEN_SHOULD_SKIP_THIS
 
 namespace mqtt::bridge::lib {
+    class Mqtt;
 
     class BridgeStore {
     private:

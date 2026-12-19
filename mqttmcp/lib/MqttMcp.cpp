@@ -20,9 +20,9 @@
 #include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/Topic.h>
 #include <iot/mqtt/packets/Publish.h>
-#include <iot/mqtt/types/String.h>
 #include <mcp/Protocol.h>
 #include <mcp/server/Reply.h>
+#include <mcp/server/Request.h>
 #include <mcp/server/Results.h>
 #include <mcp/server/Server.h>
 #include <utils/base64.h>
@@ -37,8 +37,6 @@
 #include <stdexcept>
 #include <utility>
 #include <variant>
-
-// IWYU pragma: no_include <nlohmann/detail/json_ref.hpp>
 
 #endif
 

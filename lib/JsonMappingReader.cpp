@@ -45,7 +45,6 @@
 // IWYU pragma: no_include <cmath>
 // IWYU pragma: no_include <compare>
 // IWYU pragma: no_include <map>
-// IWYU pragma: no_include <nlohmann/detail/json_ref.hpp>
 
 #include "JsonMappingReader.h"
 

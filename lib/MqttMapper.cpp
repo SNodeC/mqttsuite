@@ -48,7 +48,6 @@
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
-#include <cmath>
 #include <exception>
 #include <nlohmann/json-schema.hpp>
 
@@ -80,14 +79,11 @@
 #include "lib/Log.h"
 
 #include <algorithm>
-#include <map>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <vector>
 
 #endif
-
-// IWYU pragma: no_include <nlohmann/detail/iterators/iter_impl.hpp>
 
 namespace mqtt::lib {
 
