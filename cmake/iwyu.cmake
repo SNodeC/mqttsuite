@@ -42,7 +42,11 @@ if(iwyu_path)
     option(CHECK_INCLUDES "Check used headers")
 
     if(CHECK_INCLUDES)
-        set(iwyu_path_and_options
+        set(CMAKE_CXX_INCLUDE_WHAT_YOU_USE
+            ${CMAKE_COMMAND}
+            -P
+            ${CMAKE_CURRENT_LIST_DIR}/RunIwyu.cmake
+            --
             ${iwyu_path}
             -Xiwyu
             --verbose=3
@@ -53,10 +57,10 @@ if(iwyu_path)
             -Xiwyu
             --max_line_length=160
             -Xiwyu
+            "--mapping_file=${CMAKE_CURRENT_LIST_DIR}/iwyu.imp"
+            -Xiwyu
             --check_also='${PROJECT_SOURCE_DIR}/*'
         )
-
-        set(CMAKE_CXX_INCLUDE_WHAT_YOU_USE ${iwyu_path_and_options})
     endif(CHECK_INCLUDES)
 else()
     message(
