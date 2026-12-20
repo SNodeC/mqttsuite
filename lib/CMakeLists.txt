@@ -57,7 +57,7 @@ target_compile_options(
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
-    snodec 6.0.0
+    snodec 7.0.0
     COMPONENTS mqtt http-server-express
     REQUIRED
 )
@@ -118,10 +118,7 @@ endif()
 
 target_include_directories(mqtt-mapping PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 
-target_compile_options(
-    mqtt-mapping
-    PUBLIC -Wno-float-equal
-)
+target_compile_options(mqtt-mapping PUBLIC -Wno-float-equal)
 
 target_link_libraries(
     mqtt-mapping

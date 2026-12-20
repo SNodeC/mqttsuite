@@ -43,7 +43,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
-    snodec 6.0.0
+    snodec 7.0.0
     COMPONENTS mqtt-client http-server-express
     REQUIRED
 )

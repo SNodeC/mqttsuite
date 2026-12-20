@@ -10,7 +10,7 @@ Use one process per independent consumer. Local stdio gives the launching client
 
 ## Build from the matching sources
 
-Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Use SNode.C 6.0.0 or a later 6.x release; SNode.C 5.x lacks the required MQTT and MCP interfaces. Rebuild applications and plugins together. Keep the stage private to the revision and toolchain.
+Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Use SNode.C 7.0.0 or a later 7.x release; SNode.C 5.x lacks the required MQTT and MCP interfaces. Rebuild applications and plugins together. Keep the stage private to the revision and toolchain.
 
 From the MQTTSuite root, build into a fresh sibling directory. The SNode.C applications include the example MCP client used below.
 

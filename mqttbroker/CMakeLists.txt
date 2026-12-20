@@ -157,7 +157,7 @@ add_subdirectory(websocket)
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
-    snodec 6.0.0 REQUIRED COMPONENTS ${MQTTBROKER_COMPONENTS} mqtt-server
+    snodec 7.0.0 REQUIRED COMPONENTS ${MQTTBROKER_COMPONENTS} mqtt-server
 )
 
 configure_file(

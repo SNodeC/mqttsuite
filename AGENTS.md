@@ -1,6 +1,6 @@
 # MQTTSuite versioning policy
 
-MQTTSuite requires SNode.C 6.0.0 or a later 6.x release. The framework change is A-level; custom MQTT transports require source changes and consumers must rebuild against matching headers and libraries. Keep dependency discovery in the existing `find_package()` calls and package range `>=6.0.0,<7.0.0`. MQTTSuite retains its independent release version.
+MQTTSuite requires SNode.C 7.0.0 or a later 7.x release. Rebuild consumers against matching framework headers and libraries. Keep dependency discovery in the existing `find_package()` calls and package range `>=7.0.0,<8.0.0`. MQTTSuite retains its independent release version.
 
 Use `vA.B.C` according to the action required of existing consumers:
 
@@ -8,7 +8,7 @@ Use `vA.B.C` according to the action required of existing consumers:
 - **B:** Recompiling or relinking is sufficient; consumer source remains valid.
 - **C:** Existing consumers require no action.
 
-The highest required action wins. Internal source edits and compatible API additions alone do not require A. The agreed next MQTTSuite release is `v1.4.0` (B), rebuilt against SNode.C 6.
+The highest required action wins. Internal source edits and compatible API additions alone do not require A. The agreed next MQTTSuite release is `v1.5.0` (B), rebuilt against SNode.C 7.
 
 MQTTSuite has an independent release version from SNode.C. Its own libraries use
 the complete MQTTSuite release as VERSION and its major number as SOVERSION.

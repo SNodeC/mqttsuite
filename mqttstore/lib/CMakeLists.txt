@@ -14,12 +14,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
-    snodec 6.0.0
+    snodec 7.0.0
     COMPONENTS mqtt-client db-mariadb
     REQUIRED
 )
 
-# Create projection-schema.json.h in case projection-schema.json has changed on disk.
+# Create projection-schema.json.h in case projection-schema.json has changed on
+# disk.
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/projection-schema.json.h
     COMMAND
@@ -44,15 +45,15 @@ add_library(
     projection-schema.json.h
 )
 
-target_include_directories(mqtt-store
+target_include_directories(
+    mqtt-store
     PUBLIC ${PROJECT_SOURCE_DIR}
     PRIVATE ${CMAKE_CURRENT_BINARY_DIR}
 )
 
 target_link_libraries(
     mqtt-store
-    PUBLIC snodec::mqtt-client snodec::db-mariadb
-           nlohmann_json::nlohmann_json
+    PUBLIC snodec::mqtt-client snodec::db-mariadb nlohmann_json::nlohmann_json
     PRIVATE nlohmann_json_schema_validator
 )
 

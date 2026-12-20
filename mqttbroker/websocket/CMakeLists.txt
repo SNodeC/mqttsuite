@@ -43,7 +43,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
-    snodec 6.0.0
+    snodec 7.0.0
     COMPONENTS mqtt-server-websocket
     REQUIRED
 )
@@ -53,7 +53,7 @@ set(MQTTSERVERSUBPROTOCOL_H SubProtocolFactory.h)
 
 add_library(
     websocket-mqtt-broker-server SHARED ${MQTTSERVERSUBPROTOCOL_CPP}
-                                 ${MQTTSERVERSUBPROTOCOL_H}
+                                        ${MQTTSERVERSUBPROTOCOL_H}
 )
 
 target_link_libraries(
