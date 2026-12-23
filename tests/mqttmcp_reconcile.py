@@ -162,6 +162,8 @@ class Reconcile(unittest.TestCase):
                 send(self.peer, 0x30, text("dynamic") + b"admitted")
                 wait_until(lambda: self.user.tool("mqtt_status")["agent"]["offered"] == 1)
                 assert state["desired"] and state["source"] == (1 if restored else 7)
+                assert state["owner"] == ("agent" if restored else "configuration") and state["state"] == "unavailable"
+                assert bool(json.loads(self.store.read_bytes())) == restored
                 if not restored:
                     assert self.submit(qos=None)()["isError"]
                 self.peer.close()
@@ -178,7 +180,9 @@ class Reconcile(unittest.TestCase):
                 if restored:
                     with self.refuse("Unsubscribe"):
                         result = self.submit(qos=None)()
-                    assert result["structuredContent"]["committed"]
+                    state = result["structuredContent"]
+                    assert state["committed"] and state["reconciliationOutstanding"] and not state["pending"]
+                    assert not self.view()["desired"] and json.loads(self.store.read_bytes()) == []
 
     def test_deferred(self):
         self.start()
@@ -191,6 +195,8 @@ class Reconcile(unittest.TestCase):
             send(self.peer, 0x90, packet[:2] + b"\1")
             assert first()["structuredContent"]["grantedQos"] == 1
         view = self.view()
+        assert view["owner"] == "agent" and view["state"] == "unavailable" and not view["pending"]
+        assert json.loads(self.store.read_bytes())[0]["qos"] == 2
         self.peer.close()
         self.accept()
         self.connack(True)
@@ -252,7 +258,10 @@ class Reconcile(unittest.TestCase):
         with self.refuse(sabotage=True):
             result = self.submit()()
         assert "commission retained" in str(result) and self.view()["desired"] and json.loads(self.store.read_bytes())
+        send(self.peer, 0x30, text("dynamic") + b"retained after rollback failure")
+        wait_until(lambda: self.user.tool("mqtt_status")["agent"]["offered"] == 1)
         assert self.submit(qos=None)()["structuredContent"]["committed"]
+        assert json.loads(self.store.read_bytes()) == [] and not self.view()["desired"]
         read = self.submit()
         packet = receive(self.peer)[1]
         temporary = self.root / "session.commissions.tmp"
