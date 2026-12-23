@@ -28,12 +28,9 @@ namespace mqtt::mqttmcp::lib {
         void offer(const Publication& publication);
         nlohmann::json status() const;
 
-        std::string transport;
-        std::string endpoint;
-        int maxBackoff = 60;
+    private:
         static bool intersects(std::string_view left, std::string_view right);
 
-    private:
         void commission(const std::string& filter, Commission value);
         void save();
         void connect();
@@ -46,7 +43,7 @@ namespace mqtt::mqttmcp::lib {
         char* store = nullptr;
         std::uint64_t matched = 0, ineligible = 0, retainedSkipped = 0, tooLarge = 0, encodingFailed = 0, rejectedCommissions = 0;
 
-        int startupMs = 30000;
+        int waitForInferenceMs = 0;
         core::timer::Timer deadline;
         std::function<void()> connectBroker;
     };

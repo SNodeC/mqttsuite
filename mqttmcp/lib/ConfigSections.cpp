@@ -11,7 +11,17 @@
 
 #include "ConfigSections.h"
 
+#ifdef MQTTMCP_AGENT
+#include <charconv>
+#include <climits>
+#include <iot/mqtt/Topic.h>
+#endif
+
 namespace mqtt::mqttmcp::lib {
+#ifdef MQTTMCP_AGENT
+    using ai::agent::ObservationBinding;
+    static constexpr int commissionFields = 8;
+#endif
 
     ConfigSession::ConfigSession(utils::SubCommand* parent)
         : utils::SubCommand(parent, this, "MQTT session")
@@ -85,8 +95,67 @@ namespace mqtt::mqttmcp::lib {
                                                  CLI::ExistingFile),
                                        true))
 #ifdef MQTTMCP_AGENT
-        , agentConfigOpt(setConfigurable(
-              addOption("--agent-config", "Enable the agent with this commissioning JSON", "file", CLI::ExistingFile), true))
+        , agentConversationOpt(setConfigurable(
+              addOption("--agent-conversation", "Existing thread ID or new", "thread", CLI::TypeValidator<std::string>()), true))
+        , agentWorkspaceOpt(setConfigurable(
+              addOption("--agent-workspace", "Absolute workspace for a new conversation", "directory", CLI::ExistingDirectory), true))
+        , agentInstructionsOpt(setConfigurable(
+              addOption("--agent-instructions-file", "Developer instructions for a new conversation", "file", CLI::ExistingFile), true))
+        , agentPolicyOpt(setConfigurable(addOption("--agent-policy",
+                                                   "Observation delivery policy",
+                                                   "display|context|turn",
+                                                   ObservationBinding{}.policy,
+                                                   CLI::IsMember({"display", "context", "turn"})),
+                                         true))
+        , agentCapacityOpt(setConfigurable(addOption("--agent-capacity",
+                                                     "Pending observations per binding",
+                                                     "count",
+                                                     ObservationBinding{}.capacity,
+                                                     CLI::Range(0, ObservationBinding::maxCapacity)),
+                                           true))
+        , agentIntervalOpt(setConfigurable(addOption("--agent-interval-ms",
+                                                     "Minimum spacing between submissions",
+                                                     "milliseconds",
+                                                     ObservationBinding{}.intervalMs,
+                                                     CLI::Range(ObservationBinding::minInterval, ObservationBinding::maxInterval)),
+                                           true))
+        , agentAgeOpt(setConfigurable(addOption("--agent-max-age-ms",
+                                                "Maximum age at dispatch",
+                                                "milliseconds",
+                                                ObservationBinding{}.maxAgeMs,
+                                                CLI::Range(ObservationBinding::minAge, ObservationBinding::maxAge)),
+                                      true))
+        , agentBytesOpt(setConfigurable(addOption("--agent-max-bytes",
+                                                  "Maximum observation document size",
+                                                  "bytes",
+                                                  ObservationBinding{}.maxBytes,
+                                                  CLI::Range(ObservationBinding::minSize, ObservationBinding::maxSize)),
+                                        true))
+        , agentReadyFdOpt(setConfigurable(
+              addOption("--agent-ready-fd", "Write readiness once to this descriptor (0 disables)", "fd", 0, CLI::Range(0, INT_MAX)), true))
+        , waitForInferenceOpt(setConfigurable(addOption("--mqtt-wait-for-inference-ms",
+                                                        "Initial MQTT wait for inference (0 immediate, -1 indefinite)",
+                                                        "milliseconds",
+                                                        30000,
+                                                        CLI::Range(-1, 3600000)),
+                                              true))
+        , agentRespawnLimitOpt(setConfigurable(
+              addOption("--agent-respawn-limit", "Maximum delay before restarting the private bridge", "seconds", 60, CLI::Range(1, 3600)),
+              true))
+        , agentAllowSubscribeOpt(setConfigurable(addOption("--agent-allow-subscribe",
+                                                           "Permit commissioning this exact MQTT filter (repeatable)",
+                                                           "filter",
+                                                           CLI::TypeValidator<std::string>()),
+                                                 true)
+                                     ->take_all())
+        , agentCommissionOpt(setConfigurable(addOption("--agent-commission",
+                                                       "Commission an input (repeatable)",
+                                                       "FILTER ID NAMESPACE NAME QOS RETAINED RAW_BYTES DOCUMENT_BYTES",
+                                                       CLI::TypeValidator<std::string>()),
+                                             true)
+                                 ->type_size(commissionFields)
+                                 ->expected(1)
+                                 ->take_all())
         , agentTokenOpt(setConfigurable(
               addOption("--agent-token-file", "Distinct HTTP bearer credential for the agent", "file", CLI::ExistingFile), true))
 #endif
@@ -166,8 +235,80 @@ namespace mqtt::mqttmcp::lib {
     }
 
 #ifdef MQTTMCP_AGENT
-    std::string ConfigMcp::getAgentConfig() const {
-        return agentConfigOpt->as<std::string>();
+    bool ConfigMcp::hasAgentOptions() const {
+        return std::ranges::any_of(getAppWithPtr()->get_options(), [this](const auto* option) {
+            return option->count() && (option == waitForInferenceOpt || option->get_name().starts_with("--agent-"));
+        });
+    }
+
+    ObservationBinding ConfigMcp::getAgentBinding() const {
+        return {.conversation = agentConversationOpt->as<std::string>(),
+                .policy = agentPolicyOpt->as<std::string>(),
+                .maxBytes = agentBytesOpt->as<int>(),
+                .maxAgeMs = agentAgeOpt->as<int>(),
+                .intervalMs = agentIntervalOpt->as<int>(),
+                .workspace = agentWorkspaceOpt->as<std::string>(),
+                .capacity = agentCapacityOpt->as<int>()};
+    }
+
+    std::string ConfigMcp::getAgentInstructionsFile() const {
+        return agentInstructionsOpt->as<std::string>();
+    }
+
+    int ConfigMcp::getAgentReadyFd() const {
+        return agentReadyFdOpt->as<int>();
+    }
+
+    int ConfigMcp::getMqttWaitForInferenceMs() const {
+        return waitForInferenceOpt->as<int>();
+    }
+
+    int ConfigMcp::getAgentRespawnLimit() const {
+        return agentRespawnLimitOpt->as<int>();
+    }
+
+    const std::vector<std::string>& ConfigMcp::getAgentAllowSubscribe() const {
+        return agentAllowSubscribeOpt->results();
+    }
+
+    std::size_t ConfigMcp::getAgentCommissionCount() const {
+        const auto count = agentCommissionOpt->count();
+        if (count % commissionFields) {
+            throw std::invalid_argument("--agent-commission #" + std::to_string(count / commissionFields + 1) + " requires eight fields");
+        }
+
+        return count / commissionFields;
+    }
+
+    std::pair<std::string, Commission> ConfigMcp::getAgentCommission(std::size_t index) const {
+        const auto fields = agentCommissionOpt->results().begin() + index * commissionFields;
+        const auto number = [](const std::string& field, const char* name, std::uint64_t minimum, std::uint64_t maximum) {
+            std::uint64_t value = 0;
+            const auto end = field.data() + field.size();
+            const auto parsed = std::from_chars(field.data(), end, value);
+            if (parsed.ec != std::errc{} || parsed.ptr != end || value < minimum || value > maximum) {
+                throw std::invalid_argument(std::string("Invalid ") + name + " " + field);
+            }
+
+            return value;
+        };
+
+        if (fields[0].size() > 256 || !iot::mqtt::isValidTopicFilter(fields[0])) {
+            throw std::invalid_argument("Invalid filter " + fields[0]);
+        }
+        if (fields[5] != "true" && fields[5] != "false") {
+            throw std::invalid_argument("Expected true or false for retained");
+        }
+
+        return {fields[0],
+                {number(fields[1], "source ID", 0, UINT64_MAX - 1),
+                 fields[2],
+                 fields[3],
+                 static_cast<std::uint8_t>(number(fields[4], "QoS", 0, 2)),
+                 fields[5] == "true",
+                 static_cast<std::size_t>(number(fields[6], "raw bytes", 0, ObservationBinding::maxSize)),
+                 static_cast<std::size_t>(number(fields[7], "document bytes", 1, agentBytesOpt->as<int>())),
+                 true}};
     }
 
     std::string ConfigMcp::getAgentTokenFile() const {

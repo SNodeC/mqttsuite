@@ -120,18 +120,18 @@ class Integration(unittest.TestCase):
             agent.write_text("agent\n")
             instructions = directory / "instructions"
             instructions.write_text("Keep commissioned documents separate. PROC_8712")
-            settings = dict(conversation="new", workspace=str(root / "operator-workspace"), instructionsFile=str(instructions),
-                            policy="context", transport="stdio" if private else transport, intervalMs=100, maxBytes=65536,
-                            allowSubscribe=["test/in", "test/up"], commissions=[
-                                dict(filter="test/in", name="greenhouse", source=7),
-                                dict(filter="test/up", name="pump", source=8)])
-            config = directory / "agent.json"
+            conversation = ["--agent-conversation", "new", "--agent-workspace", str(root / "operator-workspace"),
+                            "--agent-instructions-file", str(instructions), "--agent-policy", "context"]
             log = directory / "log"
             out = stack.enter_context(log.open("w"))
             bridge = [str(Path(sys.argv[3]).resolve()), "--config-file", str(directory / "bridge.conf")]
             cmd = [str(Path(sys.argv[2]).resolve()), "--config-file", "/dev/null", "in-mqtt", "remote", "--port", str(broker_port),
                    "mcp", "--transport", "http", "--token-file", str(directory / "token"), "--agent-token-file", str(agent),
-                   "--agent-config", str(config), "--subscribe", "test/+", "--resource", "test/in", "--allow-publish", "action",
+                   "--agent-interval-ms", "100", "--agent-max-bytes", "65536",
+                   "--agent-allow-subscribe", "test/in", "--agent-allow-subscribe", "test/up",
+                   "--agent-commission", "test/in", "7", "mqttmcp", "greenhouse", "0", "false", "65536", "65536",
+                   "--agent-commission", "test/up", "8", "mqttmcp", "pump", "0", "false", "65536", "65536",
+                   "--subscribe", "test/+", "--resource", "test/in", "--allow-publish", "action",
                    "mcp-http", "socket", "--reuse-address", "local", "--port", str(port)]
             if transport != "unix":
                 with socket.socket() as remote:
@@ -141,10 +141,16 @@ class Integration(unittest.TestCase):
                 instance = "codex-bridge-" + transport[:-1] + "-ipv4"
                 bridge.extend(["codex-bridge", "--disabled=true", instance, "--disabled=false", "local", "--port", bridge_port,
                                "tls", "--cert", cert, "--cert-key", key])
-                cmd.extend(["agent-" + transport, "remote", "--port", bridge_port, "tls", "--ca-cert", cert])
+                cmd.extend(["agent-" + transport, "--disabled=false"])
+                if transport == "wss4":
+                    cmd.extend(["--websocket-path", "/custom"])
+                    bridge.extend(["codex", "--bridge-websocket-endpoint", "/custom"])
+                cmd.extend(["remote", "--port", bridge_port, "tls", "--ca-cert", cert])
+            elif not private:
+                cmd.extend(["agent-unix", "--disabled=false"])
             if private:
                 bridge.extend(["codex-bridge", "--disabled=true", "codex-bridge-stdio", "--disabled=false"])
-                cmd.extend(["agent-stdio", "remote", "--exec", " ".join(map(json.dumps, bridge))])
+                cmd.extend(["agent-stdio", "--disabled=false", "remote", "--exec", " ".join(map(json.dumps, bridge))])
 
             def stop(child):
                 if child.poll() is None:
@@ -162,8 +168,7 @@ class Integration(unittest.TestCase):
                 return client.tool("mqtt_status")["agent"]
 
             def start():
-                config.write_text(json.dumps(settings))
-                child = launch(cmd)
+                child = launch([*cmd, "mcp", *conversation])
                 wait_until(lambda: child.poll() is not None or log.read_text().count("MCP ready") == run)
                 assert child.poll() is None
                 if not private and run == 1:
@@ -241,8 +246,7 @@ class Integration(unittest.TestCase):
                 observe("test/in", b"x" * 8059, 8193, "rejected", 1)
                 observe("test/in", b"x" * 11866, 12001, "rejected", 2)
                 assert status()["started"] == 0
-                settings.update(policy="turn", conversation=status()["conversation"])
-                del settings["instructionsFile"]
+                conversation = ["--agent-policy", "turn", "--agent-conversation", status()["conversation"]]
                 stop(child)
                 run = 2
                 child = start()

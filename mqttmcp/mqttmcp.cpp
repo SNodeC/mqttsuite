@@ -182,14 +182,15 @@ int main(int argc, char* argv[]) {
     std::shared_ptr<core::socket::stream::ClientFlowController> flow;
     const auto prepare = [](auto& instance) {
         auto* settings = instance.getConfig();
-        settings->Instance::forceUnrequired();
+        settings->Instance::setDisabled(true);
         settings->Connection::setReadTimeout(0)->setWriteTimeout(0);
         settings->Connection::setMaximumWriteQueueBytes(2 * frameBytes);
     };
     const auto stream = [&](auto& instance) {
         prepare(instance);
         auto* settings = instance.getConfig();
-        settings->setRetry()->setRetryTries(0)->setRetryTimeout(1)->setRetryBase(2)->setRetryLimit(60);
+        constexpr unsigned defaultRetryLimitSeconds = 60;
+        settings->setRetry()->setRetryLimit(defaultRetryLimitSeconds);
         settings->setReconnect();
     };
     net::stdio::stream::Client<Factory, bridge::ClientConnection&, std::size_t> child("agent-stdio", connection, std::size_t(frameBytes));
@@ -204,8 +205,14 @@ int main(int argc, char* argv[]) {
 #ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
     bridge::linkWebSocketClient();
     auto webSocket = std::make_shared<bridge::WebSocketBinding>(connection, frameBytes);
+    const auto prepareWebSocket = [&](auto& instance) {
+        stream(instance);
+        instance.getConfig()->Instance::addOption(
+            "--websocket-path", "Bridge WebSocket upgrade path", "path", "/codex", CLI::TypeValidator<std::string>());
+    };
+    const CLI::Option* webSocketPath = nullptr;
     const auto upgrade = [&](const auto& request) {
-        webSocket->beginUpgrade(request, observer.endpoint);
+        webSocket->beginUpgrade(request, webSocketPath->as<std::string>());
     };
     const auto end = [&](const auto& request) {
         webSocket->httpDisconnected(request);
@@ -230,16 +237,16 @@ int main(int argc, char* argv[]) {
 #ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
     bridge::WebSocketHttpClient<net::in::stream::legacy::SocketClient> ws4("agent-ws4", upgrade, end, webSocket);
     ws4.getConfig()->Remote::setHost("127.0.0.1");
-    stream(ws4);
+    prepareWebSocket(ws4);
     bridge::WebSocketHttpClient<net::in6::stream::legacy::SocketClient> ws6("agent-ws6", upgrade, end, webSocket);
     ws6.getConfig()->Remote::setHost("::1");
-    stream(ws6);
+    prepareWebSocket(ws6);
     bridge::WebSocketHttpClient<net::in::stream::tls::SocketClient> wss4("agent-wss4", upgrade, end, webSocket);
     wss4.getConfig()->Remote::setHost("127.0.0.1");
-    stream(wss4);
+    prepareWebSocket(wss4);
     bridge::WebSocketHttpClient<net::in6::stream::tls::SocketClient> wss6("agent-wss6", upgrade, end, webSocket);
     wss6.getConfig()->Remote::setHost("::1");
-    stream(wss6);
+    prepareWebSocket(wss6);
 #endif
 
 #endif
@@ -280,11 +287,63 @@ int main(int argc, char* argv[]) {
                 const auto token = config->getTransport() == "stdio" ? std::string{} : credential(config->getTokenFile());
                 std::string agent;
 #ifdef MQTTMCP_AGENT
-                const auto tokenFile = config->getAgentTokenFile();
-                const bool enabled = !config->getAgentConfig().empty();
-                if (enabled || !tokenFile.empty()) {
-                    if (config->getTransport() == "stdio" || !enabled || tokenFile.empty()) {
-                        throw std::invalid_argument("Agent requires HTTP(S), --agent-config and --agent-token-file");
+                bool configured = config->hasAgentOptions();
+                const auto enabled = [&](auto& instance) {
+                    const auto* settings = instance.getConfig();
+                    configured |= settings->Instance::getAppWithPtr()->count_all() != 0;
+                    const bool active = !settings->Instance::getDisabled();
+                    if (active && launch) {
+                        throw std::invalid_argument("Enable only one agent bridge instance");
+                    }
+
+                    return active;
+                };
+                const auto select = [&](auto& instance) {
+                    if (enabled(instance)) {
+#ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
+                        webSocketPath = instance.getConfig()->Instance::getOption("--websocket-path");
+#endif
+                        launch = [&, selected = &instance] {
+                            flow = selected->connect([](const auto&, const core::socket::State& state) {
+                                if (state != core::socket::State::OK) {
+                                    mqttsuite::log::mcpLog().warn() << "Bridge unavailable: " << state.what();
+                                }
+                            });
+                        };
+                    }
+                };
+                select(local);
+                select(tcp4);
+                select(tcp6);
+                select(tls4);
+                select(tls6);
+#ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
+                select(ws4);
+                select(ws6);
+                select(wss4);
+                select(wss6);
+#endif
+                if (enabled(child)) {
+                    if (child.getConfig()->Remote::getExec().empty()) {
+                        throw std::invalid_argument("agent-stdio requires a private bridge command");
+                    }
+                    launch = [&] {
+                        privateFlow = child.launch([](const auto&, const auto&) {
+                        });
+                        privateFlow->setOnCompleted([&](const auto&) {
+                            privateFlow.reset();
+                            if (core::SNodeC::state() == core::State::RUNNING) {
+                                retry = core::timer::Timer::singleshotTimer(launch, delay);
+                                delay = std::min(2 * delay, config->getAgentRespawnLimit());
+                            }
+                        });
+                    };
+                }
+
+                if (launch) {
+                    const auto tokenFile = config->getAgentTokenFile();
+                    if (config->getTransport() == "stdio" || tokenFile.empty()) {
+                        throw std::invalid_argument("Agent requires HTTP(S) and --agent-token-file");
                     }
                     agent = credential(tokenFile);
                     if (agent == token) {
@@ -292,45 +351,8 @@ int main(int argc, char* argv[]) {
                     }
                     observer.configure(*config, *session);
                     mqttMcp.observer = &observer;
-                    const auto select = [&](auto& instance, const std::string& name) {
-                        if (observer.transport == name && !instance.getConfig()->Instance::getDisabled()) {
-                            launch = [&, selected = &instance] {
-                                flow = selected->connect([](const auto&, const core::socket::State& state) {
-                                    if (state != core::socket::State::OK) {
-                                        mqttsuite::log::mcpLog().warn() << "Bridge unavailable: " << state.what();
-                                    }
-                                });
-                            };
-                        }
-                    };
-                    select(local, "unix");
-                    select(tcp4, "tcp4");
-                    select(tcp6, "tcp6");
-                    select(tls4, "tls4");
-                    select(tls6, "tls6");
-#ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
-                    select(ws4, "ws4");
-                    select(ws6, "ws6");
-                    select(wss4, "wss4");
-                    select(wss6, "wss6");
-#endif
-
-                    if (observer.transport == "stdio" && !child.getConfig()->Remote::getExec().empty()) {
-                        launch = [&] {
-                            privateFlow = child.launch([](const auto&, const auto&) {
-                            });
-                            privateFlow->setOnCompleted([&](const auto&) {
-                                privateFlow.reset();
-                                if (core::SNodeC::state() == core::State::RUNNING) {
-                                    retry = core::timer::Timer::singleshotTimer(launch, delay);
-                                    delay = std::min(2 * delay, observer.maxBackoff);
-                                }
-                            });
-                        };
-                    }
-                    if (!launch) {
-                        throw std::invalid_argument("Unknown or disabled agent transport, or missing child command");
-                    }
+                } else if (configured) {
+                    throw std::invalid_argument("Agent options require an enabled agent bridge instance");
                 }
 #endif
                 const auto onStatus = [&](const auto& address, const core::socket::State& state) {

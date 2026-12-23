@@ -56,10 +56,6 @@ class Procedures(unittest.TestCase):
             procedure.write_text("# Review\nTECH_8291\n")
             config = directory / "client.conf"
             config.write_text(f'codex-controller.instructions-file="{procedure}"\ncodex-controller.json=true\n')
-            settings = directory / "agent.json"
-            settings.write_text(json.dumps(dict(transport="stdio" if private else "unix", policy="context",
-                conversation="new", instructionsFile=str(procedure), workspace=str(cwd), allowSubscribe=["test/in"],
-                commissions=[dict(source=1, name="procedure", filter="test/in")])))
             token = directory / "agent-token"
             token.write_text("agent\n")
             provider = {"command": str(Path(sys.argv[4]).resolve()), "codex-home": "codex"}
@@ -95,7 +91,10 @@ class Procedures(unittest.TestCase):
 
             command_line = ["mqttmcp", "--config-file", "/dev/null", "in-mqtt", "remote", "--port", str(broker_port),
                     "mcp", "--transport", "http", "--token-file", str(directory / "token"), "--agent-token-file", str(token),
-                    "--agent-config", str(settings), "--subscribe", "test/in", "--resource", "test/in",
+                    "--agent-policy", "context", "--agent-conversation", "new", "--agent-workspace", str(cwd),
+                    "--agent-instructions-file", str(procedure), "--agent-allow-subscribe", "test/in",
+                    "--agent-commission", "test/in", "1", "mqttmcp", "procedure", "0", "false", "8192", "8192",
+                    "--subscribe", "test/in", "--resource", "test/in",
                     "mcp-http", "local", "--port", str(port)]
             if private:
                 args = [str(directory / name), "--config-file", "/dev/null", "codex"]
@@ -105,9 +104,9 @@ class Procedures(unittest.TestCase):
                 else:
                     args += ["--app-server-executable", provider["command"], "--codex-home", str(directory / "codex")]
                 args += ["codex-bridge", "--disabled=true", "codex-bridge-stdio", "--disabled=false"]
-                command_line += ["agent-stdio", "remote", "--exec", " ".join(map(json.dumps, args))]
+                command_line += ["agent-stdio", "--disabled=false", "remote", "--exec", " ".join(map(json.dumps, args))]
             else:
-                command_line += ["agent-unix", "remote", "--sun-path", bridge["path"]]
+                command_line += ["agent-unix", "--disabled=false", "remote", "--sun-path", bridge["path"]]
 
             peer = Client(None, port, None, MODERN)
             if external:

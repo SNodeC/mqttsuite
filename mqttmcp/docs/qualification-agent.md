@@ -12,6 +12,14 @@ The integrated overlap test uses `broker-stage/lib/snode.c/iot/mqtt/libsnodec-mq
 
 The installed AISuite 4 SDK supplies a generic push scheduler and the unattended controller. The standalone executable and controller baseline provided transitional comparison. No intermediate pull adapter was shipped or maintained after migration. The old controller reception options and supervisor are gone. CodexUI was rebuilt with the changed by-value bridge layout. [The operator guide](../../docs/guides/mqttmcp-aisuite.md) covers installation, migration, grants, the agent credential, readiness and failure handling.
 
+### Integrated agent settings
+
+All `agent-*` bridge clients start disabled. With zero enabled, MQTTMCP runs standalone and rejects agent settings. Enable exactly one, for example `agent-unix --disabled=false remote --sun-path /private/bridge.sock`. Multiple enabled clients are invalid. Use HTTP(S) with distinct ordinary and agent credentials. WebSocket instances take `--websocket-path`. Socket retry and reconnect belong to the instance. Only private stdio respawn uses `--agent-respawn-limit`.
+
+In the `mcp` section use `--agent-token-file`, `--agent-conversation`, `--agent-workspace`, `--agent-instructions-file`, `--agent-policy`, `--agent-capacity`, `--agent-interval-ms`, `--agent-max-age-ms`, `--agent-max-bytes` and `--agent-ready-fd` as described in the [native configuration guide](../../docs/guides/mqttmcp-aisuite.md#native-configuration). Repeat `--agent-allow-subscribe FILTER` for grants and `--agent-commission FILTER SOURCE_ID NAMESPACE NAME QOS RETAINED RAW_BYTES DOCUMENT_BYTES` for configured inputs. Use eight separate tokens per commission. The same settings work in SNode.C configuration files.
+
+`--mqtt-wait-for-inference-ms` affects initial startup only. Zero connects immediately. A positive value waits up to that many milliseconds (default 30000), then connects with inference suspended. Minus one waits until ready and treats a permanent failure as fatal.
+
 ## Build and verification record
 
 The working root was `/home/voc/projects/snodec`. The following commands show the configurations used with private stages. The MQTT server component was built from the unmodified checkout. For subsequent local checks the same component is staged under the enabled build. Set the library path for the test process only.

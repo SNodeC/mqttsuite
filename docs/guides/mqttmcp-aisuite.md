@@ -27,7 +27,7 @@ cmake --install "$suite" --component mcp --prefix "$suite/install"
 export PATH="$suite/install/bin:$ai/sdk/bin:$PATH"
 ```
 
-`MQTTMCP_AGENT` defaults to `OFF`. The standalone build skips AISuite discovery, headers, sources and linkage. When enabled it links `AISuite::OpenAICodex` privately. WebSocket support follows the installed SDK. Omit both agent options at runtime for ordinary service. Standalone stdio still supports Claude Channels. The optional loopback tests use a private Codex home, real local executables and synthetic model replies. The full model matrix requires the WebSocket and model provider features of AISuite and Codex 0.162.1 compatible protocol behavior.
+`MQTTMCP_AGENT` defaults to `OFF`. The standalone build skips AISuite discovery, headers, sources and linkage. When enabled it links `AISuite::OpenAICodex` privately. WebSocket support follows the installed SDK. All `agent-*` clients are disabled by default. With none enabled, omit all agent settings for standalone service. Any agent option in that state, even an explicit default, is an error. Enable exactly one client for integrated operation. Multiple enabled clients are an error. Agent mode requires HTTP(S), two distinct bearer tokens and a conversation. Standalone stdio still supports Claude Channels. The optional loopback tests use a private Codex home, real local executables and synthetic model replies. The full model matrix requires the WebSocket and model provider features of AISuite and Codex 0.162.1 compatible protocol behavior.
 
 ## Prepare a profile
 
@@ -58,26 +58,26 @@ If the operator authorizes automatic publication, grant that specific tool in th
 approval_mode = "approve"
 ```
 
-Save the following as `$profile/agent.json`. Start with `display`, which sends the document to the local information log. Protect that log. With `context` the document is inserted without starting a turn. With `turn` the model receives an external output with the selected namespace and name, empty input and no call ID. Treat payloads as untrusted. Keep standing instructions in a separate file.
+### Native configuration
 
-```json
-{
-  "transport": "unix",
-  "conversation": "new",
-  "workspace": "/work/greenhouse",
-  "policy": "display",
-  "capacity": 1,
-  "maxAgeMs": 60000,
-  "intervalMs": 1000,
-  "maxBytes": 8192,
-  "allowSubscribe": ["test/in", "test/pump"],
-  "commissions": [
-    {"source": 7, "namespace": "mqttmcp", "name": "greenhouse",
-     "filter": "test/in", "qos": 1, "retained": false,
-     "rawBytes": 4096, "documentBytes": 8192}
-  ]
-}
+Use the `mcp` section for agent policy and grants. The SNode.C command line and configuration file use the same options. The old agent JSON file is no longer read. Here are the agent settings for the command below in file form. Substitute absolute paths. When using the file, omit the corresponding command-line settings and select it with `--config-file`.
+
+```ini
+mcp.agent-token-file="/private/agent.token"
+mcp.agent-conversation="new"
+mcp.agent-workspace="/work/greenhouse"
+mcp.agent-policy="display"
+mcp.agent-allow-subscribe=["test/in" "test/pump"]
+mcp.agent-commission=["test/in" 7 "mqttmcp" "greenhouse" 1 false 4096 8192]
+agent-unix.disabled=false
+agent-unix.remote.sun-path="/run/user/1000/greenhouse.sock"
 ```
+
+Repeat `--agent-allow-subscribe FILTER` for up to 64 exact grants of at most 256 bytes each. A grant alone creates no subscription. Repeat `--agent-commission FILTER SOURCE_ID NAMESPACE NAME QOS RETAINED RAW_BYTES DOCUMENT_BYTES` once per configured commission. Each field is a separate argument. In a file, append each group of eight fields inside the same space-separated array. Quote filters as single strings, including wildcards, punctuation, spaces or empty levels. There is no delimiter inside the filter.
+
+Use a unique unsigned source ID below 2⁶⁴−1 and nonempty label components up to 256 bytes each. Supply QoS 0–2, `true` to accept retained messages or `false` to skip them, and both byte limits. Each filter must be granted exactly. Commissions may overlap ordinary interest but must be disjoint from each other and from `--allow-publish` grants. Configuration errors identify the commission by its one-based position.
+
+Start with `--agent-policy display` (the default), which sends the document to the local information log. Protect that log. With `context` the document is inserted without starting a turn. With `turn` the model receives an external output with the selected namespace and name, empty input and no call ID. Treat payloads as untrusted. Keep standing instructions in a separate file.
 
 ## Start and verify
 
@@ -87,10 +87,12 @@ Run MQTTMCP and the shared bridge in separate terminals. Use the same socket pat
 mqttmcp --config-file /dev/null session --client-id greenhouse-agent \
   in-mqtt remote --host 127.0.0.1 --port 18883 \
   mcp --transport http --token-file "$profile/ordinary.token" \
-  --agent-token-file "$profile/agent.token" --agent-config "$profile/agent.json" \
+  --agent-token-file "$profile/agent.token" --agent-conversation new --agent-workspace /work/greenhouse \
+  --agent-policy display --agent-allow-subscribe test/in --agent-allow-subscribe test/pump \
+  --agent-commission test/in 7 mqttmcp greenhouse 1 false 4096 8192 \
   --subscribe test/in --resource test/in --allow-publish test/out \
   mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-unix remote --sun-path "$XDG_RUNTIME_DIR/greenhouse.sock"
+  agent-unix --disabled=false remote --sun-path "$XDG_RUNTIME_DIR/greenhouse.sock"
 ```
 
 ```sh
@@ -99,32 +101,32 @@ codex-bridge --config-file /dev/null --daemonize=false \
   codex-bridge local --sun-path "$XDG_RUNTIME_DIR/greenhouse.sock"
 ```
 
-With the ordinary credential call `mqtt_status`. Check `mcpReady`, `connected`, `agent.controller`, `agent.providerReady` and `agent.bindingReady` independently. Use `mqtt_subscriptions` with each credential to check confirmed coverage. `agent.toolReachability` remains `unknown` until a separate application check is implemented. An optional `readyFd` of 3 or higher receives `ready` followed by a newline once the binding is ready. This signal does not assert broker coverage.
+With the ordinary credential call `mqtt_status`. Check `mcpReady`, `connected`, `agent.controller`, `agent.providerReady` and `agent.bindingReady` independently. Use `mqtt_subscriptions` with each credential to check confirmed coverage. `agent.toolReachability` remains `unknown` until a separate application check is implemented. An optional `--agent-ready-fd` of 3 or higher receives `ready` followed by a newline once the binding is ready. This signal does not assert broker coverage.
 
 Open an ordinary `mqtt_wait` with `{"filter":"test/in","timeoutMs":10000}`, then send `hihi` once to `test/in`. Expect one ordinary message, an empty inbox and one agent offer. Read `mqtt://latest/topic-test%2Fin` to check the latest value. Stop the bridge and repeat. Ordinary tools continue and agent offers are rejected. Restore the bridge and check that a new publication alone advances inference. For agent-only operation remove `--subscribe` and `--resource`. Ordinary clients then see no history for this filter.
 
-Save the confirmed `agent.conversation` before restarting. Replace `new` with that ID for a persistent thread. Only new creation accepts `instructionsFile`, a nonempty UTF-8 regular file up to 1 MiB. A thread without persisted history may be unavailable to a fresh provider. Reconcile `creationUnresolved` before attempting another creation. Each bridge has one controller. For concurrent interactive control use another bridge. Supervisors should keep MQTTMCP running across bridge outages.
+Save the confirmed `agent.conversation` before restarting. Replace `new` with that ID for a persistent thread. Only new creation accepts `--agent-instructions-file`, a nonempty UTF-8 regular file up to 1 MiB. A thread without persisted history may be unavailable to a fresh provider. Reconcile `creationUnresolved` before attempting another creation. Each bridge has one controller. For concurrent interactive control use another bridge. Supervisors should keep MQTTMCP running across bridge outages.
 
 ### Transport and startup settings
 
-The listener must report success before the agent connects to the bridge. `startupMs` defaults to 30000 and delays the first MQTT connection until the binding is ready or the deadline passes. Zero connects immediately. Minus one waits indefinitely for readiness and treats permanent initial binding failure as fatal. Positive values extend to 3600000. Once connected, MQTT and MCP survive loss of controller, bridge or provider. Restoring authority checks the same conversation. No ambiguous request is replayed.
+The listener must report success before the agent connects to the bridge. `--mqtt-wait-for-inference-ms` defaults to 30000 and delays the first MQTT connection until the binding is ready or the deadline passes. On timeout MQTT connects with inference suspended. Zero connects immediately. Minus one waits indefinitely for readiness and treats permanent initial binding failure as fatal. Positive values extend to 3600000. Once connected, MQTT and MCP survive loss of controller, bridge or provider. Restoring authority checks the same conversation. No ambiguous request is replayed.
 
-| `transport` | Native connection settings |
+| Bridge | Native connection settings |
 |---|---|
-| `unix` (default) | `agent-unix remote --sun-path PATH` |
-| `stdio` | `agent-stdio remote --exec 'codex-bridge --config-file /dev/null --daemonize=false codex --app-server-transport stdio --app-server-executable codex codex-bridge --disabled=true codex-bridge-stdio --disabled=false'` |
-| `tcp4`, `tcp6` | `agent-tcp4 remote --host 127.0.0.1 --port PORT` or the IPv6 instance |
-| `tls4`, `tls6` | `agent-tls4 remote --host HOST --port PORT tls --ca-cert CA.pem` or the IPv6 instance |
-| `ws4`, `ws6`, `wss4`, `wss6` | Corresponding `agent-` instance, with `endpoint` defaulting to `/codex` and TLS settings for WSS |
+| `unix` | `agent-unix --disabled=false remote --sun-path PATH` |
+| `stdio` | `agent-stdio --disabled=false remote --exec 'codex-bridge --config-file /dev/null --daemonize=false codex --app-server-transport stdio --app-server-executable codex codex-bridge --disabled=true codex-bridge-stdio --disabled=false'` |
+| `tcp4`, `tcp6` | `agent-tcp4 --disabled=false remote --host 127.0.0.1 --port PORT` or the IPv6 instance |
+| `tls4`, `tls6` | `agent-tls4 --disabled=false remote --host HOST --port PORT tls --ca-cert CA.pem` or the IPv6 instance |
+| `ws4`, `ws6`, `wss4`, `wss6` | Corresponding `agent-` instance, with per-instance `--websocket-path` defaulting to `/codex` and TLS settings for WSS |
 
-Use HTTPS with a trusted certificate for remote tools and TLS or WSS for remote bridges. The shared socket clients use SNode.C retry and reconnect with exponential delays and `socket --retry-limit` defaulting to 60 seconds. A private child retries after exit with `maxBackoffSeconds` from 1 to 3600, default 60. The child ends with the parent. The bridge can itself manage a private app-server or connect to a separately managed one.
+Use HTTPS with a trusted certificate for remote tools and TLS or WSS for remote bridges. Socket clients use SNode.C retry and reconnect. Both are enabled by default with unlimited tries, a 1 s initial delay, base 1.8, zero jitter, a 60 s retry limit and 1 s reconnect time. Adjust these in the selected instance, for example `agent-unix --disabled=false socket --retry-limit 90 --retry-tries 5`. A private child retries after exit with `--agent-respawn-limit` from 1 to 3600, default 60. The child ends with the parent. The bridge can itself manage a private app-server or connect to a separately managed one.
 
 ## Authority and recovery
 
 | Operation | Ordinary subject | Agent subject |
 |---|---|---|
 | `mqtt_wait`, `mqtt_peek`, resources | Shared ordinary inbox and configured latest values | Denied before reception or resource access |
-| `mqtt_subscribe` | Add or update ordinary demand | Create a commission within `allowSubscribe` |
+| `mqtt_subscribe` | Add or update ordinary demand | Create a commission within `--agent-allow-subscribe` |
 | `mqtt_unsubscribe` | Withdraw ordinary demand while keeping history | Remove an agent-owned commission only |
 | `mqtt_status`, `mqtt_subscriptions` | Ordinary inbox statistics and authorized filters | No inbox statistics, agent filters and ownership |
 | `mqtt_publish` | Explicit publication grants, size, retain, QoS and writer limits | Same checks |
@@ -137,9 +139,9 @@ For persistent intent add `--retain-session --session-store /private/greenhouse.
 
 ## Limits and accounting
 
-Receipts carry `id`, `topic`, `payload`, `encoding`, `bytes`, `qos`, `retained`, `dup` and `receivedMs`. The agent ID is the local publication sequence. MCP has independent IDs and drops. Eligibility begins at delivery, including before SUBACK. Only confirmed coverage reports active. Agent admission checks retained policy, raw size (0–65536), then compact JSON size (1 through `maxBytes`) including escaping and Base64 expansion. Both limits default to `maxBytes`. MCP size, envelope and resource limits apply independently.
+Receipts carry `id`, `topic`, `payload`, `encoding`, `bytes`, `qos`, `retained`, `dup` and `receivedMs`. The agent ID is the local publication sequence. MCP has independent IDs and drops. Eligibility begins at delivery, including before SUBACK. Only confirmed coverage reports active. Agent admission checks retained policy, raw size (0–65536), then compact JSON size (1 through `--agent-max-bytes`) including escaping and Base64 expansion. Agent-created commissions use `--agent-max-bytes` for both limits. MCP size, envelope and resource limits apply independently.
 
-The binding holds one reserved offer plus `capacity` pending documents (0–1024). Zero drops incoming offers while busy. One keeps the newest pending item across sources. A full larger FIFO evicts its oldest pending item. A burst can displace an infrequent source. The document bound is `(capacity + 1) × maxBytes` before metadata and transient encoding. `maxBytes` ranges from 256 to 65536. Context and turn have an additional 8192-byte ceiling. `maxAgeMs` (1000–86400000) uses local monotonic time through the last pre-dispatch check. `intervalMs` (100–3600000) spaces submissions. A running turn blocks the next turn.
+Defaults are one pending document, 8192 bytes, 60000 ms maximum age and 1000 ms spacing. The binding holds one reserved offer plus `--agent-capacity` pending documents (0–1024). Zero drops incoming offers while busy. One keeps the newest pending item across sources. A full larger FIFO evicts its oldest pending item. A burst can displace an infrequent source. The document bound is `(capacity + 1) × maxBytes` before metadata and transient encoding. `--agent-max-bytes` ranges from 256 to 65536. Context and turn have an additional 8192-byte ceiling. `--agent-max-age-ms` (1000–86400000) uses local monotonic time through the last pre-dispatch check. `--agent-interval-ms` (100–3600000) spaces submissions. A running turn blocks the next turn.
 
 At settled status boundaries, check the following cumulative identities.
 

@@ -90,65 +90,40 @@ namespace mqtt::mqttmcp::lib {
     }
 
     void AgentObserver::configure(const ConfigMcp& config, const ConfigSession& session) {
-        const auto settings = Json::parse(readFile(config.getAgentConfig()));
-        transport = settings.value("transport", "unix");
-        endpoint = settings.value("endpoint", "/codex");
-        maxBackoff = number(settings, "maxBackoffSeconds", 60, 1, 3600);
-        startupMs = number(settings, "startupMs", 30000, -1, 3600000);
-        binding.conversation = settings.at("conversation");
-        binding.workspace = settings.value("workspace", "");
-        binding.policy = settings.value("policy", "display");
-        binding.capacity = number(settings, "capacity", 1, 0, binding.maxCapacity);
-        binding.intervalMs = number(settings, "intervalMs", 1000, binding.minInterval, binding.maxInterval);
-        binding.maxAgeMs = number(settings, "maxAgeMs", 60000, binding.minAge, binding.maxAge);
-        binding.maxBytes = number(settings, "maxBytes", 8192, binding.minSize, binding.maxSize);
-        const auto path = settings.value("instructionsFile", "");
-        if (!binding.valid() ||
-            (binding.conversation == "new" && (!binding.workspace.starts_with('/') || !std::filesystem::is_directory(binding.workspace))) ||
+        waitForInferenceMs = config.getMqttWaitForInferenceMs();
+        binding = config.getAgentBinding();
+        const auto path = config.getAgentInstructionsFile();
+        if (!binding.valid() || (binding.conversation == "new" && !binding.workspace.starts_with('/')) ||
             (binding.conversation != "new" && !path.empty())) {
-            throw std::invalid_argument("Invalid agent binding, new requires an absolute workspace and only new accepts instructions");
+            throw std::invalid_argument(
+                "Agent requires --agent-conversation, new requires an absolute workspace and only new accepts instructions");
         }
 
         outputs = config.getAllowPublish();
-        const auto& grants = settings.at("allowSubscribe");
-        if (!grants.is_array() || grants.size() > 64) {
+        const auto& grants = config.getAgentAllowSubscribe();
+        if (grants.size() > 64) {
             throw std::invalid_argument("Expected up to 64 agent grants");
         }
-        for (const auto& item : grants) {
-            const auto filter = item.get<std::string>();
+        for (const auto& filter : grants) {
             if (filter.size() > 256 || !iot::mqtt::isValidTopicFilter(filter)) {
-                throw std::invalid_argument("Invalid agent grant");
+                throw std::invalid_argument("Invalid agent grant " + filter);
             }
             server.subscriptions[filter].agent = true;
         }
 
-        const auto load = [&](const Json& entries, bool configured) {
-            if (!entries.is_array()) {
-                throw std::invalid_argument("Expected a commission array");
+        const auto count = config.getAgentCommissionCount();
+        for (std::size_t index = 0; index < count; ++index) {
+            try {
+                auto [filter, value] = config.getAgentCommission(index);
+                commission(filter, std::move(value));
+            } catch (const std::invalid_argument& error) {
+                throw std::invalid_argument("--agent-commission #" + std::to_string(index + 1) + " " + error.what());
             }
-            for (const auto& entry : entries) {
-                const auto filter = entry.at("filter").get<std::string>();
-                const auto qos = number(entry, "qos", 0, 0, 2);
-                const auto raw = configured ? number(entry, "rawBytes", binding.maxBytes, 0, binding.maxSize) : binding.maxBytes;
-                const auto bytes = configured ? number(entry, "documentBytes", binding.maxBytes, 1, binding.maxBytes) : binding.maxBytes;
-                if (!entry.at("source").is_number_unsigned()) {
-                    throw std::invalid_argument("Expected unsigned source ID");
-                }
-                commission(filter,
-                           {entry.at("source"),
-                            entry.value("namespace", "mqttmcp"),
-                            entry.at("name"),
-                            static_cast<std::uint8_t>(qos),
-                            configured && entry.value("retained", false),
-                            static_cast<std::size_t>(raw),
-                            static_cast<std::size_t>(bytes),
-                            configured});
-            }
-        };
-        load(settings.value("commissions", Json::array()), true);
+        }
+
         auto instructions = path.empty() ? "" : readFile(path);
         static_cast<void>(Json(instructions).dump());
-        controller.configure(binding, std::move(instructions), number(settings, "readyFd", 0, 0, INT_MAX));
+        controller.configure(binding, std::move(instructions), config.getAgentReadyFd());
         if (session.getRetainSession()) {
             const auto file = session.getSessionStore() + ".commissions";
             const int fd = ::open(file.c_str(), O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK, 0600);
@@ -167,7 +142,25 @@ namespace mqtt::mqttmcp::lib {
                 throw std::runtime_error("Cannot open private commission store");
             }
             if (info.st_size) {
-                load(Json::parse(store, store + storeBytes), false);
+                const auto entries = Json::parse(store, store + storeBytes);
+                if (!entries.is_array()) {
+                    throw std::invalid_argument("Expected a commission array");
+                }
+                const auto bytes = static_cast<std::size_t>(binding.maxBytes);
+                for (const auto& entry : entries) {
+                    if (!entry.at("source").is_number_unsigned()) {
+                        throw std::invalid_argument("Expected unsigned source ID");
+                    }
+                    commission(entry.at("filter"),
+                               {entry.at("source"),
+                                entry.at("namespace"),
+                                entry.at("name"),
+                                static_cast<std::uint8_t>(number(entry, "qos", 0, 0, 2)),
+                                false,
+                                bytes,
+                                bytes,
+                                false});
+                }
             } else {
                 save();
             }
@@ -177,6 +170,9 @@ namespace mqtt::mqttmcp::lib {
     void AgentObserver::commission(const std::string& filter, Commission value) {
         if (!server.subscriptions.contains(filter) || !server.subscriptions.at(filter).agent) {
             throw std::invalid_argument("No exact agent grant for " + filter);
+        }
+        if (server.subscriptions.at(filter).commission) {
+            throw std::invalid_argument("Duplicate filter " + filter);
         }
         for (const auto& [other, record] : server.subscriptions) {
             if (record.commission && intersects(filter, other)) {
@@ -189,9 +185,12 @@ namespace mqtt::mqttmcp::lib {
             }
         }
 
-        if (value.source == UINT64_MAX || value.nameSpace.size() > 256 || value.name.size() > 256 ||
-            !controller.bridge().observations().addSource(value.source, {value.nameSpace, value.name})) {
-            throw std::invalid_argument("Duplicate source ID or empty label");
+        if (value.source == UINT64_MAX || value.nameSpace.empty() || value.name.empty() || value.nameSpace.size() > 256 ||
+            value.name.size() > 256) {
+            throw std::invalid_argument("Invalid source ID or empty or oversized label");
+        }
+        if (!controller.bridge().observations().addSource(value.source, {value.nameSpace, value.name})) {
+            throw std::invalid_argument("Duplicate source ID " + std::to_string(value.source));
         }
         nextSource = std::max(nextSource, value.source + 1);
         auto& record = server.subscriptions.at(filter);
@@ -309,7 +308,7 @@ namespace mqtt::mqttmcp::lib {
                     mqttsuite::log::mcpLog().error() << "Agent readiness notification failed";
                 }
                 connect();
-            } else if (startupMs < 0 && connectBroker && state.state == "suspended" && controller.bridge().providerReady() &&
+            } else if (waitForInferenceMs < 0 && connectBroker && state.state == "suspended" && controller.bridge().providerReady() &&
                        controller.bridge().isController()) {
                 mqttsuite::log::mcpLog().error() << "Agent startup failed: " << state.reason;
                 server.fail();
@@ -318,14 +317,14 @@ namespace mqtt::mqttmcp::lib {
                 mqttsuite::log::mcpLog().info() << "Agent observation " << observation->content;
             }
         });
-        if (startupMs == 0) {
+        if (waitForInferenceMs == 0) {
             connect();
-        } else if (startupMs > 0) {
+        } else if (waitForInferenceMs > 0) {
             deadline = core::timer::Timer::singleshotTimer(
                 [this] {
                     connect();
                 },
-                startupMs / 1000.0);
+                waitForInferenceMs / 1000.0);
         }
     }
 

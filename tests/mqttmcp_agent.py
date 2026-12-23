@@ -1,5 +1,6 @@
 """Public MQTT, HTTP and bridge JSONL boundaries with an isolated broker."""
 import json
+import os
 from pathlib import Path
 import select
 import signal
@@ -26,20 +27,24 @@ def role(client):
     return agent
 
 
-def options(root, **settings):
-    config = root / "agent.json"
+def options(root, *, wait=30000, policy="turn", capacity=1, grants=("in", "only", "+", "out", "dynamic"),
+            commissions=(("in", 7, "greenhouse"), ("only", 8, "pump")), publish=True):
     token = root / "agent-token"
     token.write_text("agent\n")
-    policy = dict(conversation="alpha", policy="turn", intervalMs=100, allowSubscribe=["in", "only", "+", "out", "dynamic"],
-                  commissions=[dict(source=7, filter="in", name="greenhouse"), dict(source=8, filter="only", name="pump")])
-    policy.update(settings)
-    config.write_text(json.dumps(policy))
-    return ["--agent-config", str(config), "--agent-token-file", str(token), "--allow-publish", "out",
-            "--subscribe", "in", "--resource", "in", "--allow-subscribe", "dynamic", "--max-messages", "1",
-            "agent-unix", "remote", "--sun-path", str(root / "bridge")]
+    args = ["--agent-token-file", str(token), "--agent-conversation", "alpha", "--agent-policy", policy,
+            "--agent-interval-ms", "100", "--agent-capacity", str(capacity), "--mqtt-wait-for-inference-ms", str(wait)]
+    for grant in grants:
+        args.extend(["--agent-allow-subscribe", grant])
+    for topic, source, name, *limits in commissions:
+        args.extend(["--agent-commission", topic, str(source), "mqttmcp", name,
+                     *map(str, limits or (0, "false", 8192, 8192))])
+    if publish:
+        args.extend(["--allow-publish", "out"])
+    return [*args, "--subscribe", "in", "--resource", "in", "--allow-subscribe", "dynamic", "--max-messages", "1",
+            "agent-unix", "--disabled=false", "remote", "--sun-path", str(root / "bridge")]
 
 
-def bridge(listener):
+def bridge(listener, workspace=None):
     peer, _ = listener.accept()
     peer.settimeout(4)
     stream = peer.makefile("rwb", buffering=0)
@@ -59,7 +64,11 @@ def bridge(listener):
     write(kind="bridge.controller", controllerConnectionId="agent")
     write(kind="bridge.provider", state="ready", providerGeneration=1)
     idle = {"thread": {"id": "alpha", "status": {"type": "idle"}}}
-    assert reply("thread/read", idle) == {"threadId": "alpha"}
+    if workspace:
+        params = reply("thread/start", idle)
+        assert params["cwd"] == str(workspace) and params["developerInstructions"] == "Keep events separate."
+    else:
+        assert reply("thread/read", idle) == {"threadId": "alpha"}
     for method in ("item/commandExecution/requestApproval", "unknown/request"):
         write(kind="appserver", payload={"id": 71, "method": method, "params": {}})
         assert json.loads(stream.readline())["payload"]["error"]["code"] == -32601
@@ -188,7 +197,7 @@ class Distribution(unittest.TestCase):
                 stream.close()
 
     def test_refused_wait_and_cancellation(self):
-        args = ["--maximum-output-bytes", "16384", *options(self.root, startupMs=0)]
+        args = ["--maximum-output-bytes", "16384", *options(self.root, wait=0)]
         with broker(self.root) as (publisher, port, _), application(self.root, port, "http", MODERN, args) as client:
             agent = role(client)
             wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["pending"] == 0)
@@ -220,7 +229,7 @@ class Distribution(unittest.TestCase):
             listener.bind(str(self.root / "bridge"))
             listener.listen()
             listener.settimeout(6)
-            args = options(self.root, commissions=[], allowSubscribe=["dynamic"])
+            args = options(self.root, commissions=[], grants=["dynamic"])
             with application(self.root, port, "http", MODERN, args) as client:
                 agent = role(client)
                 stream, _ = bridge(listener)
@@ -301,11 +310,76 @@ class Distribution(unittest.TestCase):
             proc = subprocess.run(command + args, cwd=self.root, timeout=4, capture_output=True)
             assert proc.returncode == 1 and reason in proc.stderr + proc.stdout, proc.stderr
 
-        invalid(["--agent-token-file", str(token)], b"Agent requires HTTP(S)")
-        invalid(["--agent-config", str(token), "--agent-token-file", str(token)], b"credentials must differ")
-        invalid(options(self.root, allowSubscribe=["in/#"]), b"No exact agent grant for in")
-        invalid(options(self.root, commissions=[dict(source=3, name="fan", filter="out")]), b"intersects publication grant")
-        invalid(options(self.root, capacity=1025), b"Invalid agent setting capacity")
+        enabled = ["agent-unix", "--disabled=false"]
+        invalid(["--agent-token-file", str(token)], b"require an enabled")
+        invalid(["--agent-capacity", "1"], b"require an enabled")
+        invalid(["--mqtt-wait-for-inference-ms", "30000"], b"require an enabled")
+        invalid(enabled, b"Agent requires HTTP(S)")
+        invalid(["--agent-token-file", str(token), *enabled], b"credentials must differ")
+        invalid([*options(self.root), "agent-tcp4", "--disabled=false", "remote", "--port", "1"], b"only one agent")
+        invalid(["--agent-token-file", str(self.root / "agent-token"), *enabled], b"requires --agent-conversation")
+        invalid(options(self.root, grants=["in/#"]), b"No exact agent grant for in")
+        invalid(options(self.root, commissions=[("out", 3, "fan")]), b"intersects publication grant")
+        for entry, reason in [(("a/#/b", 9, "bad"), "Invalid filter"), (("in", 9, "bad"), "Duplicate filter"),
+                              (("only", 7, "bad"), "Duplicate source ID"), (("only", 9, ""), "empty"),
+                              (("only", -1, "bad"), "Invalid source ID"), (("only", 9, "bad", 3, "true", 1, 1), "Invalid QoS"),
+                              (("only", 9, "bad", 1, "no", 1, 1), "Expected true or false"),
+                              (("only", 9, "bad", 0, "true", 65537, 1), "Invalid raw bytes"),
+                              (("only", 9, "bad", 0, "true", 1, 8193), "Invalid document bytes")]:
+            with self.subTest(entry=entry):
+                invalid(options(self.root, commissions=[("in", 7, "greenhouse"), entry]),
+                        ("--agent-commission #2 " + reason).encode())
+        proc = subprocess.run(command + options(self.root, capacity=1025), cwd=self.root, timeout=4, capture_output=True)
+        assert proc.returncode != 0 and b"--agent-capacity" in proc.stdout + proc.stderr, proc.stderr
+
+    def test_native_config(self):
+        saved = self.root / "mqttmcp.conf"
+        instructions = self.root / "instructions file"
+        instructions.write_text("Keep events separate.")
+        read_fd, ready_fd = os.pipe()
+        self.addCleanup(os.close, read_fd)
+        self.addCleanup(os.close, ready_fd)
+        topic = "sé/ ,:=|;//pump"
+        args = options(self.root, wait=-1, capacity=4, grants=("in", topic),
+                       commissions=[("in", 7, "greenhouse"), (topic, 8, "pump", 2, "true", 10, 1024)])
+        args[args.index("alpha")] = "new"
+        args[:0] = ["--agent-workspace", str(self.root), "--agent-instructions-file", str(instructions),
+                    "--agent-max-age-ms", "12000", "--agent-max-bytes", "9000", "--agent-ready-fd", str(ready_fd),
+                    "--agent-respawn-limit", "17"]
+        args.extend(["socket", "--retry-limit", "9", "--retry-tries", "3", "--reconnect=false"])
+
+        with socket.socket(socket.AF_UNIX) as listener, broker(self.root) as (publisher, port, _):
+            listener.bind(str(self.root / "bridge"))
+            listener.listen()
+            listener.settimeout(6)
+            for from_file in (False, True):
+                if from_file:
+                    result = subprocess.run([sys.argv[2], "--config-file", "/dev/null", "-w", str(saved), "mcp", *args],
+                                            cwd=self.root, timeout=5, capture_output=True)
+                    assert result.returncode == 2, result
+                    for flag in args:
+                        if flag.startswith("--"):
+                            assert flag.split("=")[0][2:] in saved.read_text(), flag
+                with application(self.root, port, "http", MODERN, [] if from_file else args, pass_fds=(ready_fd,)) as client:
+                    assert not client.tool("mqtt_status")["connected"]
+                    agent = role(client)
+                    stream, turn = bridge(listener, self.root)
+                    self.addCleanup(stream.close)
+                    assert select.select([read_fd], [], [], 5)[0] and os.read(read_fd, 32) == b"ready\n"
+                    wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["pending"] == 0)
+                    view = agent.tool("mqtt_subscriptions")["subscriptions"]
+                    assert [(s["filter"], s["source"], s["grantedQos"]) for s in view] == [("in", 7, 0), (topic, 8, 2)]
+                    send(publisher, 0x30, text(topic) + b"01234567890")
+                    send(publisher, 0x30, text(topic) + b"sample")
+                    document = turn("pump")
+                    del document["receivedMs"]
+                    assert document["topic"] == topic and document["payload"] == "sample"
+                    assert client.tool("mqtt_status")["agent"]["tooLarge"] == 1
+                    if from_file:
+                        assert (view, document) == expected
+                    else:
+                        expected = (view, document)
+                    stream.close()
 
     def test_retained_resubscribe(self):
         with broker(self.root) as (publisher, port, _):
@@ -313,8 +387,8 @@ class Distribution(unittest.TestCase):
             send(publisher, 0xc0, b"")
             assert receive(publisher) == (0xd0, b"")
             for retained in (False, True):
-                args = options(self.root, startupMs=0,
-                               commissions=[dict(source=1, name="meter", filter="in", retained=retained)])
+                args = options(self.root, wait=0,
+                               commissions=[("in", 1, "meter", 0, str(retained).lower(), 8192, 8192)])
                 with application(self.root, port, "http", MODERN, args) as client:
                     for count in (1, 2):
                         if count == 2:
@@ -327,7 +401,7 @@ class Distribution(unittest.TestCase):
                         assert status["agent"]["offered"] == (count if retained else 0)
 
     def test_retained_restart(self):
-        args = options(self.root, startupMs=0) + ["session", "--retain-session", "--session-store", str(self.root / "state")]
+        args = options(self.root, wait=0) + ["session", "--retain-session", "--session-store", str(self.root / "state")]
         with broker(self.root) as (publisher, port, _):
             for run in range(3):
                 with application(self.root, port, "http", MODERN, args) as ordinary:
@@ -351,8 +425,8 @@ class Distribution(unittest.TestCase):
                         assert not subscriptions()["dynamic"]["desired"]
 
     def test_operations(self):
-        args = options(self.root, startupMs=0, allowSubscribe=["in", "dynamic"],
-                       commissions=[dict(source=1, name="source", filter="in", qos=2)])
+        args = options(self.root, wait=0, grants=["in", "dynamic"],
+                       commissions=[("in", 1, "source", 2, "false", 8192, 8192)])
         args[0:0] = ["--ack-timeout-ms", "120"]
         args += ["session", "--retain-session", "--session-store", str(self.root / "session")]
         with socket.socket() as listener:
@@ -443,8 +517,7 @@ class Distribution(unittest.TestCase):
                             assert ordinary.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == "restored"
 
     def test_independent_limits(self):
-        args = options(self.root, startupMs=0, commissions=[dict(filter="in", name="first", source=1,
-                       retained=True, rawBytes=300, documentBytes=256)])
+        args = options(self.root, wait=0, commissions=[("in", 1, "first", 0, "true", 300, 256)])
         args[0:0] = ["--max-incoming-payload-bytes", "100"]
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
@@ -468,8 +541,8 @@ class Distribution(unittest.TestCase):
                     assert client.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == '"'*100
 
     def test_long_topic_and_envelope(self):
-        args = options(self.root, startupMs=0, policy="display", allowSubscribe=["in/#"],
-                       commissions=[dict(filter="in/#", name="first", source=1, documentBytes=8192)])
+        args = options(self.root, wait=0, policy="display", grants=["in/#"],
+                       commissions=[("in/#", 1, "first")])
         args[args.index("--subscribe") + 1] = "in/#"
         args[0:0] = ["--maximum-output-bytes", "16384"]
         with broker(self.root) as (publisher, port, _), application(self.root, port, "http", MODERN, args) as client:
@@ -486,7 +559,7 @@ class Distribution(unittest.TestCase):
 
     def test_startup_deadline(self):
         with broker(self.root) as (publisher, port, _):
-            args = options(self.root, startupMs=250)
+            args = options(self.root, wait=250)
             with application(self.root, port, "http", MODERN, args) as client:
                 status = client.tool("mqtt_status")
                 assert status["mcpReady"] and not status["connected"]
@@ -500,9 +573,8 @@ class Distribution(unittest.TestCase):
                                       ("#", "$SYS/#", False), ("+/x", "a/+", True), ("a/#", "b/#", False),
                                       ("+", "/#", False), ("/#", "+/#", True)):
             with self.subTest(first=first, second=second):
-                args = options(self.root, allowSubscribe=[first, second], commissions=[
-                    dict(filter=first, name="one", source=1), dict(filter=second, name="two", source=2)])
-                del args[4:6]
+                args = options(self.root, grants=[first, second], commissions=[
+                    (first, 1, "one"), (second, 2, "two")], publish=False)
                 if overlap:
                     token = self.root / "token"
                     token.write_text("fixture")

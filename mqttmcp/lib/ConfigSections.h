@@ -12,6 +12,13 @@
 #ifndef MQTTMCP_LIB_CONFIGSECTIONS_H
 #define MQTTMCP_LIB_CONFIGSECTIONS_H
 
+#ifdef MQTTMCP_AGENT
+#include "SubscriptionRegistry.h"
+
+#include <ai/agent/Observation.h>
+#include <utility>
+#endif
+
 #include <mcp/server/Config.h>
 #include <utils/SubCommand.h>
 
@@ -62,7 +69,15 @@ namespace mqtt::mqttmcp::lib {
         [[nodiscard]] std::string getBroker() const;
         [[nodiscard]] std::string getTokenFile() const;
 #ifdef MQTTMCP_AGENT
-        [[nodiscard]] std::string getAgentConfig() const;
+        [[nodiscard]] bool hasAgentOptions() const;
+        [[nodiscard]] ai::agent::ObservationBinding getAgentBinding() const;
+        [[nodiscard]] std::string getAgentInstructionsFile() const;
+        [[nodiscard]] int getAgentReadyFd() const;
+        [[nodiscard]] int getMqttWaitForInferenceMs() const;
+        [[nodiscard]] int getAgentRespawnLimit() const;
+        [[nodiscard]] const std::vector<std::string>& getAgentAllowSubscribe() const;
+        [[nodiscard]] std::size_t getAgentCommissionCount() const;
+        [[nodiscard]] std::pair<std::string, Commission> getAgentCommission(std::size_t index) const;
         [[nodiscard]] std::string getAgentTokenFile() const;
 #endif
         [[nodiscard]] std::vector<std::string> getAllowPublish() const;
@@ -84,7 +99,19 @@ namespace mqtt::mqttmcp::lib {
         CLI::Option* brokerOpt;
         CLI::Option* tokenFileOpt;
 #ifdef MQTTMCP_AGENT
-        CLI::Option* agentConfigOpt;
+        CLI::Option* agentConversationOpt;
+        CLI::Option* agentWorkspaceOpt;
+        CLI::Option* agentInstructionsOpt;
+        CLI::Option* agentPolicyOpt;
+        CLI::Option* agentCapacityOpt;
+        CLI::Option* agentIntervalOpt;
+        CLI::Option* agentAgeOpt;
+        CLI::Option* agentBytesOpt;
+        CLI::Option* agentReadyFdOpt;
+        CLI::Option* waitForInferenceOpt;
+        CLI::Option* agentRespawnLimitOpt;
+        CLI::Option* agentAllowSubscribeOpt;
+        CLI::Option* agentCommissionOpt;
         CLI::Option* agentTokenOpt;
 #endif
         CLI::Option* allowPublishOpt;

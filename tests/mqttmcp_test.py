@@ -118,7 +118,7 @@ def certificate(directory):
 
 
 @contextlib.contextmanager
-def application(directory, broker_port, transport, revision, extra=(), failure=False, stdin=subprocess.PIPE):
+def application(directory, broker_port, transport, revision, extra=(), failure=False, stdin=subprocess.PIPE, pass_fds=()):
     config = directory / "mqttmcp.conf"
     config.touch()
     command = [sys.argv[2], "--config-file", str(config), "session", "--client-id", "mqttmcp-test",
@@ -140,7 +140,7 @@ def application(directory, broker_port, transport, revision, extra=(), failure=F
             command += ["tls", "--cert", cert, "--cert-key", key]
             tls = ssl.create_default_context(cafile=cert)
     with tempfile.TemporaryFile() as log:
-        process = subprocess.Popen(command, cwd=directory, stdin=stdin, stderr=log,
+        process = subprocess.Popen(command, cwd=directory, stdin=stdin, stderr=log, pass_fds=pass_fds,
                                    stdout=log if port else subprocess.PIPE,
                                    env=dict(os.environ, XDG_CONFIG_HOME=str(directory), XDG_STATE_HOME=str(directory)))
         try:
