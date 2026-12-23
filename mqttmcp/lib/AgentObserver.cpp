@@ -42,14 +42,24 @@ namespace mqtt::mqttmcp::lib {
             return std::system_error(code, std::generic_category(), std::string(operation) + " " + path);
         }
 
+        void removeStaleTemporary(const std::string& temporary) {
+            if (::unlink(temporary.c_str()) == 0) {
+                mqttsuite::log::mcpLog().warn() << "Removed stale commission store " << temporary;
+            } else if (errno != ENOENT) {
+                throw fileError(temporary, "unlink");
+            }
+        }
+
         void replaceStore(const std::string& path, std::string_view data) {
             const auto temporary = path + ".tmp";
             const auto directory = std::filesystem::path(path).parent_path();
+            removeStaleTemporary(temporary);
             int fd = ::open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
+            if (fd < 0) {
+                throw fileError(temporary, "open");
+            }
+
             try {
-                if (fd < 0) {
-                    throw fileError(temporary, "open");
-                }
                 while (!data.empty()) {
                     const auto written = ::write(fd, data.data(), data.size());
                     if (written > 0) {
@@ -169,12 +179,7 @@ namespace mqtt::mqttmcp::lib {
     }
 
     void AgentObserver::restore() {
-        const auto temporary = store + ".tmp";
-        if (::unlink(temporary.c_str()) == 0) {
-            mqttsuite::log::mcpLog().warn() << "Removed stale commission store " << temporary;
-        } else if (errno != ENOENT) {
-            throw fileError(temporary, "unlink");
-        }
+        removeStaleTemporary(store + ".tmp");
 
         const int fd = ::open(store.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
         if (fd < 0) {

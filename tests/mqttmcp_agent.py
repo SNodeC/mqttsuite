@@ -564,6 +564,25 @@ class Distribution(unittest.TestCase):
                 updated = json.loads(store.read_bytes())
                 assert store.stat().st_ino != inode and updated[0] == committed[0] and updated[1]["filter"] == "second"
 
+    def test_failed_cleanup_recovery(self):
+        store = self.root / "state.commissions"
+        temporary = self.root / "state.commissions.tmp"
+        log = self.root / "mqttmcp.log"
+        args = options(self.root, wait=0) + ["session", "--retain-session", "--session-store", str(self.root / "state")]
+        with broker(self.root) as (_, port, _), application(self.root, port, "http", MODERN, args, log_path=log) as client:
+            agent = role(client)
+            wait_until(lambda: client.tool("mqtt_status")["connected"])
+            before = agent.tool("mqtt_subscriptions")
+            # Leave the failed replacement in place by denying the cleanup unlink.
+            with inject_store_errors(client, "write:error=EIO:when=1", "unlink:error=EACCES:when=2"):
+                result = agent.call("tools/call", {"name": "mqtt_subscribe", "arguments": {"filter": "dynamic"}})
+            assert result["isError"] and "write " + str(temporary) in result["content"][0]["text"], result
+            assert temporary.exists() and "unlink " + str(temporary) in log.read_text()
+            assert agent.tool("mqtt_subscriptions") == before and json.loads(store.read_bytes()) == []
+            assert agent.tool("mqtt_subscribe", filter="dynamic")["status"] == "acknowledged"
+            assert not temporary.exists() and "Removed stale commission store " + str(temporary) in log.read_text()
+            assert json.loads(store.read_bytes())[0]["source"] == 9
+
     def test_store_revalidation(self):
         store = self.root / "state.commissions"
         args = options(self.root, wait=0, grants=["in", "only", "in/#", "out", "dynamic"])
