@@ -416,23 +416,31 @@ class Distribution(unittest.TestCase):
                     call = ordinary.submit("tools/call", {"name": "mqtt_unsubscribe", "arguments": {"filter": "dynamic"}})
                     header, packet = receive(peer)
                     assert header == 0xa2 and packet[2:] == text("dynamic")
-                    send(peer, 0xb0, packet[:2])
-                    assert ordinary.read(call)["result"]["structuredContent"]["status"] == "acknowledged"
+                    # A lost UNSUBACK leaves a withdrawal to reconcile in the retained session.
+                    assert ordinary.read(call)["result"]["structuredContent"]["status"] == "timeout_unknown"
 
-                for resumed in (True, False):
+                for step, resumed in enumerate((True, False, True)):
                     peer, _ = listener.accept()
                     with peer:
                         peer.settimeout(4)
                         assert receive(peer)[0] == 0x10
                         send(peer, 0x20, bytes([int(resumed), 0]))
-                        if not resumed:
-                            header, packet = receive(peer)
+                        header, packet = receive(peer)
+                        if step == 0:
+                            assert header == 0xa2 and packet[2:] == text("dynamic")
+                            send(peer, 0xb0, packet[:2])
+                            wait_until(lambda: state("dynamic")["state"] == "inactive")
+                        else:
                             assert header == 0x82 and packet[2:] == text("in") + b"\2"
-                            send(peer, 0x90, packet[:2] + b"\2")
-                        wait_until(lambda: state("in")["state"] == "active")
-                        send(peer, 0x32, text("in") + b"\0\x09restored")
-                        assert receive(peer) == (0x40, b"\0\x09")
-                        assert ordinary.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == "restored"
+                            send(peer, 0x90, packet[:2] + (b"\x80" if step == 1 else b"\2"))
+                        if step == 1:
+                            wait_until(lambda: state("in")["state"] == "rejected")
+                            assert state("in")["desired"] and "grantedQos" not in state("in")
+                        else:
+                            wait_until(lambda: state("in")["state"] == "active")
+                            send(peer, 0x32, text("in") + b"\0\x09restored")
+                            assert receive(peer) == (0x40, b"\0\x09")
+                            assert ordinary.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == "restored"
 
     def test_independent_limits(self):
         args = options(self.root, startupMs=0, commissions=[dict(filter="in", name="first", source=1,

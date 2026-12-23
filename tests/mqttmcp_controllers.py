@@ -73,6 +73,7 @@ class Model(Responses):
         else:
             assert self.path == "/v1/messages" and self.headers["x-api-key"] == "local-fixture"
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            self.server.system = body["system"]
             self.server.inputs = [block for message in body["messages"] for block in message["content"]]
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -198,11 +199,13 @@ class Integration(unittest.TestCase):
                 server.handle_request()
                 assert server.inputs is not None
                 if native:
+                    assert instructions.read_text() in str(server.system)
                     items = [i for i in server.inputs if i["type"] == "document"]
                     assert [i["title"] for i in items] == ["External data from mqttmcp." + label for label in labels]
                     assert all(i["source"]["media_type"] == "text/plain" and "tool_use_id" not in i for i in items)
                     documents = [i["source"]["data"] for i in items]
                 else:
+                    assert any(instructions.read_text() in str(i) and i.get("role") == "developer" for i in server.inputs)
                     items = [i for i in server.inputs if i["type"] == "function_call_output"]
                     assert [i["name"] for i in items] == labels
                     assert all(i["namespace"] == "mqttmcp" and "call_id" not in i for i in items)
@@ -210,6 +213,8 @@ class Integration(unittest.TestCase):
                 assert documents == expected, ([len(d.encode()) for d in documents], [len(d.encode()) for d in expected])
                 rest = json.dumps([i for i in server.inputs if i not in items], ensure_ascii=False)
                 for document in expected:
+                    if native:
+                        assert json.loads(document)["payload"] not in str(server.system)
                     assert json.dumps(json.loads(document)["payload"], ensure_ascii=False)[1:-1] not in rest
                     assert json.dumps(document, ensure_ascii=False)[1:-1] not in rest
                 if act:
