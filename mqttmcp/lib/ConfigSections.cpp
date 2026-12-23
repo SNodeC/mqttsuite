@@ -132,7 +132,7 @@ namespace mqtt::mqttmcp::lib {
                                                   CLI::Range(ObservationBinding::minSize, ObservationBinding::maxSize)),
                                         true))
         , agentReadyFdOpt(setConfigurable(
-              addOption("--agent-ready-fd", "Write readiness once to this descriptor (0 disables)", "fd", 0, CLI::Range(0, INT_MAX)), true))
+              addOption("--agent-ready-fd", "Notify this inherited pipe or socket once", "fd", 0, CLI::Range(0, INT_MAX)), true))
         , waitForInferenceOpt(setConfigurable(addOption("--mqtt-wait-for-inference-ms",
                                                         "Initial MQTT wait for inference (0 immediate, -1 indefinite)",
                                                         "milliseconds",
@@ -153,8 +153,7 @@ namespace mqtt::mqttmcp::lib {
                                                        "FILTER ID NAMESPACE NAME QOS RETAINED RAW_BYTES DOCUMENT_BYTES",
                                                        CLI::TypeValidator<std::string>()),
                                              true)
-                                 ->type_size(commissionFields)
-                                 ->expected(1)
+                                 ->expected(0, commissionFields)
                                  ->take_all())
         , agentTokenOpt(setConfigurable(
               addOption("--agent-token-file", "Distinct HTTP bearer credential for the agent", "file", CLI::ExistingFile), true))
@@ -256,7 +255,13 @@ namespace mqtt::mqttmcp::lib {
     }
 
     int ConfigMcp::getAgentReadyFd() const {
-        return agentReadyFdOpt->as<int>();
+        const int fd = agentReadyFdOpt->as<int>();
+
+        if (agentReadyFdOpt->count() && fd < 3) {
+            throw std::invalid_argument("invalid ready descriptor, expected inherited writer");
+        }
+
+        return fd;
     }
 
     int ConfigMcp::getMqttWaitForInferenceMs() const {

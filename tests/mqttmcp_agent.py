@@ -370,6 +370,8 @@ class Distribution(unittest.TestCase):
 
     def test_socket_retry_settings(self):
         instances = ["agent-" + suffix for suffix in ("unix", "tcp4", "tcp6", "tls4", "tls6", "ws4", "ws6", "wss4", "wss6")]
+        if os.getenv("MQTTMCP_TEST_WS") == "0":
+            instances = instances[:5]
         defaults = {"retry": True, "reconnect": True, "retry-tries": 0, "retry-base": 1.8, "retry-limit": 60,
                     "retry-timeout": 1, "retry-jitter": 0, "reconnect-time": 1}
         source = self.root / "settings.conf"
@@ -409,6 +411,8 @@ class Distribution(unittest.TestCase):
 
     def test_native_config(self):
         saved = self.root / "mqttmcp.conf"
+        project = tempfile.TemporaryDirectory()
+        self.addCleanup(project.cleanup)
         instructions = self.root / "instructions file"
         instructions.write_text("Keep events separate.")
         read_fd, ready_fd = os.pipe()
@@ -418,7 +422,7 @@ class Distribution(unittest.TestCase):
         args = options(self.root, wait=-1, capacity=4, grants=("in", topic),
                        commissions=[("in", 7, "greenhouse"), (topic, 8, "pump", 2, "true", 10, 1024)])
         args[args.index("alpha")] = "new"
-        args[:0] = ["--agent-workspace", str(self.root), "--agent-instructions-file", str(instructions),
+        args[:0] = ["--agent-workspace", project.name, "--agent-instructions-file", str(instructions),
                     "--agent-max-age-ms", "12000", "--agent-max-bytes", "9000", "--agent-ready-fd", str(ready_fd),
                     "--agent-respawn-limit", "17"]
         args.extend(["socket", "--retry-limit", "9", "--retry-tries", "3", "--reconnect=false"])
@@ -438,7 +442,7 @@ class Distribution(unittest.TestCase):
                 with application(self.root, port, "http", MODERN, [] if from_file else args, pass_fds=(ready_fd,)) as client:
                     assert not client.tool("mqtt_status")["connected"]
                     agent = role(client)
-                    stream, turn = bridge(listener, self.root)
+                    stream, turn = bridge(listener, project.name)
                     self.addCleanup(stream.close)
                     assert select.select([read_fd], [], [], 5)[0] and os.read(read_fd, 32) == b"ready\n"
                     wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["pending"] == 0)

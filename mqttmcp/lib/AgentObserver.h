@@ -21,7 +21,7 @@ namespace mqtt::mqttmcp::lib {
         AgentObserver(ai::openai::codex::frontend::AutonomousController& controller, MqttMcp& server);
         ~AgentObserver();
 
-        void configure(const ConfigMcp& config, const ConfigSession& session);
+        void configure(const ConfigMcp& config, const ConfigSession& session, std::string socket);
         void start(std::function<void()> connect);
         std::string change(const std::string& filter, bool desired, std::uint8_t qos);
         std::string rejected(const std::string& filter);
@@ -35,6 +35,7 @@ namespace mqtt::mqttmcp::lib {
         void restore();
         void save(const std::string& changed = {}, const Commission* replacement = nullptr) const;
         void connect();
+        bool checkWorkspace(const std::string& path);
 
         ai::openai::codex::frontend::AutonomousController& controller;
         MqttMcp& server;
@@ -42,6 +43,7 @@ namespace mqtt::mqttmcp::lib {
         ai::agent::ObservationBinding binding;
         std::uint64_t nextSource = 1;
         std::string store;
+        std::vector<std::string> privateFiles;
         std::uint64_t matched = 0, ineligible = 0, retainedSkipped = 0, tooLarge = 0, encodingFailed = 0, rejectedCommissions = 0;
 
         int waitForInferenceMs = 0;

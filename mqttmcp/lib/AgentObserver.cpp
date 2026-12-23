@@ -6,6 +6,7 @@
 #include "lib/Log.h"
 
 #include <ai/openai/codex/frontend/AutonomousController.h>
+#include <ai/openai/codex/protocol/RuntimePaths.h>
 #include <cerrno>
 #include <cstdio>
 #include <fcntl.h>
@@ -17,6 +18,7 @@
 #include <system_error>
 #include <unistd.h>
 #include <utility>
+#include <utils/Config.h>
 
 namespace mqtt::mqttmcp::lib {
     using Json = nlohmann::json;
@@ -137,7 +139,59 @@ namespace mqtt::mqttmcp::lib {
         controller.bridge().observations().onChange({});
     }
 
-    void AgentObserver::configure(const ConfigMcp& config, const ConfigSession& session) {
+    bool AgentObserver::checkWorkspace(const std::string& path) {
+        namespace fs = std::filesystem;
+        bool accepted = true;
+        try {
+            const fs::path requested(path);
+            if (!requested.empty()) {
+                if (!requested.is_absolute() || !fs::is_directory(requested)) {
+                    throw std::invalid_argument("Expected an existing absolute agent workspace");
+                }
+                const auto workspace = fs::canonical(requested);
+                const auto separate = [&](const fs::path& resolved) {
+                    const auto match = std::ranges::mismatch(workspace, resolved);
+                    if (match.in1 == workspace.end() || match.in2 == resolved.end()) {
+                        throw std::invalid_argument("Agent workspace overlaps private path " + resolved.string());
+                    }
+                };
+                const auto home = std::getenv("HOME");
+                const auto codex = std::getenv("CODEX_HOME");
+                const auto directory = codex && *codex ? fs::path(codex) : fs::path(home ? home : "") / ".codex";
+                separate(fs::weakly_canonical(fs::absolute(directory)));
+                separate(fs::weakly_canonical(ai::openai::codex::protocol::runtimeDirectory()));
+                for (const auto& file : utils::Config::configRoot.getOption("--config-file")->results()) {
+                    const auto target = fs::canonical(file);
+                    if (fs::is_regular_file(target)) {
+                        if (fs::hard_link_count(target) > 1) {
+                            throw std::invalid_argument("Cannot establish workspace separation for multiply linked " + file);
+                        }
+                        separate(fs::canonical(fs::absolute(file).parent_path()));
+                        separate(target.parent_path());
+                    }
+                }
+                for (const auto& file : privateFiles) {
+                    if (!file.empty()) {
+                        const auto name = fs::absolute(file);
+                        separate(fs::weakly_canonical(name));
+                        separate(fs::weakly_canonical(name.parent_path()) / name.filename());
+                        if (fs::is_regular_file(name) && fs::hard_link_count(name) > 1) {
+                            throw std::invalid_argument("Cannot establish workspace separation for multiply linked " + file);
+                        }
+                    }
+                }
+            }
+        } catch (const std::exception& failure) {
+            mqttsuite::log::mcpLog().error() << "Invalid agent workspace: " << failure.what();
+            controller.stop();
+            server.fail();
+            accepted = false;
+        }
+
+        return accepted;
+    }
+
+    void AgentObserver::configure(const ConfigMcp& config, const ConfigSession& session, std::string endpoint) {
         waitForInferenceMs = config.getMqttWaitForInferenceMs();
         binding = config.getAgentBinding();
         const auto path = config.getAgentInstructionsFile();
@@ -147,6 +201,15 @@ namespace mqtt::mqttmcp::lib {
                 "Agent requires --agent-conversation, new requires an absolute workspace and only new accepts instructions");
         }
 
+        privateFiles = {config.getTokenFile(), config.getAgentTokenFile(), std::move(endpoint)};
+        if (session.getRetainSession()) {
+            privateFiles.push_back(session.getSessionStore());
+            store = session.getSessionStore() + ".commissions";
+            privateFiles.push_back(store);
+        }
+        if (!checkWorkspace(binding.workspace)) {
+            throw std::invalid_argument("Agent workspace rejected");
+        }
         outputs = config.getAllowPublish();
         const auto& grants = config.getAgentAllowSubscribe();
         if (grants.size() > 64) {
@@ -170,10 +233,13 @@ namespace mqtt::mqttmcp::lib {
         }
 
         auto instructions = path.empty() ? "" : readFile(path);
-        static_cast<void>(Json(instructions).dump());
+        try {
+            static_cast<void>(Json(instructions).dump());
+        } catch (const Json::type_error&) {
+            throw std::invalid_argument("Expected UTF-8 agent instructions");
+        }
         controller.configure(binding, std::move(instructions), config.getAgentReadyFd());
-        if (session.getRetainSession()) {
-            store = session.getSessionStore() + ".commissions";
+        if (!store.empty()) {
             restore();
         }
     }
@@ -205,11 +271,20 @@ namespace mqtt::mqttmcp::lib {
                 throw std::invalid_argument("Cannot read private regular commission store " + store);
             }
 
-            const auto entries = Json::parse(input.get(), nullptr, false);
+            std::size_t keys = 0;
+            const auto entries = Json::parse(
+                input.get(),
+                [&keys](int, Json::parse_event_t event, Json&) {
+                    keys += event == Json::parse_event_t::key;
+
+                    return true;
+                },
+                false);
             if (std::ferror(input.get())) {
                 throw fileError(store, "read");
             }
-            if (!entries.is_array() || entries.size() > 64) {
+            // A NUL stops the lexer before EOF. A duplicate key disappears from the DOM.
+            if (!std::feof(input.get()) || !entries.is_array() || entries.size() > 64 || keys != 5 * entries.size()) {
                 throw std::invalid_argument("Malformed commission store " + store + ", expected up to 64 entries");
             }
 
@@ -220,7 +295,7 @@ namespace mqtt::mqttmcp::lib {
                     !entry.contains("qos") || !entry["qos"].is_number_unsigned() || entry["qos"] > 2 || !entry.contains("source") ||
                     !entry["source"].is_number_unsigned() || entry["source"] == UINT64_MAX || !entry.contains("namespace") ||
                     !entry["namespace"].is_string() || !entry.contains("name") || !entry["name"].is_string()) {
-                    throw std::invalid_argument("Malformed commission entry in " + store);
+                    throw std::invalid_argument("Malformed commission store " + store);
                 }
                 const auto& filter = entry["filter"].get_ref<const std::string&>();
                 try {
@@ -266,7 +341,7 @@ namespace mqtt::mqttmcp::lib {
 
         auto& observations = controller.bridge().observations();
         if (!observations.addSource(value.source, {value.nameSpace, value.name})) {
-            throw std::invalid_argument("Duplicate source ID " + std::to_string(value.source));
+            throw std::invalid_argument("Duplicate source ID " + std::to_string(value.source) + " or invalid UTF-8 source label");
         }
         if (persist) {
             // No offer can see this label until the registry entry is active.
@@ -278,7 +353,9 @@ namespace mqtt::mqttmcp::lib {
             }
         }
 
-        nextSource = std::max(nextSource, value.source + 1);
+        if (persist || value.source >= nextSource) {
+            nextSource = value.source + 1;
+        }
         auto& record = server.subscriptions.at(filter);
         record.commission = std::move(value);
         record.withdrawing = false;
@@ -305,6 +382,11 @@ namespace mqtt::mqttmcp::lib {
         try {
             if (desired) {
                 const auto limit = static_cast<std::size_t>(binding.maxBytes);
+                while (nextSource == UINT64_MAX || std::ranges::any_of(server.subscriptions, [this](const auto& entry) {
+                           return entry.second.commission && entry.second.commission->source == nextSource;
+                       })) {
+                    nextSource = nextSource == UINT64_MAX ? 1 : nextSource + 1;
+                }
                 std::string label = "source_" + std::to_string(nextSource);
                 for (const char byte : filter) {
                     if (label.size() < 64) {
@@ -384,18 +466,22 @@ namespace mqtt::mqttmcp::lib {
         mqttsuite::log::mcpLog().info() << "Starting agent with initial MQTT wait " << waitForInferenceMs << " ms";
         connectBroker = std::move(connectMqtt);
         controller.bridge().observations().onChange([this](const auto& state, const auto* observation) {
+            if (state.state == "checking" || (state.active() && state.binding.workspace != binding.workspace)) {
+                if (checkWorkspace(state.binding.workspace)) {
+                    binding.workspace = state.binding.workspace;
+                }
+            }
             if (controller.ready()) {
                 if (!controller.notifyReady()) {
                     mqttsuite::log::mcpLog().error() << "Agent readiness notification failed";
                 }
                 connect();
-            } else if (waitForInferenceMs < 0 && connectBroker && state.state == "suspended" && controller.bridge().providerReady() &&
-                       controller.bridge().isController()) {
+                if (observation) {
+                    mqttsuite::log::mcpLog().info() << "Agent observation " << observation->content;
+                }
+            } else if (waitForInferenceMs < 0 && connectBroker && state.state == "suspended" && !state.recoverable()) {
                 mqttsuite::log::mcpLog().error() << "Agent startup failed: " << state.reason;
                 server.fail();
-            }
-            if (observation) {
-                mqttsuite::log::mcpLog().info() << "Agent observation " << observation->content;
             }
         });
         if (waitForInferenceMs == 0) {
@@ -421,10 +507,7 @@ namespace mqtt::mqttmcp::lib {
                 {"toolReachability", "unknown"},
                 {"specialized", sdk.observations().specialized()},
                 {"state", s.state},
-                {"reason",
-                 s.state != "disabled" ? s.reason
-                 : !sdk.isController() ? "waiting for controller"
-                                       : "waiting for provider"},
+                {"reason", s.reason},
                 {"generation", s.generation},
                 {"conversation", s.binding.conversation},
                 {"creationUnresolved", s.creationUnresolved},
@@ -445,6 +528,7 @@ namespace mqtt::mqttmcp::lib {
                 {"started", s.started},
                 {"refused", s.refused},
                 {"uncertain", s.uncertain},
+                {"uncertainOperations", s.uncertainOperations},
                 {"queued", s.queued},
                 {"inFlight", s.inFlight},
                 {"completed", s.completed},
