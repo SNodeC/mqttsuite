@@ -6,23 +6,23 @@
 #include "lib/Log.h"
 
 #include <ai/openai/codex/frontend/AutonomousController.h>
-#include <climits>
+#include <cerrno>
+#include <cstdio>
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
 #include <iot/mqtt/Topic.h>
-#include <sys/mman.h>
+#include <memory>
 #include <sys/stat.h>
+#include <system_error>
 #include <unistd.h>
+#include <utility>
 
 namespace mqtt::mqttmcp::lib {
     using Json = nlohmann::json;
     using ai::openai::codex::frontend::AutonomousController;
 
     namespace {
-        // At most 64 filters of 256 bytes, including JSON escaping and generated names.
-        constexpr std::size_t storeBytes = 256 * 1024;
-
         std::string readFile(const std::string& path) {
             const auto size = std::filesystem::file_size(path);
             if (!std::filesystem::is_regular_file(path) || size > 1048576) {
@@ -38,13 +38,54 @@ namespace mqtt::mqttmcp::lib {
             return data;
         }
 
-        int number(const Json& value, const char* key, int fallback, int low, int high) {
-            const auto v = value.value(key, Json(fallback));
-            if (!v.is_number_integer() || v < low || v > high) {
-                throw std::invalid_argument(std::string("Invalid agent setting ") + key);
+        std::system_error fileError(const std::string& path, const char* operation, int code = errno) {
+            return std::system_error(code, std::generic_category(), std::string(operation) + " " + path);
+        }
+
+        void replaceStore(const std::string& path, std::string_view data) {
+            const auto temporary = path + ".tmp";
+            const auto directory = std::filesystem::path(path).parent_path();
+            int fd = ::open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0600);
+            try {
+                if (fd < 0) {
+                    throw fileError(temporary, "open");
+                }
+                while (!data.empty()) {
+                    const auto written = ::write(fd, data.data(), data.size());
+                    if (written > 0) {
+                        data.remove_prefix(static_cast<std::size_t>(written));
+                    } else if (written == 0 || errno != EINTR) {
+                        throw fileError(temporary, "write", written == 0 ? EIO : errno);
+                    }
+                }
+                if (::fsync(fd) < 0) {
+                    throw fileError(temporary, "fsync");
+                }
+                if (::close(std::exchange(fd, -1)) < 0) {
+                    throw fileError(temporary, "close");
+                }
+                if (::rename(temporary.c_str(), path.c_str()) < 0) {
+                    throw fileError(path, "rename temporary commission store over");
+                }
+            } catch (...) {
+                if (fd >= 0) {
+                    ::close(fd);
+                }
+                if (::unlink(temporary.c_str()) < 0 && errno != ENOENT) {
+                    mqttsuite::log::mcpLog().warn() << fileError(temporary, "unlink").what();
+                }
+                throw;
             }
 
-            return v.get<int>();
+            // Rename committed the new intent. Every subsequent change writes a complete snapshot.
+            const int parent = ::open(directory.empty() ? "." : directory.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+            if (parent < 0 || ::fsync(parent) < 0) {
+                const auto failure = fileError(path, parent < 0 ? "open directory for" : "fsync directory for");
+                mqttsuite::log::mcpLog().error() << "Uncertain durability after rename: " << failure.what();
+            }
+            if (parent >= 0 && ::close(parent) < 0) {
+                mqttsuite::log::mcpLog().warn() << fileError(path, "close directory for").what();
+            }
         }
     } // namespace
 
@@ -84,9 +125,6 @@ namespace mqtt::mqttmcp::lib {
     AgentObserver::~AgentObserver() {
         deadline.cancel();
         controller.bridge().observations().onChange({});
-        if (store) {
-            ::munmap(store, storeBytes);
-        }
     }
 
     void AgentObserver::configure(const ConfigMcp& config, const ConfigSession& session) {
@@ -125,49 +163,72 @@ namespace mqtt::mqttmcp::lib {
         static_cast<void>(Json(instructions).dump());
         controller.configure(binding, std::move(instructions), config.getAgentReadyFd());
         if (session.getRetainSession()) {
-            const auto file = session.getSessionStore() + ".commissions";
-            const int fd = ::open(file.c_str(), O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK, 0600);
-            struct stat info{};
-            if (fd >= 0 && ::fstat(fd, &info) == 0 && S_ISREG(info.st_mode) && info.st_nlink == 1 &&
-                (info.st_size == storeBytes || (!info.st_size && ::posix_fallocate(fd, 0, storeBytes) == 0))) {
-                auto* mapping = ::mmap(nullptr, storeBytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-                if (mapping != MAP_FAILED) {
-                    store = static_cast<char*>(mapping);
-                }
+            store = session.getSessionStore() + ".commissions";
+            restore();
+        }
+    }
+
+    void AgentObserver::restore() {
+        const auto temporary = store + ".tmp";
+        if (::unlink(temporary.c_str()) == 0) {
+            mqttsuite::log::mcpLog().warn() << "Removed stale commission store " << temporary;
+        } else if (errno != ENOENT) {
+            throw fileError(temporary, "unlink");
+        }
+
+        const int fd = ::open(store.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+        if (fd < 0) {
+            if (errno != ENOENT) {
+                throw fileError(store, "open");
             }
-            if (fd >= 0) {
+            save();
+        } else {
+            const std::unique_ptr<std::FILE, decltype(&std::fclose)> input(::fdopen(fd, "r"), std::fclose);
+            if (!input) {
+                const auto failure = fileError(store, "fdopen");
                 ::close(fd);
+                throw failure;
             }
-            if (!store) {
-                throw std::runtime_error("Cannot open private commission store");
+            struct stat info{};
+            if (::fstat(fd, &info) < 0) {
+                throw fileError(store, "fstat");
             }
-            if (info.st_size) {
-                const auto entries = Json::parse(store, store + storeBytes);
-                if (!entries.is_array()) {
-                    throw std::invalid_argument("Expected a commission array");
+            if (!S_ISREG(info.st_mode) || info.st_nlink != 1) {
+                throw std::invalid_argument("Cannot read private regular commission store " + store);
+            }
+
+            const auto entries = Json::parse(input.get(), nullptr, false);
+            if (std::ferror(input.get())) {
+                throw fileError(store, "read");
+            }
+            if (!entries.is_array() || entries.size() > 64) {
+                throw std::invalid_argument("Malformed commission store " + store + ", expected up to 64 entries");
+            }
+
+            bool dropped = false;
+            const auto bytes = static_cast<std::size_t>(binding.maxBytes);
+            for (const auto& entry : entries) {
+                if (!entry.is_object() || entry.size() != 5 || !entry.contains("filter") || !entry["filter"].is_string() ||
+                    !entry.contains("qos") || !entry["qos"].is_number_unsigned() || entry["qos"] > 2 || !entry.contains("source") ||
+                    !entry["source"].is_number_unsigned() || entry["source"] == UINT64_MAX || !entry.contains("namespace") ||
+                    !entry["namespace"].is_string() || !entry.contains("name") || !entry["name"].is_string()) {
+                    throw std::invalid_argument("Malformed commission entry in " + store);
                 }
-                const auto bytes = static_cast<std::size_t>(binding.maxBytes);
-                for (const auto& entry : entries) {
-                    if (!entry.at("source").is_number_unsigned()) {
-                        throw std::invalid_argument("Expected unsigned source ID");
-                    }
-                    commission(entry.at("filter"),
-                               {entry.at("source"),
-                                entry.at("namespace"),
-                                entry.at("name"),
-                                static_cast<std::uint8_t>(number(entry, "qos", 0, 0, 2)),
-                                false,
-                                bytes,
-                                bytes,
-                                false});
+                const auto& filter = entry["filter"].get_ref<const std::string&>();
+                try {
+                    commission(filter, {entry["source"], entry["namespace"], entry["name"], entry["qos"], false, bytes, bytes, false});
+                } catch (const std::invalid_argument& failure) {
+                    mqttsuite::log::mcpLog().warn() << "Dropping commission " << filter << " from " << store << ": " << failure.what();
+                    dropped = true;
                 }
-            } else {
+            }
+            if (dropped) {
                 save();
             }
         }
     }
 
-    void AgentObserver::commission(const std::string& filter, Commission value) {
+    void AgentObserver::commission(const std::string& filter, Commission value, bool persist) {
         if (!server.subscriptions.contains(filter) || !server.subscriptions.at(filter).agent) {
             throw std::invalid_argument("No exact agent grant for " + filter);
         }
@@ -189,6 +250,10 @@ namespace mqtt::mqttmcp::lib {
             value.name.size() > 256) {
             throw std::invalid_argument("Invalid source ID or empty or oversized label");
         }
+        if (persist) {
+            // Generated IDs are above every registered ID. Do not expose a source before the write succeeds.
+            save(filter, &value);
+        }
         if (!controller.bridge().observations().addSource(value.source, {value.nameSpace, value.name})) {
             throw std::invalid_argument("Duplicate source ID " + std::to_string(value.source));
         }
@@ -198,25 +263,17 @@ namespace mqtt::mqttmcp::lib {
         record.withdrawing = false;
     }
 
-    void AgentObserver::save() {
-        if (store) {
+    void AgentObserver::save(const std::string& changed, const Commission* replacement) const {
+        if (!store.empty()) {
             auto entries = Json::array();
             for (const auto& [filter, record] : server.subscriptions) {
-                if (const auto& c = record.commission; c && !c->configured) {
+                const auto* c = filter == changed ? replacement : record.commission ? &*record.commission : nullptr;
+                if (c && !c->configured) {
                     entries.push_back(
                         {{"filter", filter}, {"qos", c->qos}, {"source", c->source}, {"namespace", c->nameSpace}, {"name", c->name}});
                 }
             }
-            const auto data = entries.dump();
-            if (data.size() > storeBytes) {
-                server.fail();
-                throw std::runtime_error("Commission store overflow");
-            }
-            std::fill(std::copy(data.begin(), data.end(), store), store + storeBytes, ' ');
-            if (::msync(store, storeBytes, MS_ASYNC) != 0) {
-                server.fail();
-                throw std::runtime_error("Cannot flush commission store");
-            }
+            replaceStore(store, entries.dump());
         }
     }
 
@@ -224,8 +281,8 @@ namespace mqtt::mqttmcp::lib {
         auto& record = server.subscriptions.at(filter);
         auto& current = record.commission;
         std::string error;
-        if (desired) {
-            try {
+        try {
+            if (desired) {
                 const auto limit = static_cast<std::size_t>(binding.maxBytes);
                 std::string label = "source_" + std::to_string(nextSource);
                 for (const char byte : filter) {
@@ -234,28 +291,30 @@ namespace mqtt::mqttmcp::lib {
                             ((byte >= '0' && byte <= '9') || (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z')) ? byte : '_';
                     }
                 }
-                commission(filter, {nextSource, "mqttmcp", label, qos, false, limit, limit, false});
-            } catch (const std::invalid_argument& failure) {
-                error = failure.what();
+                commission(filter, {nextSource, "mqttmcp", label, qos, false, limit, limit, false}, true);
+            } else if (!current || current->configured) {
+                error = "Only an agent-owned commission may be removed";
+            } else {
+                save(filter);
+                controller.bridge().observations().removeSource(current->source);
+                current.reset();
+                record.withdrawing = !record.desired;
             }
-        } else if (!current || current->configured) {
-            error = "Only an agent-owned commission may be removed";
-        } else {
-            controller.bridge().observations().removeSource(current->source);
-            current.reset();
-            record.withdrawing = !record.desired;
-        }
-
-        if (error.empty()) {
-            save();
+        } catch (const std::exception& failure) {
+            error = failure.what();
         }
 
         return error;
     }
 
-    void AgentObserver::rejected(const std::string& filter) {
+    std::string AgentObserver::rejected(const std::string& filter) {
         ++rejectedCommissions;
-        change(filter, false, 0);
+        const auto error = change(filter, false, 0);
+        if (!error.empty()) {
+            mqttsuite::log::mcpLog().error() << "Cannot remove rejected commission " << filter << ": " << error;
+        }
+
+        return error;
     }
 
     void AgentObserver::offer(const Publication& publication) {

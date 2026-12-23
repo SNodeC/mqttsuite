@@ -619,18 +619,25 @@ namespace mqtt::mqttmcp::lib {
         } else {
             const auto sent = target ? mqtt->sendSubscribe({{filter, *target}}) : mqtt->sendUnsubscribe({filter});
             record.state = sent.status == Submission::Status::Pending ? "pending" : "unavailable";
+            std::string rollbackError;
             if (sent.status != Submission::Status::Pending && previous) {
                 if (!context->getPrincipal() || context->getPrincipal()->subject != "agent") {
                     record = *previous;
                 }
 #ifdef MQTTMCP_AGENT
                 else if (record.commission) {
-                    observer->rejected(filter);
-                    record = *previous;
+                    rollbackError = observer->rejected(filter);
+                    if (rollbackError.empty()) {
+                        record = *previous;
+                    }
                 }
 #endif
             }
-            submitted(sent, filter, reply, context);
+            if (rollbackError.empty()) {
+                submitted(sent, filter, reply, context);
+            } else {
+                reply->result(ToolResult::toolError("Subscription submission failed, commission retained: " + rollbackError));
+            }
         }
     }
 
@@ -692,6 +699,7 @@ namespace mqtt::mqttmcp::lib {
             auto& operation = node.mapped();
             operation.timeout.cancel();
             Json result = {{"status", "acknowledged"}, {"packetId", packetIdentifier}};
+            std::string rollbackError;
             if (!operation.filter.empty()) {
                 auto& record = subscriptions.at(operation.filter);
                 if (code == 0x80) {
@@ -699,8 +707,10 @@ namespace mqtt::mqttmcp::lib {
 #ifdef MQTTMCP_AGENT
                     if (record.commission && !record.commission->configured && operation.revision == record.revision &&
                         (!record.confirmed || *record.confirmed < record.commission->qos)) {
-                        observer->rejected(operation.filter);
-                        ++record.revision;
+                        rollbackError = observer->rejected(operation.filter);
+                        if (rollbackError.empty()) {
+                            ++record.revision;
+                        }
                     }
 #endif
                 } else {
@@ -719,8 +729,11 @@ namespace mqtt::mqttmcp::lib {
                 }
             }
             if (operation.reply) {
-                operation.reply->result(code == 0x80 ? ToolResult::toolError("Broker rejected subscription")
-                                                     : ToolResult::json(std::move(result)));
+                operation.reply->result(
+                    code == 0x80 ? ToolResult::toolError(rollbackError.empty()
+                                                             ? "Broker rejected subscription"
+                                                             : "Broker rejected subscription, commission retained: " + rollbackError)
+                                 : ToolResult::json(std::move(result)));
             }
         }
     }

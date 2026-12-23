@@ -10,6 +10,8 @@ In the `mcp` section use `--agent-token-file`, `--agent-conversation`, `--agent-
 
 `--mqtt-wait-for-inference-ms` affects initial startup only. Zero connects immediately. A positive value waits up to that many milliseconds (default 30000), then connects with inference suspended. Minus one waits until ready and treats a permanent failure as fatal.
 
+With `session --retain-session` protect the session store and its `.commissions` sibling together. A failed replacement before rename refuses the change. After rename check the log for uncertain durability if directory sync failed. Startup removes stale temporary files and drops commissions outside current policy. Correct a malformed committed file before restarting.
+
 > **Previous release guide.** The workflows, figures and accompanying PDF below describe the earlier controller. Use the [current agent quickstart](../../docs/guides/mqttmcp-aisuite.md) and [current MCP reference](../../docs/guides/mqttmcp.md) with AISuite 4. The interactive controller no longer takes event options. For immediate ordinary consumption replace `mqtt_receive` with `mqtt_wait` and `{"timeoutMs":0}`.
 
 *Deploying and operating interactive and event-driven AI applications*

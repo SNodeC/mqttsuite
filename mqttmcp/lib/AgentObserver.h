@@ -24,15 +24,16 @@ namespace mqtt::mqttmcp::lib {
         void configure(const ConfigMcp& config, const ConfigSession& session);
         void start(std::function<void()> connect);
         std::string change(const std::string& filter, bool desired, std::uint8_t qos);
-        void rejected(const std::string& filter);
+        std::string rejected(const std::string& filter);
         void offer(const Publication& publication);
         nlohmann::json status() const;
 
     private:
         static bool intersects(std::string_view left, std::string_view right);
 
-        void commission(const std::string& filter, Commission value);
-        void save();
+        void commission(const std::string& filter, Commission value, bool persist = false);
+        void restore();
+        void save(const std::string& changed = {}, const Commission* replacement = nullptr) const;
         void connect();
 
         ai::openai::codex::frontend::AutonomousController& controller;
@@ -40,7 +41,7 @@ namespace mqtt::mqttmcp::lib {
         std::vector<std::string> outputs;
         ai::agent::ObservationBinding binding;
         std::uint64_t nextSource = 1;
-        char* store = nullptr;
+        std::string store;
         std::uint64_t matched = 0, ineligible = 0, retainedSkipped = 0, tooLarge = 0, encodingFailed = 0, rejectedCommissions = 0;
 
         int waitForInferenceMs = 0;

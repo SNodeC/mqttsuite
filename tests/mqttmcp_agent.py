@@ -1,6 +1,7 @@
 """Public MQTT, HTTP and bridge JSONL boundaries with an isolated broker."""
 import json
 import os
+import resource
 from pathlib import Path
 import select
 import signal
@@ -403,7 +404,12 @@ class Distribution(unittest.TestCase):
     def test_retained_restart(self):
         args = options(self.root, wait=0) + ["session", "--retain-session", "--session-store", str(self.root / "state")]
         with broker(self.root) as (publisher, port, _):
+            store = self.root / "state.commissions"
+            temporary = self.root / "state.commissions.tmp"
             for run in range(3):
+                if run == 1:
+                    committed = store.read_bytes()
+                    temporary.write_bytes(b'[{"filter":"interrupted"')
                 with application(self.root, port, "http", MODERN, args) as ordinary:
                     agent = role(ordinary)
 
@@ -415,6 +421,8 @@ class Distribution(unittest.TestCase):
                         agent.tool("mqtt_subscribe", filter="dynamic", qos=2)
                         identity = subscriptions()["dynamic"]["source"]
                     elif run == 1:
+                        assert store.read_bytes() == committed and not temporary.exists()
+                        assert store.stat().st_mode & 0o777 == 0o600
                         wait_until(lambda: subscriptions()["dynamic"]["state"] == "active")
                         assert subscriptions()["dynamic"]["source"] == identity and subscriptions()["dynamic"]["grantedQos"] == 2
                         send(publisher, 0x30, text("dynamic") + b"restored")
@@ -423,6 +431,63 @@ class Distribution(unittest.TestCase):
                         agent.tool("mqtt_unsubscribe", filter="dynamic")
                     else:
                         assert not subscriptions()["dynamic"]["desired"]
+
+    def test_atomic_write_failure(self):
+        store = self.root / "state.commissions"
+        args = options(self.root, wait=0) + ["session", "--retain-session", "--session-store", str(self.root / "state")]
+        with broker(self.root) as (_, port, _):
+            # Have the kernel allow one byte of the replacement, then fail write with EFBIG.
+            mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGXFSZ})
+            self.addCleanup(signal.pthread_sigmask, signal.SIG_SETMASK, mask)
+            with application(self.root, port, "http", MODERN, args) as client:
+                agent = role(client)
+                wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["pending"] == 0)
+                for name in ("mqtt_subscribe", "mqtt_unsubscribe"):
+                    before = agent.tool("mqtt_subscriptions")
+                    committed = store.read_bytes()
+                    pid = client.process.pid
+                    original = resource.prlimit(pid, resource.RLIMIT_FSIZE)
+                    resource.prlimit(pid, resource.RLIMIT_FSIZE, (1, original[1]))
+                    try:
+                        result = agent.call("tools/call", {"name": name, "arguments": {"filter": "dynamic"}})
+                    finally:
+                        resource.prlimit(pid, resource.RLIMIT_FSIZE, original)
+                    assert result["isError"] and "write " + str(store) + ".tmp" in result["content"][0]["text"], result
+                    assert agent.tool("mqtt_subscriptions") == before and store.read_bytes() == committed
+                    assert not (self.root / "state.commissions.tmp").exists()
+                    agent.tool(name, filter="dynamic")
+                    if name == "mqtt_subscribe":
+                        assert json.loads(store.read_bytes())[0]["source"] == 9
+                    else:
+                        assert json.loads(store.read_bytes()) == []
+
+    def test_store_revalidation(self):
+        store = self.root / "state.commissions"
+        args = options(self.root, wait=0, grants=["in", "only", "in/#", "out", "dynamic"])
+        args.extend(["session", "--retain-session", "--session-store", str(self.root / "state")])
+        entries = [{"filter": topic, "source": n, "namespace": "mqttmcp", "name": "room", "qos": 1}
+                   for n, topic in enumerate(("removed", "in/#", "out", "dynamic"), 11)]
+        store.write_text(json.dumps(entries))
+        with broker(self.root) as (_, port, _), application(self.root, port, "http", MODERN, args) as client:
+            agent = role(client)
+            wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["pending"] == 0)
+            view = {s["filter"]: s for s in agent.tool("mqtt_subscriptions")["subscriptions"]}
+            assert "removed" not in view and not view["in/#"]["desired"] and not view["out"]["desired"]
+            assert view["dynamic"]["source"] == 14 and view["dynamic"]["state"] == "active"
+            assert json.loads(store.read_bytes()) == entries[-1:]
+
+    def test_malformed_store(self):
+        store = self.root / "state.commissions"
+        token = self.root / "token"
+        token.write_text("ordinary")
+        args = [sys.argv[2], "--config-file", "/dev/null", "mcp", "--transport", "http", "--token-file", str(token),
+                *options(self.root), "session", "--client-id", "test", "--retain-session", "--session-store", str(self.root / "state")]
+        for data in ("[", "{}", '[{"source":1}]', '[{"source":-1,"filter":"in","qos":0,"namespace":"n","name":"a"}]'):
+            with self.subTest(data=data):
+                store.write_text(data)
+                result = subprocess.run(args, cwd=self.root, timeout=4, capture_output=True, text=True)
+                assert result.returncode == 1 and str(store) in result.stderr + result.stdout, result
+                assert store.read_text() == data
 
     def test_operations(self):
         args = options(self.root, wait=0, grants=["in", "dynamic"],
@@ -458,6 +523,8 @@ class Distribution(unittest.TestCase):
                         call = agent.submit("tools/call", {"name": "mqtt_subscribe", "arguments": {"filter": "dynamic", "qos": 2}})
                         header, packet = receive(peer)
                         assert header == 0x82 and packet[2:] == text("dynamic") + b"\2"
+                        store = self.root / "session.commissions"
+                        assert json.loads(store.read_bytes())[0]["filter"] == "dynamic"
                         if reject:
                             send(peer, 0x90, packet[:2] + b"\x80")
                             assert agent.read(call)["result"]["isError"]
@@ -468,6 +535,7 @@ class Distribution(unittest.TestCase):
                             assert agent.read(call)["result"]["structuredContent"]["grantedQos"] == 2
                             header, withdrawal = receive(peer)
                             assert header == 0xa2 and withdrawal[2:] == text("dynamic")
+                            assert json.loads(store.read_bytes()) == []
                             send(peer, 0x30, text("dynamic") + b"withdrawn")
                             wait_until(lambda: ordinary.tool("mqtt_status")["agent"]["ineligible"] == 1)
                             send(peer, 0xb0, withdrawal[:2])
