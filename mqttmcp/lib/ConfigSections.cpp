@@ -12,6 +12,7 @@
 #include "ConfigSections.h"
 
 #ifdef MQTTMCP_AGENT
+#include <algorithm>
 #include <charconv>
 #include <climits>
 #include <iot/mqtt/Topic.h>
@@ -148,13 +149,34 @@ namespace mqtt::mqttmcp::lib {
                                                            CLI::TypeValidator<std::string>()),
                                                  true)
                                      ->take_all())
-        , agentCommissionOpt(setConfigurable(addOption("--agent-commission",
-                                                       "Commission an input (repeatable)",
-                                                       "FILTER ID NAMESPACE NAME QOS RETAINED RAW_BYTES DOCUMENT_BYTES",
-                                                       CLI::TypeValidator<std::string>()),
-                                             true)
-                                 ->expected(0, commissionFields)
-                                 ->take_all())
+        , agentCommissionOpt(
+              setConfigurable(
+                  getAppWithPtr()->add_option(
+                      "--agent-commission",
+                      [this](const CLI::results_t& fields) {
+                          // CLI11 records one entry per argument even for bracketed values. File arrays have none.
+                          const auto arguments = std::ranges::count(getAppWithPtr()->parse_order(), agentCommissionOpt);
+                          const bool complete = arguments ? fields.size() == commissionFields &&
+                                                                std::cmp_equal(arguments, commandCommissions.size() + commissionFields)
+                                                          : fields.size() % commissionFields == 0;
+                          if (!complete) {
+                              const auto index = (arguments ? commandCommissions.size() : fields.size()) / commissionFields;
+                              throw CLI::ValidationError("--agent-commission #" + std::to_string(index + 1) + " requires eight fields");
+                          }
+
+                          if (arguments) {
+                              commandCommissions.insert(commandCommissions.end(), fields.begin(), fields.end());
+                          }
+
+                          return true;
+                      },
+                      "Commission an input (repeatable)"),
+                  true)
+                  ->type_name("FILTER ID NAMESPACE NAME QOS RETAINED RAW_BYTES DOCUMENT_BYTES")
+                  ->expected(0, -1)
+                  ->allow_extra_args()
+                  ->take_all()
+                  ->trigger_on_parse())
         , agentTokenOpt(setConfigurable(
               addOption("--agent-token-file", "Distinct HTTP bearer credential for the agent", "file", CLI::ExistingFile), true))
 #endif
@@ -217,6 +239,15 @@ namespace mqtt::mqttmcp::lib {
                                                          CLI::Range(100, 3600000)),
                                                true)) {
         description("MQTT and MCP endpoints, consumer permissions, resources, limits and Origin policy");
+#ifdef MQTTMCP_AGENT
+        // CLI11 clears the option between occurrences. Publish the validated groups as one array for reads and --write-config.
+        finalCallback([this] {
+            if (!commandCommissions.empty()) {
+                agentCommissionOpt->clear();
+                agentCommissionOpt->add_result(std::exchange(commandCommissions, {}));
+            }
+        });
+#endif
     }
 
     ConfigMcp::~ConfigMcp() = default;
@@ -277,12 +308,7 @@ namespace mqtt::mqttmcp::lib {
     }
 
     std::size_t ConfigMcp::getAgentCommissionCount() const {
-        const auto count = agentCommissionOpt->count();
-        if (count % commissionFields) {
-            throw std::invalid_argument("--agent-commission #" + std::to_string(count / commissionFields + 1) + " requires eight fields");
-        }
-
-        return count / commissionFields;
+        return agentCommissionOpt->count() / commissionFields;
     }
 
     std::pair<std::string, Commission> ConfigMcp::getAgentCommission(std::size_t index) const {

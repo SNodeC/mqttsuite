@@ -197,6 +197,31 @@ class Boundary(unittest.TestCase):
         self.config.write_text('mcp.agent-commission=["in" 7 "mqttmcp" "greenhouse" 0 false 1]\n')
         self.rejected([*self.args[:first], "agent-unix", "--disabled=false"], "--agent-commission #1 requires eight fields")
 
+    def test_groups(self):
+        args = options(self.root, wait=0, grants=("plant/in", "only"), commissions=())
+        args = args[:args.index("--allow-publish")]
+        first = ["plant/in", "7", "mqttmcp", "sensor", "1", "false", "4096", "8192"]
+        second = ["only", "8", "mqttmcp", "pump", "0", "false", "4096", "8192"]
+        bridge = ["agent-unix", "--disabled=false", "remote", "--sun-path", str(self.root / "bridge")]
+        for n, groups in ((1, [first[:4], first[4:]]), (2, [first, second[:5], second[5:]]),
+                          (1, [first + second]), (2, [first, second + ["extra"]]),
+                          (2, [first, ["[" + ",".join(second) + "]"]])):
+            with self.subTest(groups=groups):
+                cli = [arg for fields in groups for arg in ["--agent-commission", *fields]]
+                self.rejected([*args, *cli, *bridge], f"--agent-commission #{n} requires eight fields")
+
+        config = self.root / "mqttmcp.conf"
+        fields = 'mcp.agent-commission=["plant/in" 7 "mqttmcp" "sensor" 1 false 4096 8192 "only" 8 "mqttmcp" "pump" 0 false 4096'
+        config.write_text(fields + "]\n")
+        self.rejected([*args, *bridge], "--agent-commission #2 requires eight fields", config=config)
+        config.write_text(fields + " 8192]\n")
+        with socket.socket() as mqtt:
+            mqtt.bind(("127.0.0.1", 0))
+            mqtt.listen()
+            with application(self.root, mqtt.getsockname()[1], "http", MODERN, [*args, *bridge]) as client:
+                entries = role(client).tool("mqtt_subscriptions")["subscriptions"]
+                self.assertEqual({e["filter"]: e["source"] for e in entries}, {"plant/in": 7, "only": 8})
+
     def test_commission(self):
         for count in range(1, 8):
             with self.subTest(fields=count):
@@ -238,5 +263,5 @@ class Boundary(unittest.TestCase):
 
 if __name__ == "__main__":
     signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
-    cases = ["Boundary.test_" + name for name in ("descriptor", "workspace", "workspace_at_binding", "aliases", "store", "short", "commission", "source")]
+    cases = ["Boundary.test_" + name for name in ("descriptor", "workspace", "workspace_at_binding", "aliases", "store", "short", "groups", "commission", "source")]
     unittest.main(argv=[sys.argv[0], "-v", *(cases if sys.argv[1] == "agent" else ["Boundary.test_standalone"])])

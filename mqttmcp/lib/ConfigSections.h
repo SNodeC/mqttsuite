@@ -111,6 +111,7 @@ namespace mqtt::mqttmcp::lib {
         CLI::Option* waitForInferenceOpt;
         CLI::Option* agentRespawnLimitOpt;
         CLI::Option* agentAllowSubscribeOpt;
+        std::vector<std::string> commandCommissions;
         CLI::Option* agentCommissionOpt;
         CLI::Option* agentTokenOpt;
 #endif
