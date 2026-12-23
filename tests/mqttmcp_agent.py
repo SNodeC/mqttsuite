@@ -1,4 +1,5 @@
 """Public MQTT, HTTP and bridge JSONL boundaries with an isolated broker."""
+import contextlib
 import json
 import os
 import resource
@@ -44,6 +45,25 @@ def options(root, *, wait=30000, policy="turn", capacity=1, grants=("in", "only"
         args.extend(["--allow-publish", "out"])
     return [*args, "--subscribe", "in", "--resource", "in", "--allow-subscribe", "dynamic", "--max-messages", "1",
             "agent-unix", "--disabled=false", "remote", "--sun-path", str(root / "bridge")]
+
+
+@contextlib.contextmanager
+def inject_store_errors(client, *faults):
+    # Attach only for the change under test, after the initial store has been committed.
+    pid = client.process.pid
+    args = ["strace", "-qq", "-e", "trace=fsync,unlink,write,rename", "-p", str(pid)]
+    for fault in faults:
+        args.extend(["-e", "inject=" + fault])
+    with subprocess.Popen(args, stderr=subprocess.PIPE, text=True) as tracer:
+        try:
+            status = Path(f"/proc/{pid}/status")
+            wait_until(lambda: tracer.poll() is not None or f"TracerPid:\t{tracer.pid}\n" in status.read_text())
+            assert tracer.poll() is None, tracer.stderr.read()
+            yield
+        finally:
+            tracer.send_signal(signal.SIGINT)
+            trace = tracer.communicate(timeout=5)[1]
+        assert trace.count("(INJECTED)") == len(faults), trace
 
 
 def bridge(listener, workspace=None):
@@ -461,6 +481,88 @@ class Distribution(unittest.TestCase):
                         assert json.loads(store.read_bytes())[0]["source"] == 9
                     else:
                         assert json.loads(store.read_bytes()) == []
+
+    def test_failed_commission_restart(self):
+        store = self.root / "state.commissions"
+        args = options(self.root, wait=0, grants=("dynamic",), commissions=())
+        args += ["session", "--retain-session", "--session-store", str(self.root / "state")]
+        with broker(self.root) as (publisher, port, _):
+            for failure in ("label", "file sync", "rename"):
+                with self.subTest(failure=failure):
+                    with application(self.root, port, "http", MODERN, args) as client:
+                        agent = role(client)
+                        wait_until(lambda: client.tool("mqtt_status")["connected"])
+                        client.tool("mqtt_subscribe", filter="dynamic")
+                        before = agent.tool("mqtt_subscriptions")
+                        committed = store.read_bytes()
+                        assert json.loads(committed) == []
+                        call = {"name": "mqtt_subscribe", "arguments": {"filter": "dynamic"}}
+                        if failure == "label":
+                            # Generated IDs are unique. Force one refusal at the installed SDK boundary.
+                            cmd = ["gdb", "-nx", "-batch", "-iex", "set auto-load off", "-iex", "set debuginfod enabled off",
+                                   "-p", str(client.process.pid), "-ex", "set confirm off",
+                                   "-ex", "tbreak ai::openai::codex::frontend::Observations::addSource",
+                                   "-ex", "shell touch armed", "-ex", "continue", "-ex", "return (int)0", "-ex", "detach"]
+                            with subprocess.Popen(cmd, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as debugger:
+                                try:
+                                    wait_until(lambda: (self.root / "armed").exists() or debugger.poll() is not None)
+                                    assert debugger.poll() is None, debugger.stdout.read()
+                                    result = agent.call("tools/call", call)
+                                    output = debugger.communicate(timeout=5)[0]
+                                    assert debugger.returncode == 0, output
+                                finally:
+                                    if debugger.poll() is None:
+                                        debugger.kill()
+                            reason = "Duplicate source ID 1"
+                        else:
+                            reason = "fsync" if failure == "file sync" else "rename"
+                            with inject_store_errors(client, reason + ":error=EIO:when=1"):
+                                result = agent.call("tools/call", call)
+                        assert result["isError"] and reason in result["content"][0]["text"], result
+                        assert agent.tool("mqtt_subscriptions") == before and store.read_bytes() == committed
+                        assert not (self.root / "state.commissions.tmp").exists()
+                        send(publisher, 0x30, text("dynamic") + b"ordinary only")
+                        assert client.tool("mqtt_wait", filter="dynamic")["message"]["payload"] == "ordinary only"
+                        assert client.tool("mqtt_status")["agent"]["offered"] == 0
+                    with application(self.root, port, "http", MODERN, args) as client:
+                        wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["pending"] == 0)
+                        view = role(client).tool("mqtt_subscriptions")["subscriptions"]
+                        assert len(view) == 1 and not view[0]["desired"] and "source" not in view[0]
+                        assert store.read_bytes() == committed
+
+    def test_uncertain_directory_sync(self):
+        store = self.root / "state.commissions"
+        log = self.root / "mqttmcp.log"
+        args = options(self.root, wait=0, grants=("dynamic", "second"), commissions=())
+        args += ["session", "--retain-session", "--session-store", str(self.root / "state")]
+        with broker(self.root) as (publisher, port, _):
+            with socket.socket(socket.AF_UNIX) as listener, contextlib.ExitStack() as stack:
+                listener.bind(str(self.root / "bridge"))
+                listener.listen()
+                listener.settimeout(5)
+                client = stack.enter_context(application(self.root, port, "http", MODERN, args, log_path=log))
+                stream, turn = bridge(listener)
+                stack.callback(stream.close)
+                agent = role(client)
+                wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["agent"]["bindingReady"])
+                with inject_store_errors(client, "fsync:error=EIO:when=2"):
+                    assert agent.tool("mqtt_subscribe", filter="dynamic")["status"] == "acknowledged"
+                assert "Uncertain durability after rename: fsync directory for " + str(store) in log.read_text()
+                committed = json.loads(store.read_bytes())
+                assert len(committed) == 1 and committed[0]["filter"] == "dynamic"
+                entry = agent.tool("mqtt_subscriptions")["subscriptions"][0]
+                assert entry["state"] == "active" and entry["source"] == committed[0]["source"]
+                send(publisher, 0x30, text("dynamic") + b"active")
+                assert turn("source_1dynamic")["payload"] == "active"
+
+            with application(self.root, port, "http", MODERN, args) as client:
+                agent = role(client)
+                wait_until(lambda: agent.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
+                assert agent.tool("mqtt_subscriptions")["subscriptions"][0]["source"] == entry["source"]
+                inode = store.stat().st_ino
+                agent.tool("mqtt_subscribe", filter="second")
+                updated = json.loads(store.read_bytes())
+                assert store.stat().st_ino != inode and updated[0] == committed[0] and updated[1]["filter"] == "second"
 
     def test_store_revalidation(self):
         store = self.root / "state.commissions"

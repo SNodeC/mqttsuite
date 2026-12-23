@@ -259,13 +259,20 @@ namespace mqtt::mqttmcp::lib {
             throw std::invalid_argument("Source namespace or name exceeds 256 bytes");
         }
 
-        if (persist) {
-            // Generated IDs are above every registered ID. Do not expose a source before the write succeeds.
-            save(filter, &value);
-        }
-        if (!controller.bridge().observations().addSource(value.source, {value.nameSpace, value.name})) {
+        auto& observations = controller.bridge().observations();
+        if (!observations.addSource(value.source, {value.nameSpace, value.name})) {
             throw std::invalid_argument("Duplicate source ID " + std::to_string(value.source));
         }
+        if (persist) {
+            // No offer can see this label until the registry entry is active.
+            try {
+                save(filter, &value);
+            } catch (...) {
+                observations.removeSource(value.source);
+                throw;
+            }
+        }
+
         nextSource = std::max(nextSource, value.source + 1);
         auto& record = server.subscriptions.at(filter);
         record.commission = std::move(value);
