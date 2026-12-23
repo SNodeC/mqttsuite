@@ -43,7 +43,7 @@ namespace mqtt::mqttmcp::lib {
         bool withdrawing = false;
         std::uint64_t revision = 0;
 
-        std::string state = "unavailable";
+        std::string state = "unknown";
         std::optional<std::uint8_t> confirmed;
         std::uint8_t granted = 0;
 
@@ -61,6 +61,29 @@ namespace mqtt::mqttmcp::lib {
 
         bool pending() const {
             return state == "pending" || state == "pending-timeout";
+        }
+
+        nlohmann::json view(bool forAgent) const {
+            const bool wanted = forAgent ? commission.has_value() : desired;
+            nlohmann::json result{{"desired", wanted},
+                                  {"qos", forAgent ? (commission ? commission->qos : 0) : qoS},
+                                  {"revision", revision},
+                                  {"pending", pending()},
+                                  {"state", state == "unknown" ? "unavailable" : state},
+                                  {"reconciliationOutstanding", state == "unavailable" || state == "unknown"}};
+            if (forAgent && commission) {
+                result["source"] = commission->source;
+                result["owner"] = commission->configured ? "configuration" : "agent";
+            }
+            if (const auto requested = target()) {
+                result["effectiveQos"] = *requested;
+            }
+            if (confirmed) {
+                result["appliedQos"] = *confirmed;
+                result["grantedQos"] = granted;
+            }
+
+            return result;
         }
     };
 

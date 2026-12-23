@@ -879,7 +879,7 @@ def exercise(directory, transport, revision):
         outcomes = {"acknowledged", "timeout_unknown", "disconnected_unknown"}
         for tool in ("mqtt_subscribe", "mqtt_unsubscribe", "mqtt_publish"):
             statuses = tools[tool]["outputSchema"]["properties"]["status"]["enum"]
-            assert set(statuses) == outcomes | {"submitted"}
+            assert set(statuses) == outcomes | {"submitted"} | ({"committed", "rejected"} if tool != "mqtt_publish" else set())
         items = tools["mqtt_subscriptions"]["outputSchema"]["properties"]["subscriptions"]["items"]
         assert set(items["properties"]["state"]["enum"]) == {"unavailable", "pending", "pending-timeout", "rejected", "active", "inactive"}
 

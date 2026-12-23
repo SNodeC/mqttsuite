@@ -76,6 +76,8 @@ namespace mqtt::mqttmcp::lib {
             std::string filter;
             std::optional<std::uint8_t> target;
             std::uint64_t revision = 0;
+            bool withdrawal = false;
+            bool agent = false;
             std::uint64_t generation;
             Reply reply;
             core::timer::Timer timeout;
@@ -100,7 +102,11 @@ namespace mqtt::mqttmcp::lib {
         void receive(const mcp::server::ToolCall& call, const Reply& reply, bool peek, unsigned timeout);
         bool deliver(const Reply& reply, const mcp::Json& publication) const;
         void endWait(const mcp::server::ToolReply* request, bool expired);
-        void submitted(Submission submission, const std::string& filter, const Reply& reply, const mcp::server::RequestContext* context);
+        void submitted(Submission submission,
+                       const std::string& filter,
+                       const Reply& reply,
+                       const mcp::server::RequestContext* context,
+                       bool withdrawal = false);
         void reconcile(const std::string& filter,
                        const Reply& reply = {},
                        const mcp::server::RequestContext* context = nullptr,

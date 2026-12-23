@@ -107,10 +107,18 @@ namespace mqtt::mqttmcp::lib {
         registerObservations();
     }
 
-    static bool agentRole(const ToolCall& call) {
-        const auto& principal = call.context.getPrincipal();
+    static bool agentRole(const mcp::server::RequestContext& context) {
+        const auto& principal = context.getPrincipal();
 
         return principal && principal->subject == "agent";
+    }
+
+    static ToolResult subscriptionError(std::string reason, Json state) {
+        auto error = ToolResult::toolError(std::move(reason)).toJson();
+        state["status"] = "rejected";
+        error["structuredContent"] = std::move(state);
+
+        return ToolResult::fromJson(error);
     }
 
     void MqttMcp::registerTools(std::uint8_t defaultQoS, const std::vector<std::string>& publishFilters) {
@@ -165,7 +173,7 @@ namespace mqtt::mqttmcp::lib {
                                        {"rejection", rejection},
                                        {"pending", mqtt ? mqtt->pendingTransactions() : 0},
                                        {"mcpReady", true}};
-                        if (!agentRole(call)) {
+                        if (!agentRole(call.context)) {
                             result.update({{"buffered", inbox.size()},
                                            {"bytes", bufferedBytes},
                                            {"dropped", dropped},
@@ -223,56 +231,44 @@ namespace mqtt::mqttmcp::lib {
                     submitted(mqtt->sendPublish(topic, bytes, qoS, retain), {}, reply, &call.context);
                 }
             });
+        Json fields = {{"state", state},
+                       {"pending", boolean},
+                       {"revision", integer},
+                       {"reconciliationOutstanding", boolean},
+                       {"effectiveQos", qos},
+                       {"appliedQos", qos},
+                       {"grantedQos", qos}};
+        fields.update({{"filter", string}, {"desired", boolean}, {"qos", qos}, {"source", integer}, {"owner", string}});
+        const auto entriesSchema = objectSchema(fields, {"filter", "desired", "qos", "state"});
         server.tool({.name = "mqtt_subscriptions",
-                     .description = "List shared authorized filters, desired interest, last requested QoS and current state. Only active "
-                                    "entries have grantedQos.",
+                     .description = "Authorized demand, requested and applied QoS, grants and outstanding broker work.",
                      .inputSchema = empty,
-                     .outputSchema = std::make_optional(objectSchema({{"subscriptions",
-                                                                       {{"type", "array"},
-                                                                        {"items",
-                                                                         objectSchema({{"filter", string},
-                                                                                       {"desired", boolean},
-                                                                                       {"qos", qos},
-                                                                                       {"state", state},
-                                                                                       {"grantedQos", qos},
-                                                                                       {"source", integer},
-                                                                                       {"owner", string},
-                                                                                       {"effectiveQos", qos}},
-                                                                                      {"filter", "desired", "qos", "state"})}}}},
-                                                                     {"subscriptions"})),
+                     .outputSchema = std::make_optional(
+                         objectSchema({{"subscriptions", {{"type", "array"}, {"items", entriesSchema}}}}, {"subscriptions"})),
                      .annotations = readOnly},
                     [this](const ToolCall& call, const Reply& reply) {
                         Json entries = Json::array();
                         for (const auto& [filter, subscription] : subscriptions) {
-                            const bool agent = agentRole(call);
+                            const bool agent = agentRole(call.context);
                             if (agent ? subscription.agent : subscription.ordinary) {
-                                const auto& commission = subscription.commission;
-                                const bool desired = agent ? commission.has_value() : subscription.desired;
-                                Json entry = {{"filter", filter},
-                                              {"desired", desired},
-                                              {"qos", agent ? (commission ? commission->qos : 0) : subscription.qoS},
-                                              {"state",
-                                               !desired && subscription.target() ? "inactive"
-                                               : !mqtt && desired                ? "unavailable"
-                                                                                 : subscription.state}};
-                                if (agent && commission) {
-                                    entry["source"] = commission->source;
-                                    entry["owner"] = commission->configured ? "configuration" : "agent";
-                                }
-                                if (desired && subscription.target()) {
-                                    entry["effectiveQos"] = *subscription.target();
-                                }
-                                if (mqtt && entry["state"] == "active") {
-                                    entry["grantedQos"] = subscription.granted;
+                                auto entry = subscription.view(agent);
+                                entry["filter"] = filter;
+                                if (!entry.at("desired").get<bool>() && subscription.target()) {
+                                    entry["state"] = "inactive";
+                                } else if (!mqtt && entry.at("desired").get<bool>()) {
+                                    entry["state"] = "unavailable";
                                 }
                                 entries.push_back(std::move(entry));
                             }
                         }
                         reply->result(ToolResult::json({{"subscriptions", std::move(entries)}}));
                     });
+        submission["enum"].push_back("committed");
+        submission["enum"].push_back("rejected");
         for (const bool desired : {true, false}) {
             Json properties = {{"filter", nonempty}};
-            Json result = {{"status", submission}, {"packetId", integer}, {"grantedQos", qos}};
+            Json result = fields;
+            result.update({{"status", submission}, {"packetId", integer}, {"committed", boolean}, {"operationRevision", integer}});
             if (desired) {
                 properties["qos"] = qos;
                 properties["qos"]["default"] = defaultQoS;
@@ -569,10 +565,14 @@ namespace mqtt::mqttmcp::lib {
     void MqttMcp::change(const ToolCall& call, const Reply& reply, bool desired, std::uint8_t qos) {
         const auto filter = call.arguments.at("filter").get<std::string>();
         const auto it = subscriptions.find(filter);
-        const bool agent = agentRole(call);
+        const bool agent = agentRole(call.context);
         std::string error;
         if (it == subscriptions.end() || !(agent ? it->second.agent : it->second.ordinary)) {
             error = "Unauthorized subscription filter";
+        } else if (agent && !desired && !it->second.commission) {
+            auto result = it->second.view(true);
+            result.update({{"status", "committed"}, {"committed", true}});
+            reply->result(ToolResult::json(std::move(result)));
         } else if (!mqtt) {
             error = "NotReady";
         } else {
@@ -604,45 +604,55 @@ namespace mqtt::mqttmcp::lib {
                             const Subscription* previous) {
         auto& record = subscriptions.at(filter);
         const auto target = record.target();
-        if (record.pending() || (target == record.confirmed && record.state != "unavailable")) {
+        const bool withdrawal = previous && ((previous->desired && !record.desired) || (previous->commission && !record.commission));
+        if (record.pending() || (target == record.confirmed && record.state != "unknown")) {
             if (!record.pending()) {
                 record.state = target ? "active" : "inactive";
                 record.withdrawing = false;
             }
             if (reply) {
-                Json response = {{"status", record.pending() ? "submitted" : "acknowledged"}};
-                if (target && !record.pending()) {
-                    response["grantedQos"] = record.granted;
-                }
-                reply->result(ToolResult::json(std::move(response)));
+                auto result = record.view(agentRole(*context));
+                result.update({{"status", record.pending() ? "submitted" : "acknowledged"}, {"committed", true}});
+                reply->result(ToolResult::json(std::move(result)));
             }
         } else {
             const auto sent = target ? mqtt->sendSubscribe({{filter, *target}}) : mqtt->sendUnsubscribe({filter});
-            record.state = sent.status == Submission::Status::Pending ? "pending" : "unavailable";
-            std::string rollbackError;
-            if (sent.status != Submission::Status::Pending && previous) {
-                if (!context->getPrincipal() || context->getPrincipal()->subject != "agent") {
-                    record = *previous;
+            if (sent.status == Submission::Status::Pending) {
+                record.state = "pending";
+                submitted(sent, filter, reply, context, withdrawal);
+            } else {
+                if (record.state != "unknown") {
+                    record.state = "unavailable";
                 }
+                if (!previous) {
+                    submitted(sent, filter, reply, context);
+                } else if (previous->commission && !record.commission) {
+                    auto result = record.view(agentRole(*context));
+                    result.update({{"status", "committed"}, {"committed", true}});
+                    reply->result(ToolResult::json(std::move(result)));
+                } else {
+                    std::string rollbackError;
 #ifdef MQTTMCP_AGENT
-                else if (record.commission) {
-                    rollbackError = observer->rejected(filter);
+                    if (!previous->commission && record.commission) {
+                        rollbackError = observer->rejected(filter);
+                    }
+#endif
                     if (rollbackError.empty()) {
                         record = *previous;
+                        submitted(sent, filter, reply, context);
+                    } else {
+                        auto result = record.view(true);
+                        result["committed"] = true;
+                        reply->result(
+                            subscriptionError("Subscription submission failed, commission retained: " + rollbackError, std::move(result)));
                     }
                 }
-#endif
-            }
-            if (rollbackError.empty()) {
-                submitted(sent, filter, reply, context);
-            } else {
-                reply->result(ToolResult::toolError("Subscription submission failed, commission retained: " + rollbackError));
             }
         }
     }
 
-    void
-    MqttMcp::submitted(Submission submission, const std::string& filter, const Reply& reply, const mcp::server::RequestContext* context) {
+    void MqttMcp::submitted(
+        Submission submission, const std::string& filter, const Reply& reply, const mcp::server::RequestContext* context, bool withdrawal) {
         using Status = Submission::Status;
         if (submission.status == Status::Pending) {
             const auto id = submission.packetIdentifier;
@@ -652,6 +662,8 @@ namespace mqtt::mqttmcp::lib {
             if (!filter.empty()) {
                 const auto& record = subscriptions.at(filter);
                 operation.target = record.target();
+                operation.withdrawal = withdrawal;
+                operation.agent = context && agentRole(*context);
                 operation.revision = record.revision;
             }
             operation.reply = reply;
@@ -659,13 +671,17 @@ namespace mqtt::mqttmcp::lib {
                 [this, id] {
                     if (auto it = pending.find(id); it != pending.end()) {
                         const auto waiting = std::move(it->second.reply);
+                        Json result{{"status", "timeout_unknown"}, {"packetId", id}};
                         if (it->second.filter.empty()) {
                             pending.erase(it);
                         } else {
-                            subscriptions.at(it->second.filter).state = "pending-timeout";
+                            auto& record = subscriptions.at(it->second.filter);
+                            record.state = "pending-timeout";
+                            result.update(record.view(it->second.agent));
+                            result.update({{"committed", true}, {"operationRevision", it->second.revision}});
                         }
                         if (waiting) {
-                            waiting->result(ToolResult::json({{"status", "timeout_unknown"}, {"packetId", id}}));
+                            waiting->result(ToolResult::json(std::move(result)));
                         }
                     }
                 },
@@ -685,7 +701,13 @@ namespace mqtt::mqttmcp::lib {
                                        : submission.status == Status::Exhausted ? "Exhausted"
                                                                                 : "Rejected";
             if (reply) {
-                reply->result(ToolResult::toolError(reason));
+                if (filter.empty()) {
+                    reply->result(ToolResult::toolError(reason));
+                } else {
+                    auto result = subscriptions.at(filter).view(agentRole(*context));
+                    result["committed"] = false;
+                    reply->result(subscriptionError(reason, std::move(result)));
+                }
             } else {
                 mqttsuite::log::mcpLog().warn() << "Subscription recovery failed: " << reason;
             }
@@ -721,19 +743,25 @@ namespace mqtt::mqttmcp::lib {
                     record.state = operation.target ? "active" : "inactive";
                     if (operation.target) {
                         record.granted = code;
-                        result["grantedQos"] = code;
                     }
                 }
                 if (record.revision != operation.revision) {
                     reconcile(operation.filter);
                 }
+                result.update(record.view(operation.agent));
+                result.update({{"committed", !operation.agent || operation.withdrawal || record.commission.has_value()},
+                               {"operationRevision", operation.revision}});
+                if (code == 0x80 && operation.withdrawal) {
+                    result["status"] = "committed";
+                }
             }
             if (operation.reply) {
-                operation.reply->result(
-                    code == 0x80 ? ToolResult::toolError(rollbackError.empty()
-                                                             ? "Broker rejected subscription"
-                                                             : "Broker rejected subscription, commission retained: " + rollbackError)
-                                 : ToolResult::json(std::move(result)));
+                operation.reply->result(code == 0x80 && !operation.withdrawal
+                                            ? subscriptionError(rollbackError.empty()
+                                                                    ? "Broker rejected subscription"
+                                                                    : "Broker rejected subscription, commission retained: " + rollbackError,
+                                                                std::move(result))
+                                            : ToolResult::json(std::move(result)));
             }
         }
     }
@@ -760,15 +788,19 @@ namespace mqtt::mqttmcp::lib {
             mqtt = nullptr;
             for (auto& [filter, subscription] : subscriptions) {
                 if (subscription.pending()) {
-                    subscription.confirmed.reset();
-                    subscription.state = "unavailable";
+                    subscription.state = "unknown";
                 }
             }
             // Completing a reply may synchronously run a deadline or cancellation observer.
             for (auto& [id, operation] : std::exchange(pending, {})) {
                 operation.timeout.cancel();
                 if (const auto reply = std::move(operation.reply)) {
-                    reply->result(ToolResult::json({{"status", "disconnected_unknown"}, {"packetId", id}}));
+                    Json result{{"status", "disconnected_unknown"}, {"packetId", id}};
+                    if (!operation.filter.empty()) {
+                        result.update(subscriptions.at(operation.filter).view(operation.agent));
+                        result.update({{"committed", true}, {"operationRevision", operation.revision}});
+                    }
+                    reply->result(ToolResult::json(std::move(result)));
                 }
             }
         }
