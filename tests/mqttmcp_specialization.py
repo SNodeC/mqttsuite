@@ -1,5 +1,6 @@
 """Opt-in controller tests with the same four executable arguments as mqttmcp_controllers.py."""
 import json
+import os
 from pathlib import Path
 import select
 import signal
@@ -28,6 +29,7 @@ class Procedures(unittest.TestCase):
     def test_controller_owned(self):
         self.exercise(True, False)
 
+    @unittest.skipIf(os.getenv("MQTTMCP_TEST_WS") == "0", "no provider WebSocket")
     def test_external_provider(self):
         self.exercise(True, True)
 
@@ -95,7 +97,7 @@ class Procedures(unittest.TestCase):
                     "--agent-instructions-file", str(procedure), "--agent-allow-subscribe", "test/in",
                     "--agent-commission", "test/in", "1", "mqttmcp", "procedure", "0", "false", "8192", "8192",
                     "--subscribe", "test/in", "--resource", "test/in",
-                    "mcp-http", "local", "--port", str(port)]
+                    "mcp-http", "socket", "--reuse-address", "local", "--port", str(port)]
             if private:
                 args = [str(directory / name), "--config-file", "/dev/null", "codex"]
                 if external:
@@ -113,13 +115,31 @@ class Procedures(unittest.TestCase):
                 app = launch(BOOTSTRAP, "app-server", profile)
                 wait_until(lambda: "listening" in diagnostics.read_text().lower() or app.poll() is not None)
                 self.assertIsNone(app.poll(), diagnostics.read_text()[-800:])
-            process = launch(*command_line)
-            wait_until(lambda: "MCP ready" in diagnostics.read_text() or process.poll() is not None)
-            self.assertIsNone(process.poll(), diagnostics.read_text()[-800:])
             if not private:
                 listener = launch(BOOTSTRAP, "bridge", profile)
                 wait_until(lambda: Path(bridge["path"]).is_socket() or listener.poll() is not None)
                 self.assertIsNone(listener.poll(), diagnostics.read_text()[-800:])
+                other = stack.enter_context(socket.socket(socket.AF_UNIX))
+                other.settimeout(5)
+                other.connect(bridge["path"])
+                stream = stack.enter_context(other.makefile("rwb", buffering=0))
+
+                def control(action, **arguments):
+                    stream.write(json.dumps(dict(kind="bridge.controller", action=action, **arguments)).encode() + b"\n")
+
+                def until(key, value):
+                    message = json.loads(stream.readline())
+                    while message.get(key) != value:
+                        message = json.loads(stream.readline())
+                    return message
+
+                owner = until("kind", "bridge.connection")["connectionId"]
+                control("claim")
+                until("controllerConnectionId", owner)
+
+            process = launch(*command_line)
+            wait_until(lambda: "MCP ready" in diagnostics.read_text() or process.poll() is not None)
+            self.assertIsNone(process.poll(), diagnostics.read_text()[-800:])
             def report():
                 return peer.tool("mqtt_status")["agent"]
 
@@ -130,6 +150,14 @@ class Procedures(unittest.TestCase):
                 return report()["bindingReady"] and peer.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active"
 
             try:
+                if not private:
+                    until("controllerConnectionId", owner)
+                    wait_until(lambda: report()["providerReady"])
+                    self.assertFalse(report()["controller"] or report()["bindingReady"])
+                    control("transfer", targetConnectionId="frontend-2")
+                    until("controllerConnectionId", "frontend-2")
+                    control("claim")
+                    until("code", "controller-claim-rejected")
                 wait_until(ready)
                 self.assertIsNone(process.poll())
                 status = report()
@@ -147,11 +175,26 @@ class Procedures(unittest.TestCase):
                 stop(process)
                 if private and not external:
                     procedure.write_text("# Grow\nGROW_6172\n")
+                    cold = command_line.copy()
+                    start = cold.index("--agent-policy")
+                    cold[start:cold.index("--agent-allow-subscribe")] = ["--agent-policy", "display", "--agent-conversation", thread]
+                    restarted = launch(*cold)
+                    wait_until(lambda: diagnostics.read_text().count("MCP ready") == 2 or restarted.poll() is not None)
+                    self.assertIsNone(restarted.poll(), diagnostics.read_text()[-800:])
+                    wait_until(ready)
+                    self.assertEqual(report()["conversation"], thread)
+                    self.assertFalse(report()["specialized"])
+                    send(publisher, 0x30, text("test/in") + b"DISPLAY_ONLY_671")
+                    wait_until(lambda: report()["displayed"] == 1)
+                    self.assertEqual(report()["started"] + report()["inserted"], 0)
+                    self.assertIn("DISPLAY_ONLY_671", diagnostics.read_text())
+                    self.assertFalse(select.select([server], [], [], 0.1)[0])
+                    stop(restarted)
                 controller = launch(BOOTSTRAP, "controller", profile, interactive=True)
                 wait_until(lambda: '"bridge.provider"' in log.read_text() and '"ready"' in log.read_text())
                 if not private:
                     command("acquire")
-                    wait_until(lambda: '"role":"controller"' in log.read_text() or '"controllerConnectionId":"frontend-2"' in log.read_text())
+                    wait_until(lambda: '"role":"controller"' in log.read_text() or '"controllerConnectionId":"frontend-3"' in log.read_text())
                 command(f"resume {thread}")
                 wait_until(lambda: any(json.loads(line).get("payload", {}).get("result", {}).get("thread", {}).get("id") == thread
                                        for line in log.read_text().splitlines() if line.endswith("}")))
@@ -168,6 +211,7 @@ class Procedures(unittest.TestCase):
                 self.assertTrue(any("TECH_8291" in str(i) and i.get("role") == "developer" for i in server.inputs))
                 self.assertTrue(any("SKILL_0219" in str(i) and i.get("role") == "user" for i in server.inputs))
                 self.assertNotIn("GROW_6172", str(server.inputs))
+                self.assertNotIn("DISPLAY_ONLY_671", str(server.inputs))
                 wait_until(lambda: '"turn/completed"' in log.read_text())
                 self.assertFalse(select.select([server], [], [], 0.1)[0])
                 print("One request with exact MQTT document, procedure and explicit user skill")

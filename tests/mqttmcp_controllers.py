@@ -15,6 +15,7 @@ from http.server import HTTPServer
 
 from broker_smoke import broker, receive, send, text
 from mqttmcp_aisuite import Responses
+from mqttmcp_agent import role
 from mqttmcp_test import Client, MODERN, certificate, wait_until
 
 
@@ -100,6 +101,7 @@ class Integration(unittest.TestCase):
     def test_tls(self):
         self.exercise(False, False, "tls4")
 
+    @unittest.skipIf(os.getenv("MQTTMCP_TEST_WS") == "0", "no frontend WebSocket")
     def test_websocket(self):
         self.exercise(False, False, "wss4")
 
@@ -128,7 +130,7 @@ class Integration(unittest.TestCase):
             cmd = [str(Path(sys.argv[2]).resolve()), "--config-file", "/dev/null", "in-mqtt", "remote", "--port", str(broker_port),
                    "mcp", "--transport", "http", "--token-file", str(directory / "token"), "--agent-token-file", str(agent),
                    "--agent-interval-ms", "100", "--agent-max-bytes", "65536",
-                   "--agent-allow-subscribe", "test/in", "--agent-allow-subscribe", "test/up",
+                   "--agent-allow-subscribe", "test/revoked", "--agent-allow-subscribe", "test/in", "--agent-allow-subscribe", "test/up",
                    "--agent-commission", "test/in", "7", "mqttmcp", "greenhouse", "0", "false", "65536", "65536",
                    "--agent-commission", "test/up", "8", "mqttmcp", "pump", "0", "false", "65536", "65536",
                    "--subscribe", "test/+", "--resource", "test/in", "--allow-publish", "action",
@@ -215,6 +217,7 @@ class Integration(unittest.TestCase):
                     assert [i["name"] for i in items] == labels
                     assert all(i["namespace"] == "mqttmcp" and "call_id" not in i for i in items)
                     documents = [i["output"] for i in items]
+                assert "REVOKED_2317" not in str(server.inputs) + log.read_text()
                 assert documents == expected, ([len(d.encode()) for d in documents], [len(d.encode()) for d in expected])
                 rest = json.dumps([i for i in server.inputs if i not in items], ensure_ascii=False)
                 for document in expected:
@@ -252,8 +255,26 @@ class Integration(unittest.TestCase):
                 child = start()
                 observe("test/in", b"y" * 8059, 8193, "rejected", 1)
                 observe("test/in", escaped, 8192, "started", 1)
-                verify(1)
-                observe("test/up", binary[::-1], 8192, "started", 2)
+                if transport == "unix" and not private:
+                    # Hold the first real model response while two sources queue in succession.
+                    assert select.select([server], [], [], 5)[0]
+                    commissioned = role(client)
+                    commissioned.tool("mqtt_subscribe", filter="test/revoked")
+                    send(publisher, 0x30, text("test/revoked") + b"REVOKED_2317")
+                    wait_until(lambda: status()["queued"] == 1)
+                    assert client.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == "REVOKED_2317"
+                    commissioned.tool("mqtt_unsubscribe", filter="test/revoked")
+                    wait_until(lambda: status()["discarded"] == 1)
+                    observe("test/up", binary[::-1], 8192, "queued", 1)
+                    deferred = expected.pop(), labels.pop()
+                    assert status()["started"] == 1 and status()["running"] == 1
+                    verify(1)
+                    expected.append(deferred[0])
+                    labels.append(deferred[1])
+                    wait_until(lambda: status()["started"] == 2)
+                else:
+                    verify(1)
+                    observe("test/up", binary[::-1], 8192, "started", 2)
                 verify(2)
                 observe("test/in", utf8, 8192, "started", 3)
                 verify(3)

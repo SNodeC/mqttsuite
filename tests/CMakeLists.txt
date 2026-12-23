@@ -68,6 +68,13 @@ endif()
 
 if(TARGET mqttmcp)
     add_test(
+        NAME mqttmcp_boundary
+        COMMAND
+            ${Python3_EXECUTABLE} -B
+            ${CMAKE_CURRENT_SOURCE_DIR}/mqttmcp_boundary.py
+            $<IF:$<BOOL:${MQTTMCP_AGENT}>,agent,off> $<TARGET_FILE:mqttmcp>
+    )
+    add_test(
         NAME mqttmcp_acknowledgements
         COMMAND
             ${Python3_EXECUTABLE} -B
@@ -88,7 +95,19 @@ if(MQTTMCP_AGENT
             ${CMAKE_CURRENT_SOURCE_DIR}/mqttmcp_agent.py
             $<TARGET_FILE:mqttbroker> $<TARGET_FILE:mqttmcp>
     )
-    set_tests_properties(mqttmcp_agent PROPERTIES TIMEOUT 90)
+    set_tests_properties(mqttmcp_agent PROPERTIES TIMEOUT 120)
+    set(features
+        "MQTTMCP_TEST_WS=$<IN_LIST:AISUITE_CODEX_FRONTEND_WEBSOCKET=1,$<TARGET_PROPERTY:mqttmcp,COMPILE_DEFINITIONS>>"
+    )
+    set_tests_properties(mqttmcp_agent PROPERTIES ENVIRONMENT "${features}")
+    add_test(
+        NAME mqttmcp_reconcile
+        COMMAND
+            ${Python3_EXECUTABLE} -B
+            ${CMAKE_CURRENT_SOURCE_DIR}/mqttmcp_reconcile.py unused
+            $<TARGET_FILE:mqttmcp>
+    )
+    set_tests_properties(mqttmcp_reconcile PROPERTIES TIMEOUT 120)
     set(MQTTMCP_TEST_BRIDGE
         ""
         CACHE FILEPATH "Bridge for isolated agent loopback qualification"
@@ -99,7 +118,7 @@ if(MQTTMCP_AGENT
               "Codex executable for isolated agent loopback qualification"
     )
     if(MQTTMCP_TEST_BRIDGE AND MQTTMCP_TEST_CODEX)
-        foreach(suite controllers specialization)
+        foreach(suite controllers specialization recovery)
             add_test(
                 NAME mqttmcp_${suite}
                 COMMAND
@@ -108,7 +127,10 @@ if(MQTTMCP_AGENT
                     $<TARGET_FILE:mqttbroker> $<TARGET_FILE:mqttmcp>
                     ${MQTTMCP_TEST_BRIDGE} ${MQTTMCP_TEST_CODEX}
             )
-            set_tests_properties(mqttmcp_${suite} PROPERTIES TIMEOUT 120)
+            set_tests_properties(
+                mqttmcp_${suite} PROPERTIES TIMEOUT 120 ENVIRONMENT
+                                            "${features}"
+            )
         endforeach()
     endif()
 endif()
