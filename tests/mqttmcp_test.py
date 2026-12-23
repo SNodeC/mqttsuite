@@ -164,6 +164,8 @@ def application(directory, broker_port, transport, revision, extra=(), failure=F
                 client.submit("notifications/initialized", notify=True)
             yield client
             if port:
+                if process.stdin:
+                    process.stdin.close()
                 process.terminate()
             elif process.stdin:
                 process.stdin.close()
@@ -399,7 +401,7 @@ def incoming_session(directory, revision=MODERN):
                         send(peer, 0x62, b"\0\x08")
                         assert receive(peer) == (0x70, b"\0\x08")
                         event_message = channel_event(client) if revision == LEGACY else None
-                        message = client.tool("mqtt_receive")["message"]
+                        message = client.tool("mqtt_wait", timeoutMs=0)["message"]
                         if revision == LEGACY:
                             assert event_message == message
                         assert message["payload"] == ("original" if resumed else "current"), message
@@ -534,7 +536,7 @@ def result_capacity(directory, transport, revision, topic, payload, encoding):
                 assert json.loads(reply["result"]["content"][0]["text"]) == peek
                 assert peek["message"]["payload"] == (data if margin >= 0 else "ok")
                 assert peek["dropped"] == int(margin < 0)
-                assert client.tool("mqtt_receive") == peek
+                assert client.tool("mqtt_wait", timeoutMs=0) == peek
                 assert client.tool("mqtt_status")["bytes"] == 0
                 assert latest() == peek["message"]
                 if margin < 0:
@@ -553,19 +555,19 @@ def result_acceptance(directory, transport, revision):
     options = ["--subscribe", "in", "--maximum-output-bytes", "16384"]
     with broker(directory) as (peer, port, _), application(directory, port, transport, revision, options) as client:
         wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
-        for tool in ("mqtt_receive", "mqtt_wait"):
+        for timeout in (0, 4000):
             # Only the actual response with the long request id exceeds the limit.
-            payload = tool.encode().ljust(4096, b"x")
-            if tool == "mqtt_receive":
+            payload = str(timeout).encode().ljust(4096, b"x")
+            if not timeout:
                 send(peer, 0x30, text("in") + payload)
                 wait_until(lambda: client.tool("mqtt_status")["buffered"] == 1)
-            request = client.submit("tools/call", {"name": tool}, identifier="r" * 10000)
-            if tool == "mqtt_wait":
+            request = client.submit("tools/call", {"name": "mqtt_wait", "arguments": {"timeoutMs": timeout}}, identifier="r" * 10000)
+            if timeout:
                 wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
                 send(peer, 0x30, text("in") + payload)
             status = 500 if client.port and revision == LEGACY else 200
             assert client.read(request, status)["error"]["code"] == -32603
-            result = client.tool("mqtt_receive")
+            result = client.tool("mqtt_wait", timeoutMs=0)
             assert result["dropped"] == 0 and result["message"]["payload"] == payload.decode()
             assert client.tool("mqtt_status")["buffered"] == 0
 
@@ -703,7 +705,7 @@ def resources(client, peer):
 
     assert latest()["message"] is None
     resource_update(client, peer, uri, "in//%? ä", b"\x80\0")
-    message = client.tool("mqtt_receive")["message"]
+    message = client.tool("mqtt_wait", timeoutMs=0)["message"]
     assert client.tool("mqtt_peek")["status"] == "empty"
     snapshot = latest()
     assert snapshot["message"] == message and snapshot["ageMs"] >= 0
@@ -748,7 +750,7 @@ def channels(directory):
             observed = channel_event(client)
             assert observed["topic"] == topic and observed["encoding"] == "base64" and observed["bytes"] == 2
             assert base64.b64decode(observed["payload"]) == b"\0\xff"
-            assert client.tool("mqtt_receive")["message"] == observed
+            assert client.tool("mqtt_wait", timeoutMs=0)["message"] == observed
             snapshot = client.call("resources/read", {"uri": uri})
             assert json.loads(snapshot["contents"][0]["text"])["message"] == observed
             client.call("resources/unsubscribe", {"uri": uri})
@@ -781,7 +783,7 @@ def channels(directory):
             send(peer, 0x30, text("in/next") + b"</channel>\0")
             repeated = channel_event(client)
             assert repeated["payload"] == consumed["payload"] and repeated["id"] > consumed["id"]
-            assert client.tool("mqtt_receive")["message"] == repeated
+            assert client.tool("mqtt_wait", timeoutMs=0)["message"] == repeated
             send(peer, 0x82, b"\0\2" + text("out") + b"\0")
             assert receive(peer) == (0x90, b"\0\2\0")
             assert client.call("tools/call", {"name": "mqtt_publish", "arguments": {
@@ -821,7 +823,7 @@ def channels(directory):
                 assert client.tool("mqtt_status")["buffered"] == 1
                 followup = b"eligible"
                 if not refused:
-                    message = client.tool("mqtt_receive")["message"]
+                    message = client.tool("mqtt_wait", timeoutMs=0)["message"]
                     assert message["payload"] == payload.decode()
                     body = json.dumps(message, separators=(",", ":"))
                     assert (len(body) <= 8192) == (b"<" in payload)
@@ -863,22 +865,23 @@ def exercise(directory, transport, revision):
         assert "claudeRejected" not in client.tool("mqtt_status")
         tools = {item["name"]: item for item in client.call("tools/list")["tools"]}
         assert set(tools) == {"mqtt_status", "mqtt_publish", "mqtt_subscribe", "mqtt_unsubscribe", "mqtt_subscriptions",
-                              "mqtt_peek", "mqtt_receive", "mqtt_wait"}
+                              "mqtt_peek", "mqtt_wait"}
         publish_args = tools["mqtt_publish"]["inputSchema"]["properties"]
         assert [publish_args[key]["default"] for key in ("encoding", "qos", "retain")] == ["utf8", 0, False]
         assert "disabled" in publish_args["retain"]["description"]
         assert tools["mqtt_subscribe"]["inputSchema"]["properties"]["qos"]["default"] == 0
         assert "qos" not in tools["mqtt_unsubscribe"]["inputSchema"]["properties"]
         timeout = tools["mqtt_wait"]["inputSchema"]["properties"]["timeoutMs"]
+        assert timeout["minimum"] == 0
         assert timeout["default"] == timeout["maximum"] == 15432
         assert tools["mqtt_peek"]["annotations"]["readOnlyHint"]
-        assert tools["mqtt_receive"]["annotations"]["destructiveHint"]
+        assert tools["mqtt_wait"]["annotations"]["destructiveHint"]
         outcomes = {"acknowledged", "timeout_unknown", "disconnected_unknown"}
         for tool in ("mqtt_subscribe", "mqtt_unsubscribe", "mqtt_publish"):
             statuses = tools[tool]["outputSchema"]["properties"]["status"]["enum"]
-            assert set(statuses) == (outcomes | {"submitted"} if tool == "mqtt_publish" else outcomes)
+            assert set(statuses) == outcomes | {"submitted"}
         items = tools["mqtt_subscriptions"]["outputSchema"]["properties"]["subscriptions"]["items"]
-        assert set(items["properties"]["state"]["enum"]) == {"unavailable", "pending", "rejected", "active", "inactive"}
+        assert set(items["properties"]["state"]["enum"]) == {"unavailable", "pending", "pending-timeout", "rejected", "active", "inactive"}
 
         def state(topic):
             return next(s["state"] for s in client.tool("mqtt_subscriptions")["subscriptions"] if s["filter"] == topic)
@@ -904,7 +907,7 @@ def exercise(directory, transport, revision):
                                  payload=base64.b64encode(data).decode() if qos else data.decode())
             assert result["status"] == ("acknowledged" if qos else "submitted")
             assert receive(peer) == (0x30, text("out/x") + data)
-        assert client.tool("mqtt_receive")["status"] == "empty"
+        assert client.tool("mqtt_wait", timeoutMs=0)["status"] == "empty"
         assert client.tool("mqtt_wait", timeoutMs=30)["status"] == "timeout"
 
         def wait():
@@ -931,7 +934,7 @@ def exercise(directory, transport, revision):
             # Publish at EOF without first polling for cancellation.
             publish(b"survives")
             wait_until(lambda: client.tool("mqtt_status")["buffered"] == 1)
-            assert client.tool("mqtt_receive")["message"]["payload"] == "survives"
+            assert client.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == "survives"
         first = wait()
         wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
         second = wait()
@@ -951,7 +954,7 @@ def exercise(directory, transport, revision):
         wait_until(lambda: client.tool("mqtt_status")["dropped"] == 2)
         assert client.tool("mqtt_status")["buffered"] == 2
         peek = client.tool("mqtt_peek")
-        assert peek["message"]["payload"] == "one" and peek == client.tool("mqtt_receive")
+        assert peek["message"]["payload"] == "one" and peek == client.tool("mqtt_wait", timeoutMs=0)
         assert client.tool("mqtt_wait")["message"]["payload"] == "two"
         assert client.tool("mqtt_status")["bytes"] == 0
         resources(client, peer)

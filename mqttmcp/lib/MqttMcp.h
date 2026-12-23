@@ -12,6 +12,8 @@
 #ifndef MQTTMCP_LIB_MQTTMCP_H
 #define MQTTMCP_LIB_MQTTMCP_H
 
+#include "SubscriptionRegistry.h"
+
 #include <core/timer/Timer.h> // IWYU pragma: keep  // Timer members require a complete type.
 #include <iot/mqtt/Mqtt.h>
 #include <mcp/Types.h>
@@ -42,6 +44,7 @@ namespace iot::mqtt::packets {
 }
 
 namespace mqtt::mqttmcp::lib {
+    class AgentObserver;
     class Mqtt;
     class ConfigMcp;
 
@@ -56,26 +59,29 @@ namespace mqtt::mqttmcp::lib {
         void rejected(std::uint8_t code);
         void disconnected(const Mqtt& client);
         void published(const iot::mqtt::packets::Publish& publish);
-        void acknowledged(std::uint16_t packetIdentifier, std::uint8_t code = 0);
+
+#ifdef MQTTMCP_AGENT
+        AgentObserver* observer = nullptr;
+#endif
+        void acknowledged(const Mqtt& client, std::uint16_t packetIdentifier, std::uint8_t code = 0);
 
     private:
+        friend class AgentObserver;
+        SubscriptionRegistry subscriptions;
+
         using Reply = std::shared_ptr<mcp::server::ToolReply>;
         using Submission = iot::mqtt::Mqtt::Submission;
 
-        struct Subscription {
-            bool desired = false;
-            std::uint8_t qoS = 0;
-            std::string state = "unavailable";
-            std::uint8_t granted = 0;
-        };
-
         struct Pending {
-            Subscription* subscription = nullptr;
+            std::string filter;
+            std::optional<std::uint8_t> target;
+            std::uint64_t revision = 0;
+            std::uint64_t generation;
             Reply reply;
             core::timer::Timer timeout;
         };
 
-        struct Publication {
+        struct Entry {
             mcp::Json value;
             std::size_t size;
         };
@@ -90,19 +96,21 @@ namespace mqtt::mqttmcp::lib {
         void registerTools(std::uint8_t defaultQoS, const std::vector<std::string>& publishFilters);
         void registerObservations();
         void offerClaude(const std::string& content);
-        void enqueue(const std::string& topic, Publication publication);
+        void enqueue(const std::string& topic, Entry publication);
         void receive(const mcp::server::ToolCall& call, const Reply& reply, bool peek, unsigned timeout);
         bool deliver(const Reply& reply, const mcp::Json& publication) const;
         void endWait(const mcp::server::ToolReply* request, bool expired);
-        void submitted(Submission submission, Subscription* subscription, const Reply& reply, const mcp::server::RequestContext* context);
-        void subscribe(const std::string& filter,
-                       Subscription& subscription,
-                       bool desired,
-                       std::uint8_t qoS,
+        void submitted(Submission submission, const std::string& filter, const Reply& reply, const mcp::server::RequestContext* context);
+        void reconcile(const std::string& filter,
                        const Reply& reply = {},
-                       const mcp::server::RequestContext* context = nullptr);
-
-        std::list<Publication> inbox;
+                       const mcp::server::RequestContext* context = nullptr,
+                       const Subscription* previous = nullptr);
+        void change(const mcp::server::ToolCall& call, const Reply& reply, bool desired, std::uint8_t qos);
+        std::uint64_t generation = 0;
+        std::uint64_t sequence = 0;
+        std::uint64_t eligible = 0;
+        std::uint64_t consumed = 0;
+        std::list<Entry> inbox;
         std::list<Wait> waits;
         std::uint64_t received = 0;
         std::uint64_t dropped = 0;
@@ -117,7 +125,7 @@ namespace mqtt::mqttmcp::lib {
         bool failure = false;
         Mqtt* mqtt = nullptr;
         std::uint8_t rejection = 0;
-        std::map<std::string, Subscription> subscriptions;
+
         std::map<std::uint16_t, Pending> pending;
     };
 

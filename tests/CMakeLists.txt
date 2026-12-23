@@ -76,3 +76,39 @@ if(TARGET mqttmcp)
     )
     set_tests_properties(mqttmcp_acknowledgements PROPERTIES TIMEOUT 35)
 endif()
+
+if(MQTTMCP_AGENT
+   AND TARGET mqttbroker
+   AND CONFIG_MQTTSUITE_BROKER_TCP_IPV4
+)
+    add_test(
+        NAME mqttmcp_agent
+        COMMAND
+            ${Python3_EXECUTABLE} -B
+            ${CMAKE_CURRENT_SOURCE_DIR}/mqttmcp_agent.py
+            $<TARGET_FILE:mqttbroker> $<TARGET_FILE:mqttmcp>
+    )
+    set_tests_properties(mqttmcp_agent PROPERTIES TIMEOUT 90)
+    set(MQTTMCP_TEST_BRIDGE
+        ""
+        CACHE FILEPATH "Bridge for isolated agent loopback qualification"
+    )
+    set(MQTTMCP_TEST_CODEX
+        ""
+        CACHE FILEPATH
+              "Codex executable for isolated agent loopback qualification"
+    )
+    if(MQTTMCP_TEST_BRIDGE AND MQTTMCP_TEST_CODEX)
+        foreach(suite controllers specialization)
+            add_test(
+                NAME mqttmcp_${suite}
+                COMMAND
+                    ${Python3_EXECUTABLE} -B
+                    ${CMAKE_CURRENT_SOURCE_DIR}/mqttmcp_${suite}.py
+                    $<TARGET_FILE:mqttbroker> $<TARGET_FILE:mqttmcp>
+                    ${MQTTMCP_TEST_BRIDGE} ${MQTTMCP_TEST_CODEX}
+            )
+            set_tests_properties(mqttmcp_${suite} PROPERTIES TIMEOUT 120)
+        endforeach()
+    endif()
+endif()

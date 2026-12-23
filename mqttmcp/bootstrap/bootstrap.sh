@@ -20,7 +20,7 @@ Roles
   mqttmcp       Start standalone HTTP(S) MQTTMCP. Codex owns stdio MQTTMCP.
   app-server    Start a Unix or WS app-server. The bridge owns stdio app-servers.
   bridge        Start the bridge and its stdio child or connect to an app-server.
-  controller    Run unattended observations using the controller configuration.
+  controller    Run the interactive controller.
   certificates  Create short-lived loopback certificates in a new --tls-dir.
 
 Options
@@ -411,7 +411,7 @@ start_controller() {
     fi
 
     application controller
-    command_line+=(codex-controller --events --event-server mqtt)
+    command_line+=(codex-controller)
     bridge_endpoint remote
     if [[ -n $child ]]; then
         command_line+=(remote --exec "$child")

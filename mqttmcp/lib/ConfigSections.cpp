@@ -80,10 +80,16 @@ namespace mqtt::mqttmcp::lib {
                                               CLI::IsMember({"mqtt", "mqtts"})),
                                     true))
         , tokenFileOpt(setConfigurable(addOption("--token-file",
-                                                 "File containing the single consumer bearer token (required for HTTP and HTTPS)",
+                                                 "File containing the ordinary consumer bearer token (required for HTTP and HTTPS)",
                                                  "filename",
                                                  CLI::ExistingFile),
                                        true))
+#ifdef MQTTMCP_AGENT
+        , agentConfigOpt(setConfigurable(
+              addOption("--agent-config", "Enable the agent with this commissioning JSON", "file", CLI::ExistingFile), true))
+        , agentTokenOpt(setConfigurable(
+              addOption("--agent-token-file", "Distinct HTTP bearer credential for the agent", "file", CLI::ExistingFile), true))
+#endif
         , allowPublishOpt(setConfigurable(addOption("--allow-publish",
                                                     "Permit publishing concrete topics matching this MQTT filter (repeatable)",
                                                     "filter",
@@ -158,6 +164,16 @@ namespace mqtt::mqttmcp::lib {
     std::string ConfigMcp::getTokenFile() const {
         return tokenFileOpt->as<std::string>();
     }
+
+#ifdef MQTTMCP_AGENT
+    std::string ConfigMcp::getAgentConfig() const {
+        return agentConfigOpt->as<std::string>();
+    }
+
+    std::string ConfigMcp::getAgentTokenFile() const {
+        return agentTokenOpt->as<std::string>();
+    }
+#endif
 
     std::vector<std::string> ConfigMcp::getAllowPublish() const {
         return allowPublishOpt->results();

@@ -67,19 +67,19 @@ namespace mqtt::mqttmcp::lib {
     }
 
     void Mqtt::onPuback(const iot::mqtt::packets::Puback& packet) {
-        mqttMcp.acknowledged(packet.getPacketIdentifier());
+        mqttMcp.acknowledged(*this, packet.getPacketIdentifier());
     }
 
     void Mqtt::onPubcomp(const iot::mqtt::packets::Pubcomp& packet) {
-        mqttMcp.acknowledged(packet.getPacketIdentifier());
+        mqttMcp.acknowledged(*this, packet.getPacketIdentifier());
     }
 
     void Mqtt::onSuback(const iot::mqtt::packets::Suback& packet) {
-        mqttMcp.acknowledged(packet.getPacketIdentifier(), packet.getReturnCodes().front());
+        mqttMcp.acknowledged(*this, packet.getPacketIdentifier(), packet.getReturnCodes().front());
     }
 
     void Mqtt::onUnsuback(const iot::mqtt::packets::Unsuback& packet) {
-        mqttMcp.acknowledged(packet.getPacketIdentifier());
+        mqttMcp.acknowledged(*this, packet.getPacketIdentifier());
     }
 
     bool Mqtt::onSignal(int signum) {

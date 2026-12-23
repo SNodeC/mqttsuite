@@ -370,6 +370,7 @@ The API menu opens a legacy Doxygen reference snapshot. For current platform ava
 - **Link brokers:** [Bridge walkthrough](docs/guides/bridging.md#banner)
 - **Store telemetry:** [Storage walkthrough](docs/guides/storage.md#banner) and [MQTTStore reference](docs/mqttstore-user-guide.md#banner)
 - [Exchange MQTT messages with MCP clients](docs/guides/mqttmcp.md#banner)
+- [Commission MQTTMCP as an agent](docs/guides/mqttmcp-aisuite.md)
 - **Choose packages:** [Binary packages](https://github.com/SNodeC/Packages#banner)
 - **Run a service:** [Deployment guide](docs/guides/deployment.md#banner)
 - **Extend applications:** [API reference](https://snodec.github.io/mqttsuite-doc/html/namespacemqtt.html) and [SNode.C](https://github.com/SNodeC/snode.c#banner)

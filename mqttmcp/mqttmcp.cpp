@@ -11,6 +11,22 @@
 
 #include "lib/MqttMcp.h"
 
+#ifdef MQTTMCP_AGENT
+#include "lib/AgentObserver.h"
+
+#include <ai/openai/codex/frontend/AutonomousController.h>
+#include <ai/openai/codex/frontend/client/ClientConnection.h>
+#include <ai/openai/codex/frontend/client/StreamSocketContextFactory.h>
+#include <ai/openai/codex/protocol/RuntimePaths.h>
+#ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
+#include <ai/openai/codex/frontend/client/WebSocketClient.h>
+#endif
+#include <net/in6/stream/legacy/SocketClient.h>
+#include <net/in6/stream/tls/SocketClient.h>
+#include <net/stdio/stream/Client.h>
+#include <net/stdio/stream/config/ConfigClient.h>
+#include <net/un/stream/legacy/SocketClient.h>
+#endif
 #include "SocketContextFactory.h"
 #include "lib/ConfigSections.h"
 
@@ -58,6 +74,19 @@ namespace mcp::server {
 }
 
 using namespace mqtt::mqttmcp;
+
+static std::string credential(const std::string& path) {
+    if (!std::filesystem::is_regular_file(path)) {
+        throw std::invalid_argument("HTTP requires a regular token file");
+    }
+    std::ifstream input(path);
+    std::string token;
+    if (!std::getline(input, token) || token.empty() || token.find_first_of(" \r\t") != std::string::npos || input.peek() != EOF) {
+        throw std::invalid_argument("HTTP requires one bearer token per file");
+    }
+
+    return "Bearer " + token;
+}
 
 static void configureStdio(core::Descriptor& output, const lib::ConfigMcp& config) {
     utils::Config::configRoot.finalCallback([&output, &config] {
@@ -139,6 +168,94 @@ int main(int argc, char* argv[]) {
     configureHttp(https.getConfig(), 3338);
     https.getConfig()->Instance::forceUnrequired();
 
+#ifdef MQTTMCP_AGENT
+    namespace frontend = ai::openai::codex::frontend;
+    namespace bridge = frontend::client;
+    frontend::AutonomousController controller;
+    lib::AgentObserver observer(controller, mqttMcp);
+    bridge::ClientConnection connection(controller.bridge(), {.onConnected = {}, .onDisconnected = {}, .onFailure = [](const auto& error) {
+                                                                  mqttsuite::log::mcpLog().warn() << error;
+                                                              }});
+    using Factory = bridge::StreamSocketContextFactory;
+    constexpr std::size_t frameBytes = 64U * 1024U * 1024U;
+    std::function<void()> launch;
+    std::shared_ptr<core::socket::stream::ClientFlowController> flow;
+    const auto prepare = [](auto& instance) {
+        auto* settings = instance.getConfig();
+        settings->Instance::forceUnrequired();
+        settings->Connection::setReadTimeout(0)->setWriteTimeout(0);
+        settings->Connection::setMaximumWriteQueueBytes(2 * frameBytes);
+    };
+    const auto stream = [&](auto& instance) {
+        prepare(instance);
+        auto* settings = instance.getConfig();
+        settings->setRetry()->setRetryTries(0)->setRetryTimeout(1)->setRetryBase(2)->setRetryLimit(60);
+        settings->setReconnect();
+    };
+    net::stdio::stream::Client<Factory, bridge::ClientConnection&, std::size_t> child("agent-stdio", connection, std::size_t(frameBytes));
+    prepare(child);
+    decltype(child)::FlowHandle privateFlow;
+    core::timer::Timer retry;
+    int delay = 1;
+    net::un::stream::legacy::SocketClient<Factory, bridge::ClientConnection&, std::size_t> local(
+        "agent-unix", connection, std::size_t(frameBytes));
+    local.getConfig()->Remote::setSunPath(ai::openai::codex::protocol::defaultFrontendSocketPath());
+    stream(local);
+#ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
+    bridge::linkWebSocketClient();
+    auto webSocket = std::make_shared<bridge::WebSocketBinding>(connection, frameBytes);
+    const auto upgrade = [&](const auto& request) {
+        webSocket->beginUpgrade(request, observer.endpoint);
+    };
+    const auto end = [&](const auto& request) {
+        webSocket->httpDisconnected(request);
+    };
+#endif
+    net::in::stream::legacy::SocketClient<Factory, bridge::ClientConnection&, std::size_t> tcp4(
+        "agent-tcp4", connection, std::size_t(frameBytes));
+    tcp4.getConfig()->Remote::setHost("127.0.0.1");
+    stream(tcp4);
+    net::in6::stream::legacy::SocketClient<Factory, bridge::ClientConnection&, std::size_t> tcp6(
+        "agent-tcp6", connection, std::size_t(frameBytes));
+    tcp6.getConfig()->Remote::setHost("::1");
+    stream(tcp6);
+    net::in::stream::tls::SocketClient<Factory, bridge::ClientConnection&, std::size_t> tls4(
+        "agent-tls4", connection, std::size_t(frameBytes));
+    tls4.getConfig()->Remote::setHost("127.0.0.1");
+    stream(tls4);
+    net::in6::stream::tls::SocketClient<Factory, bridge::ClientConnection&, std::size_t> tls6(
+        "agent-tls6", connection, std::size_t(frameBytes));
+    tls6.getConfig()->Remote::setHost("::1");
+    stream(tls6);
+#ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
+    bridge::WebSocketHttpClient<net::in::stream::legacy::SocketClient> ws4("agent-ws4", upgrade, end, webSocket);
+    ws4.getConfig()->Remote::setHost("127.0.0.1");
+    stream(ws4);
+    bridge::WebSocketHttpClient<net::in6::stream::legacy::SocketClient> ws6("agent-ws6", upgrade, end, webSocket);
+    ws6.getConfig()->Remote::setHost("::1");
+    stream(ws6);
+    bridge::WebSocketHttpClient<net::in::stream::tls::SocketClient> wss4("agent-wss4", upgrade, end, webSocket);
+    wss4.getConfig()->Remote::setHost("127.0.0.1");
+    stream(wss4);
+    bridge::WebSocketHttpClient<net::in6::stream::tls::SocketClient> wss6("agent-wss6", upgrade, end, webSocket);
+    wss6.getConfig()->Remote::setHost("::1");
+    stream(wss6);
+#endif
+
+#endif
+
+    const auto connectBroker = [&] {
+        const auto onConnect = [](const auto& address, const core::socket::State& state) {
+            if (state != core::socket::State::OK) {
+                mqttsuite::log::mcpLog().warn() << "MQTT " << address.toString() << ": " << state.what();
+            }
+        };
+        if (config->getBroker() == "mqtts") {
+            secure.connect(onConnect);
+        } else {
+            client.connect(onConnect);
+        }
+    };
     core::SNodeC::init(argc, argv);
     core::EventReceiver::atNextTick([&] {
         if (core::SNodeC::state() == core::State::RUNNING) {
@@ -160,9 +277,71 @@ int main(int argc, char* argv[]) {
                     throw std::invalid_argument("MQTT password requires --username");
                 }
                 mqttMcp.configure(session->getQoS());
-                const auto onStatus = [&mqttMcp](const auto& address, const core::socket::State& state) {
+                const auto token = config->getTransport() == "stdio" ? std::string{} : credential(config->getTokenFile());
+                std::string agent;
+#ifdef MQTTMCP_AGENT
+                const auto tokenFile = config->getAgentTokenFile();
+                const bool enabled = !config->getAgentConfig().empty();
+                if (enabled || !tokenFile.empty()) {
+                    if (config->getTransport() == "stdio" || !enabled || tokenFile.empty()) {
+                        throw std::invalid_argument("Agent requires HTTP(S), --agent-config and --agent-token-file");
+                    }
+                    agent = credential(tokenFile);
+                    if (agent == token) {
+                        throw std::invalid_argument("Agent and ordinary bearer credentials must differ");
+                    }
+                    observer.configure(*config, *session);
+                    mqttMcp.observer = &observer;
+                    const auto select = [&](auto& instance, const std::string& name) {
+                        if (observer.transport == name && !instance.getConfig()->Instance::getDisabled()) {
+                            launch = [&, selected = &instance] {
+                                flow = selected->connect([](const auto&, const core::socket::State& state) {
+                                    if (state != core::socket::State::OK) {
+                                        mqttsuite::log::mcpLog().warn() << "Bridge unavailable: " << state.what();
+                                    }
+                                });
+                            };
+                        }
+                    };
+                    select(local, "unix");
+                    select(tcp4, "tcp4");
+                    select(tcp6, "tcp6");
+                    select(tls4, "tls4");
+                    select(tls6, "tls6");
+#ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
+                    select(ws4, "ws4");
+                    select(ws6, "ws6");
+                    select(wss4, "wss4");
+                    select(wss6, "wss6");
+#endif
+
+                    if (observer.transport == "stdio" && !child.getConfig()->Remote::getExec().empty()) {
+                        launch = [&] {
+                            privateFlow = child.launch([](const auto&, const auto&) {
+                            });
+                            privateFlow->setOnCompleted([&](const auto&) {
+                                privateFlow.reset();
+                                if (core::SNodeC::state() == core::State::RUNNING) {
+                                    retry = core::timer::Timer::singleshotTimer(launch, delay);
+                                    delay = std::min(2 * delay, observer.maxBackoff);
+                                }
+                            });
+                        };
+                    }
+                    if (!launch) {
+                        throw std::invalid_argument("Unknown or disabled agent transport, or missing child command");
+                    }
+                }
+#endif
+                const auto onStatus = [&](const auto& address, const core::socket::State& state) {
                     if (state == core::socket::State::OK) {
                         mqttsuite::log::mcpLog().info() << "MCP ready on " << address.toString();
+#ifdef MQTTMCP_AGENT
+                        if (mqttMcp.observer) {
+                            observer.start(connectBroker);
+                            launch();
+                        }
+#endif
                     } else {
                         mqttsuite::log::mcpLog().error() << "MCP unavailable: " << state.what();
                         mqttMcp.fail();
@@ -171,12 +350,6 @@ int main(int argc, char* argv[]) {
                 if (config->getTransport() == "stdio") {
                     stdio.attach(STDIN_FILENO, output.getFd(), onStatus);
                 } else {
-                    std::ifstream input(config->getTokenFile());
-                    std::string token;
-                    if (!std::getline(input, token) || token.empty() || token.find_first_of(" \r\t") != std::string::npos ||
-                        input.peek() != EOF) {
-                        throw std::invalid_argument("HTTP requires --token-file containing one bearer token");
-                    }
                     using namespace mcp::server::http;
                     // A disconnected request must release its consuming wait immediately.
                     RouterOptions options;
@@ -184,10 +357,12 @@ int main(int argc, char* argv[]) {
                     const Router router(
                         registry,
                         *config,
-                        [credential = "Bearer " + token](const std::shared_ptr<express::Request>& request) -> Authorization {
+                        [token, agent](const std::shared_ptr<express::Request>& request) -> Authorization {
                             Authorization result = Unauthorized{"Bearer realm=\"mqttmcp\""};
-                            if (request->get("Authorization") == credential) {
+                            if (request->get("Authorization") == token) {
                                 result = Authorized{mcp::Principal{"mqttmcp", {}}};
+                            } else if (!agent.empty() && request->get("Authorization") == agent) {
+                                result = Authorized{mcp::Principal{"agent", {}}};
                             }
                             return result;
                         },
@@ -203,15 +378,11 @@ int main(int argc, char* argv[]) {
                         http.listen(onStatus);
                     }
                 }
-                const auto onConnect = [](const auto& address, const core::socket::State& state) {
-                    if (state != core::socket::State::OK) {
-                        mqttsuite::log::mcpLog().warn() << "MQTT " << address.toString() << ": " << state.what();
-                    }
-                };
-                if (config->getBroker() == "mqtts") {
-                    secure.connect(onConnect);
-                } else {
-                    client.connect(onConnect);
+#ifdef MQTTMCP_AGENT
+                if (!mqttMcp.observer)
+#endif
+                {
+                    connectBroker();
                 }
             } catch (const std::exception& error) {
                 mqttsuite::log::mcpLog().error() << error.what();
@@ -220,5 +391,19 @@ int main(int argc, char* argv[]) {
         }
     });
     const int result = core::SNodeC::start();
+#ifdef MQTTMCP_AGENT
+    retry.cancel();
+    controller.stop();
+    connection.shutdown();
+#ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
+    webSocket->shutdown();
+#endif
+    if (flow) {
+        static_cast<void>(flow->terminateFlow());
+    }
+    if (privateFlow) {
+        privateFlow->stop();
+    }
+#endif
     return result != 0 ? result : mqttMcp.failed();
 }

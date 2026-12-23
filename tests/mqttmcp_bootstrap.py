@@ -49,7 +49,7 @@ class Bootstrap(unittest.TestCase):
                     else:
                         args = shlex.split(self.preview("controller").splitlines()[-1])
                         self.assertEqual(args[0], "codex-controller")
-                        self.assertIn("--events", args)
+                        self.assertNotIn("--events", args)
                         self.assertIn("codex-controller", args[1:])
                         self.assertIn("codex-bridge", bridge)
                         if profile["bridge"]["transport"] != "stdio":

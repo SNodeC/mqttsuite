@@ -11,7 +11,7 @@ import unittest
 from contextlib import ExitStack
 from http.server import HTTPServer
 
-from mqttmcp_controllers import Client, MODERN, Model, broker, configure, report, send, text, wait_until
+from mqttmcp_controllers import Client, MODERN, Model, broker, configure, send, text, wait_until
 
 
 BOOTSTRAP = Path(__file__).resolve().parents[1] / "mqttmcp/bootstrap/bootstrap.sh"
@@ -44,7 +44,7 @@ class Procedures(unittest.TestCase):
             publisher, broker_port, _ = stack.enter_context(broker(root))
             port = available_port()
             env = configure(directory, broker_port, server, f"http://127.0.0.1:{port}/mcp")
-            env["MCP_BEARER_TOKEN"] = "fixture"
+            env["MCP_BEARER_TOKEN"] = "agent"
             cwd = root / "operator-workspace"
             home = directory / "codex/config.toml"
             home.write_text(home.read_text().split("[mcp_servers.mqtt]")[0] +
@@ -55,8 +55,13 @@ class Procedures(unittest.TestCase):
             procedure = directory / "review-probe.md"
             procedure.write_text("# Review\nTECH_8291\n")
             config = directory / "client.conf"
-            config.write_text(config.read_text().replace('event-policy="turn"', 'event-policy="context"') +
-                              f'\ncodex-controller.instructions-file="{procedure}"\n')
+            config.write_text(f'codex-controller.instructions-file="{procedure}"\ncodex-controller.json=true\n')
+            settings = directory / "agent.json"
+            settings.write_text(json.dumps(dict(transport="stdio" if private else "unix", policy="context",
+                conversation="new", instructionsFile=str(procedure), workspace=str(cwd), allowSubscribe=["test/in"],
+                commissions=[dict(source=1, name="procedure", filter="test/in")])))
+            token = directory / "agent-token"
+            token.write_text("agent\n")
             provider = {"command": str(Path(sys.argv[4]).resolve()), "codex-home": "codex"}
             if external:
                 provider.update(transport="ws", host="127.0.0.1", security="legacy", port=available_port())
@@ -88,54 +93,70 @@ class Procedures(unittest.TestCase):
                 stack.callback(stop, child)
                 return child
 
-            launch("mqttmcp", "--config-file", str(directory / "mqttmcp.conf"))
+            command_line = ["mqttmcp", "--config-file", "/dev/null", "in-mqtt", "remote", "--port", str(broker_port),
+                    "mcp", "--transport", "http", "--token-file", str(directory / "token"), "--agent-token-file", str(token),
+                    "--agent-config", str(settings), "--subscribe", "test/in", "--resource", "test/in",
+                    "mcp-http", "local", "--port", str(port)]
+            if private:
+                args = [str(directory / name), "--config-file", "/dev/null", "codex"]
+                if external:
+                    args += ["--app-server-transport", "websocket-ipv4", "codex-bridge-app-server-websocket-ipv4",
+                             "remote", "--host", "127.0.0.1", "--port", str(provider["port"])]
+                else:
+                    args += ["--app-server-executable", provider["command"], "--codex-home", str(directory / "codex")]
+                args += ["codex-bridge", "--disabled=true", "codex-bridge-stdio", "--disabled=false"]
+                command_line += ["agent-stdio", "remote", "--exec", " ".join(map(json.dumps, args))]
+            else:
+                command_line += ["agent-unix", "remote", "--sun-path", bridge["path"]]
+
             peer = Client(None, port, None, MODERN)
             if external:
                 app = launch(BOOTSTRAP, "app-server", profile)
                 wait_until(lambda: "listening" in diagnostics.read_text().lower() or app.poll() is not None)
                 self.assertIsNone(app.poll(), diagnostics.read_text()[-800:])
+            process = launch(*command_line)
+            wait_until(lambda: "MCP ready" in diagnostics.read_text() or process.poll() is not None)
+            self.assertIsNone(process.poll(), diagnostics.read_text()[-800:])
             if not private:
                 listener = launch(BOOTSTRAP, "bridge", profile)
                 wait_until(lambda: Path(bridge["path"]).is_socket() or listener.poll() is not None)
                 self.assertIsNone(listener.poll(), diagnostics.read_text()[-800:])
-            controller = launch(BOOTSTRAP, "controller", profile, interactive=True)
+            def report():
+                return peer.tool("mqtt_status")["agent"]
 
             def command(line):
                 print(line, file=controller.stdin, flush=True)
 
             def ready():
-                return report(log).get("state") == "receiving" or controller.poll() is not None
+                return report()["bindingReady"] and peer.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active"
 
             try:
                 wait_until(ready)
-                self.assertIsNone(controller.poll())
-                status = report(log)
-                self.assertTrue(all(status[k] for k in ("specialized", "controller", "providerReady", "connected")))
+                self.assertIsNone(process.poll())
+                status = report()
+                self.assertTrue(all(status[k] for k in ("specialized", "controller", "providerReady")))
                 thread = status["conversation"]
                 self.assertNotEqual(thread, "new")
-                wait_until(lambda: peer.tool("mqtt_status")["waits"] == 1)
+                self.assertEqual(peer.tool("mqtt_status")["waits"], 0)
                 send(publisher, 0x30, text("test/in") + b"reading-721")
-                wait_until(lambda: report(log).get("inserted") == 1)
-                self.assertEqual(report(log)["started"], 0)
+                wait_until(lambda: report().get("inserted") == 1)
+                self.assertEqual(report()["started"], 0)
                 data = peer.call("resources/read", {"uri": "mqtt://latest/topic-test%2Fin"})
                 expected = json.loads(data["contents"][0]["text"])["message"]
                 self.assertFalse(select.select([server], [], [], 0.1)[0], "inference before the question")
                 print("One inserted observation, no model request before the question")
+                stop(process)
                 if private and not external:
-                    command("quit")
-                    controller.stdin.close()
-                    self.assertEqual(controller.wait(timeout=10), 0)
-                    config.write_text(config.read_text().replace('event-thread="new"', f'event-thread="{thread}"'))
                     procedure.write_text("# Grow\nGROW_6172\n")
-                    output.seek(0)
-                    output.truncate()
-                    controller = launch(BOOTSTRAP, "controller", profile, interactive=True)
-                    wait_until(ready)
-                    self.assertIsNone(controller.poll())
-                    self.assertEqual(report(log)["conversation"], thread)
-                    self.assertFalse(report(log)["specialized"])
-                    self.assertFalse(select.select([server], [], [], 0.1)[0])
-                    print("Cold resume by ID with changed procedure and no preliminary inference")
+                controller = launch(BOOTSTRAP, "controller", profile, interactive=True)
+                wait_until(lambda: '"bridge.provider"' in log.read_text() and '"ready"' in log.read_text())
+                if not private:
+                    command("acquire")
+                    wait_until(lambda: '"role":"controller"' in log.read_text() or '"controllerConnectionId":"frontend-2"' in log.read_text())
+                command(f"resume {thread}")
+                wait_until(lambda: any(json.loads(line).get("payload", {}).get("result", {}).get("thread", {}).get("id") == thread
+                                       for line in log.read_text().splitlines() if line.endswith("}")))
+                self.assertFalse(select.select([server], [], [], 0.1)[0])
                 command("watch on")
                 command(f"turn {thread} --skill review-probe -- Check reading-721?")
                 server.inputs = None
@@ -143,7 +164,7 @@ class Procedures(unittest.TestCase):
                 self.assertIsNotNone(server.inputs)
                 docs = [item for item in server.inputs if item.get("type") == "function_call_output"]
                 self.assertEqual(len(docs), 1)
-                self.assertEqual((docs[0]["namespace"], docs[0]["name"]), ("mqtt", "mqtt_wait"))
+                self.assertEqual((docs[0]["namespace"], docs[0]["name"]), ("mqttmcp", "procedure"))
                 self.assertEqual(json.loads(docs[0]["output"]), expected)
                 self.assertTrue(any("TECH_8291" in str(i) and i.get("role") == "developer" for i in server.inputs))
                 self.assertTrue(any("SKILL_0219" in str(i) and i.get("role") == "user" for i in server.inputs))
@@ -162,10 +183,8 @@ class Procedures(unittest.TestCase):
                     self.assertNotIn(marker, str(server.inputs))
                 wait_until(lambda: log.read_text().count('"turn/completed"') >= 2)
                 self.assertFalse(select.select([server], [], [], 0.1)[0])
-                self.assertEqual(report(log)["conversation"], thread)
                 for marker in ["TECH_8291", "GROW_6172"]:
                     self.assertNotIn(marker, log.read_text() + diagnostics.read_text())
-                command("events disable")
                 command("quit")
                 controller.stdin.close()
                 self.assertEqual(controller.wait(timeout=10), 0)
@@ -175,7 +194,7 @@ class Procedures(unittest.TestCase):
                     self.assertIsNone(listener.poll())
                 print("Independent grower, no cross-thread context, external ownership preserved")
             except Exception:
-                print("Controller state", report(log), "exit", controller.poll(), file=sys.stderr)
+                print("Controller state", log.read_text()[-700:], file=sys.stderr)
                 print(diagnostics.read_text()[-1000:], file=sys.stderr)
                 raise
 

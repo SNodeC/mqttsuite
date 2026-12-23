@@ -1,5 +1,7 @@
 # MQTTMCP — System Guide
 
+> **Previous release guide.** For the direct input path and role-specific subscriptions see the [agent guide](../../docs/guides/mqttmcp-aisuite.md). The [current standalone reference](../../docs/guides/mqttmcp.md) describes the seven MCP tools and ordinary inbox.
+
 *Architecture and behavior of interactive and event-driven AI applications*
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)

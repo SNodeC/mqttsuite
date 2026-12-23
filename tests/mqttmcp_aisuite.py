@@ -17,13 +17,25 @@ class Responses(BaseHTTPRequestHandler):
     def do_POST(self):
         assert self.path == "/v1/responses", self.path
         body = self.rfile.read(int(self.headers["Content-Length"]))
-        self.server.inputs = json.loads(body)["input"]
+        request = json.loads(body)
+        self.server.inputs = request["input"]
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
-        for event in ["response.created", "response.completed"]:
-            data = {"type": event, "response": {"id": "resp_fixture", "output": []}}
+        def emit(event, **fields):
+            data = {"type": event, **fields}
             self.wfile.write(f"event: {event}\ndata: {json.dumps(data)}\n\n".encode())
+
+        output = []
+        emit("response.created", response={"id": "resp_fixture", "output": output})
+        if getattr(self.server, "publish", False):
+            self.server.publish = False
+            assert any(t.get("name") == "mcp__mqtt" and t["type"] == "namespace" for t in request["tools"])
+            call = {"type": "function_call", "namespace": "mcp__mqtt", "name": "mqtt_publish", "id": "fc_1", "call_id": "act_1",
+                    "arguments": json.dumps({"topic": "action", "payload": "lamp-on"})}
+            emit("response.output_item.done", item=call, output_index=0)
+            output.append(call)
+        emit("response.completed", response={"id": "resp_fixture", "output": output})
 
 
 def exercise(stream, peer, subscriber, model, directory):

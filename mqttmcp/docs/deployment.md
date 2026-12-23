@@ -2,10 +2,10 @@
 
 The `bridge.transport` field in the [deployment description](../bootstrap/deployment.schema.json) determines how a frontend reaches the bridge and who owns the process. The transport between the bridge and the app-server is a separate choice.
 
-| Deployment | Bridge lifetime | Observation handling |
+| Deployment | Bridge lifetime | Controller use |
 |---|---|---|
-| [Listening bridge](../bootstrap/deployment.json) | Its launcher or service manager starts and stops it. CodexUI can connect and disconnect. | A separate `codex-controller` can acquire control and run the configured observation policy. |
-| [Controller-owned private bridge](../bootstrap/deployment.controller.json) | The terminal starts one bridge on private pipes. | Run the controller role for unattended reception. |
+| [Listening bridge](../bootstrap/deployment.json) | Its launcher or service manager starts and stops it. CodexUI can connect and disconnect. | A separate `codex-controller` can acquire control for interactive use. MQTTMCP can own the grant for automatic observation instead. |
+| [Controller-owned private bridge](../bootstrap/deployment.controller.json) | The terminal starts one bridge on private pipes. | Run the controller role for an interactive terminal. |
 | [CodexUI-owned private bridge](../bootstrap/deployment.codexui.json) | CodexUI starts the bridge and owns the pipes and child process. | There is no listener for a separate controller. Use this profile for interactive work. |
 
 A private deployment with a `controller` object gives that terminal process ownership of the bridge. Omitting the object selects CodexUI. A listening deployment requires the controller object. These choices do not change app-server or MQTTMCP ownership.
@@ -56,7 +56,7 @@ tls_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-test-tls"
 ./bootstrap.sh controller --tls-dir "$tls_dir" --dry-run
 ```
 
-Use the same deployment file and overrides for certificate creation and startup. The launcher refuses to overwrite an existing directory. It restricts the directory and keys to the current user. Only the server command receives the path to its private key. Ordinary startup never generates keys or installs certificates. The controller still needs its own observation configuration.
+Use the same deployment file and overrides for certificate creation and startup. The launcher refuses to overwrite an existing directory. It restricts the directory and keys to the current user. Only the server command receives the path to its private key. Ordinary startup never generates keys or installs certificates.
 
 For remote endpoints, configure certificates and trust in the applications' native configuration files and omit `--tls-dir`. When MQTTMCP serves HTTPS, configure the Codex client's trust separately, even for a loopback test. The app-server also needs `MCP_BEARER_TOKEN` to match the MQTTMCP token configuration.
 
@@ -83,7 +83,7 @@ Omit `controller` and all listener settings from a CodexUI-owned private bridge 
 
 The script reports CodexUI ownership. A standalone bridge or controller start is rejected. Use a listener for explicit handover.
 
-For a listening profile, Manager runs the selected `codex-controller` executable with the `codex-controller` application options `--json --events=false`. This readiness check does not arm observation processing. Manager retains the account sign-in flow for listeners. For private stdio, sign in with the profile’s Codex environment before launching CodexUI.
+For a listening profile, Manager runs the selected `codex-controller` executable with the `codex-controller` application options `--json`. This readiness check does not arm observation processing. Manager retains the account sign-in flow for listeners. For private stdio, sign in with the profile’s Codex environment before launching CodexUI.
 
 ## Private terminal session
 
@@ -94,26 +94,15 @@ Use [deployment.controller.json](../bootstrap/deployment.controller.json) with a
 ./bootstrap.sh controller deployment.controller.json
 ```
 
-For a new, specialized context conversation, the following are example native settings. Replace the paths and use a topic already granted by MQTTMCP.
+The terminal supports interactive commands and exits on EOF. For a private session use `start --cwd /work/probes` or `resume <id>`. Use `turn <id> Check the reading` or select an installed skill with `turn <id> --skill review-probe -- Check the reading`. For a shared bridge launch `bridge` and `controller` separately, then use `release` for handover and `quit` to close the terminal.
 
-```ini
-codex-controller.json=true
-codex-controller.event-policy="context"
-codex-controller.event-thread="new"
-codex-controller.event-workspace="/work/probes"
-codex-controller.event-topic="test/in"
-codex-controller.instructions-file="/procedures/review-probe.md"
-```
-
-The launcher supplies `--events --event-server mqtt`. Check `events status` for the actual conversation ID and the receiving state. For a new thread with a procedure, `specialized=true` confirms that this binding supplied it. A resumed ID can report false and still retain its original instructions. A context measurement increments `inserted` without starting a turn. Use `watch on` to see turn notifications. Ask `turn <id> Check the reading` or select a workspace skill with `turn <id> --skill review-probe -- Check the reading`. Use `events disable` and `quit` to stop. Save the ID in `codex-controller.event-thread` before restarting to attach to that thread. Its standing instructions are owned by Codex. Editing the file affects a fresh creation only. An empty thread without saved history may not survive an app-server restart.
-
-For a shared bridge use [deployment.json](../bootstrap/deployment.json) with a controller config and matching broker and TLS settings. Launch `bridge` and `controller` separately. Use `release` after disabling reception to hand over control. Quitting the controller leaves the listener available. In event mode, end-of-input alone does not stop the controller.
+For unattended observation follow [MQTTMCP agent setup](../../docs/guides/mqttmcp-aisuite.md). Remove `events` and `event-*` keys from old terminal profiles. Launch the agent directly with a distinct credential and register its HTTP(S) URL in Codex. The interactive stdio bootstrap profile starts its own MQTTMCP and must stay separate from the agent profile.
 
 ## Migrating an existing controller
 
 Check the executable in `controller.command` and the readiness command in Manager’s **Local tools**. Replace `codex-bridge-client` with `codex-controller` where selected. Preserve deliberate custom paths. Update the default config and log basenames to `codex-controller.conf` and `codex-controller.log` if you use them. A named file such as `controller.conf` can keep its name.
 
-Change `[codex-client]` to `[codex-controller]`, dotted `codex-client.*` options to `codex-controller.*` and named instances from `codex-bridge-client-*` to `codex-controller-*`. Preserve transport suffixes. Old keys can be silently ignored. Inspect the values printed by `codex-controller --config-file controller.conf -S`, particularly the policy, topic and thread. In Manager use **Check installed transports** and inspect the launch instructions. The comparative study retains the names of its historical revision.
+Change `[codex-client]` to `[codex-controller]`, dotted `codex-client.*` options to `codex-controller.*` and named instances from `codex-bridge-client-*` to `codex-controller-*`. Preserve transport suffixes. Old keys can be silently ignored. Inspect the values printed by `codex-controller --config-file controller.conf -S`, particularly the endpoint and selected instances. In Manager use **Check installed transports** and inspect the launch instructions. The comparative study retains the names of its historical revision.
 
 ## CodexUI command line
 

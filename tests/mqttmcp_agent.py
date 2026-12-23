@@ -1,0 +1,511 @@
+"""Public MQTT, HTTP and bridge JSONL boundaries with an isolated broker."""
+import json
+from pathlib import Path
+import select
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from broker_smoke import broker, receive, send, text
+from mqttmcp_test import Client, LEGACY, MODERN, application, event, wait_until
+
+
+class Agent(Client):
+    def http(self, message, token="agent"):
+        return super().http(message, token)
+
+
+def role(client):
+    agent = Agent(client.process, client.port, client.tls, client.revision)
+    if client.revision == LEGACY:
+        agent.call("initialize", {"protocolVersion": LEGACY, "capabilities": {}, "clientInfo": {"name": "agent", "version": "1"}})
+        agent.submit("notifications/initialized", notify=True)
+    return agent
+
+
+def options(root, **settings):
+    config = root / "agent.json"
+    token = root / "agent-token"
+    token.write_text("agent\n")
+    policy = dict(conversation="alpha", policy="turn", intervalMs=100, allowSubscribe=["in", "only", "+", "out", "dynamic"],
+                  commissions=[dict(source=7, filter="in", name="greenhouse"), dict(source=8, filter="only", name="pump")])
+    policy.update(settings)
+    config.write_text(json.dumps(policy))
+    return ["--agent-config", str(config), "--agent-token-file", str(token), "--allow-publish", "out",
+            "--subscribe", "in", "--resource", "in", "--allow-subscribe", "dynamic", "--max-messages", "1",
+            "agent-unix", "remote", "--sun-path", str(root / "bridge")]
+
+
+def bridge(listener):
+    peer, _ = listener.accept()
+    peer.settimeout(4)
+    stream = peer.makefile("rwb", buffering=0)
+
+    def write(**frame):
+        stream.write(json.dumps(frame).encode() + b"\n")
+
+    def reply(method, result):
+        request = json.loads(stream.readline())["payload"]
+        assert request["method"] == method, request
+        write(kind="appserver", payload={"id": request["id"], "result": result})
+        return request["params"]
+
+    write(kind="bridge.connection", event="opened", connectionId="agent", role="observer")
+    write(kind="bridge.controller", controllerConnectionId=None)
+    assert json.loads(stream.readline()) == {"kind": "bridge.controller", "action": "claim"}
+    write(kind="bridge.controller", controllerConnectionId="agent")
+    write(kind="bridge.provider", state="ready", providerGeneration=1)
+    idle = {"thread": {"id": "alpha", "status": {"type": "idle"}}}
+    assert reply("thread/read", idle) == {"threadId": "alpha"}
+    for method in ("item/commandExecution/requestApproval", "unknown/request"):
+        write(kind="appserver", payload={"id": 71, "method": method, "params": {}})
+        assert json.loads(stream.readline())["payload"]["error"]["code"] == -32601
+    peer.close()
+
+    def turn(name):
+        assert reply("thread/read", idle) == {"threadId": "alpha"}
+        params = reply("turn/start", {"turn": {"id": "t"}})
+        assert params["input"] == [] and params["threadId"] == "alpha"
+        output = params["toolOutput"]
+        assert output["namespace"] == "mqttmcp" and output["name"] == name and "call_id" not in output
+        return json.loads(output["output"])
+    return stream, turn
+
+
+class Distribution(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+
+    def test_modern(self):
+        self.exercise(MODERN, "http")
+
+    def test_legacy(self):
+        self.exercise(LEGACY, "https")
+
+    def exercise(self, revision, transport):
+        with socket.socket(socket.AF_UNIX) as listener, broker(self.root) as (publisher, port, _):
+            listener.bind(str(self.root / "bridge"))
+            listener.listen()
+            listener.settimeout(6)
+            with application(self.root, port, transport, revision, options(self.root)) as ordinary:
+                agent = role(ordinary)
+                stream, turn = bridge(listener)
+                self.addCleanup(stream.close)
+
+                def status():
+                    return ordinary.tool("mqtt_status")
+
+                def ready():
+                    return all(s["state"] == "active" for s in agent.tool("mqtt_subscriptions")["subscriptions"] if s["desired"])
+
+                wait_until(lambda: status()["connected"] and ready())
+                assert {s["filter"] for s in ordinary.tool("mqtt_subscriptions")["subscriptions"]} == {"in", "dynamic"}
+                assert "buffered" not in agent.tool("mqtt_status")
+                assert not agent.call("resources/list")["resources"]
+                assert not agent.call("resources/templates/list")["resourceTemplates"]
+                uri = {"uri": "mqtt://latest/topic-in"}
+                if revision == MODERN:
+                    _, channel = agent.submit("subscriptions/listen", {"notifications": {"resourceSubscriptions": [uri["uri"]]}})
+                    self.addCleanup(channel.close)
+                    events = channel.getresponse()
+                    self.addCleanup(events.close)
+                    ack = event(events)
+                    assert ack["method"] == "notifications/subscriptions/acknowledged" and uri["uri"] not in str(ack)
+                for method in ("resources/read", "resources/subscribe"):
+                    assert "error" in agent.read(agent.submit(method, uri), 404 if revision == MODERN and method == "resources/subscribe" else 400)
+                waiting = ordinary.submit("tools/call", {"name": "mqtt_wait"})
+                wait_until(lambda: status()["waits"] == 1)
+                for name, args in [("mqtt_wait", {}), ("mqtt_peek", {}), ("mqtt_unsubscribe", {"filter": "in"}),
+                                   ("mqtt_subscribe", {"filter": "+"}), ("mqtt_subscribe", {"filter": "out"})]:
+                    assert agent.call("tools/call", {"name": name, "arguments": args})["isError"]
+                assert status()["waits"] == 1
+                send(publisher, 0x30, text("in") + b"hihi")
+                item = ordinary.read(waiting)["result"]["structuredContent"]["message"]
+                assert item == turn("greenhouse") and item["payload"] == "hihi"
+                if revision == MODERN:
+                    assert not select.select([events], [], [], 0.1)[0], "agent must receive no resource updates"
+                    events.close()
+                    channel.close()
+                assert status()["buffered"] == 0 and status()["consumed"] == 1
+                send(publisher, 0x82, b"\0\1" + text("out") + b"\0")
+                assert receive(publisher)[0] == 0x90
+                agent.tool("mqtt_publish", topic="out", payload="action")
+                assert receive(publisher) == (0x30, text("out") + b"action")
+                for index in range(6):
+                    send(publisher, 0x30, text("in") + bytes([index]))
+                wait_until(lambda: status()["agent"]["offered"] == 7)
+                assert status()["dropped"] == 5 and status()["agent"]["displaced"] == 5
+                assert ordinary.tool("mqtt_wait", timeoutMs=0)["message"]["id"] == 7
+                stream.close()
+                wait_until(lambda: status()["agent"]["unresolved"] == 1)
+                waiting = ordinary.submit("tools/call", {"name": "mqtt_wait"})
+                send(publisher, 0x30, text("in") + b"offline")
+                assert ordinary.read(waiting)["result"]["structuredContent"]["message"]["payload"] == "offline"
+                assert json.loads(ordinary.call("resources/read", uri)["contents"][0]["text"])["message"]["payload"] == "offline"
+                assert status()["agent"]["rejected"] == 1
+                stream, turn = bridge(listener)
+                self.addCleanup(stream.close)
+                wait_until(lambda: status()["agent"]["bindingReady"])
+                send(publisher, 0x30, text("only") + b"\x00\xff")
+                assert turn("pump")["payload"] == "AP8="
+                assert status()["eligible"] == 8 and status()["buffered"] == 0
+                assert status()["agent"]["started"] == 2
+
+                ordinary.tool("mqtt_subscribe", filter="dynamic", qos=0)
+                assert agent.tool("mqtt_subscribe", filter="dynamic", qos=2)["grantedQos"] == 2
+                assert agent.tool("mqtt_unsubscribe", filter="dynamic")["grantedQos"] == 0
+                ordinary.tool("mqtt_unsubscribe", filter="dynamic")
+                ordinary.tool("mqtt_unsubscribe", filter="in")
+                send(publisher, 0x30, text("in") + b"commission only")
+                wait_until(lambda: status()["agent"]["matched"] == 10)
+                assert status()["eligible"] == 8 and status()["buffered"] == 0
+                assert json.loads(ordinary.call("resources/read", uri)["contents"][0]["text"])["message"]["payload"] == "offline"
+                # A replacement provider retires an already confirmed turn without replay.
+                stream.write(b'{"kind":"bridge.provider","state":"ready","providerGeneration":2}\n')
+                read = json.loads(stream.readline())["payload"]
+                assert read["method"] == "thread/read"
+                idle = {"thread": {"id": "alpha", "status": {"type": "idle"}}}
+                stream.write(json.dumps({"kind": "appserver", "payload": {"id": read["id"], "result": idle}}).encode() + b"\n")
+                wait_until(lambda: status()["agent"]["bindingReady"] and status()["agent"]["unresolved"] == 2)
+                stream.write(b'{"kind":"bridge.controller","controllerConnectionId":"operator"}\n')
+                wait_until(lambda: not status()["agent"]["bindingReady"])
+                ordinary.tool("mqtt_subscribe", filter="in")
+                send(publisher, 0x30, text("in") + b"operator")
+                assert ordinary.tool("mqtt_wait")["message"]["payload"] == "operator"
+                assert status()["agent"]["rejected"] == 2
+                stream.write(b'{"kind":"bridge.controller","controllerConnectionId":"agent"}\n')
+                read = json.loads(stream.readline())["payload"]
+                assert read["method"] == "thread/read"
+                stream.write(json.dumps({"kind": "appserver", "payload": {"id": read["id"], "result": idle}}).encode() + b"\n")
+                wait_until(lambda: status()["agent"]["bindingReady"])
+                send(publisher, 0x30, text("in") + b"back")
+                assert turn("greenhouse")["payload"] == "back"
+                stream.close()
+
+    def test_refused_wait_and_cancellation(self):
+        args = ["--maximum-output-bytes", "16384", *options(self.root, startupMs=0)]
+        with broker(self.root) as (publisher, port, _), application(self.root, port, "http", MODERN, args) as client:
+            agent = role(client)
+            wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["pending"] == 0)
+            for number, cancel in enumerate((True, False), 1):
+                handle = client.submit("tools/call", {"name": "mqtt_wait"}, identifier="z" * 10000)
+                wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+                if cancel:
+                    handle[1].close()
+                    wait_until(lambda: client.tool("mqtt_status")["waits"] == 0)
+                data = str(number).encode().ljust(4096, b"x")
+                send(publisher, 0x30, text("in") + data)
+                if not cancel:
+                    assert client.read(handle)["error"]["code"] == -32603
+                wait_until(lambda: client.tool("mqtt_status")["buffered"] == 1)
+                assert client.tool("mqtt_status")["agent"]["offered"] == number
+                assert client.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == data.decode()
+
+            agent.tool("mqtt_subscribe", filter="dynamic", qos=0)
+            assert client.tool("mqtt_subscribe", filter="dynamic", qos=2)["grantedQos"] == 2
+            assert client.tool("mqtt_unsubscribe", filter="dynamic")["grantedQos"] == 0
+            agent.tool("mqtt_unsubscribe", filter="dynamic")
+            agent.tool("mqtt_subscribe", filter="dynamic")
+            send(publisher, 0x30, text("dynamic") + b"same filter")
+            wait_until(lambda: client.tool("mqtt_status")["agent"]["offered"] == 3)
+            assert client.tool("mqtt_status")["eligible"] == 2
+
+    def test_revoke_during_read(self):
+        with socket.socket(socket.AF_UNIX) as listener, broker(self.root) as (publisher, port, _):
+            listener.bind(str(self.root / "bridge"))
+            listener.listen()
+            listener.settimeout(6)
+            args = options(self.root, commissions=[], allowSubscribe=["dynamic"])
+            with application(self.root, port, "http", MODERN, args) as client:
+                agent = role(client)
+                stream, _ = bridge(listener)
+                self.addCleanup(stream.close)
+
+                def status():
+                    return client.tool("mqtt_status")
+
+                wait_until(lambda: status()["connected"] and status()["agent"]["bindingReady"])
+                client.tool("mqtt_subscribe", filter="dynamic")
+                agent.tool("mqtt_subscribe", filter="dynamic")
+                for count, cancel_first in enumerate((True, False), 1):
+                    send(publisher, 0x30, text("dynamic") + b"before")
+                    request = json.loads(stream.readline())["payload"]
+                    assert request["method"] == "thread/read"
+                    assert client.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == "before"
+                    _, pending = client.submit("tools/call", {"name": "mqtt_wait"})
+                    wait_until(lambda: status()["waits"] == 1)
+                    if cancel_first:
+                        pending.close()
+                        wait_until(lambda: status()["waits"] == 0)
+                    old = agent.tool("mqtt_subscriptions")["subscriptions"][0]["source"]
+                    agent.tool("mqtt_unsubscribe", filter="dynamic")
+                    agent.tool("mqtt_subscribe", filter="dynamic")
+                    assert old != agent.tool("mqtt_subscriptions")["subscriptions"][0]["source"]
+                    if not cancel_first:
+                        pending.close()
+                        wait_until(lambda: status()["waits"] == 0)
+                    idle = {"thread": {"id": "alpha", "status": {"type": "idle"}}}
+                    stream.write(json.dumps({"kind": "appserver", "payload": {"id": request["id"], "result": idle}}).encode() + b"\n")
+                    wait_until(lambda: status()["agent"]["discarded"] == count)
+                    assert status()["agent"]["started"] == 0 and status()["consumed"] == count
+                send(publisher, 0x30, text("dynamic") + b"after")
+                read = json.loads(stream.readline())["payload"]
+                assert read["method"] == "thread/read"
+                stream.write(json.dumps({"kind": "appserver", "payload": {"id": read["id"], "result": idle}}).encode() + b"\n")
+                turn = json.loads(stream.readline())["payload"]
+                assert turn["method"] == "turn/start" and json.loads(turn["params"]["toolOutput"]["output"])["payload"] == "after"
+                stream.close()
+                wait_until(lambda: status()["agent"]["uncertain"] == 1)
+                assert client.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == "after"
+
+    def test_inbox_control(self):
+        with socket.socket(socket.AF_UNIX) as listener, broker(self.root) as (publisher, port, _):
+            listener.bind(str(self.root / "bridge"))
+            listener.listen()
+            listener.settimeout(6)
+            for capacity in (None, 0, 1, 4):
+                args = ["--subscribe", "in"]
+                if capacity is not None:
+                    args = options(self.root, capacity=capacity)
+                    args[args.index("--max-messages") + 1] = "24"
+                with application(self.root, port, "http", MODERN, args) as client:
+                    if capacity is not None:
+                        stream, turn = bridge(listener)
+                        self.addCleanup(stream.close)
+                    wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["pending"] == 0)
+                    for index in range(20):
+                        send(publisher, 0x30, text("in") + bytes([index, 0xff, 0]))
+                    wait_until(lambda: client.tool("mqtt_status")["buffered"] == 20)
+                    sequence = [client.tool("mqtt_wait", timeoutMs=0)["message"] for _ in range(20)]
+                    for message in sequence:
+                        del message["receivedMs"]
+                    if capacity is None:
+                        control = sequence
+                    else:
+                        assert sequence == control
+                        assert turn("greenhouse")["id"] == 1
+                        stats = client.tool("mqtt_status")["agent"]
+                        assert stats["offered"] == 20 and stats["displaced"] == 19 - capacity
+                        stream.close()
+
+    def test_configuration(self):
+        token = self.root / "token"
+        token.write_text("fixture")
+        command = [sys.argv[2], "--config-file", "/dev/null", "mcp", "--transport", "http", "--token-file", str(token)]
+        def invalid(args, reason):
+            proc = subprocess.run(command + args, cwd=self.root, timeout=4, capture_output=True)
+            assert proc.returncode == 1 and reason in proc.stderr + proc.stdout, proc.stderr
+
+        invalid(["--agent-token-file", str(token)], b"Agent requires HTTP(S)")
+        invalid(["--agent-config", str(token), "--agent-token-file", str(token)], b"credentials must differ")
+        invalid(options(self.root, allowSubscribe=["in/#"]), b"No exact agent grant for in")
+        invalid(options(self.root, commissions=[dict(source=3, name="fan", filter="out")]), b"intersects publication grant")
+        invalid(options(self.root, capacity=1025), b"Invalid agent setting capacity")
+
+    def test_retained_resubscribe(self):
+        with broker(self.root) as (publisher, port, _):
+            send(publisher, 0x31, text("in") + b"snapshot")
+            send(publisher, 0xc0, b"")
+            assert receive(publisher) == (0xd0, b"")
+            for retained in (False, True):
+                args = options(self.root, startupMs=0,
+                               commissions=[dict(source=1, name="meter", filter="in", retained=retained)])
+                with application(self.root, port, "http", MODERN, args) as client:
+                    for count in (1, 2):
+                        if count == 2:
+                            assert client.tool("mqtt_subscribe", filter="in", qos=2)["grantedQos"] == 2
+                        item = client.tool("mqtt_wait")["message"]
+                        assert item["retained"] and item["payload"] == "snapshot"
+                        status = client.tool("mqtt_status")
+                        assert status["consumed"] == count and status["agent"]["matched"] == count
+                        assert status["agent"]["retainedSkipped"] == (0 if retained else count)
+                        assert status["agent"]["offered"] == (count if retained else 0)
+
+    def test_retained_restart(self):
+        args = options(self.root, startupMs=0) + ["session", "--retain-session", "--session-store", str(self.root / "state")]
+        with broker(self.root) as (publisher, port, _):
+            for run in range(3):
+                with application(self.root, port, "http", MODERN, args) as ordinary:
+                    agent = role(ordinary)
+
+                    def subscriptions():
+                        return {s["filter"]: s for s in agent.tool("mqtt_subscriptions")["subscriptions"]}
+
+                    wait_until(lambda: ordinary.tool("mqtt_status")["connected"] and subscriptions()["in"]["state"] == "active")
+                    if run == 0:
+                        agent.tool("mqtt_subscribe", filter="dynamic", qos=2)
+                        identity = subscriptions()["dynamic"]["source"]
+                    elif run == 1:
+                        wait_until(lambda: subscriptions()["dynamic"]["state"] == "active")
+                        assert subscriptions()["dynamic"]["source"] == identity and subscriptions()["dynamic"]["grantedQos"] == 2
+                        send(publisher, 0x30, text("dynamic") + b"restored")
+                        wait_until(lambda: ordinary.tool("mqtt_status")["agent"]["rejected"] == 1)
+                        assert ordinary.tool("mqtt_status")["eligible"] == 0
+                        agent.tool("mqtt_unsubscribe", filter="dynamic")
+                    else:
+                        assert not subscriptions()["dynamic"]["desired"]
+
+    def test_operations(self):
+        args = options(self.root, startupMs=0, allowSubscribe=["in", "dynamic"],
+                       commissions=[dict(source=1, name="source", filter="in", qos=2)])
+        args[0:0] = ["--ack-timeout-ms", "120"]
+        args += ["session", "--retain-session", "--session-store", str(self.root / "session")]
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            listener.settimeout(4)
+            with application(self.root, listener.getsockname()[1], "http", MODERN, args) as ordinary:
+                agent = role(ordinary)
+
+                def state(topic):
+                    return next(s for s in agent.tool("mqtt_subscriptions")["subscriptions"] if s["filter"] == topic)
+
+                peer, _ = listener.accept()
+                with peer:
+                    peer.settimeout(4)
+                    assert receive(peer)[0] == 0x10
+                    send(peer, 0x20, b"\0\0")
+                    header, packet = receive(peer)
+                    assert header == 0x82 and packet[2:] == text("in") + b"\2"
+                    send(peer, 0x30, text("in") + b"early")
+                    send(peer, 0x31, text("in") + b"snapshot")
+                    wait_until(lambda: state("in")["state"] == "pending-timeout")
+                    status = ordinary.tool("mqtt_status")
+                    assert status["eligible"] == 2 and status["buffered"] == status["dropped"] == 1 and status["agent"]["rejected"] == status["agent"]["retainedSkipped"] == 1
+                    send(peer, 0x90, packet[:2] + b"\1")
+                    wait_until(lambda: state("in")["state"] == "active")
+                    assert state("in")["effectiveQos"] == 2 and state("in")["grantedQos"] == 1
+                    for reject in (False, True):
+                        call = agent.submit("tools/call", {"name": "mqtt_subscribe", "arguments": {"filter": "dynamic", "qos": 2}})
+                        header, packet = receive(peer)
+                        assert header == 0x82 and packet[2:] == text("dynamic") + b"\2"
+                        if reject:
+                            send(peer, 0x90, packet[:2] + b"\x80")
+                            assert agent.read(call)["result"]["isError"]
+                            assert not state("dynamic")["desired"]
+                        else:
+                            assert agent.tool("mqtt_unsubscribe", filter="dynamic")["status"] == "submitted"
+                            send(peer, 0x90, packet[:2] + b"\2")
+                            assert agent.read(call)["result"]["structuredContent"]["grantedQos"] == 2
+                            header, withdrawal = receive(peer)
+                            assert header == 0xa2 and withdrawal[2:] == text("dynamic")
+                            send(peer, 0x30, text("dynamic") + b"withdrawn")
+                            wait_until(lambda: ordinary.tool("mqtt_status")["agent"]["ineligible"] == 1)
+                            send(peer, 0xb0, withdrawal[:2])
+                            wait_until(lambda: state("dynamic")["state"] == "inactive")
+
+                    # A rejected upgrade must leave the ordinary grant intact.
+                    call = ordinary.submit("tools/call", {"name": "mqtt_subscribe", "arguments": {"filter": "dynamic", "qos": 0}})
+                    header, packet = receive(peer)
+                    assert header == 0x82 and packet[2:] == text("dynamic") + b"\0"
+                    send(peer, 0x90, packet[:2] + b"\0")
+                    assert ordinary.read(call)["result"]["structuredContent"]["grantedQos"] == 0
+                    call = agent.submit("tools/call", {"name": "mqtt_subscribe", "arguments": {"filter": "dynamic", "qos": 2}})
+                    header, packet = receive(peer)
+                    assert header == 0x82 and packet[2:] == text("dynamic") + b"\2"
+                    send(peer, 0x90, packet[:2] + b"\x80")
+                    assert agent.read(call)["result"]["isError"]
+                    assert not state("dynamic")["desired"]
+                    entry = next(s for s in ordinary.tool("mqtt_subscriptions")["subscriptions"] if s["filter"] == "dynamic")
+                    assert entry["state"] == "active" and entry["grantedQos"] == 0
+                    call = ordinary.submit("tools/call", {"name": "mqtt_unsubscribe", "arguments": {"filter": "dynamic"}})
+                    header, packet = receive(peer)
+                    assert header == 0xa2 and packet[2:] == text("dynamic")
+                    send(peer, 0xb0, packet[:2])
+                    assert ordinary.read(call)["result"]["structuredContent"]["status"] == "acknowledged"
+
+                for resumed in (True, False):
+                    peer, _ = listener.accept()
+                    with peer:
+                        peer.settimeout(4)
+                        assert receive(peer)[0] == 0x10
+                        send(peer, 0x20, bytes([int(resumed), 0]))
+                        if not resumed:
+                            header, packet = receive(peer)
+                            assert header == 0x82 and packet[2:] == text("in") + b"\2"
+                            send(peer, 0x90, packet[:2] + b"\2")
+                        wait_until(lambda: state("in")["state"] == "active")
+                        send(peer, 0x32, text("in") + b"\0\x09restored")
+                        assert receive(peer) == (0x40, b"\0\x09")
+                        assert ordinary.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == "restored"
+
+    def test_independent_limits(self):
+        args = options(self.root, startupMs=0, commissions=[dict(filter="in", name="first", source=1,
+                       retained=True, rawBytes=300, documentBytes=256)])
+        args[0:0] = ["--max-incoming-payload-bytes", "100"]
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            listener.settimeout(5)
+            with application(self.root, listener.getsockname()[1], "http", MODERN, args) as client:
+                peer, _ = listener.accept()
+                with peer:
+                    peer.settimeout(4)
+                    assert receive(peer)[0] == 0x10
+                    send(peer, 0x20, b"\0\0")
+                    _, packet = receive(peer)
+                    send(peer, 0x90, packet[:2] + b"\0")
+                    send(peer, 0x31, text("in") + b"x"*101)
+                    send(peer, 0x30, text("in") + b"\xff"*100)
+                    send(peer, 0x30, text("in") + b'"'*100)
+                    wait_until(lambda: client.tool("mqtt_status")["eligible"] == 3)
+                    status = client.tool("mqtt_status")
+                    assert status["dropped"] == 2 and status["buffered"] == 1
+                    assert status["agent"]["retainedSkipped"] == 0 and status["agent"]["rejected"] == 1 and status["agent"]["tooLarge"] == 2
+                    assert client.tool("mqtt_wait", timeoutMs=0)["message"]["payload"] == '"'*100
+
+    def test_long_topic_and_envelope(self):
+        args = options(self.root, startupMs=0, policy="display", allowSubscribe=["in/#"],
+                       commissions=[dict(filter="in/#", name="first", source=1, documentBytes=8192)])
+        args[args.index("--subscribe") + 1] = "in/#"
+        args[0:0] = ["--maximum-output-bytes", "16384"]
+        with broker(self.root) as (publisher, port, _), application(self.root, port, "http", MODERN, args) as client:
+            wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["pending"] == 0)
+            send(publisher, 0x30, text("in") + b"initial")
+            send(publisher, 0x30, text("in") + b"x" * 8000)
+            send(publisher, 0x30, text("in/" + "x" * 7900) + b"next")
+            wait_until(lambda: client.tool("mqtt_status")["eligible"] == 3)
+            status = client.tool("mqtt_status")
+            assert status["dropped"] == 2 and status["buffered"] == 1
+            assert status["agent"]["offered"] == status["agent"]["rejected"] == 3
+            latest = client.call("resources/read", {"uri": "mqtt://latest/topic-in"})
+            assert json.loads(latest["contents"][0]["text"])["message"]["payload"] == "initial"
+
+    def test_startup_deadline(self):
+        with broker(self.root) as (publisher, port, _):
+            args = options(self.root, startupMs=250)
+            with application(self.root, port, "http", MODERN, args) as client:
+                status = client.tool("mqtt_status")
+                assert status["mcpReady"] and not status["connected"]
+                wait_until(lambda: client.tool("mqtt_status")["connected"] and client.tool("mqtt_status")["pending"] == 0)
+                send(publisher, 0x30, text("in") + b"waiting")
+                assert client.tool("mqtt_wait")["message"]["payload"] == "waiting"
+                assert client.tool("mqtt_status")["agent"]["rejected"] == 1
+
+    def test_intersection(self):
+        for first, second, overlap in (("a/#", "a", True), ("a/+", "a/", True), ("a/+", "a", False),
+                                      ("#", "$SYS/#", False), ("+/x", "a/+", True), ("a/#", "b/#", False),
+                                      ("+", "/#", False), ("/#", "+/#", True)):
+            with self.subTest(first=first, second=second):
+                args = options(self.root, allowSubscribe=[first, second], commissions=[
+                    dict(filter=first, name="one", source=1), dict(filter=second, name="two", source=2)])
+                del args[4:6]
+                if overlap:
+                    token = self.root / "token"
+                    token.write_text("fixture")
+                    proc = subprocess.run([sys.argv[2], "--config-file", "/dev/null", "mcp", "--transport", "http",
+                                           "--token-file", str(token), *args], cwd=self.root, timeout=4, capture_output=True)
+                    assert proc.returncode == 1 and f"Overlapping commissions {second} and {first}".encode() in proc.stderr + proc.stdout
+                else:
+                    with application(self.root, 1, "http", MODERN, args) as client:
+                        assert not client.tool("mqtt_status")["connected"]
+
+
+if __name__ == "__main__":
+    signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
+    unittest.main(argv=[sys.argv[0], *sys.argv[3:]])

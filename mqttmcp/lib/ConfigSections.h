@@ -61,6 +61,10 @@ namespace mqtt::mqttmcp::lib {
         [[nodiscard]] std::string getTransport() const;
         [[nodiscard]] std::string getBroker() const;
         [[nodiscard]] std::string getTokenFile() const;
+#ifdef MQTTMCP_AGENT
+        [[nodiscard]] std::string getAgentConfig() const;
+        [[nodiscard]] std::string getAgentTokenFile() const;
+#endif
         [[nodiscard]] std::vector<std::string> getAllowPublish() const;
         [[nodiscard]] std::vector<std::string> getAllowSubscribe() const;
         [[nodiscard]] std::vector<std::string> getSubscribe() const;
@@ -79,6 +83,10 @@ namespace mqtt::mqttmcp::lib {
         CLI::Option* transportOpt;
         CLI::Option* brokerOpt;
         CLI::Option* tokenFileOpt;
+#ifdef MQTTMCP_AGENT
+        CLI::Option* agentConfigOpt;
+        CLI::Option* agentTokenOpt;
+#endif
         CLI::Option* allowPublishOpt;
         CLI::Option* allowSubscribeOpt;
         CLI::Option* subscribeOpt;

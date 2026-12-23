@@ -24,6 +24,7 @@ add_executable(
     lib/Mqtt.h
     lib/MqttMcp.cpp
     lib/MqttMcp.h
+    lib/SubscriptionRegistry.h
 )
 target_compile_definitions(
     mqttmcp PRIVATE MQTTSUITE_VERSION="${MQTTSuite_VERSION}"
@@ -43,3 +44,16 @@ target_link_libraries(
 install(TARGETS mqttmcp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
                                 COMPONENT mcp
 )
+
+option(MQTTMCP_AGENT "Enable MQTTMCP agent support" OFF)
+if(MQTTMCP_AGENT)
+    find_package(AISuite 4.0.0 CONFIG REQUIRED)
+    find_package(snodec 7.0.0 REQUIRED COMPONENTS net-in6-stream-tls)
+    target_sources(mqttmcp PRIVATE lib/AgentObserver.cpp lib/AgentObserver.h)
+    target_compile_definitions(mqttmcp PRIVATE MQTTMCP_AGENT=1)
+    target_link_libraries(
+        mqttmcp
+        PRIVATE AISuite::OpenAICodex snodec::net-un-stream-legacy
+                snodec::net-in6-stream-legacy snodec::net-in6-stream-tls
+    )
+endif()
