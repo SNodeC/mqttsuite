@@ -337,7 +337,7 @@ int main(int argc, char* argv[]) {
                     if (state == core::socket::State::OK) {
                         mqttsuite::log::mcpLog().info() << "MCP ready on " << address.toString();
 #ifdef MQTTMCP_AGENT
-                        if (mqttMcp.observer) {
+                        if (mqttMcp.observer && state.successfulCount == 1) {
                             observer.start(connectBroker);
                             launch();
                         }

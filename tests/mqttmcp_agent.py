@@ -1,7 +1,9 @@
 """Public MQTT, HTTP and bridge JSONL boundaries with an isolated broker."""
 import json
+import os
 from pathlib import Path
 import select
+import shutil
 import signal
 import socket
 import subprocess
@@ -530,6 +532,44 @@ class Distribution(unittest.TestCase):
                                     assert not select.select([mqtt], [], [], 0)[0]
                         finally:
                             proc.terminate()
+
+    def test_two_listeners_start_once(self):
+        # Resolve one HTTP host to two loopback addresses only in this process.
+        hosts = self.root / "hosts"
+        hosts.write_text("127.0.0.1 listeners.test\n127.0.0.2 listeners.test\n")
+        prefix = ["bwrap", "--die-with-parent", "--ro-bind", "/", "/", "--dev", "/dev", "--ro-bind", str(hosts), "/etc/hosts",
+                  "--bind", str(self.root), str(self.root), "--"]
+        if not shutil.which("bwrap") or subprocess.run([*prefix, "true"], capture_output=True, timeout=4).returncode:
+            self.skipTest("two loopback addresses require a private hosts file")
+
+        token = self.root / "token"
+        token.write_text("ordinary")
+        with socket.socket() as frontend, socket.socket() as mqtt, socket.socket() as reservation:
+            for listener in (frontend, mqtt):
+                listener.bind(("127.0.0.1", 0))
+                listener.listen()
+                listener.settimeout(4)
+            reservation.bind(("127.0.0.1", 0))
+            port = reservation.getsockname()[1]
+            reservation.close()
+            command = [*prefix, sys.argv[2], "--config-file", "/dev/null", "in-mqtt", "remote", "--port", str(mqtt.getsockname()[1]),
+                       "mcp", "--transport", "http", "--token-file", str(token), *options(self.root, startupMs=0, transport="tcp4"),
+                       "agent-tcp4", "remote", "--port", str(frontend.getsockname()[1]),
+                       "mcp-http", "socket", "--listen-all", "local", "--host", "listeners.test", "--port", str(port)]
+            env = dict(os.environ, HOME=str(self.root), XDG_CONFIG_HOME=str(self.root), XDG_STATE_HOME=str(self.root))
+            with subprocess.Popen(command, cwd=self.root, env=env, start_new_session=True) as proc:
+                try:
+                    with frontend.accept()[0], mqtt.accept()[0] as peer:
+                        peer.settimeout(4)
+                        assert receive(peer)[0] == 0x10
+                        for address in ("127.0.0.1", "127.0.0.2"):
+                            with socket.create_connection((address, port), timeout=2):
+                                pass
+                        extra = select.select([frontend, mqtt], [], [], 0.3)[0]
+                        assert not extra, ("duplicate bridge", frontend in extra, "duplicate MQTT", mqtt in extra)
+                finally:
+                    if proc.poll() is None:
+                        os.killpg(proc.pid, signal.SIGTERM)
 
     def test_startup_deadline(self):
         with broker(self.root) as (publisher, port, _):
