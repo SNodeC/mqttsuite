@@ -4,9 +4,11 @@
 
 One `mqttmcp` process owns the MQTT session and the MCP HTTP(S) listener. Incoming broker publications go directly to the configured observation binding. A separate ordinary interest can receive the same publication through a wait, the inbox and a latest-value resource. Only an authorized MCP call can publish an action. No agent reception requires discovery, an MCP call or an inbox entry.
 
+**Agent broker requirement.** With the SNode.C broker, use the first release containing `bf8e22e48` (merged in `ff3b033ac`) or later. It delivers one copy per matching client. SNode.C 7.0.3 and earlier deliver duplicates for overlapping subscriptions. MQTT 3.1.1 §3.3.5 permits extra copies for overlapping subscriptions. MQTTMCP keeps the wire subscriptions and processes every copy because it cannot distinguish copies from separate events. On other brokers duplicate delivery is accepted and one publication can start two agent turns. Avoid overlapping ordinary interest with commissions to prevent this.
+
 ## Build and stage
 
-Start in the MQTTSuite checkout with a matching SNode.C 7 installation and the dependencies in the [native guide](mqttmcp.md#build-from-the-matching-sources). For MQTTBroker use a build incorporating the overlapping-subscription correction in SNode.C `ff3b033ac`. An older library can deliver two callbacks for a single publication matching broad and exact filters. MQTTMCP treats each callback as an independent event. Equal payloads on the same topic are valid separate events.
+Start in the MQTTSuite checkout with a matching SNode.C 7 installation and the dependencies in the [native guide](mqttmcp.md#build-from-the-matching-sources).
 
 ```sh
 root="$PWD/../build/codex"

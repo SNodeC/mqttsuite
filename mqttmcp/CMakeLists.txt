@@ -48,6 +48,7 @@ install(TARGETS mqttmcp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 option(MQTTMCP_AGENT "Enable MQTTMCP agent support" OFF)
 if(MQTTMCP_AGENT)
     find_package(AISuite 4.0.0 CONFIG REQUIRED)
+    # TODO Raise the agent minimum here when SNode.C releases bf8e22e48.
     find_package(snodec 7.0.0 REQUIRED COMPONENTS net-in6-stream-tls)
     target_sources(mqttmcp PRIVATE lib/AgentObserver.cpp lib/AgentObserver.h)
     target_compile_definitions(mqttmcp PRIVATE MQTTMCP_AGENT=1)

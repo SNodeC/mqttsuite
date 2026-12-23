@@ -1,5 +1,7 @@
 # MQTTMCP — Operator’s Guide
 
+**Agent broker requirement.** With the SNode.C broker, use the first release containing `bf8e22e48` (merged in `ff3b033ac`) or later. It delivers one copy per matching client. SNode.C 7.0.3 and earlier deliver duplicates for overlapping subscriptions. MQTT 3.1.1 §3.3.5 permits extra copies for overlapping subscriptions. MQTTMCP keeps the wire subscriptions and processes every copy because it cannot distinguish copies from separate events. On other brokers duplicate delivery is accepted and one publication can start two agent turns. Avoid overlapping ordinary interest with commissions to prevent this.
+
 > **Previous release guide.** The workflows, figures and accompanying PDF below describe the earlier controller. Use the [current agent quickstart](../../docs/guides/mqttmcp-aisuite.md) and [current MCP reference](../../docs/guides/mqttmcp.md) with AISuite 4. The interactive controller no longer takes event options. For immediate ordinary consumption replace `mqtt_receive` with `mqtt_wait` and `{"timeoutMs":0}`.
 
 *Deploying and operating interactive and event-driven AI applications*
