@@ -354,6 +354,20 @@ class Distribution(unittest.TestCase):
         proc = subprocess.run(command + options(self.root, capacity=1025), cwd=self.root, timeout=4, capture_output=True)
         assert proc.returncode != 0 and b"--agent-capacity" in proc.stdout + proc.stderr, proc.stderr
 
+    def test_disabled_bridge(self):
+        saved = self.root / "mqttmcp.conf"
+        with broker(self.root) as (publisher, port, _):
+            for from_file in (True, False):
+                saved.write_text("agent-unix.disabled=true\nagent-unix.socket.retry-limit=9\n" if from_file else "")
+                args = ["--subscribe", "in"]
+                if not from_file:
+                    args.extend(["agent-unix", "--disabled=true", "socket", "--retry-limit", "9"])
+                with application(self.root, port, "http", MODERN, args) as client:
+                    wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
+                    assert "agent" not in client.tool("mqtt_status")
+                    send(publisher, 0x30, text("in") + b"standalone")
+                    assert client.tool("mqtt_wait")["message"]["payload"] == "standalone"
+
     def test_native_config(self):
         saved = self.root / "mqttmcp.conf"
         instructions = self.root / "instructions file"

@@ -289,11 +289,8 @@ int main(int argc, char* argv[]) {
                 const auto token = config->getTransport() == "stdio" ? std::string{} : credential(config->getTokenFile());
                 std::string agent;
 #ifdef MQTTMCP_AGENT
-                bool configured = config->hasAgentOptions();
                 const auto enabled = [&](auto& instance) {
-                    const auto* settings = instance.getConfig();
-                    configured |= settings->Instance::getAppWithPtr()->count_all() != 0;
-                    const bool active = !settings->Instance::getDisabled();
+                    const bool active = !instance.getConfig()->Instance::getDisabled();
                     if (active && launch) {
                         throw std::invalid_argument("Enable only one agent bridge instance");
                     }
@@ -360,7 +357,7 @@ int main(int argc, char* argv[]) {
                         throw std::invalid_argument("Agent and ordinary bearer credentials must differ");
                     }
                     observer.configure(*config, *session);
-                } else if (configured) {
+                } else if (config->hasAgentOptions()) {
                     throw std::invalid_argument("Agent options require an enabled agent bridge instance");
                 }
 #endif
