@@ -1,6 +1,6 @@
 # MQTTMCP revision 4 qualification
 
-Local checks on 23 December 2026 used GCC 16.2.0, C++20, Ninja and Codex 0.162.1 with private loopback profiles. The implementation revisions are MQTTSuite `7799daa`, AISuite `1d19433` and CodexUI `34d52a2`. The accompanying qualification changes add test assertions and this record. No release was published.
+The original revision 4 checks on 23 December 2026 used GCC 16.2.0, C++20, Ninja and Codex 0.162.1 with private loopback profiles. The implementation revisions are MQTTSuite `7799daa`, AISuite `1d19433` and CodexUI `34d52a2`. The accompanying qualification changes add test assertions and this record. No release was published.
 
 ## Scope and dependencies
 
@@ -20,7 +20,25 @@ In the `mcp` section use `--agent-token-file`, `--agent-conversation`, `--agent-
 
 `--mqtt-wait-for-inference-ms` affects initial startup only. Zero connects immediately. A positive value waits up to that many milliseconds (default 30000), then connects with inference suspended. Minus one waits until ready and treats a permanent failure as fatal.
 
-## Build and verification record
+## Native configuration and store qualification
+
+The follow-up started from MQTTSuite `7ef16d3`. Local checks through `8e95c8b` used the same staged broker component identified above, verified with `ldd` for all three builds. AISuite `1d19433` and SNode.C `ff3b033ac` were read-only. The enabled builds used the installed AISuite SDK from the private `agent-v4/sdk` prefix. The standalone build contained no AISuite references or agent options. No package version changed.
+
+| Check | Result |
+|---|---|
+| Standalone native | 9/9 MQTTMCP CTest cases |
+| Agent-enabled native | 12/12 after correcting a label diagnostic and giving the isolated listener fixture its own `/dev`. The affected suite passed 20/20 and the listener test passed again after improving child cleanup. |
+| Agent-enabled GCC 16.2 AddressSanitizer | 12/12 in one run, including 20 distribution, 4 controller and 3 specialization cases |
+| Privately installed programs | Ordinary AISuite host loopback passed. All 4 agent controller cases passed, including a nondefault WSS path. |
+| Listener startup | `--listen-all` bound 127.0.0.1 and 127.0.0.2 with a private hosts file in a Bubblewrap mount namespace. Both addresses accepted connections. One observer start, one deadline expiry, one initial bridge connection and one MQTT CONNECT were observed. A subsequent bridge reconnect succeeded. |
+| Native options | CLI and SNode.C file runs produced identical subscription views and documents after excluding receive time. Both exercised workspace, developer instructions, ready descriptor, two commissions, byte limits and indefinite initial wait. Separate checks covered ten filters including wildcards and quoted punctuation, six invalid file configurations and eight socket defaults on all nine socket clients. |
+| Retained commissions | A one-byte file-size limit forced a partial write and failure on both creation and removal. The previous store and subscriptions survived. Tests also covered stale temporary data, malformed committed data, restart, grant withdrawal, new overlap and output conflicts. |
+
+For each configuration build `mqttbroker` and `mqttmcp`, export the staged broker path shown below and run `ctest --test-dir "$out" -R mqttmcp -j4 --output-on-failure`. The sanitizer configuration added `-DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS_DEBUG=-g0 -DCMAKE_CXX_FLAGS="-g0 -O0 -fsanitize=address -fno-omit-frame-pointer"` to the enabled build. It instrumented MQTTSuite with the existing native AISuite SDK and framework libraries. Staging used `cmake --install "$out" --component mcp --prefix "$out/install"` and the ordinary and controller scripts with `"$out/install/bin/mqttmcp"`. The earlier SDK, CodexUI, bootstrap and non-MQTTMCP suite results below are historical. Their code and configuration were unchanged in this follow-up.
+
+Four additional local `strace` fault injections targeted the native MQTTMCP process with a fresh retained store. On creation, `write` returning `EINTR` was retried. File `fsync` and `rename` returning `EIO` separately refused creation and preserved the original intent. Directory `fsync` returning `EIO` after rename logged uncertain durability, retained the new commission and allowed a full synchronized rewrite on removal. These were syscall failures injected into a running process. Physical power loss was outside the test.
+
+## Original build and verification record
 
 The working root was `/home/voc/projects/snodec`. The following commands show the configurations used with private stages. The MQTT server component was built from the unmodified checkout. For subsequent local checks the same component is staged under the enabled build. Set the library path for the test process only.
 
