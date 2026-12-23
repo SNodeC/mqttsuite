@@ -35,6 +35,8 @@ tag also requires explicit approval for that tag and action. Ordinary developmen
 
 The controller acceptance uses `/home/voc/projects/snodec/build/codex/mqttsuite/mqttmcp-gcc`, `/home/voc/projects/snodec/build/codex/AISuite/observations/stage` and `/home/voc/projects/snodec/build/codex/CodexUI/observations`.
 
+The corrective qualification uses `/home/voc/projects/snodec/build/codex/mqttsuite/correct-{native,off,asan,nows}`, `before-nows` and the matching AISuite private stages. Logs belong in `correction` under that build root. The matching broker library is staged under `/home/voc/projects/snodec/build/codex/snode.c/ff3b033ac-mqtt/stage`.
+
 The MQTTMCP standalone and agent configurations use `/home/voc/projects/snodec/build/codex/mqttsuite/standalone-v4` and `/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4`. The latter consumes the private AISuite `agent-v4/sdk` stage. Its `broker-stage/lib/snode.c/iot/mqtt` holds the matching MQTT server component for overlapping-filter tests.
 
 Canonical source: `/home/voc/projects/snodec/mqttsuite`. Persistent agent builds use `/home/voc/projects/snodec/build/codex/mqttsuite/<configuration>`; manual builds use `/home/voc/projects/snodec/build/qtcreator/mqttsuite/<configuration>`. Temporary builds use `/tmp/codex/build/mqttsuite/<task>`. Additional checkouts require owner approval. Existing CMake formatter discovery includes repository-owned `ci/` assets; ordinary builds never format sources.

@@ -4,6 +4,8 @@
 
 ### Integrated agent settings
 
+A binary built without `MQTTMCP_AGENT` omits agent help and rejects agent options and `agent-*` sections on the command line and in files, including disabled instances. In an enabled build the four WebSocket clients exist only if the installed AISuite provides WebSocket support.
+
 All `agent-*` bridge clients start disabled. With zero enabled, MQTTMCP runs standalone and rejects agent settings in `mcp`. Settings on disabled instances, including explicitly disabled ones, do not activate the agent. Enable exactly one, for example `agent-unix --disabled=false remote --sun-path /private/bridge.sock`. Multiple enabled clients are invalid. Use HTTP(S) with distinct ordinary and agent credentials. WebSocket instances take `--websocket-path`. Socket retry and reconnect belong to the instance. Only private stdio respawn uses `--agent-respawn-limit`. It caps the delay and sets the minimum child lifetime that resets the delay to one second.
 
 In the `mcp` section use `--agent-token-file`, `--agent-conversation`, `--agent-workspace`, `--agent-instructions-file`, `--agent-policy`, `--agent-capacity`, `--agent-interval-ms`, `--agent-max-age-ms`, `--agent-max-bytes` and `--agent-ready-fd` as described in the [native configuration guide](../../docs/guides/mqttmcp-aisuite.md#native-configuration). Repeat `--agent-allow-subscribe FILTER` for grants and `--agent-commission FILTER SOURCE_ID NAMESPACE NAME QOS RETAINED RAW_BYTES DOCUMENT_BYTES` for configured inputs. Use eight separate tokens per commission. The same settings work in SNode.C configuration files.
@@ -11,6 +13,36 @@ In the `mcp` section use `--agent-token-file`, `--agent-conversation`, `--agent-
 `--mqtt-wait-for-inference-ms` affects initial startup only. Zero connects immediately. A positive value waits up to that many milliseconds (default 30000), then connects with inference suspended. Minus one waits until ready and treats a permanent failure as fatal.
 
 With `session --retain-session` protect the session store and its `.commissions` sibling together. Creation reserves the SDK label before saving and activates the commission after rename. A failed replacement before rename refuses the change and releases any new label. After rename a directory sync failure leaves the change active and logs uncertain durability. Startup and each replacement remove stale temporary files. Startup drops commissions outside current policy. Correct a malformed committed file before restarting.
+
+### Protecting the workspace
+
+Use an existing absolute workspace for a new conversation. For an existing thread MQTTMCP checks the workspace when supplied or learned from the provider, including a cold resume. Keep it disjoint in both directions from the ordinary and agent token files, Codex home (`CODEX_HOME` or `$HOME/.codex`), configuration and its directory, the directory of a linked configuration target, runtime directory and local socket, session store and commission store. MQTTMCP resolves relative private paths, `..` and symbolic links. Multiple hard links to private files prevent establishing separation.
+
+Separation is necessary but insufficient. Use owner-only directories (0700) and files (0600), including replacement files, owned by the service account that needs them. Deny model-executed processes read access using a separate OS user and permissions or an enforced sandbox read restriction. Same-user file modes alone cannot enforce that boundary. With a remote bridge or app-server MQTTMCP can enforce only local paths. The operator must enforce isolation on the remote side.
+
+### Startup and recovery
+
+Omit `--agent-ready-fd` to disable notification. Pass a writable pipe, FIFO or socket inherited at process entry with a descriptor number of at least 3. MQTTMCP rejects framework-created descriptors. AISuite takes ownership, sets close-on-exec and nonblocking mode, and closes the descriptor after the single notification attempt or on shutdown.
+
+The SDK records the disposition of each request at settlement. A local refusal before submission and a definite provider refusal are permanent. A confirmed result belongs to its original operation. A disconnect or ambiguous forwarding failure is uncertain. `uncertainOperations` counts these across observation requests including checks and creation. `uncertain` counts only uncertain offers. Never replay a possibly submitted observation. A fresh read checks the existing ID after controller and provider authority return.
+
+Disablement takes precedence over owner suspension, unresolved creation, permanent failure and recoverable loss, in that order. Only an explicit resume can lift owner suspension. Duplicate losses and stale generations cannot authorize recovery. With `--mqtt-wait-for-inference-ms -1`, recoverable loss during the first read waits for that fresh check. Permanent failure or `creationUnresolved` stops startup with the cause. Reconcile the actual thread ID before starting again. A confirmed turn remains correlated by provider generation, conversation and turn through suspension, closure and archival. Its terminal counts once, including a terminal before the start reply. Loss of the provider without a terminal leaves a confirmed start unresolved.
+
+**Known framework limitation (F13).** In SNode.C a private-child launch can block the event loop in `waitpid` after `pidfd_open` fails. This is tracked separately in the framework.
+
+### Checking commissions
+
+Each namespace and name must be nonempty valid UTF-8 of at most 256 bytes. Configuration accepts distinct IDs from 0 through 18446744073709551614. Allocation starts at 1 or just above the highest configured or restored ID. It wraps to 1 before the reserved value 18446744073709551615 and skips occupied IDs. At most 64 grants can hold IDs. Even the largest configured ID leaves room for runtime creation.
+
+The committed store must contain exactly one JSON array with only whitespace following it. Each object has exactly five distinct members, string `filter`, `namespace` and `name`, unsigned integer `source` and unsigned integer `qos` from 0 through 2. A raw NUL, duplicate member, extra data or truncation is a fatal malformed-store error naming the path. Valid entries incompatible with current grants or commission rules are diagnosed, dropped and the surviving set rewritten.
+
+Read `desired` and `qos` for the caller’s role, plus `owner` and `source` for an agent commission. `revision` identifies local intent. `effectiveQos` is the current aggregate target. `appliedQos` is the target of the last successful SUBACK and `grantedQos` is the actual grant. A lower grant satisfies that request. A rejected upgrade can therefore show `state: rejected` alongside earlier coverage. `pending` means a packet still awaits acknowledgement, including after a caller timeout. A completed operation’s `operationRevision` can precede the current revision.
+
+A local send refusal rolls back an immediate ordinary change or attempts to undo a new agent commission. Failure to save the rollback retains the commission and reports the error. A persisted withdrawal stays committed. On refused wire cleanup the call and a repeat for the absent commission return `status: committed`, `committed: true`, `pending: false` and `reconciliationOutstanding: true`. Inspect the current view before issuing another command after a new commission. A filter-only unsubscribe always addresses the current role’s demand.
+
+Refused restore or deferred reconciliation also leaves reconciliation outstanding. Divergence can persist for an uninterrupted connection. At every CONNACK MQTTMCP reconciles unknown coverage and any difference between the current target and the last applied target without duplicating an outstanding operation. A newer revision by either owner supersedes an earlier withdrawal. Session Present preserves this process’s confirmations only. A lost session clears them. A new process establishes coverage afresh.
+
+The MCP output cap applies to both roles. A 1024-byte limit can make `mqtt_status` fail for either credential. Large authorized grant sets can overflow `mqtt_subscriptions` even at 16384 bytes. Both return `-32603 Output limit exceeded`. Size `--maximum-output-bytes` for the populated views and verify both credentials before relying on them for monitoring.
 
 > **Previous release guide.** The workflows, figures and accompanying PDF below describe the earlier controller. Use the [current agent quickstart](../../docs/guides/mqttmcp-aisuite.md) and [current MCP reference](../../docs/guides/mqttmcp.md) with AISuite 4. The interactive controller no longer takes event options. For immediate ordinary consumption replace `mqtt_receive` with `mqtt_wait` and `{"timeoutMs":0}`.
 
