@@ -14,11 +14,29 @@ The installed AISuite 4 SDK supplies a generic push scheduler and the unattended
 
 ### Integrated agent settings
 
-All `agent-*` bridge clients start disabled. With zero enabled, MQTTMCP runs standalone and rejects agent settings. Enable exactly one, for example `agent-unix --disabled=false remote --sun-path /private/bridge.sock`. Multiple enabled clients are invalid. Use HTTP(S) with distinct ordinary and agent credentials. WebSocket instances take `--websocket-path`. Socket retry and reconnect belong to the instance. Only private stdio respawn uses `--agent-respawn-limit`.
+All `agent-*` bridge clients start disabled. With zero enabled, MQTTMCP runs standalone and rejects agent settings in `mcp`. Settings on disabled instances, including explicitly disabled ones, do not activate the agent. Enable exactly one, for example `agent-unix --disabled=false remote --sun-path /private/bridge.sock`. Multiple enabled clients are invalid. Use HTTP(S) with distinct ordinary and agent credentials. WebSocket instances take `--websocket-path`. Socket retry and reconnect belong to the instance. Only private stdio respawn uses `--agent-respawn-limit`. It caps the delay and sets the minimum child lifetime that resets the delay to one second.
 
 In the `mcp` section use `--agent-token-file`, `--agent-conversation`, `--agent-workspace`, `--agent-instructions-file`, `--agent-policy`, `--agent-capacity`, `--agent-interval-ms`, `--agent-max-age-ms`, `--agent-max-bytes` and `--agent-ready-fd` as described in the [native configuration guide](../../docs/guides/mqttmcp-aisuite.md#native-configuration). Repeat `--agent-allow-subscribe FILTER` for grants and `--agent-commission FILTER SOURCE_ID NAMESPACE NAME QOS RETAINED RAW_BYTES DOCUMENT_BYTES` for configured inputs. Use eight separate tokens per commission. The same settings work in SNode.C configuration files.
 
 `--mqtt-wait-for-inference-ms` affects initial startup only. Zero connects immediately. A positive value waits up to that many milliseconds (default 30000), then connects with inference suspended. Minus one waits until ready and treats a permanent failure as fatal.
+
+## Commission failure and bridge recovery
+
+The [implemented design](design/mqttmcp-agent.md) describes the ordering under test. Creation reserves the SDK label before persistence and activates the registry last. A refused source leaves no saved intent. An error before rename releases the provisional label. Removal persists first. An error syncing the directory after rename keeps the new intent and reports uncertain durability. Each replacement removes stale temporary data even if the previous cleanup failed during this process.
+
+The regression cases in [mqttmcp_agent.py](../../tests/mqttmcp_agent.py) run against local processes. The failure cases use GDB to force one `Observations::addSource` refusal and `strace` to inject filesystem errors. They require Linux tracing permission for the fixture processes, an unstripped executable with the SDK symbol, GDB and strace. No production fault switch is present.
+
+Starting from `3e5a6d4`, the code and tests through `f23013b` were built with GCC 16.2.0. All three builds resolved the staged broker component above. The agent builds consumed the existing installed native AISuite `1d19433` SDK. The AddressSanitizer flags below instrument MQTTSuite only. The command for each build was `ctest --test-dir "$out" -R mqttmcp -j4 --output-on-failure`.
+
+Standalone native passed 9/9. Agent-enabled native and GCC AddressSanitizer each passed 12/12, including 26 distribution cases, 4 controller cases and 3 specialization cases. Each enabled run bound both loopback addresses in the listener test. No sanitizer errors were reported. The checks exercised local filesystem errors and process restarts. They did not simulate power loss.
+
+| Test | Observed behavior |
+|---|---|
+| Failed creation | SDK refusal, file sync failure and rename failure each returned a tool error. The registry and committed bytes stayed unchanged. An ordinary subscriber received the probe while the agent offered nothing. Restart restored no failed commission. |
+| Source rollback and cleanup | A partial write failed. The next creation reused the original source ID. In a separate case a write error followed by a failed cleanup unlink left a temporary file. The next creation removed it and succeeded without restarting. |
+| Committed intent | Injecting an error on the directory sync logged the store path and operation. The agent received a turn, restarted with the same source ID and replaced the full snapshot on the next change. The normal restart and removal case also passed. |
+| Private bridge | At a two-second cap, three short-lived children produced delays of approximately one, two and two seconds. After a child lived for 2.2 seconds and crashed, the next launch took approximately one second. |
+| Activation and socket settings | An explicitly disabled Unix instance with socket settings served ordinary requests in both CLI and file runs. The SNode.C configuration writer exposed the eight expected defaults for all nine sockets and honored every override from each source. These checks cover effective configuration. They do not measure nine network retry schedules. |
 
 ## Native configuration and store qualification
 

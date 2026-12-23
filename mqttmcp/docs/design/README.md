@@ -1,11 +1,13 @@
-# mqttmcp design notes: AI–IoT system
+# MQTTMCP design
 
-Design work that started from mqttmcp and grew into a proposal for a universal AI–IoT system (December 2026). Nothing here is approved yet.
+[The MQTT-driven agent](mqttmcp-agent.md) describes the implementation, its subscription and delivery rules, and how it recovers from failures. See the [operator guide](../../../docs/guides/mqttmcp-aisuite.md) for a runnable profile and the [qualification record](../qualification-agent.md) for test scope and results.
 
-| File | Content | Status |
+## Historical design work
+
+The December 2026 discussion also considered a broader AI–IoT system. The following documents record that separate work. Their proposals and open decisions do not define MQTTMCP behavior.
+
+| File | Subject | Status |
 | --- | --- | --- |
-| `design-discussion-2026-12.md` | The full discussion: the mqttmcp review findings, small language models on a Pi, architectures A–D, Volker's scope changes, and the open decisions | record |
-| `universal-ai-iot-system-proposal.md` | Universal in function and in deployment: requirements, cost model, domain model, eight primitives, safety, deployment, architecture, wire contracts, related work, build plan | proposal, awaiting decisions |
-| `architecture-d-tiered-plan.md` | The earlier tiered plan (rules, small model, agent) | superseded, kept for its reasoning and numbers |
-
-To resume, start with the "Decisions still open" section of `design-discussion-2026-12.md`.
+| [Design discussion](design-discussion-2026-12.md) | Review findings, small models, architectures A–D and scope decisions | Discussion record |
+| [Universal AI–IoT system](universal-ai-iot-system-proposal.md) | Requirements, cost model, domain model, safety, deployment and wire contracts | Proposal |
+| [Architecture D](architecture-d-tiered-plan.md) | Rules, small model and agent tiers | Superseded plan |
