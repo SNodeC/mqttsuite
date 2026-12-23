@@ -368,6 +368,45 @@ class Distribution(unittest.TestCase):
                     send(publisher, 0x30, text("in") + b"standalone")
                     assert client.tool("mqtt_wait")["message"]["payload"] == "standalone"
 
+    def test_socket_retry_settings(self):
+        instances = ["agent-" + suffix for suffix in ("unix", "tcp4", "tcp6", "tls4", "tls6", "ws4", "ws6", "wss4", "wss6")]
+        defaults = {"retry": True, "reconnect": True, "retry-tries": 0, "retry-base": 1.8, "retry-limit": 60,
+                    "retry-timeout": 1, "retry-jitter": 0, "reconnect-time": 1}
+        source = self.root / "settings.conf"
+        saved = self.root / "effective.conf"
+
+        def check(settings, from_file):
+            args = []
+            lines = []
+            for instance, values in settings.items():
+                args.extend([instance, "socket"])
+                for key, value in values.items():
+                    args.append(f"--{key}={json.dumps(value)}")
+                    lines.append(f"{instance}.socket.{key}={json.dumps(value)}")
+            source.write_text("\n".join(lines) if from_file else "")
+            command = [sys.argv[2], "--config-file", str(source), "-w", str(saved)]
+            result = subprocess.run(command if from_file else command + args, cwd=self.root, timeout=5, capture_output=True)
+            assert result.returncode == 2, result
+
+            # SNode.C emits commented defaults and separate assignments for operator overrides.
+            entries = dict(line.split("=", 1) for line in saved.read_text().splitlines() if "=" in line)
+            for instance in instances:
+                for key, default in defaults.items():
+                    name = f"{instance}.socket.{key}"
+                    with self.subTest(instance=instance, key=key, from_file=from_file):
+                        assert json.loads(entries["#" + name]) == default
+                        if key in settings.get(instance, {}):
+                            assert json.loads(entries[name]) == settings[instance][key]
+                        else:
+                            assert name not in entries
+
+        check({}, False)
+        for from_file in (False, True):
+            check({instance: {"retry": False, "reconnect": False} for instance in instances}, from_file)
+            check({instance: {"retry-tries": index, "retry-base": 2.5, "retry-limit": 10 + index,
+                               "retry-timeout": 2, "retry-jitter": 5, "reconnect-time": 3}
+                   for index, instance in enumerate(instances, 1)}, from_file)
+
     def test_native_config(self):
         saved = self.root / "mqttmcp.conf"
         instructions = self.root / "instructions file"
