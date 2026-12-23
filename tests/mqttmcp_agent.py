@@ -322,7 +322,7 @@ class Distribution(unittest.TestCase):
         invalid(options(self.root, grants=["in/#"]), b"No exact agent grant for in")
         invalid(options(self.root, commissions=[("out", 3, "fan")]), b"intersects publication grant")
         for entry, reason in [(("a/#/b", 9, "bad"), "Invalid filter"), (("in", 9, "bad"), "Duplicate filter"),
-                              (("only", 7, "bad"), "Duplicate source ID"), (("only", 9, ""), "empty"),
+                              (("only", 7, "bad"), "Duplicate source ID"), (("only", 9, ""), "Empty source namespace or name"),
                               (("only", -1, "bad"), "Invalid source ID"), (("only", 9, "bad", 3, "true", 1, 1), "Invalid QoS"),
                               (("only", 9, "bad", 1, "no", 1, 1), "Expected true or false"),
                               (("only", 9, "bad", 0, "true", 65537, 1), "Invalid raw bytes"),

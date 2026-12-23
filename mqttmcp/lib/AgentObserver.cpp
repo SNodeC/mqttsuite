@@ -183,7 +183,10 @@ namespace mqtt::mqttmcp::lib {
             }
             save();
         } else {
-            const std::unique_ptr<std::FILE, decltype(&std::fclose)> input(::fdopen(fd, "r"), std::fclose);
+            const auto closeInput = [](std::FILE* file) {
+                std::fclose(file);
+            };
+            const std::unique_ptr<std::FILE, decltype(closeInput)> input(::fdopen(fd, "r"));
             if (!input) {
                 const auto failure = fileError(store, "fdopen");
                 ::close(fd);
@@ -246,10 +249,16 @@ namespace mqtt::mqttmcp::lib {
             }
         }
 
-        if (value.source == UINT64_MAX || value.nameSpace.empty() || value.name.empty() || value.nameSpace.size() > 256 ||
-            value.name.size() > 256) {
-            throw std::invalid_argument("Invalid source ID or empty or oversized label");
+        if (value.source == UINT64_MAX) {
+            throw std::invalid_argument("Source ID exhausted");
         }
+        if (value.nameSpace.empty() || value.name.empty()) {
+            throw std::invalid_argument("Empty source namespace or name");
+        }
+        if (value.nameSpace.size() > 256 || value.name.size() > 256) {
+            throw std::invalid_argument("Source namespace or name exceeds 256 bytes");
+        }
+
         if (persist) {
             // Generated IDs are above every registered ID. Do not expose a source before the write succeeds.
             save(filter, &value);
