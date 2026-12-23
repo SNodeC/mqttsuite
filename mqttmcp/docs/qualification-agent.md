@@ -1,5 +1,157 @@
 # MQTTMCP revision 4 qualification
 
+## Corrective qualification after the independent audit
+
+On 23 December 2026 both canonical checkouts stayed on `feature/mqttmcp-agent`. The pre-fix executables were AISuite `1d19433` and mqttsuite `8ee3b64`. The line references in the regression map use the audit’s earlier comparison baselines `1d200ac` and `a5857bb`. The relevant local commits are AISuite `25f06e5` (SDK lifecycle, settlement and validation) and mqttsuite `2d7fa16` (subscriptions), `feb225a` (activation, storage and isolation), `9f8e623` (integration tests) `bedc3b2` (guides) and `73fc786` (T8 persistence and delivery assertions). The qualification record follows those commits. No wire messages, version numbers or remote refs changed.
+
+### Model, owners and cost
+
+A request belongs to one operation, binding and provider generation. Its disposition follows the available submission and settlement evidence. Admission and delivery are separate. At the audited revision the frontend synthesized `-32020` on disconnect and on ordinary send refusal (`frontend/CodexBridge.cpp` lines 137 and 280). The bridge generated `-32002` before forwarding and when failing forwarded requests (`bridge/CodexBridge.cpp` lines 318, 655 and 667). Lines 208–213 failed pending requests before announcing provider loss. The real bridge reproduced that ordering. The transport knows whether it locally refused a request. A forwarded error envelope alone cannot always establish where delivery stopped.
+
+Bindings authorize future work. A submitted operation owns its eventual result even after the grant ends. A broker filter independently has owners, a revision, an aggregate target, its last applied target, a grant and at most one submitted broker operation. Files define committed commissions. The current registry defines the next wire operation. Credential isolation and readiness descriptor ownership are prerequisites for binding. Arithmetic alone cannot prove any of these relationships.
+
+| Section and owner | Nonblank added | Removed | Net | Reason for the change |
+|---|---:|---:|---:|---|
+| A · AISuite frontend and observations | 133 | 105 | +28 | Settle from the sender, pending request or response. Derive recovery from authority and causes. Remove the controller’s duplicate binding, procedure and mutable recoverability flag. |
+| B · SDK turn correlation | 31 | 22 | +9 | Retain a submitted turn through retirement. Use the existing bridge sequence at provider replacement to exclude delayed envelopes. Clear correlation on settlement or provider loss. |
+| C · AgentObserver startup | 6 | 9 | −3 | Consume the SDK cause instead of inferring permanence from current connectivity. |
+| D · Subscription registry and MQTT acknowledgement owner | 131 | 74 | +57 | Share one role projection across tools and list results. Preserve revisions and accepted coverage in completion, timeout, failure and reconnection paths. |
+| E · Configuration, descriptor owner and source registration | 89 | 12 | +77 | Reject unsupported inputs at parse time. Record inherited writers before framework initialization. Validate, own and close readiness descriptors. Validate labels and skip occupied IDs after wraparound. |
+| F · Committed-store reader | 11 | 3 | +8 | Check member events and actual end of input before accepting the decoded schema. The DOM alone hides duplicate members and the lexer can stop at NUL. |
+| G · Workspace owner and SDK binding boundary | 132 | 39 | +93 | Resolve protected paths at configuration and verify the workspace before creation, cold resume or admission. A connect-time check missed a linked file removed before provider readiness. |
+| **Production total** | **533** | **264** | **+269** | **31 below the approved cap of 300** |
+
+Counts use nonblank changed lines against the two pre-fix revisions after formatting. Shared hunks are charged once to the responsibility above. AISuite production changed by +249/−166 and tests by +581/−0. mqttsuite production changed by +284/−98 and tests, including their CMake registration, by +929/−14. Tests total +1,496 net. Documentation and checkout instructions are excluded.
+
+The SDK retained its public operations. Added status information describes causes, recoverability and uncertain operations. The existing bridge protocol supplies sequence, generation and request identity. MQTT reconciliation never queues an instruction to delete an old commission. It derives the target from current owners at the next opportunity. A repeated withdrawal of an absent commission is a read of committed state. A later explicit filter-only tool call after the same role creates fresh demand addresses that current demand. There is no client request identity for distinguishing a historical command from a new one. No such identity is needed for server reconciliation.
+
+### Findings and evidence
+
+SDK test names below are functions of `tests/codex/ObservationTest.cpp`. Python classes are in mqttsuite’s `tests/mqttmcp_*.py`. The role, acknowledgement, publication and provider checks use the executable’s HTTP, MQTT and bridge interfaces. Loopback providers used synthetic responses. The comparison used the preserved pre-fix installations before exercising the changed binaries. The original fixture source was unavailable for several audit probes. The replacement fixtures use the recorded methods, orderings, seeds and action counts.
+
+| Finding | Commit | Test or evidence | Before → after and responsible boundary |
+|---|---|---|---|
+| F1 | `25f06e5`, `9f8e623` | `Recovery.test_loss`, SDK `dispositions` | Disconnect during read, start or inject left generation 2 initialized without a new read. All three now check the same ID after recovery. One uncertain operation is counted and a new publication succeeds. The SDK owns the decision. |
+| F2 | `25f06e5`, `feb225a`, `9f8e623` | `Recovery.test_wait`, `Distribution.test_permanent_initial_error`, `test_startup_deadline` | Both indefinite-wait probes timed out. A lost initial read now reaches MQTT CONNECT. A lost creation exits 1 with “creation unresolved” after one start. The initial gate consumes derived lifecycle state. |
+| F3 | `25f06e5`, `9f8e623` | `outcomes`, `Recovery.test_retirement` | With A for acknowledgement, C for closure or archival and T for terminal, ACT and CAT gave failed 0, unresolved 1. CTA gave 1, 0. All six permutations with either C now give 1, 0 through the bridge, including duplicate terminals. Correlation survives retirement. |
+| F4 | `feb225a` | `Boundary.test_store`, `Distribution.test_malformed_store`, `test_store_revalidation` | A NUL after an array and a second qos member were accepted. Both, truncation and trailing data now fail before CONNECT with the file named and unchanged. Incompatible valid entries still drop and rewrite. |
+| F5 | `2d7fa16` | `Reconcile.test_withdrawal`, `test_newer_demand`, `test_recovery` | A refused UNSUBSCRIBE yielded Rejected and retry denial with the file already empty. Both calls now show committed withdrawal, outstanding reconciliation and no pending packet. Either owner’s newer demand survives reconnect. |
+| F6 | `feb225a` | `Boundary.test_standalone` | File settings were ignored and CLI errors were generic. All five unsupported file and CLI cases now identify missing agent support. Standalone help omits the options. |
+| F7 | `25f06e5`, `feb225a` | `Boundary.test_descriptor`, `Distribution.test_native_config` | Framework reuse of FD 3 and a read-only pipe passed. Both and explicit 0–2 now fail. An inherited writable pipe receives one readiness line in the file and CLI controls. |
+| F8 | `25f06e5`, `feb225a` | `Boundary.test_workspace`, `test_aliases`, `test_workspace_at_binding`, `Distribution.test_native_config` | The profile and unsafe resumed workspaces were accepted. Canonical intersections, token and configuration aliases, runtime, Codex home, stores and missing configuration now fail. No thread/start on a removed target and no thread/resume on a known unsafe cwd. Separate paths succeed. |
+| F9 | `25f06e5` | SDK functions in the regression map | The push suite lacked ordering and lifetime combinations. Deterministic fixtures now exercise them, including private replies, nested callbacks, reentrant replacement and stale identities. |
+| F10 | `9f8e623` | `Integration.test_responses`, `Procedures.test_shared_bridge`, `test_controller_owned` | The missing multi-client and restart checks now prove transfer, denial, deferred delivery, absence of withdrawn queued content in later inputs and logs, and display-only cold reuse with specialized false. |
+| F11 | `2d7fa16` | `Reconcile.test_sufficient`, `test_configured`, `test_insufficient` | Rejected upgrades obscured existing grants. The two role views and the error result expose the rejected request and preserved applied and granted QoS. |
+| F12 | `2d7fa16`, `bedc3b2` | `Reconcile.test_deferred`, `test_recovery`, `Distribution.test_operations` | Unavailable intent had no distinct reconciliation indication. It now shows outstanding reconciliation until new demand or CONNACK. No automatic retry occurs during an uninterrupted connection. |
+| F13 | Out of scope | SNode.C `core/socket/stream/stdio/Client.h` lines 75–98 and `Launcher.cpp` lines 176–200, 250–255 | Known framework limitation tracked separately. A failed pidfd_open can lead to blocking waitpid on the event loop. No downstream workaround. |
+| F14 | `feb225a` | `Boundary.test_short`, `test_commission` | An incomplete CLI group swallowed an instance. Groups with zero through seven fields now identify the numbered commission and require eight fields. The file diagnostic remains the positive control. |
+| F15 | `25f06e5`, `feb225a` | `Boundary.test_source`, `test_commission`, `Distribution.test_configuration` | The highest valid ID blocked commissioning. The next allocation now uses free ID 1. Invalid UTF-8 in either label component is refused before activation. |
+| F16 | `9f8e623` | `Distribution.test_socket_retry_settings` and no-WebSocket agent suites | The pre-fix no-WebSocket build produced 200 missing-setting errors. The test now uses the installed SDK capability, checking five socket clients there and nine when enabled. |
+| F17 | `25f06e5`, `feb225a` | `boundaries`, `creation`, `Boundary` | The lost tests now cover 18 policy/size pairs, exact document integrity, invalid instructions, late creation, cold and warm reconciliation, workspace changes and authority loss. No size policy change. |
+| F18 | `bedc3b2` | Output-limit probes with both credentials | Both binaries returned −32603 Output limit exceeded for mqtt_status at 1024 bytes and mqtt_subscriptions with 60 long grants per role at 16384. The operator and tool guides now describe both failures. |
+
+The SDK matrix includes failed reply before loss, loss before late reply, duplicated loss, authority return in either order, owner suspension before and after loss, explicit disablement, definite sender refusal and provider refusal. A provider-originated −32020 refusal stays permanent. The synthetic disconnect path is uncertain. An ambiguous −32002 is uncertain even if the provider event arrives later. A pending creation may share its late ID only with the same workspace and procedure. Loss while a different creation is queued blocks automatic creation. A selected existing ID must be confirmed before clearing the unresolved cause.
+
+### T8 and negative acknowledgements
+
+The controlled peer withholds or sends the precise ACK. For local refusal the test stops the process at SNode.C’s send boundary with GDB, returns the library’s Rejected disposition and checks absence of a packet and zero outstanding transactions. This injection used Linux x86-64 and an attachable test child.
+
+| Original operation | Current public check | Observed result |
+|---|---|---|
+| Ordinary SUBSCRIBE and ordinary UNSUBSCRIBE | `test_rollback` | Tool error, committed false. Prior absent or active demand is restored. |
+| Configured startup and forbidden removal | `test_recovery` | Source 7 stays commissioned, publication offered, removal denied. Restore succeeds on reconnect. |
+| Ordinary removal requiring a downshift | `test_configured` | Prior ordinary and configured demands and QoS 1 coverage survive local refusal. |
+| New commission and retry | `test_rollback` | Rollback empties the file. Retry activates source 2. |
+| Active agent withdrawal and repeat | `test_withdrawal` | Committed, no demand, no packet pending. Reconnect sends cleanup once. |
+| Retained startup and restored withdrawal | `test_recovery` | Second process restores source 1 with Session Present. Refused wire submission preserves the offer path. Refused withdrawal stays committed. |
+| Deferred upgrade | `test_deferred` | First ACK applies 1. Target 2 remains outstanding after a local refusal and is reconciled on the next retained CONNACK. |
+| New commission and failed rollback write | `test_retained_after_error` | Explicit retention error, file and local demand retained, one new publication offered once, subsequent removal clears the file. |
+| Newer demand by either owner | `test_newer_demand` | No stale cleanup on retained reconnect. The new owner can still withdraw. |
+| Lower grant, retained and fresh sessions | `test_recovery`, `test_insufficient`, `Distribution.test_operations` | Applied target 2 with grant 0 produces no loop. Session loss invalidates confirmations and re-establishes demand. |
+| Negative SUBACK | `test_configured`, `test_sufficient`, `test_insufficient`, `test_retained_after_error`, `Distribution.test_operations` | Configured or sufficiently covered commissions remain. Current insufficient coverage permits persisted removal. Failed removal keeps the entry and reports the error. Prior confirmed delivery survives rejected upgrades. |
+
+### Regression map for audit section 6
+
+`ObservationTest.cpp` refers to AISuite’s `tests/codex`. In the destination column the SDK names are functions in the current `CodexObservationTest`. The file names for `Distribution`, `Boundary`, `Recovery`, `Reconcile`, `Integration` and `Procedures` are respectively `mqttmcp_agent.py`, `mqttmcp_boundary.py`, `mqttmcp_recovery.py`, `mqttmcp_reconcile.py`, `mqttmcp_controllers.py` and `mqttmcp_specialization.py`. Rows classified as covered or obsolete in the audit are included for continuity. Mapping an existing test does not imply it was rerun in this round.
+
+| Earlier test and lines | Surviving invariant and current destination or reason for obsolescence |
+|---|---|
+| AISuite ObservationTest.cpp 92–327 | Pull discovery, consuming waits, topic selection, decode, timeout and stale consumption are obsolete. Push admission, context and turn shape, disable and busy behavior remain in `main` from 641, `Distribution.test_modern`, `test_legacy`, `test_retained_resubscribe`, `test_independent_limits` and `Integration`. |
+| ObservationTest.cpp 328–358 | `boundaries` 451–477 checks 8191, 8192, 8193, 65535, 65536 and 65537 for display, context and turn. Accepted compact documents reach the intended output intact. `Integration` retains model-side boundaries. |
+| ObservationTest.cpp 361–406 | `authorization` 478–543 and `CodexFrontendSdkTest` cover reserved IDs, late private replies, raw callback provider replacement and generic collisions. Wait impersonation is obsolete. |
+| ObservationTest.cpp 410–529, 699–766 | `authorization`, `dispositions` 102–189, `outcomes` 190–253 and `main` cover replacement, nested suspension/resume/disable, release denial versus confirmed transfer, throwing receivers and senders, teardown and late settlement. |
+| ObservationTest.cpp 530–699, 738–745 | `creation` 254–402 and `dispositions` cover same and changed workspace or instructions, revoked and replaced grants, repeated decisions, late identity, unresolved creation, missing or mismatched IDs, warm and cold recovery, lost and malformed responses and new during reconciliation. Discovery is obsolete. |
+| ObservationTest.cpp 767–1000 | `snapshots` 403–450, `creation` and `main` cover initial and eligibility checks overtaken by activity, stale idle, active and unloaded snapshots, retired or wrong conversations, duplicate replies and terminals. |
+| ObservationTest.cpp 1001–1360, 1442–1676, 1827–1960 | `interrupts` 544–639 and `main` exercise typed and raw requests, seen and unseen IDs, early and late terminals, refusal, overlap, pre-binding, handover, suspension, disablement, retirement, reentrancy and a foreign conversation reusing an ID. |
+| ObservationTest.cpp 1361–1441, 1677–1826, 1961–2112 | `outcomes`, `interrupts`, `main` and `Recovery.test_retirement` cover absent IDs, bounded early-outcome overflow, stale generations, cross-thread and policy changes, closure, archive, duplicate settlement and preservation of the actual failed outcome required by 2096–2112. |
+| ObservationTest.cpp 2114–2268 | Source preparation callbacks, consuming cooldown and pull rearm are obsolete. Monotonic expiry and spacing remain in `main` and `mqttmcp_accounting.py`. |
+| controller.py 26–199, 289–391 | Current interactive cases include `test_json_probe`, `test_instructions_at_creation_only`, `test_saved_controller_names` and `test_raw_envelope_admission`. The event override of the interactive probe was removed. |
+| controller.py 200–288 | `Boundary.test_commission` covers empty, whitespace, NUL and non-UTF-8 instructions. `creation`, `Distribution.test_native_config`, `Recovery.test_wait` and `Procedures.test_controller_owned` verify procedure scope, established IDs and interrupted creation. |
+| controller.py 392–514, 990–1041 | Interactive event commands and the launcher are obsolete. `dispositions`, `creation`, `Distribution.test_startup_deadline`, `test_permanent_initial_error`, `test_listen_all` and `test_native_config` cover the surviving grant and readiness contract. |
+| controller.py 515–842 | `interrupts`, `outcomes`, `snapshots`, `Distribution.test_revoke_during_read` and `Recovery.test_retirement` exercise pre-binding and existing interrupts, authority permutations, stale eligibility and retirement. |
+| controller.py 843–989 | `creation`, `Boundary.test_workspace`, `test_aliases`, `test_workspace_at_binding` and `Distribution.test_native_config` cover creation decisions, linked config parents, disappearance before start, runtime, default and explicit homes, absolute and missing directories, private files and resume cwd. Resume uses the selected ID alone. The old controller’s acceptance of an unused nonexistent event-workspace path is obsolete under the existing-directory option. |
+| ClientRuntimePathTest.cmake 62–94 | `CodexClientRuntimePathTest` retains private and explicit path selection. Event option expansion is obsolete. |
+| tests/consumer/main.cpp 19–43 | The installed consumer checks binding defaults, source registration and push documents. Pull-source decoding is obsolete. |
+| tests/model/ResponsesAdapterTest.cpp 141–156 | `ResponsesAdapterTest` retains external-document identity, byte integrity and native Anthropic form. |
+| mqttsuite mqttmcp_test.py 402, 537, 556–570, 706, 751–826, 866–954 | `incoming_session`, `result_capacity`, `result_acceptance`, `resources`, `channels` and `exercise` preserve immediate consumption and independent acceptance through zero-timeout mqtt_wait. The old eighth tool was removed. |
+| mqttmcp_test.py subscription schema and ACK cases, no range in audit | `exercise`, `controlled`, `Distribution.test_operations` and `Reconcile` cover discovery, pending timeout, late ACK and current coverage. |
+| mqttmcp_aisuite.py 20–38 | Existing hosted Responses exercise retains ordinary access. |
+| mqttmcp_bootstrap.py 52 | Event-option assertion obsolete after removal from interactive controller. |
+| mqttmcp_controllers.py 70–124, 125–281 | Consuming receiver, stale wait and supervisor command protocol obsolete. `Integration` covers binary delivery, labels, history and context. `Distribution.test_modern`, `test_legacy`, `test_revoke_during_read` cover independent admission and loss of authority. |
+| mqttmcp_controllers.py 125–281, lost multi-client cases | `Procedures.test_shared_bridge` contests control on two actual frontends and verifies transfer and denial. `Integration.test_responses` holds a real provider request open, withdraws a queued source, verifies its marker is absent from later history and logs, and checks delivery of a valid deferred item. |
+| mqttmcp_controllers.py 308–398 | `Integration.test_responses`, `test_anthropic`, `test_tls` and `test_websocket` preserve ordered input equality, native documents and size thresholds. |
+| mqttmcp_controllers.py 399–446, 447–501 | Launcher locks, FIFOs, duplicate launcher, signals and failed supervisor startup obsolete. Integrated child behavior remains in `Distribution.test_private_respawn` and `test_private_respawn_stability`. |
+| mqttmcp_controllers.py 473–497 | `Procedures.test_controller_owned` restarts a private app-server on the exact thread. One display, zero inserts, zero turns, no inference and no display marker in subsequent history. |
+| mqttmcp_specialization.py 91–198 | `Procedures.test_controller_owned`, `test_external_provider` and `test_shared_bridge` retain procedure application, context without inference, skill use and external ownership. |
+| mqttmcp_specialization.py 130–139 | `Procedures.test_controller_owned` changes the procedure before autonomous cold reuse and verifies the same ID, specialized false and original procedure in the subsequent developer input. |
+| CodexUI assertions noted after section 6 | Removal of the event override remains intentional. Read-only consumer build only. |
+
+### Integrated T12
+
+The two audit logs retained per-seed action totals. The original ordering was unavailable. The reconstructed driver uses those volumes with seeded shuffles, explicit settlement barriers and additional semantic checks. The audit counted 3,707 steps. Both reconstructed runs counted 3,735. Each uses actual MQTTMCP and the linked SDK, HTTP credentials for both roles, a controlled MQTT peer with QoS 1 acknowledgement barriers and a scripted frontend bridge. Run `tests/mqttmcp_accounting.py unused PATH_TO_MQTTMCP` for all seeds, optionally followed by individual seed numbers.
+
+| Policy | Capacity 0, seed / steps | Capacity 1, seed / steps | Capacity 4, seed / steps | Result for each seed |
+|---|---|---|---|---|
+| Turn | 12000 / 216 | 12001 / 203 | 12002 / 212 | 2 completed, 2 failed, 2 interrupted, 2 uncertain, ready |
+| Context | 12010 / 229 | 12011 / 221 | 12012 / 213 | 6 inserted, 2 uncertain, ready |
+| Display | 12020 / 175 | 12021 / 181 | 12022 / 196 | 13, 18 and 25 displayed respectively, all ready |
+| Turn | 12030 / 232 | 12031 / 218 | 12032 / 207 | 2 completed, 2 failed, 2 interrupted, 2 uncertain, ready |
+| Turn plus refusal | 12040 / 237 | 12041 / 203 | 12042 / 196 | Same six terminals and two uncertainties, one refusal, suspended |
+| Context plus refusal | 12050 / 182 | 12051 / 186 | 12052 / 228 | 6 inserted, 2 uncertain, one refusal, suspended |
+
+Every checked snapshot satisfied all four identities and queue, in-flight and running bounds. The final run included 2,052 publications, 602 immediate consuming calls, 343 peeks, 54 additions, 36 removals, 36 bridge losses, 36 controller handovers and 36 aging intervals. Independent receipt expectations matched throughout.
+
+| Identity | Final aggregate |
+|---|---|
+| matched = ineligible + retainedSkipped + tooLarge + encodingFailed + offered | 1337 = 36 + 206 + 371 + 0 + 724 |
+| offered = rejected + displaced + expired + discarded + displayed + inserted + started + refused + uncertain + queued + inFlight | 724 = 129 + 226 + 69 + 118 + 56 + 36 + 54 + 6 + 30 + 0 + 0 |
+| started = completed + failed + interrupted + unresolved + running | 54 = 18 + 18 + 18 + 0 + 0 |
+| eligible = consumed + dropped + buffered | 1306 eligible, equality checked in every snapshot. The final individual right-hand totals were not exported. |
+
+The driver checked input sequence uniqueness across reconnection, including 30 late replies after uncertain submissions. All 54 known terminal statuses were counted correctly. Recoverable losses returned to the existing ID. Six provider refusals stayed suspended when the provider generation changed. Explicit owner suspension and disablement are SDK operations with no MQTT tool equivalent. The deterministic SDK `dispositions` matrix exercises both across recovery, including explicit resume and no auto-enable after disable. Provider-loss reply ordering and archival permutations were tested separately through the actual bridge. The accounting workload alone also passed against the pre-fix executables.
+
+### Suite record and limits
+
+| Local check | Result |
+|---|---|
+| AISuite GCC native and GCC AddressSanitizer | 9/9 each. CodexControllerTest, CodexBridgeStdioTest, CodexClientRuntimePathTest, CodexFrontendSdkTest, CodexObservationTest, CodexBridgeRoutingTest, CodexProvider_stdio, AnthropicProtocolTest and ResponsesAdapterTest. |
+| Installed native SDK consumer | 1/1 against the private package. |
+| mqttsuite standalone native | 10/10 including unsupported configuration, acknowledgements, help, channels and ordinary transports. |
+| mqttsuite agent native and integrated GCC AddressSanitizer | 15/15 each across the full run and affected-suite reruns. Both MQTTMCP and AISuite were instrumented. External SNode.C libraries were uninstrumented. |
+| AISuite frontend WebSocket disabled and matching MQTTMCP | 6/6 CTest entries across the run and targeted reruns. Five Python cases skipped by capability, the WebSocket controller, external WebSocket provider and three bridge recovery tests. They ran with WebSocket support. |
+| CodexUI `34d52a2` | Read-only native build linked against the new private SDK. No UI runtime exercise. |
+| Formatting | Changed C++ formatted and checked with clang-format, changed test CMake formatted and checked with cmake-format. Both revision diffs passed git diff --check. |
+
+The last workspace regression removed the linked configuration after controller acquisition and before provider readiness. It exposed a thread/start issued ahead of the deferred observer. The binding now checks the owner before issuing the request. The final targeted runs passed CodexObservationTest in both configurations and all five affected agent suite entries in each of native, sanitizer and no-WebSocket builds. The installed consumer, UI build and accounting campaign were refreshed. Three T8 tests also checked owner, persisted QoS, continued offers and cleanup after rollback failure in all three integrated configurations. Earlier successes on the unchanged paths are retained in the suite totals.
+
+Qualification used GCC 16.2.0, C++20 and Ninja. Sanitizer flags were `-fsanitize=address -fno-omit-frame-pointer`, with leak detection and halt-on-error enabled. The integrated sanitizer build used `-O0 -g0` including the bundled validator after a GCC warning at its Release optimization level. Warnings remained errors. The host installation was unchanged.
+
+The runtime loader selected `libsnodec-mqtt-server.so.7.0.3` built from canonical SNode.C `ff3b033ac`, including `bf8e22e48`, for all four broker configurations. The staged library SHA-256 was `cce2254ffcd76aed5d93571f8cfe486039bc8305cb3861326dbbc72e35ed5411`. The independent audit recorded `2b5d4007eeda0943d8ad0c6ca4e14a0f78ab70aa4248c95042b7843d4c8e4baa`. The rebuilt binary differs. The reason for the byte difference was not established.
+
+The tests cover isolated local processes and synthetic model replies. They establish no production deployment, live model access, remote host permissions, or immunity to hostile filesystem races. Workspace separation requires runtime denial of model read access to private files, as specified in the [operator guide](operator-guide.md). The framework waitpid limitation remains open. See the [design](design/mqttmcp-agent.md) and [commissioning guide](../../docs/guides/mqttmcp-aisuite.md) for the current contract.
+
+## Earlier revision 4 record
+
 The original revision 4 checks on 23 December 2026 used GCC 16.2.0, C++20, Ninja and Codex 0.162.1 with private loopback profiles. The implementation revisions are MQTTSuite `7799daa`, AISuite `1d19433` and CodexUI `34d52a2`. The accompanying qualification changes add test assertions and this record. No release was published.
 
 ## Scope and dependencies
