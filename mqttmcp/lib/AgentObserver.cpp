@@ -309,8 +309,7 @@ namespace mqtt::mqttmcp::lib {
                     mqttsuite::log::mcpLog().error() << "Agent readiness notification failed";
                 }
                 connect();
-            } else if (startupMs < 0 && connectBroker && state.state == "suspended" && controller.bridge().providerReady() &&
-                       controller.bridge().isController()) {
+            } else if (startupMs < 0 && connectBroker && state.state == "suspended" && !state.reason.empty()) {
                 mqttsuite::log::mcpLog().error() << "Agent startup failed: " << state.reason;
                 server.fail();
             }
@@ -341,9 +340,9 @@ namespace mqtt::mqttmcp::lib {
                 {"specialized", sdk.observations().specialized()},
                 {"state", s.state},
                 {"reason",
-                 s.state != "disabled" ? s.reason
-                 : !sdk.isController() ? "waiting for controller"
-                                       : "waiting for provider"},
+                 s.active() || !s.reason.empty() ? s.reason
+                 : !sdk.isController()           ? "waiting for controller"
+                                                 : "waiting for provider"},
                 {"generation", s.generation},
                 {"conversation", s.binding.conversation},
                 {"creationUnresolved", s.creationUnresolved},

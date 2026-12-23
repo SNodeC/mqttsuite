@@ -484,6 +484,53 @@ class Distribution(unittest.TestCase):
             latest = client.call("resources/read", {"uri": "mqtt://latest/topic-in"})
             assert json.loads(latest["contents"][0]["text"])["message"]["payload"] == "initial"
 
+    def test_indefinite_startup(self):
+        token = self.root / "token"
+        token.write_text("ordinary")
+        ready = b'{"kind":"bridge.provider","state":"ready","providerGeneration":1}\n'
+        lost = b'{"kind":"bridge.provider","state":"disconnected","providerGeneration":1}\n'
+        with socket.socket(socket.AF_UNIX) as frontend, socket.socket() as mqtt:
+            frontend.bind(str(self.root / "bridge"))
+            mqtt.bind(("127.0.0.1", 0))
+            for listener in (frontend, mqtt):
+                listener.listen()
+                listener.settimeout(4)
+            for case in ("loss", "refused", "creation"):
+                with self.subTest(case=case):
+                    creating = case == "creation"
+                    args = options(self.root, startupMs=-1, conversation="new" if creating else "alpha", workspace=str(self.root))
+                    command = [sys.argv[2], "--config-file", "/dev/null", "in-mqtt", "remote", "--port", str(mqtt.getsockname()[1]),
+                               "mcp", "--transport", "http", "--token-file", str(token), *args, "mcp-http", "local", "--port", "0"]
+                    with subprocess.Popen(command, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:
+                        try:
+                            with frontend.accept()[0] as peer, peer.makefile("rb") as stream:
+                                peer.settimeout(4)
+                                peer.sendall(b'{"kind":"bridge.connection","event":"opened","connectionId":"a","role":"controller"}\n' + ready)
+                                request = json.loads(stream.readline())["payload"]
+                                assert request["method"] == ("thread/start" if creating else "thread/read")
+                                error = dict(code=-123 if case == "refused" else -32002, message="unavailable")
+                                response = json.dumps(dict(kind="appserver", payload=dict(id=request["id"], error=error))).encode() + b"\n"
+                                if case == "loss":
+                                    # Let the observation callback run while the old provider still appears ready.
+                                    peer.sendall(response)
+                                    assert not select.select([peer, mqtt], [], [], 0.2)[0]
+                                    peer.sendall(lost + b'{"kind":"bridge.provider","state":"ready","providerGeneration":2}\n')
+                                    check = json.loads(stream.readline())["payload"]
+                                    assert check["method"] == "thread/read" and check["params"] == {"threadId": "alpha"}
+                                    idle = dict(thread=dict(id="alpha", status=dict(type="idle")))
+                                    peer.sendall(json.dumps(dict(kind="appserver", payload=dict(id=check["id"], result=idle))).encode() + b"\n")
+                                    with mqtt.accept()[0] as broker_peer:
+                                        broker_peer.settimeout(4)
+                                        assert receive(broker_peer)[0] == 0x10
+                                else:
+                                    peer.sendall(lost if creating else response + lost)
+                                    output, _ = proc.communicate(timeout=4)
+                                    reason = b"creation unresolved" if creating else b"thread/read refused"
+                                    assert proc.returncode == 1 and b"Agent startup failed: " + reason in output, output
+                                    assert not select.select([mqtt], [], [], 0)[0]
+                        finally:
+                            proc.terminate()
+
     def test_startup_deadline(self):
         with broker(self.root) as (publisher, port, _):
             args = options(self.root, startupMs=250)
