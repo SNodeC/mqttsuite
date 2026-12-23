@@ -369,6 +369,7 @@ namespace mqtt::mqttmcp::lib {
     }
 
     void AgentObserver::start(std::function<void()> connectMqtt) {
+        mqttsuite::log::mcpLog().info() << "Starting agent with initial MQTT wait " << waitForInferenceMs << " ms";
         connectBroker = std::move(connectMqtt);
         controller.bridge().observations().onChange([this](const auto& state, const auto* observation) {
             if (controller.ready()) {
@@ -390,6 +391,7 @@ namespace mqtt::mqttmcp::lib {
         } else if (waitForInferenceMs > 0) {
             deadline = core::timer::Timer::singleshotTimer(
                 [this] {
+                    mqttsuite::log::mcpLog().warn() << "Initial inference deadline expired, connecting MQTT";
                     connect();
                 },
                 waitForInferenceMs / 1000.0);

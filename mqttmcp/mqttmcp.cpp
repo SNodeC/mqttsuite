@@ -350,7 +350,6 @@ int main(int argc, char* argv[]) {
                         throw std::invalid_argument("Agent and ordinary bearer credentials must differ");
                     }
                     observer.configure(*config, *session);
-                    mqttMcp.observer = &observer;
                 } else if (configured) {
                     throw std::invalid_argument("Agent options require an enabled agent bridge instance");
                 }
@@ -359,7 +358,9 @@ int main(int argc, char* argv[]) {
                     if (state == core::socket::State::OK) {
                         mqttsuite::log::mcpLog().info() << "MCP ready on " << address.toString();
 #ifdef MQTTMCP_AGENT
-                        if (mqttMcp.observer) {
+                        // One callback per bound address. Attach once, before either connection can start.
+                        if (launch && !mqttMcp.observer) {
+                            mqttMcp.observer = &observer;
                             observer.start(connectBroker);
                             launch();
                         }
@@ -401,7 +402,7 @@ int main(int argc, char* argv[]) {
                     }
                 }
 #ifdef MQTTMCP_AGENT
-                if (!mqttMcp.observer)
+                if (!launch)
 #endif
                 {
                     connectBroker();

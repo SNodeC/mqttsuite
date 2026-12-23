@@ -5,6 +5,7 @@ import resource
 from pathlib import Path
 import select
 import signal
+import shutil
 import socket
 import subprocess
 import sys
@@ -635,6 +636,100 @@ class Distribution(unittest.TestCase):
                 send(publisher, 0x30, text("in") + b"waiting")
                 assert client.tool("mqtt_wait")["message"]["payload"] == "waiting"
                 assert client.tool("mqtt_status")["agent"]["rejected"] == 1
+
+    def test_listen_all(self):
+        # Give only this child a two-address name when a private mount namespace is available.
+        hosts = self.root / "hosts"
+        hosts.write_text("127.0.0.1 multi.test\n127.0.0.2 multi.test\n")
+        prefix = ["bwrap", "--die-with-parent", "--ro-bind", "/", "/", "--dev", "/dev", "--bind", str(self.root), str(self.root),
+                  "--ro-bind", str(hosts), "/etc/hosts", "--"]
+        multiple = shutil.which("bwrap") and subprocess.run([*prefix, "true"], timeout=4, capture_output=True).returncode == 0
+        host = "multi.test" if multiple else "localhost"
+        token = self.root / "token"
+        token.write_text("ordinary")
+        with socket.socket() as reservation, socket.socket() as mqtt, socket.socket(socket.AF_UNIX) as frontend:
+            reservation.bind(("127.0.0.1", 0))
+            port = reservation.getsockname()[1]
+            reservation.close()
+            mqtt.bind(("127.0.0.1", 0))
+            frontend.bind(str(self.root / "bridge"))
+            for listener in (frontend, mqtt):
+                listener.listen()
+                listener.settimeout(5)
+            cmd = [sys.argv[2], "--config-file", "/dev/null",
+                   "in-mqtt", "remote", "--port", str(mqtt.getsockname()[1]),
+                   "mcp", "--transport", "http", "--token-file", str(token), *options(self.root, wait=350),
+                   "mcp-http", "socket", "--listen-all", "local", "--host", host, "--port", str(port)]
+            log = self.root / "listen.log"
+            info = self.root / "namespace.json"
+            with log.open("w") as output, info.open("w") as metadata:
+                if multiple:
+                    cmd = [*prefix[:-1], "--info-fd", str(metadata.fileno()), "--", *cmd]
+                proc = subprocess.Popen(cmd, cwd=self.root, stdout=output, stderr=output, pass_fds=(metadata.fileno(),),
+                                        env=dict(os.environ, XDG_CONFIG_HOME=str(self.root), XDG_STATE_HOME=str(self.root)))
+                try:
+                    with frontend.accept()[0] as bridge_peer:
+                        assert not select.select([mqtt], [], [], 0.05)[0]
+                        for address in ("127.0.0.1", "127.0.0.2") if multiple else ("127.0.0.1",):
+                            with socket.create_connection((address, port), timeout=2):
+                                pass
+                        with mqtt.accept()[0] as peer:
+                            peer.settimeout(3)
+                            assert receive(peer)[0] == 0x10
+                            assert not select.select([frontend, mqtt], [], [], 0.2)[0]
+                            assert proc.poll() is None
+                            # After the first connection, native reconnect still works independently.
+                            bridge_peer.close()
+                            with frontend.accept()[0]:
+                                assert not select.select([mqtt], [], [], 0.1)[0]
+                except BaseException:
+                    sys.stderr.write(log.read_text())
+                    raise
+                finally:
+                    if proc.poll() is None:
+                        if multiple and info.stat().st_size:
+                            os.kill(json.loads(info.read_text())["child-pid"], signal.SIGTERM)
+                        else:
+                            proc.terminate()
+                    proc.wait(timeout=5)
+                assert proc.returncode == 256 - signal.SIGTERM, (proc.returncode, log.read_text())
+            messages = log.read_text()
+            assert messages.count("MCP ready on") == (2 if multiple else 1), messages
+            assert messages.count("Starting agent with initial MQTT wait 350 ms") == 1, messages
+            assert messages.count("Initial inference deadline expired") == 1, messages
+            print("Successful --listen-all addresses", messages.count("MCP ready on"))
+
+    def test_private_respawn(self):
+        child = self.root / "child.py"
+        child.write_text("with open('attempts', 'a') as log:\n    log.write('launch\\n')\n")
+        attempts = self.root / "attempts"
+        args = options(self.root, wait=0)
+        args[args.index("agent-unix"):] = ["--agent-respawn-limit", "1", "agent-stdio", "--disabled=false",
+                                          "remote", "--exec", f"{sys.executable} {child}"]
+        with broker(self.root) as (_, port, _), application(self.root, port, "http", MODERN, args) as client:
+            wait_until(lambda: attempts.exists() and len(attempts.read_text().splitlines()) >= 3)
+            assert client.tool("mqtt_status")["connected"]
+
+    def test_permanent_initial_error(self):
+        with socket.socket(socket.AF_UNIX) as listener, socket.socket() as mqtt:
+            listener.bind(str(self.root / "bridge"))
+            mqtt.bind(("127.0.0.1", 0))
+            listener.listen()
+            listener.settimeout(5)
+            mqtt.listen()
+            with application(self.root, mqtt.getsockname()[1], "http", MODERN, options(self.root, wait=-1), failure=True) as client:
+                with listener.accept()[0] as peer, peer.makefile("rwb", buffering=0) as stream:
+                    peer.settimeout(5)
+                    for frame in (dict(kind="bridge.connection", event="opened", connectionId="agent", role="controller"),
+                                  dict(kind="bridge.controller", controllerConnectionId="agent"),
+                                  dict(kind="bridge.provider", state="ready", providerGeneration=1)):
+                        stream.write(json.dumps(frame).encode() + b"\n")
+                    request = json.loads(stream.readline())["payload"]
+                    assert request["method"] == "thread/read"
+                    reply = dict(kind="appserver", payload=dict(id=request["id"], error=dict(code=-32602, message="missing")))
+                    stream.write(json.dumps(reply).encode() + b"\n")
+                    assert client.process.wait(timeout=4) == 1
+                    assert not select.select([mqtt], [], [], 0.1)[0]
 
     def test_intersection(self):
         for first, second, overlap in (("a/#", "a", True), ("a/+", "a/", True), ("a/+", "a", False),
