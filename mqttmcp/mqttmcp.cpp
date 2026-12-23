@@ -18,6 +18,7 @@
 #include <ai/openai/codex/frontend/client/ClientConnection.h>
 #include <ai/openai/codex/frontend/client/StreamSocketContextFactory.h>
 #include <ai/openai/codex/protocol/RuntimePaths.h>
+#include <chrono>
 #ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
 #include <ai/openai/codex/frontend/client/WebSocketClient.h>
 #endif
@@ -197,6 +198,7 @@ int main(int argc, char* argv[]) {
     prepare(child);
     decltype(child)::FlowHandle privateFlow;
     core::timer::Timer retry;
+    std::optional<std::chrono::steady_clock::time_point> childStarted;
     int delay = 1;
     net::un::stream::legacy::SocketClient<Factory, bridge::ClientConnection&, std::size_t> local(
         "agent-unix", connection, std::size_t(frameBytes));
@@ -328,13 +330,21 @@ int main(int argc, char* argv[]) {
                         throw std::invalid_argument("agent-stdio requires a private bridge command");
                     }
                     launch = [&] {
-                        privateFlow = child.launch([](const auto&, const auto&) {
+                        childStarted.reset();
+                        privateFlow = child.launch([&](const auto&, const core::socket::State& state) {
+                            if (state == core::socket::State::OK) {
+                                childStarted = std::chrono::steady_clock::now();
+                            }
                         });
                         privateFlow->setOnCompleted([&](const auto&) {
                             privateFlow.reset();
                             if (core::SNodeC::state() == core::State::RUNNING) {
+                                const int limit = config->getAgentRespawnLimit();
+                                if (childStarted && std::chrono::steady_clock::now() - *childStarted >= std::chrono::seconds(limit)) {
+                                    delay = 1;
+                                }
                                 retry = core::timer::Timer::singleshotTimer(launch, delay);
-                                delay = std::min(2 * delay, config->getAgentRespawnLimit());
+                                delay = std::min(2 * delay, limit);
                             }
                         });
                     };

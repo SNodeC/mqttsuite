@@ -812,6 +812,32 @@ class Distribution(unittest.TestCase):
             wait_until(lambda: attempts.exists() and len(attempts.read_text().splitlines()) >= 3)
             assert client.tool("mqtt_status")["connected"]
 
+    def test_private_respawn_stability(self):
+        child = self.root / "crash.py"
+        child.write_text("""import os, signal, time
+from pathlib import Path
+attempts = Path("attempts")
+with attempts.open("a") as log:
+    print(time.monotonic(), file=log)
+if len(attempts.read_text().splitlines()) == 4:
+    time.sleep(2.2)
+    Path("crash").write_text(str(time.monotonic()))
+os.kill(os.getpid(), signal.SIGKILL)
+""")
+        attempts = self.root / "attempts"
+        args = options(self.root, wait=0)
+        args[args.index("agent-unix"):] = ["--agent-respawn-limit", "2", "agent-stdio", "--disabled=false",
+                                          "remote", "--exec", f"{sys.executable} {child}"]
+        with broker(self.root) as (_, port, _), application(self.root, port, "http", MODERN, args) as client:
+            for count in range(1, 6):
+                wait_until(lambda: attempts.exists() and attempts.read_text().count("\n") >= count)
+            starts = list(map(float, attempts.read_text().splitlines()))
+            crash = float((self.root / "crash").read_text())
+            assert 0.9 <= starts[1] - starts[0] < 1.9, starts
+            assert 1.9 <= starts[2] - starts[1] < 3 and 1.9 <= starts[3] - starts[2] < 3, starts
+            assert crash - starts[3] >= 2 and 0.9 <= starts[4] - crash < 1.9, (starts, crash)
+            assert client.tool("mqtt_status")["connected"]
+
     def test_permanent_initial_error(self):
         with socket.socket(socket.AF_UNIX) as listener, socket.socket() as mqtt:
             listener.bind(str(self.root / "bridge"))
