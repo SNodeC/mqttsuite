@@ -251,13 +251,8 @@ namespace mqtt::mqttmcp::lib {
                         for (const auto& [filter, subscription] : subscriptions) {
                             const bool agent = agentRole(call.context);
                             if (agent ? subscription.agent : subscription.ordinary) {
-                                auto entry = subscription.view(agent);
+                                auto entry = subscription.view(agent, mqtt != nullptr);
                                 entry["filter"] = filter;
-                                if (!entry.at("desired").get<bool>() && subscription.target()) {
-                                    entry["state"] = "inactive";
-                                } else if (!mqtt && entry.at("desired").get<bool>()) {
-                                    entry["state"] = "unavailable";
-                                }
                                 entries.push_back(std::move(entry));
                             }
                         }
@@ -570,7 +565,7 @@ namespace mqtt::mqttmcp::lib {
         if (it == subscriptions.end() || !(agent ? it->second.agent : it->second.ordinary)) {
             error = "Unauthorized subscription filter";
         } else if (agent && !desired && !it->second.commission) {
-            auto result = it->second.view(true);
+            auto result = it->second.view(true, mqtt != nullptr);
             result.update({{"status", "committed"}, {"committed", true}});
             reply->result(ToolResult::json(std::move(result)));
         } else if (!mqtt) {
@@ -611,7 +606,7 @@ namespace mqtt::mqttmcp::lib {
                 record.withdrawing = false;
             }
             if (reply) {
-                auto result = record.view(agentRole(*context));
+                auto result = record.view(agentRole(*context), mqtt != nullptr);
                 result.update({{"status", record.pending() ? "submitted" : "acknowledged"}, {"committed", true}});
                 reply->result(ToolResult::json(std::move(result)));
             }
@@ -627,7 +622,7 @@ namespace mqtt::mqttmcp::lib {
                 if (!previous) {
                     submitted(sent, filter, reply, context);
                 } else if (previous->commission && !record.commission) {
-                    auto result = record.view(agentRole(*context));
+                    auto result = record.view(agentRole(*context), mqtt != nullptr);
                     result.update({{"status", "committed"}, {"committed", true}});
                     reply->result(ToolResult::json(std::move(result)));
                 } else {
@@ -641,7 +636,7 @@ namespace mqtt::mqttmcp::lib {
                         record = *previous;
                         submitted(sent, filter, reply, context);
                     } else {
-                        auto result = record.view(true);
+                        auto result = record.view(true, mqtt != nullptr);
                         result["committed"] = true;
                         reply->result(
                             subscriptionError("Subscription submission failed, commission retained: " + rollbackError, std::move(result)));
@@ -677,7 +672,7 @@ namespace mqtt::mqttmcp::lib {
                         } else {
                             auto& record = subscriptions.at(it->second.filter);
                             record.state = "pending-timeout";
-                            result.update(record.view(it->second.agent));
+                            result.update(record.view(it->second.agent, mqtt != nullptr));
                             result.update({{"committed", true}, {"operationRevision", it->second.revision}});
                         }
                         if (waiting) {
@@ -704,7 +699,7 @@ namespace mqtt::mqttmcp::lib {
                 if (filter.empty()) {
                     reply->result(ToolResult::toolError(reason));
                 } else {
-                    auto result = subscriptions.at(filter).view(agentRole(*context));
+                    auto result = subscriptions.at(filter).view(agentRole(*context), mqtt != nullptr);
                     result["committed"] = false;
                     reply->result(subscriptionError(reason, std::move(result)));
                 }
@@ -748,7 +743,7 @@ namespace mqtt::mqttmcp::lib {
                 if (record.revision != operation.revision) {
                     reconcile(operation.filter);
                 }
-                result.update(record.view(operation.agent));
+                result.update(record.view(operation.agent, mqtt != nullptr));
                 result.update({{"committed", !operation.agent || operation.withdrawal || record.commission.has_value()},
                                {"operationRevision", operation.revision}});
                 if (code == 0x80 && operation.withdrawal) {
@@ -797,7 +792,7 @@ namespace mqtt::mqttmcp::lib {
                 if (const auto reply = std::move(operation.reply)) {
                     Json result{{"status", "disconnected_unknown"}, {"packetId", id}};
                     if (!operation.filter.empty()) {
-                        result.update(subscriptions.at(operation.filter).view(operation.agent));
+                        result.update(subscriptions.at(operation.filter).view(operation.agent, mqtt != nullptr));
                         result.update({{"committed", true}, {"operationRevision", operation.revision}});
                     }
                     reply->result(ToolResult::json(std::move(result)));

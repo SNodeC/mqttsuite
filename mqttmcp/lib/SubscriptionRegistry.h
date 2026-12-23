@@ -63,19 +63,21 @@ namespace mqtt::mqttmcp::lib {
             return state == "pending" || state == "pending-timeout";
         }
 
-        nlohmann::json view(bool forAgent) const {
+        nlohmann::json view(bool forAgent, bool connected) const {
             const bool wanted = forAgent ? commission.has_value() : desired;
+            const auto requested = target();
+            const auto roleState = !wanted && requested ? "inactive" : state == "unknown" || (wanted && !connected) ? "unavailable" : state;
             nlohmann::json result{{"desired", wanted},
                                   {"qos", forAgent ? (commission ? commission->qos : 0) : qoS},
                                   {"revision", revision},
                                   {"pending", pending()},
-                                  {"state", state == "unknown" ? "unavailable" : state},
+                                  {"state", roleState},
                                   {"reconciliationOutstanding", state == "unavailable" || state == "unknown"}};
             if (forAgent && commission) {
                 result["source"] = commission->source;
                 result["owner"] = commission->configured ? "configuration" : "agent";
             }
-            if (const auto requested = target()) {
+            if (requested) {
                 result["effectiveQos"] = *requested;
             }
             if (confirmed) {

@@ -50,10 +50,11 @@ class Reconcile(unittest.TestCase):
         if sabotage:
             (self.root / "session.commissions.tmp").rmdir()
 
-    def start(self, configured=None):
+    def start(self, configured=None, timeout=10000):
         args = options(self.root, wait=0, grants=["dynamic"], commissions=[] if configured is None else
                        [("dynamic", 7, "input", configured, "false", 8192, 8192)])
         args = args[:args.index("--subscribe")] + args[args.index("--allow-subscribe"):]
+        args[:0] = ["--ack-timeout-ms", str(timeout)]
         args += ["session", "--retain-session", "--session-store", str(self.root / "session")]
         self.process = application(self.root, self.listener.getsockname()[1], "http", MODERN, args)
         self.user = self.stack.enter_context(self.process)
@@ -89,6 +90,51 @@ class Reconcile(unittest.TestCase):
         read = self.submit(agent, qos)
         self.ack(qos, qos)
         assert read()["structuredContent"]["status"] == "acknowledged"
+
+    def check_projection(self, reply, status, agent=True):
+        state = reply["structuredContent"]
+        self.assertEqual(state["status"], status)
+        projected = {k: v for k, v in state.items() if k not in ("status", "packetId", "committed", "operationRevision")}
+        self.assertEqual(dict(projected, filter="dynamic"), self.view(agent))
+        self.assertFalse(state["desired"])
+        self.assertEqual(state["state"], "inactive")
+        self.assertEqual(state["effectiveQos"], 1)
+        return state
+
+    def test_shared_withdrawal(self):
+        self.start()
+        self.connack()
+        self.commit(False, 1)
+        self.assertEqual(self.submit(qos=1)()["structuredContent"]["status"], "acknowledged")
+        with self.subTest("immediate"):
+            self.check_projection(self.submit(qos=None)(), "acknowledged")
+        with self.subTest("idempotent"):
+            self.check_projection(self.submit(qos=None)(), "committed")
+        self.submit(qos=1)()
+        with self.subTest("ordinary"):
+            self.check_projection(self.submit(False, None)(), "acknowledged", False)
+
+    def test_withdrawal_projection(self):
+        for path in ("acknowledged", "timeout_unknown", "refused", "disconnected_unknown"):
+            with self.subTest(path=path), ExitStack() as stack:
+                self.stack = stack
+                self.start(timeout=500 if path == "timeout_unknown" else 10000)
+                self.connack()
+                self.commit(False, 1)
+                self.commit()
+                read = self.submit(qos=None)
+                if path in ("acknowledged", "refused"):
+                    self.ack(1, 0 if path == "acknowledged" else 128)
+                else:
+                    self.assertEqual(receive(self.peer)[1][2:], text("dynamic") + b"\x01")
+                    if path == "disconnected_unknown":
+                        self.peer.close()
+                state = self.check_projection(read(), "committed" if path == "refused" else path)
+                self.assertEqual((state["appliedQos"], state["grantedQos"]), (1, 0) if path == "acknowledged" else (2, 2))
+                self.assertEqual(state["pending"], path == "timeout_unknown")
+                self.assertEqual(state["reconciliationOutstanding"], path == "disconnected_unknown")
+                if path == "disconnected_unknown":
+                    self.assertEqual(self.view(False)["state"], "unavailable")
 
     def test_withdrawal(self):
         self.start()
