@@ -15,7 +15,7 @@ from http.server import HTTPServer
 
 from broker_smoke import broker, receive, send, text
 from mqttmcp_aisuite import Responses
-from mqttmcp_test import Client, MODERN, certificate, wait_until
+from mqttmcp_test import Client, MODERN, application, certificate, wait_until
 
 
 def configure(directory, broker_port, model, endpoint, native=False, publish=False):
@@ -35,11 +35,10 @@ requires_openai_auth = false
 supports_websockets = false
 [analytics]
 enabled = false
-[mcp_servers.mqtt]
-url = "{endpoint}"
-bearer_token_env_var = "FIXTURE_MCP"
-tool_timeout_sec = 15
 """)
+    if endpoint:
+        with (home / "config.toml").open("a") as profile:
+            profile.write(f'[mcp_servers.mqtt]\nurl = "{endpoint}"\nbearer_token_env_var = "FIXTURE_MCP"\ntool_timeout_sec = 15\n')
     if publish:
         with (home / "config.toml").open("a") as profile:
             profile.write('[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n')
@@ -91,6 +90,77 @@ class Model(Responses):
 
 
 class Integration(unittest.TestCase):
+    def test_stdio_shared_bridge(self):
+        self.stdio_agent(False)
+
+    def test_stdio_child_bridge(self):
+        self.stdio_agent(True)
+
+    def stdio_agent(self, private):
+        # The fixture owns the MCP pipes. No second registration in the provider profile.
+        with ExitStack() as stack:
+            root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+            directory = root / "operator"
+            directory.mkdir(mode=0o700)
+            server = stack.enter_context(HTTPServer(("127.0.0.1", 0), Model))
+            server.timeout = 10
+            publisher, port, _ = stack.enter_context(broker(root))
+            env = configure(directory, port, server, None)
+            config = directory / "agent.json"
+            config.write_text(json.dumps(dict(transport="stdio" if private else "unix", policy="turn", startupMs=-1,
+                conversation="new", workspace=str(root / "operator-workspace"), allowSubscribe=["test/in"],
+                commissions=[dict(source=1, name="sensor", filter="test/in")])))
+            frontend = root / "frontend.sock"
+            bridge = [str(Path(sys.argv[3]).resolve()), "--config-file", "/dev/null", "codex",
+                      "--bridge-first-frontend-controller=false"]
+            args = ["--agent-config", str(config)]
+            if private:
+                provider = root / "provider.sock"
+                command = [sys.argv[4], "app-server", "--listen", "unix://" + str(provider)]
+                bridge += ["--app-server-transport", "unix", "codex-bridge-app-server-unix", "remote",
+                           "--sun-path", str(provider)]
+            else:
+                bridge += ["--app-server-executable", sys.argv[4], "--codex-home", env["CODEX_HOME"]]
+            bridge += ["codex-bridge", "local", "--sun-path", str(frontend), "codex-bridge-stdio", "--disabled=false"]
+            if private:
+                args += ["agent-stdio", "remote", "--exec", " ".join(map(json.dumps, bridge))]
+            else:
+                command = bridge
+                args += ["agent-unix", "remote", "--sun-path", str(frontend)]
+            process = stack.enter_context(subprocess.Popen(command, cwd=directory, env=env, stdin=subprocess.PIPE,
+                                                          stdout=subprocess.PIPE, bufsize=0, stderr=stack.enter_context(tempfile.TemporaryFile())))
+            stack.callback(process.terminate)
+            wait_until((provider if private else frontend).exists)
+            with application(directory, port, "stdio", MODERN, args) as agent:
+                def status():
+                    return agent.tool("mqtt_status")["agent"]
+
+                wait_until(lambda: status()["bindingReady"] and
+                           agent.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
+                self.assertTrue(status()["controller"])
+                self.assertTrue(status()["conversation"] not in ("", "new"))
+                if private:
+                    ui = stack.enter_context(socket.socket(socket.AF_UNIX))
+                    ui.settimeout(4)
+                    ui.connect(str(frontend))
+                    events = stack.enter_context(ui.makefile("rb", buffering=0))
+                else:
+                    events = process.stdout
+                self.assertEqual(json.loads(events.readline())["role"], "observer")
+                send(publisher, 0x30, text("test/in") + b"stdio-turn")
+                server.handle_request()
+                item, = [i for i in server.inputs if i.get("name") == "sensor"]
+                self.assertEqual(json.loads(item["output"])["payload"], "stdio-turn")
+                wait_until(lambda: status()["completed"] == 1)
+                self.assertEqual(status()["started"], 1)
+                for method in ("turn/started", "turn/completed"):
+                    event = {}
+                    while event.get("method") != method:
+                        self.assertTrue(select.select([events], [], [], 4)[0], method)
+                        event = json.loads(events.readline()).get("payload", {})
+                    self.assertEqual(event["params"]["threadId"], status()["conversation"])
+            self.assertIsNone(process.poll())
+
     def test_responses(self):
         self.exercise(False, False)
 

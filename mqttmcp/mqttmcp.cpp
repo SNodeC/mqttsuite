@@ -59,13 +59,14 @@
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <nlohmann/json.hpp>
-#include <optional>
 #include <stdexcept>
 #include <string> // IWYU pragma: keep  // std::getline and std::string
 #include <sys/stat.h>
 #include <system_error>
 #include <unistd.h>
+#include <utility>
 
 #endif
 
@@ -185,12 +186,15 @@ int main(int argc, char* argv[]) {
         settings->Instance::forceUnrequired();
         settings->Connection::setReadTimeout(0)->setWriteTimeout(0);
         settings->Connection::setMaximumWriteQueueBytes(2 * frameBytes);
+
+        return settings;
     };
     const auto stream = [&](auto& instance) {
-        prepare(instance);
-        auto* settings = instance.getConfig();
+        auto* settings = prepare(instance);
         settings->setRetry()->setRetryTries(0)->setRetryTimeout(1)->setRetryBase(2)->setRetryLimit(60);
         settings->setReconnect();
+
+        return settings;
     };
     net::stdio::stream::Client<Factory, bridge::ClientConnection&, std::size_t> child("agent-stdio", connection, std::size_t(frameBytes));
     prepare(child);
@@ -199,8 +203,7 @@ int main(int argc, char* argv[]) {
     int delay = 1;
     net::un::stream::legacy::SocketClient<Factory, bridge::ClientConnection&, std::size_t> local(
         "agent-unix", connection, std::size_t(frameBytes));
-    local.getConfig()->Remote::setSunPath(ai::openai::codex::protocol::defaultFrontendSocketPath());
-    stream(local);
+    stream(local)->Remote::setSunPath(ai::openai::codex::protocol::defaultFrontendSocketPath());
 #ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
     bridge::linkWebSocketClient();
     auto webSocket = std::make_shared<bridge::WebSocketBinding>(connection, frameBytes);
@@ -213,38 +216,30 @@ int main(int argc, char* argv[]) {
 #endif
     net::in::stream::legacy::SocketClient<Factory, bridge::ClientConnection&, std::size_t> tcp4(
         "agent-tcp4", connection, std::size_t(frameBytes));
-    tcp4.getConfig()->Remote::setHost("127.0.0.1");
-    stream(tcp4);
+    stream(tcp4)->Remote::setHost("127.0.0.1");
     net::in6::stream::legacy::SocketClient<Factory, bridge::ClientConnection&, std::size_t> tcp6(
         "agent-tcp6", connection, std::size_t(frameBytes));
-    tcp6.getConfig()->Remote::setHost("::1");
-    stream(tcp6);
+    stream(tcp6)->Remote::setHost("::1");
     net::in::stream::tls::SocketClient<Factory, bridge::ClientConnection&, std::size_t> tls4(
         "agent-tls4", connection, std::size_t(frameBytes));
-    tls4.getConfig()->Remote::setHost("127.0.0.1");
-    stream(tls4);
+    stream(tls4)->Remote::setHost("127.0.0.1");
     net::in6::stream::tls::SocketClient<Factory, bridge::ClientConnection&, std::size_t> tls6(
         "agent-tls6", connection, std::size_t(frameBytes));
-    tls6.getConfig()->Remote::setHost("::1");
-    stream(tls6);
+    stream(tls6)->Remote::setHost("::1");
 #ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
     bridge::WebSocketHttpClient<net::in::stream::legacy::SocketClient> ws4("agent-ws4", upgrade, end, webSocket);
-    ws4.getConfig()->Remote::setHost("127.0.0.1");
-    stream(ws4);
+    stream(ws4)->Remote::setHost("127.0.0.1");
     bridge::WebSocketHttpClient<net::in6::stream::legacy::SocketClient> ws6("agent-ws6", upgrade, end, webSocket);
-    ws6.getConfig()->Remote::setHost("::1");
-    stream(ws6);
+    stream(ws6)->Remote::setHost("::1");
     bridge::WebSocketHttpClient<net::in::stream::tls::SocketClient> wss4("agent-wss4", upgrade, end, webSocket);
-    wss4.getConfig()->Remote::setHost("127.0.0.1");
-    stream(wss4);
+    stream(wss4)->Remote::setHost("127.0.0.1");
     bridge::WebSocketHttpClient<net::in6::stream::tls::SocketClient> wss6("agent-wss6", upgrade, end, webSocket);
-    wss6.getConfig()->Remote::setHost("::1");
-    stream(wss6);
+    stream(wss6)->Remote::setHost("::1");
 #endif
 
 #endif
 
-    const auto connectBroker = [&] {
+    std::function<void()> connectBroker = [&] {
         const auto onConnect = [](const auto& address, const core::socket::State& state) {
             if (state != core::socket::State::OK) {
                 mqttsuite::log::mcpLog().warn() << "MQTT " << address.toString() << ": " << state.what();
@@ -277,17 +272,19 @@ int main(int argc, char* argv[]) {
                     throw std::invalid_argument("MQTT password requires --username");
                 }
                 mqttMcp.configure(session->getQoS());
-                const auto token = config->getTransport() == "stdio" ? std::string{} : credential(config->getTokenFile());
+                const bool stdioTransport = config->getTransport() == "stdio";
+                const auto token = stdioTransport ? std::string{} : credential(config->getTokenFile());
                 std::string agent;
 #ifdef MQTTMCP_AGENT
                 const auto tokenFile = config->getAgentTokenFile();
                 const bool enabled = !config->getAgentConfig().empty();
                 if (enabled || !tokenFile.empty()) {
-                    if (config->getTransport() == "stdio" || !enabled || tokenFile.empty()) {
-                        throw std::invalid_argument("Agent requires HTTP(S), --agent-config and --agent-token-file");
+                    if (!enabled || stdioTransport != tokenFile.empty()) {
+                        throw std::invalid_argument(
+                            "Agent requires HTTP(S) with --agent-config and --agent-token-file or stdio with --agent-config only");
                     }
-                    agent = credential(tokenFile);
-                    if (agent == token) {
+                    agent = stdioTransport ? std::string{} : credential(tokenFile);
+                    if (!stdioTransport && agent == token) {
                         throw std::invalid_argument("Agent and ordinary bearer credentials must differ");
                     }
                     observer.configure(*config, *session);
@@ -337,8 +334,8 @@ int main(int argc, char* argv[]) {
                     if (state == core::socket::State::OK) {
                         mqttsuite::log::mcpLog().info() << "MCP ready on " << address.toString();
 #ifdef MQTTMCP_AGENT
-                        if (mqttMcp.observer && state.successfulCount == 1) {
-                            observer.start(connectBroker);
+                        if (mqttMcp.observer && connectBroker) {
+                            observer.start(std::exchange(connectBroker, {}));
                             launch();
                         }
 #endif
@@ -347,7 +344,7 @@ int main(int argc, char* argv[]) {
                         mqttMcp.fail();
                     }
                 };
-                if (config->getTransport() == "stdio") {
+                if (stdioTransport) {
                     stdio.attach(STDIN_FILENO, output.getFd(), onStatus);
                 } else {
                     using namespace mcp::server::http;

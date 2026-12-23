@@ -29,7 +29,9 @@
 #include <map>
 #include <memory>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #endif
@@ -93,6 +95,7 @@ namespace mqtt::mqttmcp::lib {
             core::timer::Timer timeout;
         };
 
+        std::string_view role(const std::optional<mcp::Principal>& principal) const;
         void registerTools(std::uint8_t defaultQoS, const std::vector<std::string>& publishFilters);
         void registerObservations();
         void offerClaude(const std::string& content);

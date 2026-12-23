@@ -28,15 +28,18 @@ def role(client):
     return agent
 
 
-def options(root, **settings):
+def options(root, stdio=False, **settings):
     config = root / "agent.json"
-    token = root / "agent-token"
-    token.write_text("agent\n")
+    credentials = []
+    if not stdio:
+        token = root / "agent-token"
+        token.write_text("agent\n")
+        credentials = ["--agent-token-file", str(token)]
     policy = dict(conversation="alpha", policy="turn", intervalMs=100, allowSubscribe=["in", "only", "+", "out", "dynamic"],
                   commissions=[dict(source=7, filter="in", name="greenhouse"), dict(source=8, filter="only", name="pump")])
     policy.update(settings)
     config.write_text(json.dumps(policy))
-    return ["--agent-config", str(config), "--agent-token-file", str(token), "--allow-publish", "out",
+    return ["--agent-config", str(config), *credentials, "--allow-publish", "out",
             "--subscribe", "in", "--resource", "in", "--allow-subscribe", "dynamic", "--max-messages", "1",
             "agent-unix", "remote", "--sun-path", str(root / "bridge")]
 
@@ -82,6 +85,37 @@ class Distribution(unittest.TestCase):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
+
+    def test_stdio_agent(self):
+        for revision in (LEGACY, MODERN):
+            with self.subTest(revision=revision), tempfile.TemporaryDirectory(dir=self.root) as work:
+                root = Path(work)
+                with socket.socket(socket.AF_UNIX) as listener, broker(root) as (publisher, port, _):
+                    listener.bind(str(root / "bridge"))
+                    listener.listen()
+                    listener.settimeout(4)
+                    args = options(root, stdio=True, startupMs=-1)
+                    with application(root, port, "stdio", revision, args) as agent:
+                        stream, turn = bridge(listener)
+                        with stream:
+                            def ready():
+                                return any(s["filter"] == "in" and s["state"] == "active" and s["source"] == 7
+                                           for s in agent.tool("mqtt_subscriptions")["subscriptions"])
+
+                            wait_until(ready)
+                            status = agent.tool("mqtt_status")
+                            assert status["agent"]["bindingReady"] and "buffered" not in status
+                            assert not agent.call("resources/list")["resources"]
+                            assert not agent.call("resources/templates/list")["resourceTemplates"]
+                            uri = {"uri": "mqtt://latest/topic-in"}
+                            assert "error" in agent.read(agent.submit("resources/read", uri))
+                            for name in ("mqtt_wait", "mqtt_peek"):
+                                assert agent.call("tools/call", {"name": name, "arguments": {}})["isError"]
+                            assert agent.tool("mqtt_subscribe", filter="dynamic")["status"] == "acknowledged"
+                            assert agent.tool("mqtt_unsubscribe", filter="dynamic")["status"] == "acknowledged"
+                            send(publisher, 0x30, text("in") + b"stdio")
+                            assert turn("greenhouse")["payload"] == "stdio"
+                            wait_until(lambda: agent.tool("mqtt_status")["agent"]["started"] == 1)
 
     def test_modern(self):
         self.exercise(MODERN, "http")
@@ -304,10 +338,13 @@ class Distribution(unittest.TestCase):
             assert proc.returncode == 1 and reason in proc.stderr + proc.stdout, proc.stderr
 
         invalid(["--agent-token-file", str(token)], b"Agent requires HTTP(S)")
+        invalid(["--agent-config", str(token)], b"--agent-token-file")
         invalid(["--agent-config", str(token), "--agent-token-file", str(token)], b"credentials must differ")
         invalid(options(self.root, allowSubscribe=["in/#"]), b"No exact agent grant for in")
         invalid(options(self.root, commissions=[dict(source=3, name="fan", filter="out")]), b"intersects publication grant")
         invalid(options(self.root, capacity=1025), b"Invalid agent setting capacity")
+        command = [sys.argv[2], "--config-file", "/dev/null", "mcp", "--transport", "stdio"]
+        invalid(options(self.root), b"stdio with --agent-config only")
 
     def test_retained_resubscribe(self):
         with broker(self.root) as (publisher, port, _):

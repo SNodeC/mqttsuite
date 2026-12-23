@@ -139,10 +139,9 @@ def application(directory, broker_port, transport, revision, extra=(), failure=F
             cert, key = certificate(directory)
             command += ["tls", "--cert", cert, "--cert-key", key]
             tls = ssl.create_default_context(cafile=cert)
-    with tempfile.TemporaryFile() as log:
-        process = subprocess.Popen(command, cwd=directory, stdin=stdin, stderr=log,
-                                   stdout=log if port else subprocess.PIPE,
-                                   env=dict(os.environ, XDG_CONFIG_HOME=str(directory), XDG_STATE_HOME=str(directory)))
+    with tempfile.TemporaryFile() as log, subprocess.Popen(
+            command, cwd=directory, stdin=stdin, stderr=log, stdout=log if port else subprocess.PIPE,
+            env=dict(os.environ, XDG_CONFIG_HOME=str(directory), XDG_STATE_HOME=str(directory))) as process:
         try:
             client = Client(process, port, tls, revision)
             if port:

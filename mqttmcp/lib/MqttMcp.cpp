@@ -107,10 +107,15 @@ namespace mqtt::mqttmcp::lib {
         registerObservations();
     }
 
-    static bool agentRole(const ToolCall& call) {
-        const auto& principal = call.context.getPrincipal();
+    std::string_view MqttMcp::role(const std::optional<mcp::Principal>& principal) const {
+        std::string_view local = "mqttmcp";
+#ifdef MQTTMCP_AGENT
+        if (observer) {
+            local = "agent";
+        }
+#endif
 
-        return principal && principal->subject == "agent";
+        return principal ? std::string_view(principal->subject) : config.getTransport() == "stdio" ? local : "";
     }
 
     void MqttMcp::registerTools(std::uint8_t defaultQoS, const std::vector<std::string>& publishFilters) {
@@ -165,7 +170,7 @@ namespace mqtt::mqttmcp::lib {
                                        {"rejection", rejection},
                                        {"pending", mqtt ? mqtt->pendingTransactions() : 0},
                                        {"mcpReady", true}};
-                        if (!agentRole(call)) {
+                        if (role(call.context.getPrincipal()) == "mqttmcp") {
                             result.update({{"buffered", inbox.size()},
                                            {"bytes", bufferedBytes},
                                            {"dropped", dropped},
@@ -243,8 +248,8 @@ namespace mqtt::mqttmcp::lib {
                      .annotations = readOnly},
                     [this](const ToolCall& call, const Reply& reply) {
                         Json entries = Json::array();
+                        const bool agent = role(call.context.getPrincipal()) == "agent";
                         for (const auto& [filter, subscription] : subscriptions) {
-                            const bool agent = agentRole(call);
                             if (agent ? subscription.agent : subscription.ordinary) {
                                 const auto& commission = subscription.commission;
                                 const bool desired = agent ? commission.has_value() : subscription.desired;
@@ -344,8 +349,8 @@ namespace mqtt::mqttmcp::lib {
             server
                 .extension({mcp::ProtocolEra::Initialization20251125, "claude/channel", {claudeMethod}, mcp::Extension::Policy::ServerOnly},
                            Json::object())
-                ->setExtensionAccess([](const auto& principal, const std::string&) {
-                    return !principal;
+                ->setExtensionAccess([this](const auto& principal, const std::string&) {
+                    return role(principal) == "mqttmcp";
                 })
                 ->onNotificationChannel([this](const auto&, const Json&, mcp::server::Server::NotificationSender sender) {
                     claude = std::move(sender);
@@ -377,11 +382,9 @@ namespace mqtt::mqttmcp::lib {
             server.resourceTemplate(
                 {pattern, "MQTT observations", "Percent-encode the entire configured MQTT topic as one variable", "application/json"},
                 read);
-            server.setResourceAccess(
-                [this, pattern, local = config.getTransport() == "stdio"](const auto& principal, const std::string& uri) {
-                    const bool authorized = local ? !principal : principal && principal->subject == "mqttmcp";
-                    return authorized && (uri == pattern || resources.contains(uri));
-                });
+            server.setResourceAccess([this, pattern](const auto& principal, const std::string& uri) {
+                return role(principal) == "mqttmcp" && (uri == pattern || resources.contains(uri));
+            });
         }
     }
 
@@ -392,8 +395,7 @@ namespace mqtt::mqttmcp::lib {
 
     void MqttMcp::receive(const ToolCall& call, const Reply& reply, bool peek, unsigned timeout) {
         const auto filter = call.arguments.value("filter", "");
-        const auto& principal = call.context.getPrincipal();
-        const bool ordinary = config.getTransport() == "stdio" ? !principal : principal && principal->subject == "mqttmcp";
+        const bool ordinary = role(call.context.getPrincipal()) == "mqttmcp";
         if (!ordinary || (!filter.empty() && (!subscriptions.contains(filter) || !subscriptions.at(filter).ordinary))) {
             reply->result(ToolResult::toolError("Unauthorized reception filter"));
         } else {
@@ -569,7 +571,7 @@ namespace mqtt::mqttmcp::lib {
     void MqttMcp::change(const ToolCall& call, const Reply& reply, bool desired, std::uint8_t qos) {
         const auto filter = call.arguments.at("filter").get<std::string>();
         const auto it = subscriptions.find(filter);
-        const bool agent = agentRole(call);
+        const bool agent = role(call.context.getPrincipal()) == "agent";
         std::string error;
         if (it == subscriptions.end() || !(agent ? it->second.agent : it->second.ordinary)) {
             error = "Unauthorized subscription filter";
