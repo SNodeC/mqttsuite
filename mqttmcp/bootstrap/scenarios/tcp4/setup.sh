@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/../common/setup.bash"
+
+prepare_profile A5 "$@"
+create_tokens
+write_http_agent
+register_http http://127.0.0.1:3337/mcp
