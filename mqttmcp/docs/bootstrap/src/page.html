@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:">
+<title>MQTTMCP · Bootstrap</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112f44;--teal:#006958;--blue:#245aa0;--muted:#516779;--line:#d5e0e6;--mint:#e5f5ee}
+body{margin:0;background:#f2f6f8;color:var(--ink);font:15px/1.53 Inter,system-ui,sans-serif}
+nav{background:var(--ink);color:white}
+main,nav>div{max-width:1320px;padding:0 32px;margin:auto}
+nav>div,header,.row,.tabs,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav>div{min-height:70px;padding-block:12px}
+.brand{font-weight:750;font-size:21px;letter-spacing:-.7px;display:flex;align-items:center;gap:10px}
+.brand span{font-weight:400;color:#c0d0dc}
+nav small{color:#c3dbdf}
+nav button{background:transparent;color:#bfd0de}
+nav button[aria-pressed=true]{background:#28485c;color:white}
+.space{margin-right:auto}
+main{padding-top:27px;padding-bottom:72px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(23px,2.1vw,32px);letter-spacing:-.9px;line-height:1.24}
+h2{font-size:21px;letter-spacing:-.45px}
+h3{font-size:16px}
+small,.small{font-size:13px;font-weight:450;color:var(--muted)}
+button,select,input,textarea{font:inherit;color:inherit;border:1px solid #becfd9;border-radius:7px;max-width:100%;padding:9px 11px;background:white}
+button,select,summary,input[type=checkbox]{cursor:pointer}
+button{border:none;background:#edf3f7;font-size:14px;font-weight:650;padding:9px 15px}
+button:hover{filter:brightness(.94)}
+button:disabled,select:disabled{opacity:.52;cursor:default}
+.primary{color:white;background:var(--teal)}
+:focus-visible{outline:3px solid #55b8ac;outline-offset:2px}
+[hidden]{display:none!important}
+select{font-weight:600;min-width:0}
+select,input:not([type=checkbox]){width:100%}
+input[type=checkbox]{accent-color:var(--teal);width:17px;height:17px;margin:0 8px 0 0;vertical-align:middle}
+label{display:block;font-weight:620;font-size:14px}
+label span,label small{display:block}
+label small{margin-top:5px}
+label span{margin-bottom:5px}
+.kicker{font-size:12px;color:var(--teal);text-transform:uppercase;font-weight:750;letter-spacing:1.2px;margin-bottom:6px}
+.choose{display:grid;grid-template-columns:1.65fr 1fr .85fr;gap:16px;align-items:start}
+.choose select{height:44px}
+.panel,details{background:#fff;border-radius:12px;border:1px solid var(--line);min-width:0}
+.panel{padding:22px 25px;margin-top:18px}
+#overview{margin:20px 0 0}
+#overview header{justify-content:space-between}
+#modeNote{font-size:13px;color:var(--muted);margin:7px 0 0}
+#figure{max-width:1070px;margin:18px auto 10px;overflow:auto}
+#figure svg{width:100%;height:auto;min-width:670px;display:block}
+#description{color:var(--muted)}
+.badge{background:var(--mint);color:var(--teal);border-radius:5px;padding:5px 10px;font-weight:650;font-size:13px}
+#layout{display:grid;gap:20px;align-items:start;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr)}
+#layout.editing{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+#layout>div,#layout>section{min-width:0}
+.editing #results{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+summary{font-size:16px;font-weight:650;padding:16px 19px}
+details{margin-top:12px}
+details[open] summary{color:var(--teal);border-bottom:1px solid var(--line)}
+.fields{padding:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.wide,textarea,.hint,.fields h3,.fields .row{grid-column:1/-1}
+.hint,aside{border-radius:7px;padding:13px 15px;background:#edf4fc;color:#224c7c;font-size:14px;overflow-wrap:anywhere}
+.warn,#errors{background:#fff3dd;color:#873f04}
+#errors{margin:14px 0}
+textarea,pre,code{font:13px/1.6 "DejaVu Sans Mono",monospace}
+textarea{width:100%;min-height:140px;padding:12px;resize:vertical}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f8;border-left:3px solid #2b629c;border-radius:4px;padding:12px;margin:10px 0 0}
+code,li,p,label{overflow-wrap:anywhere}
+.bar{margin-top:22px}
+.action{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.action p,#results p,#guide p{margin:8px 0}
+.action header{justify-content:space-between}
+.action button{padding:6px 12px}
+.tabs{gap:4px;border-bottom:1px solid var(--line);margin:14px 0}
+.tabs button{background:transparent;border-radius:0;color:var(--muted);border-bottom:3px solid transparent;padding:8px 10px}
+.tabs button[aria-pressed=true]{color:var(--teal);border-color:var(--teal)}
+#preview{max-height:46vh;overflow:auto}
+li{margin:8px 0}
+ul,ol{padding-left:22px;margin:10px 0}
+#file{margin:12px 0}
+#guide details{margin-top:16px}
+#guide details>div{padding:0 15px 15px}
+#guide h3{margin-top:16px}
+input:invalid{border-color:#ad4913}
+@media(max-width:940px){main,nav>div{padding-inline:16px}#layout,#layout.editing{grid-template-columns:100%}.editing #results{position:static;max-height:none}.choose{grid-template-columns:1fr 1fr}.choose label:first-child{grid-column:1/-1}nav small{display:none}.panel{padding:16px}}
+@media(max-width:550px){#figure:after{content:"Scroll the diagram horizontally";color:var(--muted);font-size:12px}.brand{width:100%}.choose,.fields{grid-template-columns:100%}#figure svg{min-width:600px}.tabs button{padding:8px 6px}.row,header{gap:8px}.panel{padding:13px}nav button{padding:7px 11px}}
+@media print{body{background:white}button,nav,.choose,#settings{display:none}#layout,#layout.editing{display:block}#results{position:static!important;max-height:none!important}#figure svg{min-width:0}pre,.action{break-inside:avoid}}
+@page{size:A4;margin:13mm}
+</style>
+</head>
+<body>
+<nav><div>
+<div class="brand space"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 16h9V6h9M16 16v10h9" fill="none" stroke="#77ddc2" stroke-width="2.5"/><g fill="#77ddc2"><circle cx="7" cy="16" r="4"/><circle cx="25" cy="6" r="4"/><circle cx="25" cy="26" r="4"/></g></svg>MQTTMCP <span>Bootstrap</span></div>
+<small>Offline edition</small><button id="read">Guide</button><button id="edit">Generate scripts</button>
+</div></nav>
+<main>
+<div class="choose">
+<label><span>Startup topology</span><select id="topology"></select></label>
+<label><span>Operating mode</span><select id="mode"></select></label>
+<label><span>Transport preset</span><select id="preset"></select></label>
+</div>
+<p id="modeNote"></p>
+<section class="panel" id="overview">
+<header><div class="space"><div id="kicker" class="kicker"></div><h1 id="title"></h1></div><div class="row"><span id="terminals" class="badge"></span><button class="primary" id="configure">Configure this scenario</button></div></header>
+<div id="figure"></div><p id="description"></p>
+</section>
+<div id="layout">
+<div id="guide" class="panel"></div>
+<div id="settings" hidden><div class="bar"><h2 class="space">Configuration</h2><button id="reset">Reset to preset</button></div>
+<form autocomplete="off" id="fields"></form></div>
+<section id="results" class="panel">
+<header><h2 class="space">Startup scripts</h2><button class="primary" id="download">Download ZIP</button></header>
+<div class="tabs"><button id="order">Startup order</button><button id="files">Files</button><button id="checks">Checks</button></div>
+<div id="errors" role="alert" hidden></div>
+<div id="output"></div>
+</section>
+</div>
+</main>
+<script>
+/* SOURCE */
+</script>
+</body></html>

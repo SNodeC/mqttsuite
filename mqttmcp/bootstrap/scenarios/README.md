@@ -1,117 +1,96 @@
 # MQTTMCP bootstrap scenarios
 
-Pick a directory from the table. Run its `setup.sh` once. Each numbered script runs in a separate foreground terminal and loads the same saved profile and thread. Use `check.sh` in the setup terminal. Lines starting with `+` show the expanded command arguments before execution. Tokens stay in private files and environment variables. Start, exit and failure messages go to stderr.
+[Interactive guide and script generator](../../docs/bootstrap/MQTTMCP-bootstrap.html) · [PDF](../../docs/bootstrap/MQTTMCP-bootstrap.pdf) · [Markdown](../../docs/bootstrap/MQTTMCP-bootstrap.md) · [Download all scripts and guides](../../docs/bootstrap/MQTTMCP-bootstrap.zip)
 
-## What triggers a reply
+Download the HTML file and open it locally. Select the topology and mode, then choose **Generate scripts** to edit the settings and instructions. The browser builds a ZIP offline. In the checkout you can run the defaults directly.
 
-**A1–A11 and all transport variants except httpsP** commission `test/in/#` for inference. Each new matching observation starts an agent turn when the binding is ready and capacity permits. Only `test/out/#` is granted for publication. The grant belongs to the MQTTMCP server and applies to its authorized callers. The isolated Codex profile preapproves the `mqtt_publish` tool specifically. Use a broker where the example topics are reserved for these tests. Agents sharing this broker and filter can each answer the same input.
+## Start one scenario
 
-Setup writes the base instructions, developer instructions, workspace `AGENTS.md` and [mqtt-reading skill](common/mqtt-reading/SKILL.md) before the opening prompt. The first turn says `Ready.` without publishing. For subsequent readings the model should call `mqtt_publish` once with QoS 1 and retain disabled. The model chooses the call. A completed inference alone does not confirm delivery. Check the subscriber and the tool result in the conversation.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL and an existing MQTT broker on 127.0.0.1 port 1883. Check the executable paths in setup.sh. Use snodec-mcp-client for the HTTP check and Python websockets with its sync API for the optional session client in 11.1.
 
-**Existing profiles** keep their saved instructions and grants. An observation-only profile needs fresh setup to use the reply examples. Stop its terminals first and preserve its private directory before creating a new profile. Never repeat an unresolved thread creation.
+Run setup.sh once. It creates a private profile, signs in, sends one opening turn, saves the new thread ID and registers mqtt. The first turn says Ready without publishing. For device login use --device-auth. Never repeat an uncertain thread creation. Keep the saved directory and skip setup on restart.
 
-**P1–P8 and httpsP** use ordinary MCP tools. They subscribe to `test/in` without an output grant and require a prompt.
-
-## A1 from scratch
-
-Use Bash on the desktop with a running MQTT broker at `127.0.0.1:1883`. The setup terminal runs these commands.
+For example, in **09.1** MQTTMCP starts the bridge and the bridge starts the app-server. In the setup terminal run
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/A1
+cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/09/agent
 ./setup.sh
 ```
 
-Setup prepares the private workspace, base and developer instructions and `AGENTS.md`, signs in to Codex and uses **one real model turn** to create and name the thread. It saves the returned ID, prepares the credentials and agent configuration, then registers MQTTMCP. No existing thread ID or running CodexUI is required.
-
-In terminal 1, start MQTTMCP. It launches the bridge and the bridge launches the app-server.
+In terminal 1 run
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/A1/01-mqttmcp.sh
+/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/09/agent/01-mqttmcp.sh
 ```
 
-In terminal 2, once the bridge is listening, open CodexUI.
+When the bridge is listening, in terminal 2 run
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/A1/02-codex-ui.sh
+/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/09/agent/02-codex-ui.sh
 ```
 
-Back in the setup terminal, inspect the saved thread, broker and subscriptions.
+Run `./check.sh` in the setup terminal. Right-click **MQTT 09.1** in CodexUI, choose **Copy thread ID** and compare it with the saved ID. Select that row and leave control with MQTTMCP. Verify the broker and subscription as well as agent.controller, providerReady, bindingReady and agent.conversation.
+
+## What triggers a reply
+
+In **.1** the agent starts turns for eligible observations on `test/in/#`. The server allows publication only on `test/out/#` and the private profile preapproves mqtt_publish. Reserve both trees for the example. Several sessions on the same filter can each answer. The model chooses the tool call. Confirm the actual result in the conversation and on the broker.
+
+Subscribe to `test/out/#` first. Publish `705 kPa` to `test/in/line1/pressure` at QoS 1 without retain. Look for `{"reading":"705 kPa","equivalent":"7.05 bar"}` on `test/out/line1/pressure`. The [skill](common/agent/SKILL.md) also covers temperature and voltage. Invalid readings should get an explanation without a publication.
+
+In **.2** publish to `test/in`, then ask CodexUI to use mqtt_peek with that filter. Ordinary tools grant no publication rights. Chapters 09 to 11 require the agent to start the bridge.
+
+## Terminal order
+
+Use one foreground terminal per numbered script. Wait for the listener before starting its client. For MCP over stdio let the app-server launch its child. In 11.1 run the session client only if the provider has yet to open the saved conversation. Stop in reverse order.
+
+| Topology and mode | Setup | Runtime terminals in order | Inspect |
+|---|---|---|---|
+| [01.1](01/agent/) | [setup](01/agent/setup.sh) | [01-codex-ui.sh](01/agent/01-codex-ui.sh) | [check](01/agent/check.sh) |
+| [01.2](01/tools/) | [setup](01/tools/setup.sh) | [01-codex-ui.sh](01/tools/01-codex-ui.sh) | [check](01/tools/check.sh) |
+| [02.1](02/agent/) | [setup](02/agent/setup.sh) | [01-mqttmcp.sh](02/agent/01-mqttmcp.sh) → [02-codex-ui.sh](02/agent/02-codex-ui.sh) | [check](02/agent/check.sh) |
+| [02.2](02/tools/) | [setup](02/tools/setup.sh) | [01-mqttmcp.sh](02/tools/01-mqttmcp.sh) → [02-codex-ui.sh](02/tools/02-codex-ui.sh) | [check](02/tools/check.sh) |
+| [02.2-https](02/tools/https/) | [setup](02/tools/https/setup.sh) | [01-mqttmcp.sh](02/tools/https/01-mqttmcp.sh) → [02-codex-ui.sh](02/tools/https/02-codex-ui.sh) | [check](02/tools/https/check.sh) |
+| [03.1](03/agent/) | [setup](03/agent/setup.sh) | [01-app-server.sh](03/agent/01-app-server.sh) → [02-codex-ui.sh](03/agent/02-codex-ui.sh) | [check](03/agent/check.sh) |
+| [03.2](03/tools/) | [setup](03/tools/setup.sh) | [01-app-server.sh](03/tools/01-app-server.sh) → [02-codex-ui.sh](03/tools/02-codex-ui.sh) | [check](03/tools/check.sh) |
+| [04.1](04/agent/) | [setup](04/agent/setup.sh) | [01-mqttmcp.sh](04/agent/01-mqttmcp.sh) → [02-app-server.sh](04/agent/02-app-server.sh) → [03-codex-ui.sh](04/agent/03-codex-ui.sh) | [check](04/agent/check.sh) |
+| [04.2](04/tools/) | [setup](04/tools/setup.sh) | [01-mqttmcp.sh](04/tools/01-mqttmcp.sh) → [02-app-server.sh](04/tools/02-app-server.sh) → [03-codex-ui.sh](04/tools/03-codex-ui.sh) | [check](04/tools/check.sh) |
+| [05.1](05/agent/) | [setup](05/agent/setup.sh) | [01-codex-bridge.sh](05/agent/01-codex-bridge.sh) → [02-codex-ui.sh](05/agent/02-codex-ui.sh) | [check](05/agent/check.sh) |
+| [05.2](05/tools/) | [setup](05/tools/setup.sh) | [01-codex-bridge.sh](05/tools/01-codex-bridge.sh) → [02-codex-ui.sh](05/tools/02-codex-ui.sh) | [check](05/tools/check.sh) |
+| [06.1](06/agent/) | [setup](06/agent/setup.sh) | [01-mqttmcp.sh](06/agent/01-mqttmcp.sh) → [02-codex-bridge.sh](06/agent/02-codex-bridge.sh) → [03-codex-ui.sh](06/agent/03-codex-ui.sh) | [check](06/agent/check.sh) |
+| [06.1-tcp4](06/agent/tcp4/) | [setup](06/agent/tcp4/setup.sh) | [01-mqttmcp.sh](06/agent/tcp4/01-mqttmcp.sh) → [02-codex-bridge.sh](06/agent/tcp4/02-codex-bridge.sh) → [03-codex-ui.sh](06/agent/tcp4/03-codex-ui.sh) | [check](06/agent/tcp4/check.sh) |
+| [06.1-tcp6](06/agent/tcp6/) | [setup](06/agent/tcp6/setup.sh) | [01-mqttmcp.sh](06/agent/tcp6/01-mqttmcp.sh) → [02-codex-bridge.sh](06/agent/tcp6/02-codex-bridge.sh) → [03-codex-ui.sh](06/agent/tcp6/03-codex-ui.sh) | [check](06/agent/tcp6/check.sh) |
+| [06.1-tls4](06/agent/tls4/) | [setup](06/agent/tls4/setup.sh) | [01-mqttmcp.sh](06/agent/tls4/01-mqttmcp.sh) → [02-codex-bridge.sh](06/agent/tls4/02-codex-bridge.sh) → [03-codex-ui.sh](06/agent/tls4/03-codex-ui.sh) | [check](06/agent/tls4/check.sh) |
+| [06.1-tls6](06/agent/tls6/) | [setup](06/agent/tls6/setup.sh) | [01-mqttmcp.sh](06/agent/tls6/01-mqttmcp.sh) → [02-codex-bridge.sh](06/agent/tls6/02-codex-bridge.sh) → [03-codex-ui.sh](06/agent/tls6/03-codex-ui.sh) | [check](06/agent/tls6/check.sh) |
+| [06.1-ws4](06/agent/ws4/) | [setup](06/agent/ws4/setup.sh) | [01-mqttmcp.sh](06/agent/ws4/01-mqttmcp.sh) → [02-codex-bridge.sh](06/agent/ws4/02-codex-bridge.sh) → [03-codex-ui.sh](06/agent/ws4/03-codex-ui.sh) | [check](06/agent/ws4/check.sh) |
+| [06.1-ws6](06/agent/ws6/) | [setup](06/agent/ws6/setup.sh) | [01-mqttmcp.sh](06/agent/ws6/01-mqttmcp.sh) → [02-codex-bridge.sh](06/agent/ws6/02-codex-bridge.sh) → [03-codex-ui.sh](06/agent/ws6/03-codex-ui.sh) | [check](06/agent/ws6/check.sh) |
+| [06.1-wss4](06/agent/wss4/) | [setup](06/agent/wss4/setup.sh) | [01-mqttmcp.sh](06/agent/wss4/01-mqttmcp.sh) → [02-codex-bridge.sh](06/agent/wss4/02-codex-bridge.sh) → [03-codex-ui.sh](06/agent/wss4/03-codex-ui.sh) | [check](06/agent/wss4/check.sh) |
+| [06.1-wss6](06/agent/wss6/) | [setup](06/agent/wss6/setup.sh) | [01-mqttmcp.sh](06/agent/wss6/01-mqttmcp.sh) → [02-codex-bridge.sh](06/agent/wss6/02-codex-bridge.sh) → [03-codex-ui.sh](06/agent/wss6/03-codex-ui.sh) | [check](06/agent/wss6/check.sh) |
+| [06.1-https](06/agent/https/) | [setup](06/agent/https/setup.sh) | [01-mqttmcp.sh](06/agent/https/01-mqttmcp.sh) → [02-codex-bridge.sh](06/agent/https/02-codex-bridge.sh) → [03-codex-ui.sh](06/agent/https/03-codex-ui.sh) | [check](06/agent/https/check.sh) |
+| [06.2](06/tools/) | [setup](06/tools/setup.sh) | [01-mqttmcp.sh](06/tools/01-mqttmcp.sh) → [02-codex-bridge.sh](06/tools/02-codex-bridge.sh) → [03-codex-ui.sh](06/tools/03-codex-ui.sh) | [check](06/tools/check.sh) |
+| [07.1](07/agent/) | [setup](07/agent/setup.sh) | [01-app-server.sh](07/agent/01-app-server.sh) → [02-codex-bridge.sh](07/agent/02-codex-bridge.sh) → [03-codex-ui.sh](07/agent/03-codex-ui.sh) | [check](07/agent/check.sh) |
+| [07.2](07/tools/) | [setup](07/tools/setup.sh) | [01-app-server.sh](07/tools/01-app-server.sh) → [02-codex-bridge.sh](07/tools/02-codex-bridge.sh) → [03-codex-ui.sh](07/tools/03-codex-ui.sh) | [check](07/tools/check.sh) |
+| [08.1](08/agent/) | [setup](08/agent/setup.sh) | [01-mqttmcp.sh](08/agent/01-mqttmcp.sh) → [02-app-server.sh](08/agent/02-app-server.sh) → [03-codex-bridge.sh](08/agent/03-codex-bridge.sh) → [04-codex-ui.sh](08/agent/04-codex-ui.sh) | [check](08/agent/check.sh) |
+| [08.1-provider4](08/agent/provider4/) | [setup](08/agent/provider4/setup.sh) | [01-mqttmcp.sh](08/agent/provider4/01-mqttmcp.sh) → [02-app-server.sh](08/agent/provider4/02-app-server.sh) → [03-codex-bridge.sh](08/agent/provider4/03-codex-bridge.sh) → [04-codex-ui.sh](08/agent/provider4/04-codex-ui.sh) | [check](08/agent/provider4/check.sh) |
+| [08.1-provider6](08/agent/provider6/) | [setup](08/agent/provider6/setup.sh) | [01-mqttmcp.sh](08/agent/provider6/01-mqttmcp.sh) → [02-app-server.sh](08/agent/provider6/02-app-server.sh) → [03-codex-bridge.sh](08/agent/provider6/03-codex-bridge.sh) → [04-codex-ui.sh](08/agent/provider6/04-codex-ui.sh) | [check](08/agent/provider6/check.sh) |
+| [08.2](08/tools/) | [setup](08/tools/setup.sh) | [01-mqttmcp.sh](08/tools/01-mqttmcp.sh) → [02-app-server.sh](08/tools/02-app-server.sh) → [03-codex-bridge.sh](08/tools/03-codex-bridge.sh) → [04-codex-ui.sh](08/tools/04-codex-ui.sh) | [check](08/tools/check.sh) |
+| [09.1](09/agent/) | [setup](09/agent/setup.sh) | [01-mqttmcp.sh](09/agent/01-mqttmcp.sh) → [02-codex-ui.sh](09/agent/02-codex-ui.sh) | [check](09/agent/check.sh) |
+| [10.1](10/agent/) | [setup](10/agent/setup.sh) | [01-app-server.sh](10/agent/01-app-server.sh) → [02-mqttmcp.sh](10/agent/02-mqttmcp.sh) → [03-codex-ui.sh](10/agent/03-codex-ui.sh) | [check](10/agent/check.sh) |
+| [11.1](11/agent/) | [setup](11/agent/setup.sh) | [01-app-server.sh](11/agent/01-app-server.sh) → [02-session-client.sh](11/agent/02-session-client.sh) → [03-codex-ui.sh](11/agent/03-codex-ui.sh) | [check](11/agent/check.sh) |
+
+## Profiles and control
+
+The scripts use the desktop builds shown in setup.sh. Private state goes into `/home/voc/projects/snodec/build/codex/mqttsuite/operator/` under the numbered mode and optional transport suffix. Profiles created under the old names stay untouched. To keep an existing conversation, select **Use an existing conversation** in the HTML generator. It requires a dedicated signed-in profile with no mqtt registration and checks the saved ID and workspace.
+
+For 01.1, 03.1, 05.1 and 07.1 claim control in CodexUI, select the saved row, wait for resume, then release control. Other agents keep control. For ordinary tools retain control in CodexUI. Confirm coverage with mqtt_status and mqtt_subscriptions on the same server. A readiness file only confirms the agent binding.
+
+For secure local links setup creates and verifies a 30-day server certificate covering localhost, 127.0.0.1 and ::1. The default broker still uses plain MQTT. Loopback ports are 3337 for HTTP, 3338 for HTTPS, 4600 for IP frontends and 4500 for IP providers.
+
+## Rebuild the editions
+
+The shared setup and session files here and `../../docs/bootstrap/src/recipes.js` define the scripts. The same JavaScript runs in Node and in the offline editor. Edit those sources, then regenerate the numbered directories and guides. Use Python 3 with Pycairo and pypdf, Node.js, Inkscape, Inter and DejaVu Sans Mono. From this directory use an empty output directory separate from the checkout.
 
 ```bash
-./check.sh
+export TMPDIR=/tmp/codex/artifacts/mqttsuite/bootstrap-guide
+mkdir -p "$TMPDIR"
+python3 -B ../../docs/bootstrap/src/atlas.py
 ```
-
-In CodexUI, right-click **MQTT A1** and choose **Copy thread ID**. Compare it with the printed ID, then select that row. Leave control with MQTTMCP. Check that the broker is connected, `test/in/#` has active coverage, `agent.controller`, `providerReady` and `bindingReady` are true and the conversation ID matches.
-
-Subscribe to `test/out/#` with your MQTT client first. Use your publisher to send a fresh, non-retained reading at QoS 1. Wait for one result before sending the next reading. The report preserves the part of the topic after `test/in`.
-
-| Publish to | Payload | Expected reply topic | Expected JSON |
-| --- | --- | --- | --- |
-| `test/in/line1/pressure` | `705 kPa` | `test/out/line1/pressure` | `{"reading":"705 kPa","equivalent":"7.05 bar"}` |
-| `test/in/room2/temperature` | `20 °C` | `test/out/room2/temperature` | `{"reading":"20 °C","equivalent":"68 °F"}` |
-| `test/in/board/supply` | `3.3 V` | `test/out/board/supply` | `{"reading":"3.3 V","equivalent":"3300 mV"}` |
-
-Invalid measurements should get an explanation in CodexUI without an MQTT reply. Outbound topics cannot retrigger the commission. If CodexUI seems stale, right-click the thread and choose **Reload**.
-
-## Scenario directory and terminal order
-
-For each row, use the linked setup script once, then start the numbered entries from left to right in separate terminals. Wait for each listener before starting its client. When the bridge starts later, wait only for the MQTTMCP HTTP(S) listener before proceeding. Run the linked check after starting the applications.
-
-| Directory | Thread | MCP | Setup | Terminal 1 | Terminal 2 | Terminal 3 | Terminal 4 | Inspect |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| [A1](A1/) | MQTT A1 | HTTP | [setup](A1/setup.sh) | [mqttmcp](A1/01-mqttmcp.sh) | [codex-ui](A1/02-codex-ui.sh) | — | — | [check](A1/check.sh) |
-| [A2](A2/) | MQTT A2 | HTTP | [setup](A2/setup.sh) | [app-server](A2/01-app-server.sh) | [mqttmcp](A2/02-mqttmcp.sh) | [codex-ui](A2/03-codex-ui.sh) | — | [check](A2/check.sh) |
-| [A3](A3/) | MQTT A3 | HTTP | [setup](A3/setup.sh) | [mqttmcp](A3/01-mqttmcp.sh) | [codex-ui](A3/02-codex-ui.sh) | — | — | [check](A3/check.sh) |
-| [A4](A4/) | MQTT A4 | HTTP | [setup](A4/setup.sh) | [mqttmcp](A4/01-mqttmcp.sh) | [app-server](A4/02-app-server.sh) | [codex-ui](A4/03-codex-ui.sh) | — | [check](A4/check.sh) |
-| [A5](A5/) | MQTT A5 | HTTP | [setup](A5/setup.sh) | [mqttmcp](A5/01-mqttmcp.sh) | [codex-bridge](A5/02-codex-bridge.sh) | [codex-ui](A5/03-codex-ui.sh) | — | [check](A5/check.sh) |
-| [A6](A6/) | MQTT A6 | HTTP | [setup](A6/setup.sh) | [mqttmcp](A6/01-mqttmcp.sh) | [app-server](A6/02-app-server.sh) | [codex-bridge](A6/03-codex-bridge.sh) | [codex-ui](A6/04-codex-ui.sh) | [check](A6/check.sh) |
-| [A7](A7/) | MQTT A7 | stdio | [setup](A7/setup.sh) | [codex-ui](A7/01-codex-ui.sh) | — | — | — | [check](A7/check.sh) |
-| [A8](A8/) | MQTT A8 | stdio | [setup](A8/setup.sh) | [app-server](A8/01-app-server.sh) | [codex-ui](A8/02-codex-ui.sh) | — | — | [check](A8/check.sh) |
-| [A9](A9/) | MQTT A9 | stdio | [setup](A9/setup.sh) | [codex-bridge](A9/01-codex-bridge.sh) | [codex-ui](A9/02-codex-ui.sh) | — | — | [check](A9/check.sh) |
-| [A10](A10/) | MQTT A10 | stdio | [setup](A10/setup.sh) | [app-server](A10/01-app-server.sh) | [codex-bridge](A10/02-codex-bridge.sh) | [codex-ui](A10/03-codex-ui.sh) | — | [check](A10/check.sh) |
-| [A11](A11/) | MQTT A11 | stdio | [setup](A11/setup.sh) | [app-server](A11/01-app-server.sh) | [session-client¹](A11/02-session-client.sh) | [codex-ui](A11/03-codex-ui.sh) | — | [check](A11/check.sh) |
-| [P1](P1/) | MQTT P1 | stdio | [setup](P1/setup.sh) | [codex-ui](P1/01-codex-ui.sh) | — | — | — | [check](P1/check.sh) |
-| [P2](P2/) | MQTT P2 | HTTP | [setup](P2/setup.sh) | [mqttmcp](P2/01-mqttmcp.sh) | [codex-ui](P2/02-codex-ui.sh) | — | — | [check](P2/check.sh) |
-| [P3](P3/) | MQTT P3 | stdio | [setup](P3/setup.sh) | [app-server](P3/01-app-server.sh) | [codex-ui](P3/02-codex-ui.sh) | — | — | [check](P3/check.sh) |
-| [P4](P4/) | MQTT P4 | HTTP | [setup](P4/setup.sh) | [mqttmcp](P4/01-mqttmcp.sh) | [app-server](P4/02-app-server.sh) | [codex-ui](P4/03-codex-ui.sh) | — | [check](P4/check.sh) |
-| [P5](P5/) | MQTT P5 | stdio | [setup](P5/setup.sh) | [codex-bridge](P5/01-codex-bridge.sh) | [codex-ui](P5/02-codex-ui.sh) | — | — | [check](P5/check.sh) |
-| [P6](P6/) | MQTT P6 | HTTP | [setup](P6/setup.sh) | [mqttmcp](P6/01-mqttmcp.sh) | [codex-bridge](P6/02-codex-bridge.sh) | [codex-ui](P6/03-codex-ui.sh) | — | [check](P6/check.sh) |
-| [P7](P7/) | MQTT P7 | stdio | [setup](P7/setup.sh) | [app-server](P7/01-app-server.sh) | [codex-bridge](P7/02-codex-bridge.sh) | [codex-ui](P7/03-codex-ui.sh) | — | [check](P7/check.sh) |
-| [P8](P8/) | MQTT P8 | HTTP | [setup](P8/setup.sh) | [mqttmcp](P8/01-mqttmcp.sh) | [app-server](P8/02-app-server.sh) | [codex-bridge](P8/03-codex-bridge.sh) | [codex-ui](P8/04-codex-ui.sh) | [check](P8/check.sh) |
-| [tcp4](tcp4/) | MQTT A5 | HTTP | [setup](tcp4/setup.sh) | [mqttmcp](tcp4/01-mqttmcp.sh) | [codex-bridge](tcp4/02-codex-bridge.sh) | [codex-ui](tcp4/03-codex-ui.sh) | — | [check](tcp4/check.sh) |
-| [tcp6](tcp6/) | MQTT A5 | HTTP | [setup](tcp6/setup.sh) | [mqttmcp](tcp6/01-mqttmcp.sh) | [codex-bridge](tcp6/02-codex-bridge.sh) | [codex-ui](tcp6/03-codex-ui.sh) | — | [check](tcp6/check.sh) |
-| [tls4](tls4/) | MQTT A5 | HTTP | [setup](tls4/setup.sh) | [mqttmcp](tls4/01-mqttmcp.sh) | [codex-bridge](tls4/02-codex-bridge.sh) | [codex-ui](tls4/03-codex-ui.sh) | — | [check](tls4/check.sh) |
-| [tls6](tls6/) | MQTT A5 | HTTP | [setup](tls6/setup.sh) | [mqttmcp](tls6/01-mqttmcp.sh) | [codex-bridge](tls6/02-codex-bridge.sh) | [codex-ui](tls6/03-codex-ui.sh) | — | [check](tls6/check.sh) |
-| [ws4](ws4/) | MQTT A5 | HTTP | [setup](ws4/setup.sh) | [mqttmcp](ws4/01-mqttmcp.sh) | [codex-bridge](ws4/02-codex-bridge.sh) | [codex-ui](ws4/03-codex-ui.sh) | — | [check](ws4/check.sh) |
-| [ws6](ws6/) | MQTT A5 | HTTP | [setup](ws6/setup.sh) | [mqttmcp](ws6/01-mqttmcp.sh) | [codex-bridge](ws6/02-codex-bridge.sh) | [codex-ui](ws6/03-codex-ui.sh) | — | [check](ws6/check.sh) |
-| [wss4](wss4/) | MQTT A5 | HTTP | [setup](wss4/setup.sh) | [mqttmcp](wss4/01-mqttmcp.sh) | [codex-bridge](wss4/02-codex-bridge.sh) | [codex-ui](wss4/03-codex-ui.sh) | — | [check](wss4/check.sh) |
-| [wss6](wss6/) | MQTT A5 | HTTP | [setup](wss6/setup.sh) | [mqttmcp](wss6/01-mqttmcp.sh) | [codex-bridge](wss6/02-codex-bridge.sh) | [codex-ui](wss6/03-codex-ui.sh) | — | [check](wss6/check.sh) |
-| [provider4](provider4/) | MQTT A6 | HTTP | [setup](provider4/setup.sh) | [mqttmcp](provider4/01-mqttmcp.sh) | [app-server](provider4/02-app-server.sh) | [codex-bridge](provider4/03-codex-bridge.sh) | [codex-ui](provider4/04-codex-ui.sh) | [check](provider4/check.sh) |
-| [provider6](provider6/) | MQTT A6 | HTTP | [setup](provider6/setup.sh) | [mqttmcp](provider6/01-mqttmcp.sh) | [app-server](provider6/02-app-server.sh) | [codex-bridge](provider6/03-codex-bridge.sh) | [codex-ui](provider6/04-codex-ui.sh) | [check](provider6/check.sh) |
-| [httpsP](httpsP/) | MQTT P2 | HTTPS | [setup](httpsP/setup.sh) | [mqttmcp](httpsP/01-mqttmcp.sh) | [codex-ui](httpsP/02-codex-ui.sh) | — | — | [check](httpsP/check.sh) |
-| [httpsA](httpsA/) | MQTT A5 | HTTPS | [setup](httpsA/setup.sh) | [mqttmcp](httpsA/01-mqttmcp.sh) | [codex-bridge](httpsA/02-codex-bridge.sh) | [codex-ui](httpsA/03-codex-ui.sh) | — | [check](httpsA/check.sh) |
-
-¹ In **A11**, use the session client only if the independent app-server has not already opened the saved thread. It resumes that thread without submitting a turn. Keep it open. Wait for the bridge socket before starting CodexUI. Reload the selected row if the answer does not appear automatically.
-
-- **A7–A10** — In CodexUI, claim control, select the saved row, wait for resume, then release control. The app-server owns the MCP child. Leave it to launch MQTTMCP.
-- **Other agents** — Select the saved thread and leave control with MQTTMCP. For `httpsA`, the readiness file covers only the agent binding. Confirm the broker subscription separately. For stdio, check the child and broker directly.
-- **Ordinary tools** — Keep control in CodexUI. For stdio and `httpsP`, ask `Use mqtt_status and mqtt_subscriptions. Is test/in active? Do not publish.`
-
-For agents, use the A1 round trip above. For ordinary tools, manually publish one fresh, non-retained `705 kPa` to `test/in` at QoS 1. Enter `Use mqtt_peek with filter test/in. Report the topic, value and unit.` in the selected conversation. Expect `test/in` and `705 kPa` in the reply.
-
-Close CodexUI, then stop the other terminals in reverse order with Ctrl+C. To restart, keep the scenario directory and run just the numbered scripts and checks. The HTTP, HTTPS, frontend IP and provider IP examples reuse loopback ports 3337, 3338, 4600 and 4500 respectively.
-
-## Profiles and prerequisites
-
-The scripts use the existing desktop builds below. Installations elsewhere on `PATH` do not select a different MQTTMCP. Bash, Python 3, jq and OpenSSL are required. The optional A11 client uses Python `websockets.sync`. HTTP checks use `snodec-mcp-client`. TLS, WSS and HTTPS setup create and verify a local 30-day server certificate for localhost, 127.0.0.1 and ::1. The broker still uses plain MQTT.
-
-```text
-/usr/lib/chatgpt/resources/codex
-/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-```
-
-Each directory has its own private state under `/home/voc/projects/snodec/build/codex/mqttsuite/operator/`. For example, A1 uses `A1/profile` as `CODEX_HOME` and stores its final ID in `A1/thread-id`. Keep these profiles, tokens and keys private.
-
-Use `./setup.sh --device-auth` for device sign-in if supported. Use `./setup.sh --signed-in` only after completing the private profile, instructions and login steps manually, before any thread request. Both paths stop if a creation attempt is recorded. If setup is interrupted, inspect `creation/id` and the saved conversation before doing anything else. An empty directory alone cannot establish that the server received no request. Never retry an uncertain creation automatically.

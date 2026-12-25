@@ -1,8 +1,6 @@
-# Shared by the setup, check and foreground terminal scripts.
-scenario_directory=$(cd -- "$(dirname -- "$0")" && pwd)
-scenario_key=${scenario_directory##*/}
-BUILD_ROOT=/home/voc/projects/snodec/build/codex
-CASE_DIR="$BUILD_ROOT/mqttsuite/operator/$scenario_key"
+# Shared by setup, check and the independent foreground terminals.
+common=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+scenario_key=$SCENARIO
 umask 077
 
 run() {
@@ -44,9 +42,9 @@ load_profile() {
         exit 1
     fi
 
-    unset THREAD_ID MQTT_INPUT_PREFIX MQTT_REPLY_PREFIX MQTT_PUBLISH_OPTIONS
+    unset THREAD_ID
     source "$directory/env.bash"
-    if [[ $CASE_DIR != "$directory" || $CODEX_HOME != "$directory/profile" || $CODEX_PROFILE != "$CODEX_HOME" ]]; then
+    if [[ $CASE_DIR != "$directory" || $SCENARIO != "$scenario_key" || $(realpath -m "$CODEX_HOME") == "$(realpath -m "$HOME/.codex")" || $CODEX_PROFILE != "$CODEX_HOME" ]]; then
         printf 'Wrong profile in %s/env.bash.\n' "$directory" >&2
         exit 1
     fi
@@ -75,10 +73,7 @@ check_conversation() {
 
 show_thread() {
     use_thread
-    run printf 'MQTT %s   %s\n' "$SCENARIO" "$THREAD_ID"
-    if [[ -n ${MQTT_INPUT_PREFIX:-} ]]; then
-        printf 'Subscribe to %s/#. Send 705 kPa to %s/line1/pressure.\n' "$MQTT_REPLY_PREFIX" "$MQTT_INPUT_PREFIX"
-    fi
+    run printf 'Scenario %s   %s\n' "$SCENARIO" "$THREAD_ID"
 }
 
 query_broker() {
@@ -87,7 +82,7 @@ query_broker() {
     for tool in mqtt_status mqtt_subscriptions; do
         activity=$tool
         run snodec-mcp-client --config-file /dev/null --log-console stderr \
-            mcp-client-http remote --host 127.0.0.1 --port 3337 \
+            mcp-client-http remote --host 127.0.0.1 --port "$2" \
             client --command call --name "$tool"
     done
 }
