@@ -1,4 +1,4 @@
-# MQTTMCP · Full bootstrap
+# MQTTMCP · Bootstrap
 
 Choose one scenario. Complete common setup **once** in Bash. Then open the indicated runtime terminals. The desktop, broker on 127.0.0.1 port 1883 and local binaries must be available. Sign-in requires your own authorized account. The opening prompt consumes a turn.
 

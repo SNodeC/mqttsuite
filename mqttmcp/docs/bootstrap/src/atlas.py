@@ -1,10 +1,10 @@
 """Build the bootstrap PDF and its Markdown companion from the original six-page figure set.
 
 Usage: TMPDIR=<empty build directory> python3 atlas.py [source.pdf]
-Creates both documents in TMPDIR for review.
+Creates the bootstrap PDF, HTML, Markdown, diagrams and ZIP in TMPDIR.
 """
 from pathlib import Path
-import os, math, sys, re, json, subprocess
+import io, zipfile, os, math, sys, re, json, subprocess
 from xml.etree import ElementTree as ET
 import cairo
 from pypdf import PdfReader,PdfWriter
@@ -15,17 +15,18 @@ root.mkdir(exist_ok=True,parents=True)
 out=root
 src=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).with_name('overview-source.pdf')
 subprocess.run(['pdftotext','-bbox',str(src),str(root/'src.xml')],check=True)
-pdf=out/'MQTTMCP-bootstrap-complete.pdf'
+pdf=out/'MQTTMCP-bootstrap.pdf'
 txt=out/'MQTTMCP-command-lines.md'
 W,H=595.276,841.89
-s=cairo.PDFSurface(str(root/'extension.pdf'),W,H)
+reference=io.BytesIO()
+s=cairo.PDFSurface(reference,W,H)
 c=cairo.Context(s)
 ink='#112e43'; teal='#006958'; blue='#20589f'; mint='#e7f4ef'; grey='#f1f5f8'; steel='#455e73'; rule='#bfd1e0'; gold='#994606'; sand='#fff3e0'; white='#ffffff'; cyan='#eaf2fe'
 L=23;R=W-L; width=R-L
 n=5
 heads=['Agent launch diagrams','Tool-only launch diagrams','MCP stdio agents and deployment matrix','Frontend instance names','Provider and MCP settings']
 md=["# MQTTMCP command lines", """**Agent-enabled mqttsuite `3b33646` · fix/agent-startup-ownership**\x20\x20
-**First start** · [All copy/paste recipes](MQTTMCP-full-bootstrap.html) · [A4 edition](MQTTMCP-full-bootstrap.pdf) · [Markdown](MQTTMCP-full-bootstrap.md). Choose one route, run its common setup once, then use its terminal blocks. You need no existing conversation or running CodexUI. This reference also includes the full recipes after page 55.
+**First start** · [All copy/paste recipes](MQTTMCP-bootstrap.html) · [A4 edition](MQTTMCP-bootstrap.pdf) · [Markdown](MQTTMCP-bootstrap.md). Choose one route, run its common setup once, then use its terminal blocks. You need no existing conversation or running CodexUI. This reference also includes the full recipes after page 55.
 
 **Reference** · The prepared v2.0.0 build requires HTTP(S) for agents. A7–A11 use the branch above. [Start here](#sheet-06) · [Scenario index](#sheet-07) · [Saved environment](#sheet-08). The compact command sheets assume you have already completed the corresponding preparation.
 
@@ -270,7 +271,7 @@ def target(role='Target thread'):
 
 page('First use   /   Start here','Start with an empty profile','Begin with the existing broker on 127.0.0.1 port 1883 and the binaries on this machine. You need a graphical desktop and access to a Codex account. Neither a thread ID nor a running UI is required.')
 h('1    Choose one complete recipe')
-para('Open the first-start index on page 56. For copy buttons, open MQTTMCP-full-bootstrap.html beside this PDF. Each route contains all commands, including its own common setup and a separate block for each terminal.')
+para('Open the first-start index on page 56. For copy buttons, open MQTTMCP-bootstrap.html beside this PDF. Each route contains all commands, including its own common setup and a separate block for each terminal.')
 table(['Purpose','Where to start'],[
     ['Run the agent','Choose the agent launch order in the first-start index.'],
     ['Use ordinary tools','Choose the tool-server launch order in that index.'],
@@ -288,7 +289,7 @@ para('Select the named row. To verify it, right-click and choose Copy thread ID.
 h('What the other pages cover')
 para('Pages 7–55 are the compact reference. Use them to inspect an option or change a prepared setup. The complete launch sequences start on page 56. Choose one sequence and keep its commands together.')
 note('Preserve the created thread','If creation stops partway through, inspect the saved receipt and profile. Do not retry creation blindly. An ID from another profile does not make that profile’s conversation visible here.',True,pin=True)
-bottom('Full bootstrap   56',56)
+bottom('Scenario index   56',56)
 
 
 stdio_rows=[
@@ -349,7 +350,7 @@ h('Reference    /    Agent binding for HTTP')
 code('The shell expands THREAD_ID from the saved profile. Setup provides the value.',jsondoc,9.1)
 para('The full agent sheets use this saved ID and omit instructionsFile. The private MCP setup on page 23 uses a different transport block. Ordinary tools need neither agent file.',9.5)
 note('If setup has not completed','Inspect creation/id before retrying. Keep the saved profile and its conversation together.',True,pin=True)
-bottom('Full bootstrap   56',56)
+bottom('Scenario index   56',56)
 
 
 def register(isagent,http):
@@ -1051,7 +1052,7 @@ assert json.loads(jsondoc.split('\n',1)[1].rsplit('\n',1)[0].replace('$RUNTIME_D
 print(len(shell),'Bash blocks parsed')
 doc=PdfWriter()
 doc.append(PdfReader(src),pages=[0,2,1,3,4],import_outline=False)
-doc.append(PdfReader(root/'extension.pdf'),pages=[i-6 for i in sequence[5:]],import_outline=False)
+doc.append(PdfReader(reference),pages=[i-6 for i in sequence[5:]],import_outline=False)
 doc.pdf_header='%PDF-1.7'
 doc.add_metadata({'/Title':'MQTTMCP bootstrap | Launch diagrams and command lines','/Subject':'19 deployment scenarios, full agent and ordinary tools','/Author':'SNode.C / MQTTMCP'})
 # Reuse the tool overview's centered text runs, including its embedded fonts.
@@ -1201,4 +1202,7 @@ for pageid,rect,dest in links:
     doc.add_annotation(physical[pageid]-1,Link(rect=rect,target_page_index=physical.get(dest,dest)-1))
 with pdf.open('wb') as f:doc.write(f)
 txt.write_text('\n\n'.join(part.strip() for part in md)+'\n')
+with zipfile.ZipFile(out/'MQTTMCP-bootstrap.zip','w',compression=zipfile.ZIP_DEFLATED) as archive:
+    for file in [pdf,txt,out/'MQTTMCP-bootstrap.html',out/'MQTTMCP-bootstrap.md',*sorted((out/'diagrams').glob('*.png'))]:
+        archive.write(file,file.relative_to(out))
 print(pdf)

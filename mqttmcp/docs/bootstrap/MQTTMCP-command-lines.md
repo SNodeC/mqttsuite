@@ -1,7 +1,7 @@
 # MQTTMCP command lines
 
 **Agent-enabled mqttsuite `3b33646` · fix/agent-startup-ownership**  
-**First start** · [All copy/paste recipes](MQTTMCP-full-bootstrap.html) · [A4 edition](MQTTMCP-full-bootstrap.pdf) · [Markdown](MQTTMCP-full-bootstrap.md). Choose one route, run its common setup once, then use its terminal blocks. You need no existing conversation or running CodexUI. This reference also includes the full recipes after page 55.
+**First start** · [All copy/paste recipes](MQTTMCP-bootstrap.html) · [A4 edition](MQTTMCP-bootstrap.pdf) · [Markdown](MQTTMCP-bootstrap.md). Choose one route, run its common setup once, then use its terminal blocks. You need no existing conversation or running CodexUI. This reference also includes the full recipes after page 55.
 
 **Reference** · The prepared v2.0.0 build requires HTTP(S) for agents. A7–A11 use the branch above. [Start here](#sheet-06) · [Scenario index](#sheet-07) · [Saved environment](#sheet-08). The compact command sheets assume you have already completed the corresponding preparation.
 
@@ -23,7 +23,7 @@ Begin with the existing broker on 127.0.0.1 port 1883 and the binaries on this m
 
 ### 1    Choose one complete recipe
 
-Open the first-start index on page 56. For copy buttons, open MQTTMCP-full-bootstrap.html beside this PDF. Each route contains all commands, including its own common setup and a separate block for each terminal.
+Open the first-start index on page 56. For copy buttons, open MQTTMCP-bootstrap.html beside this PDF. Each route contains all commands, including its own common setup and a separate block for each terminal.
 
 | Purpose | Where to start |
 |---|---|
@@ -2665,7 +2665,7 @@ Use a nonblank UTF-8 regular file without NUL bytes on the creator’s host. MQT
 **For the thread used in this guide**  
 MQTTMCP rejects a nonempty instructionsFile with an existing ID. Its automatic resume sends the ID alone. After any reconnect, verify the conversation and the observed behavior before relying on the procedure.
 
-# MQTTMCP · Full bootstrap
+# MQTTMCP · Bootstrap
 
 Choose one scenario. Complete common setup **once** in Bash. Then open the indicated runtime terminals. The desktop, broker on 127.0.0.1 port 1883 and local binaries must be available. Sign-in requires your own authorized account. The opening prompt consumes a turn.
 

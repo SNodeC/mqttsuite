@@ -2,7 +2,7 @@
 from firstuse import *
 import base64, json, shutil, subprocess, html, io, os
 import cairo
-from pypdf import PdfWriter, PdfReader
+from pypdf import PdfReader
 from pypdf.annotations import Link
 figures=Path(__file__).resolve().parents[1] / 'diagrams'
 order=['A'+str(i) for i in range(1,12)]+['P'+str(i) for i in range(1,9)]
@@ -271,7 +271,7 @@ def pagebody(r,blocks,sz):
                 y+=gap
             y+=18
     return y
-def paper(out,routes,offset):
+def paper(routes,offset):
     global ctx
     spans=[]
     number=2
@@ -280,10 +280,11 @@ def paper(out,routes,offset):
         for n,(name,bs) in enumerate(r['groups'],1):
             spans.append((r,n,name,bs))
             number+=1
-    pdf=cairo.PDFSurface(str(out/'pages.pdf'),PAGE_W,PAGE_H)
+    buffer=io.BytesIO()
+    pdf=cairo.PDFSurface(buffer,PAGE_W,PAGE_H)
     ctx=cairo.Context(pdf)
     titlebar('SNODE.C   /   MQTTMCP     •     FIRST START','A4     /     OPERATOR GUIDE','Start with an empty profile')
-    for i,ln in enumerate(['Choose one row. Run its common setup once, then paste one block per runtime terminal.', 'Open MQTTMCP-full-bootstrap.html for copy buttons. Use the existing broker on port 1883.']):
+    for i,ln in enumerate(['Choose one row. Run its common setup once, then paste one block per runtime terminal.', 'Open MQTTMCP-bootstrap.html for copy buttons. Use the existing broker on port 1883.']):
         line(margin,87+14*i,ln,10,muted)
     links=[]
     y=114
@@ -322,7 +323,7 @@ def paper(out,routes,offset):
         links.append((pg-1,(447,8,569,39),0))
         ctx.show_page()
     pdf.finish()
-    return links
+    return PdfReader(buffer),links
 def safe(v):
     return html.escape(v)
 style="""body{font:16px/1.53 system-ui,sans-serif;background:#f0f5f8;color:#112e43;margin:0}
@@ -353,8 +354,8 @@ document.querySelector('nav button').onclick=function(){
 }"""
 def clipboard(out,routes):
     sel=''.join('<option value="'+r['key']+'">'+r['key']+' · '+safe(r['heading'])+' · '+r['transport']+'</option>' for r in routes)
-    web=['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MQTTMCP · Full bootstrap</title><style>'+style+'</style><nav><strong>MQTTMCP</strong><select aria-label="Scenario">'+sel+'</select><button>Copy common setup</button><button id="go">Runtime terminals</button></nav><main>']
-    md=['# MQTTMCP · Full bootstrap','Choose one scenario. Complete common setup **once** in Bash. Then open the indicated runtime terminals. The desktop, broker on 127.0.0.1 port 1883 and local binaries must be available. Sign-in requires your own authorized account. The opening prompt consumes a turn.',' · '.join('['+r['key']+'](#start-'+r['key']+')' for r in routes)]
+    web=['<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MQTTMCP · Bootstrap</title><style>'+style+'</style><nav><strong>MQTTMCP</strong><select aria-label="Scenario">'+sel+'</select><button>Copy common setup</button><button id="go">Runtime terminals</button></nav><main>']
+    md=['# MQTTMCP · Bootstrap','Choose one scenario. Complete common setup **once** in Bash. Then open the indicated runtime terminals. The desktop, broker on 127.0.0.1 port 1883 and local binaries must be available. Sign-in requires your own authorized account. The opening prompt consumes a turn.',' · '.join('['+r['key']+'](#start-'+r['key']+')' for r in routes)]
     (out/'diagrams').mkdir(exist_ok=True)
     for r in routes:
         key=r['key']
@@ -396,36 +397,27 @@ def clipboard(out,routes):
         r['all']=guarded('\n'.join(setups))
         subprocess.run(['bash','--noprofile','--norc','-n'],input=r['all']+'\n',text=True,check=True)
     web+=['</main><script>'+behavior+'</script></html>']
-    (out/'MQTTMCP-full-bootstrap.html').write_text('\n'.join(web))
-    (out/'MQTTMCP-full-bootstrap.md').write_text('\n\n'.join(md)+'\n')
+    (out/'MQTTMCP-bootstrap.html').write_text('\n'.join(web))
+    (out/'MQTTMCP-bootstrap.md').write_text('\n\n'.join(md)+'\n')
 def publish(out,md,doc):
     book='\n\n'.join(md)
     recipes=[route(book,key) for key in order+variants]
     clipboard(out,recipes)
-    reference_count=len(doc.pages)
-    single=PdfWriter()
-    for writer in [single,doc]:
-        offset=len(writer.pages)
-        links=paper(out,recipes,offset)
-        pages=PdfReader(out/'pages.pdf')
-        writer.append(pages,import_outline=False)
-        index=writer.add_outline_item(title='Full bootstrap · Scenario index',page_number=offset) if offset else None
-        if not offset:
-            writer.add_outline_item(title='Scenario index',page_number=0)
-        groups={'A1':'Agent scenarios · A1–A11','P1':'Ordinary tools · P1–P8','tcp4':'Transport variants'}
-        for r in recipes:
-            if r['key'] in groups:
-                parent=writer.add_outline_item(title=groups[r['key']],page_number=offset+r['first']-1,parent=index,is_open=False)
-            item=writer.add_outline_item(title=r['key']+'  /  '+r['heading'],page_number=offset+r['first']-1,parent=parent,is_open=False)
-            for i,(tag,_) in enumerate(r['groups']):
-                writer.add_outline_item(title=tag.split("/")[-1].strip(),page_number=offset+r['first']-1+i,parent=item)
-        for p,rect,target in links:
-            writer.add_annotation(p+offset,Link(rect=rect,target_page_index=target+offset))
-    single.add_metadata({'/Title':'MQTTMCP  /  Full bootstrap  /  31 recipes'})
-    with (out/'MQTTMCP-full-bootstrap.pdf').open('wb') as f:
-        single.write(f)
+    offset=len(doc.pages)
+    pages,links=paper(recipes,offset)
+    doc.append(pages,import_outline=False)
+    index=doc.add_outline_item(title='Bootstrap procedures · Scenario index',page_number=offset)
+    groups={'A1':'Agent scenarios · A1–A11','P1':'Ordinary tools · P1–P8','tcp4':'Transport variants'}
+    for r in recipes:
+        if r['key'] in groups:
+            parent=doc.add_outline_item(title=groups[r['key']],page_number=offset+r['first']-1,parent=index,is_open=False)
+        item=doc.add_outline_item(title=r['key']+'  /  '+r['heading'],page_number=offset+r['first']-1,parent=parent,is_open=False)
+        for i,(tag,_) in enumerate(r['groups']):
+            doc.add_outline_item(title=tag.split("/")[-1].strip(),page_number=offset+r['first']-1+i,parent=item)
+    for p,rect,target in links:
+        doc.add_annotation(p+offset,Link(rect=rect,target_page_index=target+offset))
     print('First-start pages',len(pages.pages))
     if os.environ.get('ATLAS_CHECK'):
         (out/'routes.json').write_text(json.dumps(recipes,default=str))
-    md.append((out/'MQTTMCP-full-bootstrap.md').read_text())
-    return {r['key']:reference_count+r['first'] for r in recipes}
+    md.append((out/'MQTTMCP-bootstrap.md').read_text())
+    return {r['key']:offset+r['first'] for r in recipes}
