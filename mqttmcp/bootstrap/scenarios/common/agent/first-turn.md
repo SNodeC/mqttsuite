@@ -1,0 +1,1 @@
+Use $mqtt-reading for future sensor observations. Convert each valid reading, publish its report to the matching output topic and summarize the result here. There is no observation yet. Do not publish now. Reply only Ready.
