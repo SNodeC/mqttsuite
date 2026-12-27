@@ -28,7 +28,6 @@ for name in quickstart user-guide operator-guide system-guide; do
     {
         printf '\\newcommand{\\GuideTitle}{%s}\n' "$title"
         printf '\\newcommand{\\GuideSubject}{%s}\n' "$subject"
-        if [[ $name != quickstart ]]; then echo '\def\ChapterGuide{}\def\ContentsPage{}'; fi
         cat "$docs/src/header.tex"
     } > header.tex
 
