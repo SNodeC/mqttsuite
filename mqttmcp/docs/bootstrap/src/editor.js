@@ -331,7 +331,7 @@ function showOutput() {
 function showGuide() {
     const target = byId("guide");
     target.replaceChildren();
-    el(target, "div", "Operator guide", "kicker");
+    el(target, "div", "Bootstrap guide", "kicker");
     el(target, "h2", "Before you start");
     el(target, "p", "Use a Linux desktop with Bash, Python 3.11+, jq, OpenSSL and a running broker. Confirm the four executable paths in Configuration. Agent mode requires an agent-enabled MQTTMCP. WebSocket links need matching frontend support.");
     if (c.number === "11") {

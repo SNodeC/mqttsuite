@@ -1,12 +1,14 @@
-# Commissioning MQTTMCP as an agent
+# MQTTMCP agent configuration reference
 
-[Standalone MCP reference](mqttmcp.md#banner) · [Deployment profiles](../../mqttmcp/docs/deployment.md)
+[MQTTMCP guides](../README.md) · [Tool reference](tools.md) · [Deployment profiles](../deployment.md)
 
-One `mqttmcp` process owns the MQTT session and the MCP HTTP(S) listener. Incoming broker publications go directly to the configured observation binding. A separate ordinary interest can receive the same publication through a wait, the inbox and a latest-value resource. Only an authorized MCP call can publish an action. No agent reception requires discovery, an MCP call or an inbox entry.
+One `mqttmcp` process owns the MQTT session and the MCP endpoint. In the example below, HTTP(S) uses `--token-file` for ordinary tools and `--agent-token-file` for the agent, with distinct credentials. For private MCP stdio the app-server launches MQTTMCP with `--agent-config` and no token files. See [Bootstrap](../bootstrap/MQTTMCP-bootstrap.md#start-01-1) for the complete stdio launch. In either case, the agent’s connection to the bridge is a separate choice.
+
+Incoming broker publications go directly to the configured observation binding. A separate ordinary interest can receive the same publication through a wait, the inbox and a latest-value resource. Only an authorized MCP call can publish an action. No agent reception requires discovery, an MCP call or an inbox entry.
 
 ## Build and stage
 
-Start in the MQTTSuite checkout with a matching SNode.C 7 installation and the dependencies in the [native guide](mqttmcp.md#build-from-the-matching-sources). For MQTTBroker use a build incorporating the overlapping-subscription correction in SNode.C `ff3b033ac`. An older library can deliver two callbacks for a single publication matching broad and exact filters. MQTTMCP treats each callback as an independent event. Equal payloads on the same topic are valid separate events.
+Start in the MQTTSuite checkout with a matching SNode.C 7 installation and the dependencies in the [build instructions](tools.md#build-from-the-matching-sources). For MQTTBroker use a build incorporating the overlapping-subscription correction in SNode.C `ff3b033ac`. An older library can deliver two callbacks for a single publication matching broad and exact filters. MQTTMCP treats each callback as an independent event. Equal payloads on the same topic are valid separate events.
 
 ```sh
 root="$PWD/../build/codex"
@@ -41,7 +43,7 @@ export CODEX_HOME="$profile/codex"
 export GREENHOUSE_MCP_TOKEN="$(cat "$profile/agent.token")"
 ```
 
-Register only the existing HTTP endpoint in this Codex profile. Supply the agent credential only to the app-server environment. Stdio MCP registration launches a second server with an independent MQTT connection. Restrict other tools and the workspace separately. Every interactive approval request is refused, including unknown methods. By default a turn can fail to publish while its input has been delivered successfully.
+For this HTTP example, register only the existing endpoint in the Codex profile. Supply the agent credential only to the app-server environment. Stdio MCP registration launches a second server with an independent MQTT connection. Restrict other tools and the workspace separately. Every interactive approval request is refused, including unknown methods. By default a turn can fail to publish while its input has been delivered successfully.
 
 ```toml
 [mcp_servers.mqtt]
@@ -105,7 +107,7 @@ Save the confirmed `agent.conversation` before restarting. Replace `new` with th
 
 ### Transport and startup settings
 
-The listener must report success before the agent connects to the bridge. `startupMs` defaults to 30000 and delays the first MQTT connection until the binding is ready or the deadline passes. Zero connects immediately. Minus one waits indefinitely for readiness and treats permanent initial binding failure as fatal. Positive values extend to 3600000. Once connected, MQTT and MCP survive loss of controller, bridge or provider. Restoring authority checks the same conversation. No ambiguous request is replayed.
+The first successful HTTP(S) listen or stdio attachment starts the agent once. `startupMs` defaults to 30000 and delays the first MQTT connection until the binding is ready or the deadline passes. Zero connects immediately. Minus one waits indefinitely for readiness and treats permanent initial binding failure as fatal. Positive values extend to 3600000. Once connected, MQTT and MCP survive loss of controller, bridge or provider. Restoring authority checks the same conversation. No ambiguous request is replayed.
 
 | `transport` | Native connection settings |
 |---|---|

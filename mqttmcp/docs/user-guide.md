@@ -1,10 +1,34 @@
 # MQTTMCP — User’s Guide
 
-> **Previous release guide.** The workflows, figures and accompanying PDF below describe the earlier controller. Use the [current agent quickstart](../../docs/guides/mqttmcp-aisuite.md) and [current MCP reference](../../docs/guides/mqttmcp.md) with AISuite 4. The interactive controller no longer takes event options. For immediate ordinary consumption replace `mqtt_receive` with `mqtt_wait` and `{"timeoutMs":0}`.
-
 *Building interactive and event-driven AI applications with MQTT*
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
+
+## Using MQTTMCP with AISuite 4
+
+A temperature reading reaches the broker. Do you want to ask about it later, or should the application respond on arrival? Choose the behavior before choosing a connection.
+
+### Inspect a message on request
+
+In an ordinary tools scenario such as [02.2](bootstrap/MQTTMCP-bootstrap.md#start-02-2), publish one reading to `test/in`. Ask the application to call `mqtt_peek` with that filter. A peek leaves the reading available. To consume a matching message immediately, call `mqtt_wait` with the following arguments.
+
+```json
+{"filter":"test/in","timeoutMs":0}
+```
+
+This replaces `mqtt_receive`. A positive timeout lets the call wait for a later message. A latest-value resource, when configured, keeps its own snapshot. Reading it leaves the inbox intact. See the [tool reference](reference/tools.md#tool-contracts) for the arguments and results.
+
+### Let a reading start a turn
+
+In [09.1](bootstrap/MQTTMCP-bootstrap.md#start-09-1), MQTTMCP has a separate instruction to observe `test/in/#` for the selected conversation. The agent can handle a fresh reading even when no ordinary client is waiting. The `turn` policy asks for inference. With `context` the reading becomes available for a later turn. With `display` it goes to the local log.
+
+To observe the answer, subscribe to `test/out/#` before sending a reading. The model must choose to call `mqtt_publish`, the application must approve that call and MQTTMCP must permit the destination. Check the actual message at the subscriber. A reply in CodexUI alone tells you only what happened in the conversation.
+
+The [System Guide](system-guide.md) follows these independent paths. The [Bootstrap Guide](bootstrap/MQTTMCP-bootstrap.md) supplies the launch commands and the instructions the model receives.
+
+> **Previous edition follows.** The application examples use the earlier observation controller. Its event options have been removed. Use the [agent settings](reference/agent.md) for automatic observation.
+
+---
 
 ## 1. Making information accessible
 
@@ -670,7 +694,7 @@ MCP_PROTOCOL_NEGOTIATION=legacy claude --strict-mcp-config \
   --dangerously-load-development-channels server:mqtt
 ```
 
-The [recorded Claude Code 2.1.331 test](../../docs/guides/mqttmcp.md#authenticated-qualification-with-claude-code-21331) used the MCP 2025-11-25 handshake for channels. The [negotiation setting](https://code.claude.com/docs/en/mcp) affects all servers in this process. Ordinary tools can work even when the channel has failed to register.
+The [recorded Claude Code 2.1.331 test](reference/tools.md#authenticated-qualification-with-claude-code-21331) used the MCP 2025-11-25 handshake for channels. The [negotiation setting](https://code.claude.com/docs/en/mcp) affects all servers in this process. Ordinary tools can work even when the channel has failed to register.
 
 Check the session’s channel notice, then ask for `mqtt_subscriptions` again. Once the filter is active, give the new session its own instruction.
 
@@ -1377,6 +1401,6 @@ When a technician needs an alert in an open Claude Code session, [try the pump e
 
 ### Reference material
 
-The [Quickstart Guide](quickstart.md) uses a private greenhouse controller. The [System Guide](system-guide.md) explains why ownership affects the lifetime of a reading. The [deployment notes](deployment.md) describe the launcher and process ownership. The [MQTTMCP reference](../../docs/guides/mqttmcp.md) gives tool arguments, resource names and delivery limits. The [AISuite integration guide](../../docs/guides/mqttmcp-aisuite.md) explains the controller and the scope of the integration tests.
+The [Quickstart Guide](quickstart.md) uses a private greenhouse controller. The [System Guide](system-guide.md) explains why ownership affects the lifetime of a reading. The [deployment notes](deployment.md) describe the launcher and process ownership. The [MQTTMCP reference](reference/tools.md) gives tool arguments, resource names and delivery limits. The [AISuite integration guide](reference/agent.md) explains the controller and the scope of the integration tests.
 
 Begin your next application with a question and a way to observe the answer. In the greenhouse the decisive evidence was useful advice for the grower and silence on the west command topic.

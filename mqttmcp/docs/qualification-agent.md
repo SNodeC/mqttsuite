@@ -8,7 +8,7 @@ The baseline checkouts were MQTTSuite `a5857bb`, AISuite `1d200ac` and CodexUI `
 
 The checked-out SNode.C `ff3b033ac` includes the overlapping-filter correction after the investigation pin. With the older installed MQTT server library, the broad ordinary filter and exact commission produced an extra callback. The integrated gate used the MQTT server component from `ff3b033ac` with the otherwise installed 7.x libraries. Use a matching broker. MQTTMCP cannot identify two copies of one publication by comparing payloads without losing legitimate consecutive events.
 
-The installed AISuite 4 SDK supplies a generic push scheduler and the unattended controller. The standalone executable and controller baseline provided transitional comparison. No intermediate pull adapter was shipped or maintained after migration. The old controller reception options and supervisor are gone. CodexUI was rebuilt with the changed by-value bridge layout. [The operator guide](../../docs/guides/mqttmcp-aisuite.md) covers installation, migration, grants, the agent credential, readiness and failure handling.
+The installed AISuite 4 SDK supplies a generic push scheduler and the unattended controller. The standalone executable and controller baseline provided transitional comparison. No intermediate pull adapter was shipped or maintained after migration. The old controller reception options and supervisor are gone. CodexUI was rebuilt with the changed by-value bridge layout. [The agent reference](reference/agent.md) covers installation, migration, grants, the agent credential, readiness and failure handling.
 
 ## Build and verification record
 

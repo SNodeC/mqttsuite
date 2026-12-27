@@ -146,7 +146,7 @@ def paper(recipes, reference, output):
     data = io.BytesIO()
     surface = cairo.PDFSurface(data, PAGE_W, PAGE_H)
     ctx = cairo.Context(surface)
-    titlebar("SNODE.C     /     OPERATOR GUIDE", "11 TOPOLOGIES     /     19 SETUPS", "MQTTMCP bootstrap")
+    titlebar("SNODE.C     /     BOOTSTRAP GUIDE", "11 TOPOLOGIES     /     19 SETUPS", "MQTTMCP bootstrap")
     line(
         margin,
         91,

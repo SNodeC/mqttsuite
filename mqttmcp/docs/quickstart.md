@@ -1,10 +1,35 @@
 # MQTTMCP — Quickstart Guide
 
-> **Previous release guide.** The workflows, figures and accompanying PDF below describe the earlier controller. Use the [current agent quickstart](../../docs/guides/mqttmcp-aisuite.md) and [current MCP reference](../../docs/guides/mqttmcp.md) with AISuite 4. The interactive controller no longer takes event options. For immediate ordinary consumption replace `mqtt_receive` with `mqtt_wait` and `{"timeoutMs":0}`.
-
 *Connecting MQTT Infrastructure to AI Applications*
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
+
+## First run with AISuite 4 · Convert one temperature
+
+In [Bootstrap 09.1](bootstrap/MQTTMCP-bootstrap.md#start-09-1), MQTTMCP starts its own bridge and the bridge starts the app-server. CodexUI joins the same conversation. You need a broker on `127.0.0.1:1883` and exclusive use of `test/in/#` and `test/out/#` for this exercise.
+
+**Prepare once.** Check the [scenario prerequisites](bootstrap/README.md#start-one-scenario) and the executable paths in `setup.sh`. For different paths, use **Generate scripts** in the Bootstrap HTML edition. Setup uses a private profile, signs in and sends a first turn. This uses your model account. Keep the saved thread ID for restarts.
+
+Run these commands from the MQTTSuite root in the setup terminal.
+
+```bash
+cd mqttmcp/bootstrap/scenarios/09/agent
+./setup.sh
+```
+
+**Start the two terminals.** From that same directory in another terminal run `./01-mqttmcp.sh`. Once the bridge is listening, run `./02-codex-ui.sh` in a third terminal. In the setup terminal run `./check.sh`. Right-click **MQTT 09.1** in CodexUI, choose **Copy thread ID** and compare it with the saved ID. Select that row and leave control with MQTTMCP.
+
+**Check both ends.** Subscribe to `test/out/#` first. Publish `20 °C` once, without retain, to `test/in/room/temperature`. Watch the turn in CodexUI. Look on `test/out/room/temperature` for the model’s reply.
+
+```json
+{"reading":"20 °C","equivalent":"68 °F"}
+```
+
+If only the turn appears, check whether the model called `mqtt_publish` and inspect the tool result. Close CodexUI first, then stop MQTTMCP. Skip setup when restarting this scenario.
+
+> **Previous edition follows.** The greenhouse chapters use the earlier controller. For current commands use [Bootstrap](bootstrap/MQTTMCP-bootstrap.md), the [agent settings](reference/agent.md) and the [tool reference](reference/tools.md).
+
+---
 
 ## 1. Introduction
 
@@ -576,6 +601,6 @@ Before restarting, set `event-policy="display"` in `controller.conf` to avoid un
 
 ## 10. Further reading
 
-The MQTTSuite checkout contains the [deployment notes](deployment.md), the [MQTTMCP tool and configuration reference](../../docs/guides/mqttmcp.md) and the [AISuite integration guide](../../docs/guides/mqttmcp-aisuite.md). The [deployment schema](../bootstrap/deployment.schema.json) defines the available roles and transports.
+The MQTTSuite checkout contains the [deployment notes](deployment.md), the [MQTTMCP tool and configuration reference](reference/tools.md) and the [AISuite integration guide](reference/agent.md). The [deployment schema](../bootstrap/deployment.schema.json) defines the available roles and transports.
 
 See the [User’s Guide](user-guide.md) for other applications and the [System Guide](system-guide.md) for the architecture and message lifecycles.

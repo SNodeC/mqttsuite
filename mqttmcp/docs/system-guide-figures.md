@@ -12,7 +12,7 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 02 · The operational ecosystem
 
-![Devices and MQTTCLI connect to MQTTBroker. MQTTMCP links the broker to the MCP client in either Codex app-server or Claude Code. The Codex bridge connects the controller and graphical frontend. Codex Manager manages selected processes.](figures/operational-ecosystem.svg)
+![The MQTTMCP agent connects to the bridge. Codex app-server calls MQTTMCP tools independently. CodexUI and the interactive terminal are also bridge clients. Claude Code uses ordinary MCP and can receive channel events.](figures/mqttmcp-peers.svg)
 
 ## 03 · Two communication worlds
 
@@ -22,27 +22,27 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 04 · Publishing and subscribing under greenhouse
 
-![The controller waits for greenhouse/measurements. MQTTMCP subscribes to greenhouse/sensors/+/status. It may publish to greenhouse/assessment and to any topic matching greenhouse/shade/+/set. The grower chooses east and west. An independent monitor subscribes to greenhouse/#.](figures/greenhouse-topics.svg)
+![The agent follows greenhouse/measurements. The ordinary sensor filter covers four reports. The output grants permit an assessment and individual shade targets. A separate monitor sees both directions.](figures/greenhouse-routing.svg)
 
 ## 04 · Inside MQTTMCP
 
 ### 05 · Inside one MQTTMCP process
 
-![The selected MCP adapter and MQTT client share a SNode.C event loop. MqttMcp owns the application state across changes to the MQTT connection. The broker and MCP client are separate processes.](figures/mqttmcp-runtime.svg)
+![MQTTMCP shares one MQTT connection between ordinary tools and commissioned sources. The agent opens its own frontend connection to the bridge. SNode.C dispatches events for all these connections.](figures/mqttmcp-runtime.svg)
 
 ### 06 · How an incoming publication reaches each consumer
 
-![MQTTMCP checks interest, decoded size and retrieval capacity. An admitted observation can update a resource, satisfy a waiter or enter the inbox and independently qualify for a Claude channel.](figures/publication-admission.svg)
+![One arrival is examined independently for ordinary demand and for an agent commission. The two paths enforce their own limits. Ordinary delivery can update a resource, satisfy a reader and feed an eligible channel. The agent applies its binding policy.](figures/publication-admission.svg)
 
 ## 05 · Receiving and publishing
 
-### 07 · Eight tools on one MCP server
+### 07 · Seven tools on one MCP server
 
-![Status and subscription queries inspect the process. Two tools change interest. Three read the inbox, with different consequences for consumption. A separate publish request sends an outgoing message.](figures/mqtt-tool-families.svg)
+![Both roles can inspect status, list their subscriptions, change authorized interest and publish. Ordinary clients can also peek or consume. A zero timeout selects an immediate consuming read.](figures/mqtt-tool-families.svg)
 
-### 08 · What can MQTTMCP access?
+### 08 · The greenhouse inputs and output grants
 
-![Start with the sensor filter active and the measurement subscription still inactive. Once the broker grants the request, the controller can receive measurements. The two publication grants apply independently.](figures/greenhouse-access.svg)
+![Ordinary readers follow sensor reports. A commission selects the combined measurement for the agent. The broker grants the subscription. Each output must match an independent publication grant.](figures/greenhouse-grants.svg)
 
 ### 09 · Binary data in an MQTTMCP observation
 
@@ -56,11 +56,11 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 11 · When does mqtt_wait return?
 
-![A matching inbox entry can complete the call immediately. Otherwise the wait remains pending until a match arrives or the timeout expires. A timeout ends that call. The subscription can remain active.](figures/waiting-for-a-message.svg)
+![With a positive timeout, a matching inbox entry can complete the call immediately. Otherwise the wait remains pending until a match arrives or the timeout expires. A timeout ends that call. The subscription can remain active.](figures/waiting-for-a-message.svg)
 
 ### 12 · What stays in the inbox?
 
-![A, B and C arrive in order on one topic. Each call selects the oldest matching message. The configured resource keeps C even after the inbox is empty. A resource notification identifies the URI to read for the latest value.](figures/inbox-and-latest-value.svg)
+![A peek leaves all three entries available. Three successful mqtt_wait calls consume the entries in arrival order. The latest value stays at 26 °C.](figures/ordinary-inbox.svg)
 
 ### 13 · Two updates before one resource read
 
@@ -76,25 +76,25 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 15 · One MQTT reading, three observation policies
 
-![The same 26.4 °C reading has three possible outcomes. Display shows it locally. Context inserts it into the selected conversation without inference. A later question starts a turn that can use the reading. With the turn policy, the controller requests inference for the reading once the conversation is idle.](figures/observation-policies.svg)
+![The agent can display a commissioned reading at the gateway, insert it into the selected thread or start a turn with it. Only the last policy requests inference on arrival.](figures/commission-policies.svg)
 
 ## 09 · Conversations and control
 
-### 16 · One grant for one source and conversation
+### 16 · Several sources and one conversation
 
-![The active observation controller uses a configured MCP server and an exact topic. It checks control, provider readiness and the destination thread. The policy determines the permitted next step. A release withdraws the grant.](figures/observation-authority.svg)
+![A roof measurement and a soil report have distinct source labels. Both use the same policy and selected thread. The active agent needs bridge control, a ready provider and a verified conversation.](figures/observation-authority.svg)
 
 ### 17 · An observation arrives during a turn
 
-![The controller holds one accepted observation while its destination is busy. Before submission it checks authority, thread state and age. If the observation expires, the controller drops it and reports the reason.](figures/deferred-observation.svg)
+![With room for a waiting reading the agent can defer work until the thread is idle. If the reading reaches its age limit first, it expires without starting a turn.](figures/queued-reading.svg)
 
-### 18 · A late result after control is released
+### 18 · When the reply to a turn request is lost
 
-![A previously authorized consuming request can complete after the controller releases control. The local MCP response has already consumed the observation. The controller discards the stale result and cannot start a turn from it.](figures/revoked-observation.svg)
+![A request can fail to arrive or a turn can begin before its reply is lost. The agent counts the outcome as uncertain and never resubmits that reading. After recoverable loss it verifies the same thread before accepting new work.](figures/revoked-observation.svg)
 
 ### 19 · Who has control of the bridge?
 
-![Codex Manager opens CodexUI against the existing listening bridge. The client disables observations and releases control. After the interactive session, restart the observation client with the saved thread ID and check its new grant and receiving state.](figures/controller-handover.svg)
+![The gateway agent leaves the independently operated bridge. CodexUI takes control for an interactive turn and releases it. The restarted agent selects the saved thread and checks the binding again.](figures/agent-handover.svg)
 
 ## 10 · Application-specific intelligence
 
@@ -120,35 +120,35 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 24 · Two frontends with private stdio bridges
 
-![In the local reference design the controller or CodexUI starts an exclusive bridge. Each bridge starts a Codex app-server which starts MQTTMCP. Both MQTT clients can use an independently operated broker.](figures/private-process-trees.svg)
+![In these ordinary tool installations the terminal or CodexUI owns a bridge. Each bridge starts a Codex app-server which can launch MQTTMCP. Both connect to a separately operated broker.](figures/private-process-trees.svg)
 
 ### 25 · Three ways to reach Codex app-server
 
-![The bridge can start a private app-server or connect to a Unix socket or an unencrypted WebSocket listener. Codex home, workspace and MCP registration belong to the app-server environment in all three arrangements.](figures/app-server-ownership.svg)
+![The bridge starts a private app-server over stdio or connects over WebSocket using a local Unix socket or an unencrypted IP connection. Codex home, workspace and MCP registration stay with the app-server.](figures/app-server-ownership.svg)
 
 ### 26 · What ends with the controller?
 
-![With a private chain, quitting the controller ends the bridge and its owned descendants. With a listening bridge the services can remain available. Disabling observations leaves the client running in both cases.](figures/process-lifetimes.svg)
+![Closing a terminal can end its private process tree. A listening service with a separate owner can continue to serve other clients. Any process that exits loses its in-memory inbox.](figures/process-lifetimes.svg)
 
 ## 13 · Deployment variants
 
 ### 27 · Two clients sharing the same inbox
 
-![Client A peeks at 21 degrees. Client B consumes that message. Client A then receives 24 degrees. The latest-value resource continues to report 26 degrees. Subscriptions, waits and inbox contents are shared by both clients of the same process.](figures/shared-inbox.svg)
+![Ordinary client A peeks. Client B consumes the first reading. A consumes the second. Both can still read the latest value. These operations do not consume commissioned observations.](figures/ordinary-readers.svg)
 
 ### 28 · Independent applications on one broker
 
-![Each column is a separate deployment with its own client identity, grants, workspace and conversation. Each bridge permits one active controller with one authorized source and destination. Distinct CODEX_HOME directories can isolate profiles and session storage.](figures/independent-ai-applications.svg)
+![Each MQTTMCP process has its own client ID, agent policy and output grants. The three agents use separate bridges and conversations. One inserts context while the other two request turns.](figures/independent-agents.svg)
 
 ### 29 · The analyst connects to a distributed application
 
-![From the workstation the observation controller connects to the AI host via WSS. The bridge owns a stdio app-server, which uses HTTPS to reach MQTTMCP on a gateway. Its MQTT client subscribes at the building broker over TLS. Blue arrows trace the observed reading in the reverse direction.](figures/remote-energy-desk.svg)
+![CodexUI observes the selected thread over WSS. The gateway sends meter readings through its own WSS connection to the bridge. Codex calls the gateway’s MCP tools over HTTPS. The gateway subscribes to the broker over TLS.](figures/meter-gateway.svg)
 
 ## 14 · Bootstrap operation
 
 ### 30 · Resolving a private headless deployment
 
-![The role and endpoint overrides are applied to a deployment object. The jq filter supplies defaults and validates the selected combination. The launcher constructs a private bridge command for the controller. A separately launched broker uses the same resolved address.](figures/bootstrap-resolution.svg)
+![The private controller profile uses TLS with a default broker port of 8883. Passing --mqttbroker-port 9883 to both launches makes the broker and the controller’s MQTTMCP descendant use 127.0.0.1:9883.](figures/bootstrap-resolution.svg)
 
 ### 31 · How Codex obtains the MQTTMCP connection
 
@@ -158,25 +158,25 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 32 · A question starts a probe check
 
-![Two status reports have reached the inbox. The grower starts a turn, the model requests two authorized reads and the assistant identifies the soil probe. The replies stay in the conversation.](figures/interactive-probe-read.svg)
+![The grower’s question starts an interactive turn. The host makes two ordinary mqtt_wait calls with timeoutMs set to zero. Codex can answer from the two reports. Neither call publishes an answer.](figures/interactive-probe-read.svg)
 
-### 33 · How an MQTT publication completes an MCP wait
+### 33 · A reading displayed at the gateway
 
-![The authorized controller calls mqtt_wait through the bridge and Codex app-server. An independent publisher sends a measurement to the broker. MQTTMCP returns the matching message through the app-server and bridge to the controller. Under the display policy, the controller presents the result locally.](figures/observation.svg)
+![The display callback sends the reading to the gateway logger at INFO level. The displayed counter records a successful callback even if the logger suppresses the message. The reading never crosses the bridge.](figures/local-display.svg)
 
 ### 34 · The measurement precedes the question
 
-![A pending wait returns a 26.4 °C reading. The context policy inserts the observation in the selected thread. The grower later starts a turn in that same thread and the model answers using the earlier measurement.](figures/context-insertion.svg)
+![The agent sends thread/inject_items through the bridge. Codex stores the labelled measurement without requesting inference. Later, with control of the same thread, the grower asks a question. The answer uses the earlier reading.](figures/context-insertion.svg)
 
 ### 35 · MQTT-triggered inference and response publication
 
-![With mqtt_wait pending, a reading reaches the controller. Under the turn policy, the controller requests inference for the selected idle thread. For each output, the model requests mqtt_publish. If authorized, Codex calls the tool and the broker delivers that message. The subscriber checks the assessment and the two shade commands separately.](figures/mqtt-triggered-inference.svg)
+![A commissioned reading starts a turn through the bridge. Codex calls mqtt_publish on MQTTMCP separately for the assessment and each shade target. The diagram shows one of the three exchanges. A subscriber sees the three outputs independently.](figures/measurement-turn.svg)
 
 ## 16 · Security and reliability
 
 ### 36 · Trust and authorization boundaries
 
-![Separate checks govern the provider account, bridge controller, host tools, MCP listener, MQTTMCP topic grants and broker policy. Secure each network link. Workspace instructions and message content cannot establish authority.](figures/trust-boundaries.svg)
+![Instructions guide the model. Codex checks tool permissions and the autonomous controller refuses interactive approval requests. MQTTMCP enforces the publication grants for both roles. The broker checks its own policy.](figures/application-trust.svg)
 
 ### 37 · Where does a reading remain available?
 
