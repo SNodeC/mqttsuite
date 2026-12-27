@@ -17,7 +17,7 @@
   <rect x="16" y="16" width="568" height="80" rx="9" class="lilac"/>
   <path transform="translate(50 45) scale(1)" d="M-15-11H15V8H-15ZM0 8V13M-8 13H8M-10-6L-5-2L-10 2M0 2H8" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="79" y="51" class="plum big" text-anchor="start">CodexUI   ·   One reviewer workspace</text>
-  <text x="36" y="78" class="plum" text-anchor="start">Same instructions, skill and access to MQTTMCP</text>
+  <text x="36" y="78" class="plum" text-anchor="start">Same instructions and review skill</text>
   <path d="M156 98v28" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-blue)"/>
   <rect x="16" y="129" width="280" height="320" rx="9" class="white"/>
   <text x="156" y="164" class="blue b" text-anchor="middle">Original conversation</text>

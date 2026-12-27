@@ -35,7 +35,7 @@
   <path d="M156 341v25" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-blue)"/>
   <rect x="29" y="370" width="254" height="64" rx="9" class="sky"/>
   <text x="156" y="396" class="b blue" text-anchor="middle">The technician asks</text>
-  <text x="156" y="418" class="mid blue" text-anchor="middle">for mqtt_receive.</text>
+  <text x="156" y="418" class="mid blue" text-anchor="middle">for mqtt_wait.</text>
   <text x="156" y="461" class="soft mid" text-anchor="middle">Measured 12 L/min</text>
   <text x="156" y="483" class="green b" text-anchor="middle">Shortfall 8 L/min</text>
   <rect x="304" y="221" width="280" height="280" rx="9" class="white"/>

@@ -1,63 +1,46 @@
-local same = {
-  ["using-mqttmcp-with-aisuite-4"] = true,
-  ["inspect-a-message-on-request"] = true,
-  ["let-a-reading-start-a-turn"] = true,
-  ["making-information-accessible"] = true,
-  ["change-applications"] = true,
-  ["compare-generation-and-demand"] = true,
-  ["the-last-person-at-the-door"] = true,
-  ["a-low-flow-alarm"] = true,
-  ["two-shades-on-one-roof"] = true,
-
-  ["what-has-already-been-provided"] = true,
-  ["stop-the-test-environment"] = true,
-  ["keep-a-measurement-history"] = true,
-  ["know-whether-a-shade-moved"] = true,
-  ["reference-material"] = true,
+labels = {
+  [1] = "Getting started",
+  [3] = "Applications",
+  [6] = "Instructions and access",
+  [7] = "Working with others",
 }
 
-function Header(el)
-  local result = el
-  if FORMAT == "latex" and el.level > 1 and not same[el.identifier] then
-    result = {pandoc.RawBlock('latex', '\\clearpage'), el}
-  end
-
-  return result
-end
+columnWidth = 0.32
 
 widths = {
   ["figures/greenhouse-monitoring.svg"] = 73,
-  ["figures/mqttmcp-overview.svg"] = 78,
-  ["figures/greenhouse-access.svg"] = 76,
-  ["figures/network-status.svg"] = 61,
-  ["figures/inbox-and-latest-value.svg"] = 68,
+  ["figures/mqttmcp-overview.svg"] = 89,
+  ["figures/greenhouse-grants.svg"] = 68,
+  ["figures/network-status.svg"] = 57,
+  ["figures/ordinary-inbox.svg"] = 77,
   ["figures/waiting-for-a-message.svg"] = 72,
-  ["figures/observation-policies.svg"] = 81,
-  ["figures/energy-observations.svg"] = 56,
-  ["figures/conversation-identity.svg"] = 64,
+  ["figures/commission-policies.svg"] = 87,
+  ["figures/energy-observations.svg"] = 53,
+  ["figures/controller-handover.svg"] = 67,
+  ["figures/agent-handover.svg"] = 61,
   ["figures/connected-home.svg"] = 78,
   ["figures/home-mqtt-integration.svg"] = 65,
-  ["figures/home-departure-context.svg"] = 64,
+  ["figures/home-departure-context.svg"] = 59,
   ["figures/home-departure-event.svg"] = 63,
-  ["figures/pump-alarm-sequence.svg"] = 61,
-  ["figures/deferred-observation.svg"] = 72,
-  ["figures/inference-context.svg"] = 69,
+  ["figures/pump-alarm-sequence.svg"] = 68,
+  ["figures/queued-reading.svg"] = 72,
+  ["figures/inference-context.svg"] = 79,
   ["figures/claude-pump-alarm.svg"] = 81,
   ["figures/greenhouse-shade-targets.svg"] = 96,
-  ["figures/three-publications.svg"] = 68,
-  ["figures/shade-maintenance.svg"] = 78,
+  ["figures/three-publications.svg"] = 60,
+  ["figures/shade-maintenance.svg"] = 69,
   ["figures/application-responsibilities.svg"] = 76,
-  ["figures/greenhouse-specialists.svg"] = 71,
-  ["figures/probe-review.svg"] = 78,
-  ["figures/application-comparison.svg"] = 79,
+  ["figures/greenhouse-specialists.svg"] = 72,
+  ["figures/probe-review.svg"] = 80,
+  ["figures/desk-review.svg"] = 81,
+  ["figures/application-comparison.svg"] = 81,
   ["figures/site-access.svg"] = 72,
-  ["figures/remote-energy-desk.svg"] = 79,
+  ["figures/meter-gateway.svg"] = 71,
   ["figures/headless-and-managed.svg"] = 72,
-  ["figures/controller-handover.svg"] = 73,
-  ["figures/desk-review.svg"] = 75,
-  ["figures/independent-ai-applications.svg"] = 71,
+  ["figures/independent-agents.svg"] = 66,
   ["figures/missing-message.svg"] = 66,
-  ["figures/information-lifetime.svg"] = 61,
-  ["figures/command-and-feedback.svg"] = 57,
-  ["figures/mqtt-application-ecosystem.svg"] = 58,
+  ["figures/information-lifetime.svg"] = 63,
+  ["figures/conversation-identity.svg"] = 70,
+  ["figures/command-and-feedback.svg"] = 74,
+  ["figures/mqtt-application-ecosystem.svg"] = 65,
 }
