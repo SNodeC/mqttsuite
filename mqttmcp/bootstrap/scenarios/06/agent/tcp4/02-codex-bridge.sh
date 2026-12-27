@@ -9,7 +9,7 @@ use_thread
 
 use_token agent
 run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-first-frontend-controller=false --bridge-observer-reads=true \
+  --bridge-shared-control=true --bridge-observer-reads=true \
   --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
   codex-bridge --disabled=true \
   codex-bridge-ipv4 --disabled=false \

@@ -298,7 +298,7 @@ ${body}`;
         });
     };
     const bridgeArgs = ['"$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex',
-        c.agent && "--bridge-first-frontend-controller=false --bridge-observer-reads=true",
+        c.agent && "--bridge-shared-control=true --bridge-observer-reads=true",
         expose && link.web && "--bridge-websocket-endpoint " + c.endpoint, ...link.providerArgs, expose ? link.local : "codex-bridge --disabled=true",
         child && "codex-bridge-stdio --disabled=false"
     ];
@@ -379,7 +379,7 @@ ${body}`;
         files["common/resume.py"] = shared["resume.py"];
         terminal("session-client", "Resume the saved conversation without sending a prompt.", 'export PROVIDER_SOCKET THREAD_ID\nrun python3 "$common/resume.py"', "Use only if the app-server has not already opened this session. Keep it open and wait for the bridge listener before starting CodexUI.");
     }
-    const selection = !c.agent ? "Select the saved conversation and keep control." : !owner && !c.http ? "Claim control, select the saved row, wait for resume, then release control." : "Select the saved conversation and leave control with MQTTMCP.";
+    const selection = !c.agent ? "Select the saved conversation and keep control." : !owner && !c.http ? "Claim control and select the saved row to resume. MQTTMCP can keep running." : "Select the saved conversation. Claim control to respond while MQTTMCP runs.";
     const launchUI = ui ? ["codex-ui-unix --disabled=true", 'codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"'] : link.uiArgs;
     terminal("codex-ui", ui ? "Start CodexUI and launch the bridge." : "Join the bridge from CodexUI.", "printf '" + selection + " Use thread %s.\\n' \"$THREAD_ID\" >&2\n" + (ui && !c.external ? bearer : "") + (ui ? childCommand : "") + (c.number === "11" && c.frontend === "unix" ? 'test -S "$BRIDGE_SOCKET" || { echo "Bridge socket not ready" >&2; exit 1; }\n' : "") + command(['run "$CODEXUI_BIN" --config-file /dev/null', ...launchUI]), selection);
     const query = c.http && !c.https ? `query_broker ${token} ${c.httpPort}` : c.http && c.agent ? 'run cat "$RUNTIME_DIR/ready"' : "";
@@ -405,7 +405,7 @@ function describe({
     const bridge = c.owner === "ui" ? "CodexUI starts codex-bridge over stdio." : (c.owner === "mqtt" ? "MQTTMCP starts codex-bridge over stdio." : "The bridge runs independently.") + " CodexUI joins over " + link.frontLabel + ".";
     const app = c.external ? "The bridge connects to the independent app-server over " + link.providerLabel + "." : "The bridge starts the Codex app-server over stdio.";
     const server = c.http ? "The app-server calls the MQTTMCP listener over " + link.mcp.toUpperCase() + "." : "The app-server starts MQTTMCP over stdio when it needs the session.";
-    const control = c.agent && c.owner !== "mqtt" ? " MQTTMCP controls the bridge over " + link.frontLabel + "." : "";
+    const control = c.agent ? " MQTTMCP can submit readings while CodexUI handles prompts." : "";
     return (c.number === "11" ? [server, bridge, app] : [bridge, app, server]).join(" ") + control;
 }
 

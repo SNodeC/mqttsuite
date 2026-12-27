@@ -366,7 +366,7 @@ function refresh() {
     byId("title").textContent = c.title;
     byId("terminals").textContent = recipe.steps.length + (recipe.steps.length === 1 ? " runtime terminal" : " runtime terminals");
     byId("description").textContent = describe(recipe);
-    byId("modeNote").textContent = c.owner === "mqtt" ? "Agent only. MQTTMCP needs its agent to launch the bridge." : c.agent ? "MQTTMCP controls the conversation. CodexUI follows it." : "You control the conversation. Codex uses MQTT tools on request.";
+    byId("modeNote").textContent = c.owner === "mqtt" ? "Agent only. MQTTMCP needs its agent to launch the bridge." : c.agent ? "MQTTMCP submits readings. Claim control in CodexUI to answer prompts." : "You control the conversation. Codex uses MQTT tools on request.";
     const errors = problems(c);
     byId("preset").options[0].textContent = variant ? "Default · local" : (c.frontend !== "unix" || c.provider !== "unix" || c.https || c.mqtts ? "Custom links" : "Default · local");
     for (const field of container.querySelectorAll("input:invalid")) {

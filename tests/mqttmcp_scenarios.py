@@ -27,6 +27,7 @@ class StartupScripts(unittest.TestCase):
                     self.assertEqual([int(f.name[:2]) for f in terminals], list(range(1, len(terminals) + 1)))
                     script = "\n".join(f.read_text() for f in files)
                     self.assertEqual(script.count("--agent-config"), int(agent))
+                    self.assertEqual(script.count("--bridge-shared-control=true"), int(agent))
                     self.assertEqual(script.count("--allow-publish"), int(agent))
                     self.assertEqual("--subscribe 'test/in'" in script, not agent)
                     self.assertEqual(script.count("--transport stdio") + script.count("mcp add mqtt --url"), 1)
@@ -77,6 +78,8 @@ assert.match(setup,/issue_certificate/);
 assert.match(result.steps[0].body,/agent-wss6/);
 assert.match(result.steps[1].body,/ws:\/\/127\.0\.0\.1:4500/);
 assert.match(result.steps[2].body,/codex-bridge-wss-ipv6/);
+assert.match(result.steps[2].body,/--bridge-shared-control=true/);
+assert.match(result.steps[3].body,/Claim control/);
 assert.match(result.steps[3].body,/codex-ui-wss-ipv6/);
 config.existing = true;
 assert.ok(problems(config).length);

@@ -344,7 +344,7 @@ namespace mqtt::mqttmcp::lib {
         auto& sdk = controller.bridge();
         const auto& s = sdk.observations().status();
 
-        return {{"controller", sdk.isController()},
+        return {{"controller", sdk.hasObservationControl()},
                 {"providerReady", sdk.providerReady()},
                 {"providerGeneration", sdk.providerGeneration()},
                 {"bindingReady", controller.ready()},
@@ -353,7 +353,7 @@ namespace mqtt::mqttmcp::lib {
                 {"state", s.state},
                 {"reason",
                  s.active() || !s.reason.empty() ? s.reason
-                 : !sdk.isController()           ? "waiting for controller"
+                 : !sdk.hasObservationControl()  ? "waiting for controller"
                                                  : "waiting for provider"},
                 {"generation", s.generation},
                 {"conversation", s.binding.conversation},

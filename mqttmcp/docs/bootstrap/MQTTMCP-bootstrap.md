@@ -51,7 +51,7 @@ Choose a topology and mode. Each .1 section runs the autonomous agent. Each .2 s
 
 **2   Connections**
 
-CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server over stdio. The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP controls the bridge over Unix.
+CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server over stdio. The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   01/agent
 
@@ -78,7 +78,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 01.1 before registering mq
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/01/agent/01-codex-ui.sh
 ```
 
-Claim control, select the saved row, wait for resume, then release control.
+Claim control and select the saved row to resume. MQTTMCP can keep running.
 
 ### Verify the conversation and the reply
 
@@ -267,7 +267,7 @@ Report later readings with units. For now say only Ready.
 
 **2   Connections**
 
-CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over Unix.
+CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   02/agent
 
@@ -302,7 +302,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/02/agent/02-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -593,7 +593,7 @@ Report later readings with units. For now say only Ready.
 
 **2   Connections**
 
-CodexUI starts codex-bridge over stdio. The bridge connects to the independent app-server over WS / Unix. The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP controls the bridge over Unix.
+CodexUI starts codex-bridge over stdio. The bridge connects to the independent app-server over WS / Unix. The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   03/agent
 
@@ -628,7 +628,7 @@ Keep this terminal open. Wait for the provider listener.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/03/agent/02-codex-ui.sh
 ```
 
-Claim control, select the saved row, wait for resume, then release control.
+Claim control and select the saved row to resume. MQTTMCP can keep running.
 
 ### Verify the conversation and the reply
 
@@ -825,7 +825,7 @@ Report later readings with units. For now say only Ready.
 
 **2   Connections**
 
-CodexUI starts codex-bridge over stdio. The bridge connects to the independent app-server over WS / Unix. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over Unix.
+CodexUI starts codex-bridge over stdio. The bridge connects to the independent app-server over WS / Unix. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   04/agent
 
@@ -868,7 +868,7 @@ Keep this terminal open. Wait for the provider listener.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/04/agent/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -1071,7 +1071,7 @@ Report later readings with units. For now say only Ready.
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP controls the bridge over Unix.
+The bridge runs independently. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   05/agent
 
@@ -1106,7 +1106,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/05/agent/02-codex-ui.sh
 ```
 
-Claim control, select the saved row, wait for resume, then release control.
+Claim control and select the saved row to resume. MQTTMCP can keep running.
 
 ### Verify the conversation and the reply
 
@@ -1303,7 +1303,7 @@ Report later readings with units. For now say only Ready.
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over Unix.
+The bridge runs independently. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   06/agent
 
@@ -1346,7 +1346,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -1445,7 +1445,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over TCP / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over TCP / IPv4.
+The bridge runs independently. CodexUI joins over TCP / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   06/agent/tcp4
 
@@ -1488,7 +1488,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp4/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -1587,7 +1587,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over TCP / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over TCP / IPv6.
+The bridge runs independently. CodexUI joins over TCP / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   06/agent/tcp6
 
@@ -1630,7 +1630,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp6/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -1729,7 +1729,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over TLS / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over TLS / IPv4.
+The bridge runs independently. CodexUI joins over TLS / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   06/agent/tls4
 
@@ -1772,7 +1772,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls4/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -1871,7 +1871,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over TLS / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over TLS / IPv6.
+The bridge runs independently. CodexUI joins over TLS / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   06/agent/tls6
 
@@ -1914,7 +1914,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls6/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -2013,7 +2013,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over WS / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over WS / IPv4.
+The bridge runs independently. CodexUI joins over WS / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   06/agent/ws4
 
@@ -2056,7 +2056,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws4/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -2155,7 +2155,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over WS / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over WS / IPv6.
+The bridge runs independently. CodexUI joins over WS / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   06/agent/ws6
 
@@ -2198,7 +2198,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws6/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -2297,7 +2297,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over WSS / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over WSS / IPv4.
+The bridge runs independently. CodexUI joins over WSS / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   06/agent/wss4
 
@@ -2340,7 +2340,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss4/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -2439,7 +2439,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over WSS / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over WSS / IPv6.
+The bridge runs independently. CodexUI joins over WSS / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   06/agent/wss6
 
@@ -2482,7 +2482,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss6/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -2581,7 +2581,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTPS. MQTTMCP controls the bridge over Unix.
+The bridge runs independently. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTPS. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   06/agent/https
 
@@ -2624,7 +2624,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/https/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -2827,7 +2827,7 @@ Report later readings with units. For now say only Ready.
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / Unix. The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP controls the bridge over Unix.
+The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / Unix. The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   07/agent
 
@@ -2870,7 +2870,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/agent/03-codex-ui.sh
 ```
 
-Claim control, select the saved row, wait for resume, then release control.
+Claim control and select the saved row to resume. MQTTMCP can keep running.
 
 ### Verify the conversation and the reply
 
@@ -3075,7 +3075,7 @@ Report later readings with units. For now say only Ready.
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / Unix. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over Unix.
+The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / Unix. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   08/agent
 
@@ -3128,7 +3128,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/04-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 #### 5   Confirm the active conversation
 
@@ -3225,7 +3225,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / IPv4. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over Unix.
+The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / IPv4. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   08/agent/provider4
 
@@ -3278,7 +3278,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider4/04-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 #### 5   Confirm the active conversation
 
@@ -3375,7 +3375,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / IPv6. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP controls the bridge over Unix.
+The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / IPv6. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   08/agent/provider6
 
@@ -3428,7 +3428,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider6/04-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 #### 5   Confirm the active conversation
 
@@ -3639,7 +3639,7 @@ Report later readings with units. For now say only Ready.
 
 **2   Connections**
 
-MQTTMCP starts codex-bridge over stdio. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP.
+MQTTMCP starts codex-bridge over stdio. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   09/agent
 
@@ -3674,7 +3674,7 @@ Wait for the bridge listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/09/agent/02-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -3773,7 +3773,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-MQTTMCP starts codex-bridge over stdio. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / Unix. The app-server calls the MQTTMCP listener over HTTP.
+MQTTMCP starts codex-bridge over stdio. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / Unix. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   10/agent
 
@@ -3816,7 +3816,7 @@ Wait for the bridge listener before opening CodexUI.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/10/agent/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -3915,7 +3915,7 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 **2   Connections**
 
-The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP starts codex-bridge over stdio. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / Unix.
+The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP starts codex-bridge over stdio. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / Unix. MQTTMCP can submit readings while CodexUI handles prompts.
 
 #### 3   Command lines   /   11/agent
 
@@ -3958,7 +3958,7 @@ Use only if the app-server has not already opened this session. Keep it open and
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/11/agent/03-codex-ui.sh
 ```
 
-Select the saved conversation and leave control with MQTTMCP.
+Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
 ### Verify the conversation and the reply
 
@@ -4195,7 +4195,7 @@ The bridge listener is shared by the connecting frontends. When a frontend owns 
 
 #### Observe from a terminal
 
-This example joins the 06.1 Unix bridge after setup. Run the Bash block, then type the commands at the controller prompt. Leave control with the agent.
+This example joins the 06.1 Unix bridge after setup. Run the Bash block, then type the commands at the controller prompt. Stay an observer to leave interactive control available.
 
 **Bash   /   print the saved ID and connect to the bridge**
 

@@ -255,7 +255,7 @@ The MCP connection is open and the agent has verified the grower’s thread. The
 | Observation | What it establishes |
 |:---|:---|
 | `mcpReady` | MQTTMCP is answering on the MCP transport. |
-| `agent.controller` | This frontend holds control of the bridge. |
+| `agent.controller` | This frontend has authority to submit observations. |
 | `agent.providerReady` | The bridge reports its provider connection ready. |
 | `agent.bindingReady` | The observation binding has reached the ready state. |
 | `connected` | The MQTT client has an accepted broker connection. |
@@ -297,13 +297,13 @@ A lost `thread/start` reply may leave a conversation on the server. The agent re
 
 ### What changes hands at a listening bridge?
 
-A listening bridge can serve several frontends while granting control to only one at a time. It routes replies to the requesting frontend and can distribute notifications to observers. The grower can follow the agent’s work in CodexUI without claiming control.
+The default bridge allows one controller. With `codex --bridge-shared-control=true` the grower can claim interactive control while the agent keeps submitting readings to the same conversation. Check the requested action carefully. A prompt may follow a reading, a typed message or both. Without an interactive owner the bridge refuses new prompts.
 
 ![The operator stops the agent before working interactively. The bridge and app-server have independent owners here. Returning to the saved thread preserves the intervening discussion.](figures/agent-handover.svg)
 
 Three things have different lifetimes. **Control** belongs to the current frontend. **Observation policy** belongs to the agent. **Conversation history** belongs to Codex. Claiming control in CodexUI confers no automatic reception policy.
 
-For a planned change, pause the input where possible and establish what happened to outstanding work. A running autonomous controller can claim a vacant bridge. In this example the operator stops that client, works in CodexUI and releases control before restarting the agent with the saved ID.
+For a handover in exclusive mode, pause the input where possible and establish what happened to outstanding work. A running autonomous controller can claim a vacant bridge. In this example the operator stops that client, works in CodexUI and releases control before restarting the agent with the saved ID.
 
 A private pipe offers no address for a second frontend. A bridge started through stdio can also expose a listener. That listener gives CodexUI a way in, but the bridge still depends on the lifetime of the parent that launched it.
 
@@ -577,7 +577,7 @@ With the `turn` policy, the agent sends `turn/start` for the idle thread. The re
 
 ![One turn can request three independent publications. The drawing groups the repeated calls. Each topic has its own request and outcome.](figures/measurement-turn.svg)
 
-Codex checks each proposed `mqtt_publish` call. The autonomous controller refuses interactive approval requests, so unattended publication needs permission in advance. MQTTMCP checks each topic against `--allow-publish` and the broker applies its own policy.
+Codex checks each proposed `mqtt_publish` call. Unattended publication requires prior permission. With shared control, the interactive owner receives approval requests and the turn may wait for an answer. MQTTMCP checks each topic against `--allow-publish` and the broker applies its own policy.
 
 Suppose the assessment and east target arrive, but the west target does not. Each publication stands on its own. Repeating the turn risks sending the two successful outputs again.
 

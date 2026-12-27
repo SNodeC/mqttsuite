@@ -44,7 +44,7 @@ def options(root, stdio=False, **settings):
             "agent-unix", "remote", "--sun-path", str(root / "bridge")]
 
 
-def bridge(listener):
+def bridge(listener, shared=False):
     peer, _ = listener.accept()
     peer.settimeout(4)
     stream = peer.makefile("rwb", buffering=0)
@@ -59,15 +59,21 @@ def bridge(listener):
         return request["params"]
 
     write(kind="bridge.connection", event="opened", connectionId="agent", role="observer")
-    write(kind="bridge.controller", controllerConnectionId=None)
-    assert json.loads(stream.readline()) == {"kind": "bridge.controller", "action": "claim"}
-    write(kind="bridge.controller", controllerConnectionId="agent")
+    if shared:
+        write(kind="bridge.controller", controllerConnectionId="operator", autonomousConnectionIds=[])
+        assert json.loads(stream.readline()) == {"kind": "bridge.controller", "action": "claimAutonomous", "threadId": "alpha"}
+        write(kind="bridge.controller", controllerConnectionId="operator", autonomousConnectionIds=["agent"])
+    else:
+        write(kind="bridge.controller", controllerConnectionId=None)
+        assert json.loads(stream.readline()) == {"kind": "bridge.controller", "action": "claim"}
+        write(kind="bridge.controller", controllerConnectionId="agent")
     write(kind="bridge.provider", state="ready", providerGeneration=1)
     idle = {"thread": {"id": "alpha", "status": {"type": "idle"}}}
     assert reply("thread/read", idle) == {"threadId": "alpha"}
-    for method in ("item/commandExecution/requestApproval", "unknown/request"):
-        write(kind="appserver", payload={"id": 71, "method": method, "params": {}})
-        assert json.loads(stream.readline())["payload"]["error"]["code"] == -32601
+    if not shared:
+        for method in ("item/commandExecution/requestApproval", "unknown/request"):
+            write(kind="appserver", payload={"id": 71, "method": method, "params": {}})
+            assert json.loads(stream.readline())["payload"]["error"]["code"] == -32601
     peer.close()
 
     def turn(name):
@@ -116,6 +122,36 @@ class Distribution(unittest.TestCase):
                             send(publisher, 0x30, text("in") + b"stdio")
                             assert turn("greenhouse")["payload"] == "stdio"
                             wait_until(lambda: agent.tool("mqtt_status")["agent"]["started"] == 1)
+
+    def test_shared_conversation(self):
+        with socket.socket(socket.AF_UNIX) as listener, broker(self.root) as (publisher, port, _):
+            listener.bind(str(self.root / "bridge"))
+            listener.listen()
+            listener.settimeout(4)
+            args = options(self.root, stdio=True, startupMs=-1)
+            with application(self.root, port, "stdio", MODERN, args) as agent:
+                stream, turn = bridge(listener, shared=True)
+                with stream:
+                    def status():
+                        return agent.tool("mqtt_status")["agent"]
+
+                    wait_until(lambda: any(s["filter"] == "in" and s["state"] == "active"
+                                           for s in agent.tool("mqtt_subscriptions")["subscriptions"]))
+                    before = status()
+                    self.assertTrue(before["controller"] and before["bindingReady"])
+                    send(publisher, 0x30, text("in") + b"shared")
+                    self.assertEqual(turn("greenhouse")["payload"], "shared")
+                    for owner in (None, "next"):
+                        event = dict(kind="bridge.controller", controllerConnectionId=owner, autonomousConnectionIds=["agent"])
+                        stream.write(json.dumps(event).encode() + b"\n")
+                    completed = {"method": "turn/completed",
+                                 "params": {"threadId": "alpha", "turn": {"id": "t", "status": "completed"}}}
+                    stream.write(json.dumps(dict(kind="appserver", payload=completed)).encode() + b"\n")
+                    wait_until(lambda: status()["completed"] == 1)
+                    after = status()
+                    self.assertTrue(after["controller"] and after["bindingReady"])
+                    self.assertEqual(after["generation"], before["generation"])
+                    self.assertEqual((after["started"], after["discarded"], after["unresolved"]), (1, 0, 0))
 
     def test_modern(self):
         self.exercise(MODERN, "http")
