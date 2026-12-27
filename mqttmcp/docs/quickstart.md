@@ -17,7 +17,7 @@ cd mqttmcp/bootstrap/scenarios/09/agent
 ./setup.sh
 ```
 
-**Start the two terminals.** From that same directory in another terminal run `./01-mqttmcp.sh`. Once the bridge is listening, run `./02-codex-ui.sh` in a third terminal. In the setup terminal run `./check.sh`. Right-click **MQTT 09.1** in CodexUI, choose **Copy thread ID** and compare it with the saved ID. Select that row and leave control with MQTTMCP.
+**Start the two terminals.** From that same directory in another terminal run `./01-mqttmcp.sh`. Once the bridge is listening, run `./02-codex-ui.sh` in a third terminal. In the setup terminal run `./check.sh`. Right-click **MQTT 09.1** in CodexUI, choose **Copy thread ID** and compare it with the saved ID. Select that row. Claim control to answer prompts while MQTTMCP runs.
 
 **Check both ends.** Subscribe to `test/out/#` first. Publish `20 °C` once, without retain, to `test/in/room/temperature`. Watch the turn in CodexUI. Look on `test/out/room/temperature` for the model’s reply.
 

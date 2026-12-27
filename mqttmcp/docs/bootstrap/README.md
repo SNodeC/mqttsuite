@@ -29,7 +29,7 @@ When the bridge is listening, in terminal 2 run
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/09/agent/02-codex-ui.sh
 ```
 
-Run `./check.sh` in the setup terminal. Right-click **MQTT 09.1** in CodexUI, choose **Copy thread ID** and compare it with the saved ID. Select that row and leave control with MQTTMCP. Verify the broker and subscription as well as agent.controller, providerReady, bindingReady and agent.conversation.
+Run `./check.sh` in the setup terminal. Right-click **MQTT 09.1** in CodexUI, choose **Copy thread ID** and compare it with the saved ID. Select that row. Claim control to answer prompts while MQTTMCP runs. Verify the broker and subscription as well as agent.controller, providerReady, bindingReady and agent.conversation.
 
 ## What triggers a reply
 
@@ -81,7 +81,7 @@ Use one foreground terminal per numbered script. Wait for the listener before st
 
 The scripts use the desktop builds shown in setup.sh. Private state goes into `/home/voc/projects/snodec/build/codex/mqttsuite/operator/` under the numbered mode and optional transport suffix. Profiles created under the old names stay untouched. To keep an existing conversation, select **Use an existing conversation** in the HTML generator. It requires a dedicated signed-in profile with no mqtt registration and checks the saved ID and workspace.
 
-For 01.1, 03.1, 05.1 and 07.1 claim control in CodexUI, select the saved row, wait for resume, then release control. Other agents keep control. For ordinary tools retain control in CodexUI. Confirm coverage with mqtt_status and mqtt_subscriptions on the same server. A readiness file only confirms the agent binding.
+The agent recipes enable shared control. In 01.1, 03.1, 05.1 and 07.1 claim control in CodexUI and select the row to resume. You can keep control while the agent runs. Check each request before answering. Release control when you leave. Without an interactive owner the bridge refuses prompts. For ordinary tools retain control in CodexUI. Confirm coverage with mqtt_status and mqtt_subscriptions on the same server. A readiness file only confirms the agent binding.
 
 For secure local links setup creates and verifies a 30-day server certificate covering localhost, 127.0.0.1 and ::1. The default broker still uses plain MQTT. Loopback ports are 3337 for HTTP, 3338 for HTTPS, 4600 for IP frontends and 4500 for IP providers.
 

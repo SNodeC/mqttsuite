@@ -7,7 +7,7 @@ source "$(dirname "$0")/../../../common/session.bash"
 begin 'Join the bridge from CodexUI.' 'codex-ui exited.'
 use_thread
 
-printf 'Select the saved conversation and leave control with MQTTMCP. Use thread %s.\n' "$THREAD_ID" >&2
+printf 'Select the saved conversation. Claim control to respond while MQTTMCP runs. Use thread %s.\n' "$THREAD_ID" >&2
 run "$CODEXUI_BIN" --config-file /dev/null \
   codex-ui-unix --disabled=true \
   codex-ui-ipv4 --disabled=false \

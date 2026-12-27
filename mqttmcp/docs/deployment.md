@@ -4,7 +4,7 @@ The `bridge.transport` field in the [deployment description](../bootstrap/deploy
 
 | Deployment | Bridge lifetime | Controller use |
 |---|---|---|
-| [Listening bridge](../bootstrap/deployment.json) | Its launcher or service manager starts and stops it. CodexUI can connect and disconnect. | A separate `codex-controller` can acquire control for interactive use. MQTTMCP can own the grant for automatic observation instead. |
+| [Listening bridge](../bootstrap/deployment.json) | Its launcher or service manager starts and stops it. CodexUI can connect and disconnect. | A separate `codex-controller` can acquire control for interactive use. In shared mode MQTTMCP may also submit observations to its assigned thread. |
 | [Controller-owned private bridge](../bootstrap/deployment.controller.json) | The terminal starts one bridge on private pipes. | Run the controller role for an interactive terminal. |
 | [CodexUI-owned private bridge](../bootstrap/deployment.codexui.json) | CodexUI starts the bridge and owns the pipes and child process. | There is no listener for a separate controller. Use this profile for interactive work. |
 

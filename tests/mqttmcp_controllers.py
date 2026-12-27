@@ -96,7 +96,10 @@ class Integration(unittest.TestCase):
     def test_stdio_child_bridge(self):
         self.stdio_agent(True)
 
-    def stdio_agent(self, private):
+    def test_interactive_and_agent_on_child_bridge(self):
+        self.stdio_agent(True, shared=True)
+
+    def stdio_agent(self, private, shared=False):
         # The fixture owns the MCP pipes. No second registration in the provider profile.
         with ExitStack() as stack:
             root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
@@ -113,6 +116,8 @@ class Integration(unittest.TestCase):
             frontend = root / "frontend.sock"
             bridge = [str(Path(sys.argv[3]).resolve()), "--config-file", "/dev/null", "codex",
                       "--bridge-first-frontend-controller=false"]
+            if shared:
+                bridge.append("--bridge-shared-control=true")
             args = ["--agent-config", str(config)]
             if private:
                 provider = root / "provider.sock"
@@ -146,7 +151,18 @@ class Integration(unittest.TestCase):
                     events = stack.enter_context(ui.makefile("rb", buffering=0))
                 else:
                     events = process.stdout
-                self.assertEqual(json.loads(events.readline())["role"], "observer")
+                opened = json.loads(events.readline())
+                self.assertEqual(opened["role"], "observer")
+                if shared:
+                    def control(action, owner):
+                        ui.sendall(json.dumps({"kind": "bridge.controller", "action": action}).encode() + b"\n")
+                        event = {}
+                        while event.get("kind") != "bridge.controller" or event.get("controllerConnectionId") != owner:
+                            event = json.loads(events.readline())
+                        self.assertEqual(len(event["autonomousConnectionIds"]), 1)
+
+                    generation = status()["generation"]
+                    control("claim", opened["connectionId"])
                 send(publisher, 0x30, text("test/in") + b"stdio-turn")
                 server.handle_request()
                 item, = [i for i in server.inputs if i.get("name") == "sensor"]
@@ -159,6 +175,10 @@ class Integration(unittest.TestCase):
                         self.assertTrue(select.select([events], [], [], 4)[0], method)
                         event = json.loads(events.readline()).get("payload", {})
                     self.assertEqual(event["params"]["threadId"], status()["conversation"])
+                if shared:
+                    control("release", None)
+                    self.assertTrue(status()["controller"] and status()["bindingReady"])
+                    self.assertEqual(status()["generation"], generation)
             self.assertIsNone(process.poll())
 
     def test_responses(self):
