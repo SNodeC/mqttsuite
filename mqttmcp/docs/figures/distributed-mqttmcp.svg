@@ -40,7 +40,7 @@
   <text x="300" y="349" class="teal b" text-anchor="middle">HTTPS   ·   /mcp   ·   3338</text>
   <rect x="34" y="548" width="216" height="72" rx="8" class="aqua"/>
   <text x="142" y="579" class="teal b" text-anchor="middle">Controller</text>
-  <text x="142" y="602" class="teal sm" text-anchor="middle">Observation client</text>
+  <text x="142" y="602" class="teal sm" text-anchor="middle">Interactive terminal</text>
   <rect x="350" y="548" width="216" height="72" rx="8" class="lilac"/>
   <text x="458" y="579" class="plum b" text-anchor="middle">codex-bridge</text>
   <text x="458" y="602" class="plum sm" text-anchor="middle">Owns the app-server</text>

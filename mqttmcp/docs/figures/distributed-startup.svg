@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="859" viewBox="0 0 600 805" role="img" aria-labelledby="title description">
   <title id="title">Starting a distributed application</title>
-  <desc id="description">Configuration and trust must be available on the hosts. Broker, gateway and bridge can start independently. The gateway establishes its broker session. The controller needs bridge control, provider readiness and the selected thread before checking MQTT status and requesting a wait through Codex.</desc>
+  <desc id="description">The broker, gateway and bridge can start independently. On the AI host, open a thread with the ordinary server registered. Check the subscription and inspect the inbox on that server.</desc>
   <style>
     .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} .red{fill:#a53036;color:#a53036} .rose{fill:#fce5e6;color:#fce5e6} text{fill:#152b42}
     @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} .red{fill:#ffaaa7;color:#ffaaa7} .rose{fill:#512a33;color:#512a33} text{fill:#eff5fc} }
@@ -50,16 +50,16 @@
   <text x="491" y="461" class="plum sm" text-anchor="middle">Select thread</text>
   <text x="491" y="482" class="plum sm" text-anchor="middle">Check MCP tools</text>
   <path d="M492 527H302" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
-  <text x="397" y="518" class="plum b sm" text-anchor="middle">Check MQTT status</text>
+  <text x="397" y="518" class="plum b sm" text-anchor="middle">mqtt_subscribe</text>
   <path d="M298 570H108" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-teal)"/>
-  <text x="203" y="561" class="teal b sm" text-anchor="middle">Subscribe if needed</text>
+  <text x="203" y="561" class="teal b sm" text-anchor="middle">SUBSCRIBE if needed</text>
   <path d="M108 615H298" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-blue)"/>
   <text x="203" y="606" class="blue b sm" text-anchor="middle">SUBACK</text>
   <path d="M492 657H302" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
-  <text x="397" y="648" class="plum b sm" text-anchor="middle">mqtt_wait</text>
+  <text x="397" y="648" class="plum b sm" text-anchor="middle">mqtt_peek</text>
   <rect x="16" y="678" width="568" height="72" rx="8" class="mint"/>
   <path transform="translate(44 714) scale(1)" d="M-10-1L-3 6L10-7M14 0A14 14 0 1 1-14 0A14 14 0 1 1 14 0" class="green" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
-  <text x="68" y="709" class="green b" text-anchor="start">Verify the active filter and receiving state</text>
-  <text x="68" y="732" class="green sm" text-anchor="start">Send one test reading. Check the controller and the monitor.</text>
+  <text x="68" y="709" class="green b" text-anchor="start">Verify the active filter before the first test</text>
+  <text x="68" y="732" class="green sm" text-anchor="start">Send a reading. Compare the inbox with the monitor.</text>
   <text x="300" y="782" class="soft sm" text-anchor="middle">Independent services can start in parallel. Verify each dependency.</text>
 </svg>

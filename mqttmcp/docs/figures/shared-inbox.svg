@@ -15,7 +15,7 @@
   <rect x="0" y="0" width="600" height="793" rx="12" class="paper"/>
   <rect x="16" y="16" width="568" height="56" rx="9" class="aqua"/>
   <path transform="translate(48 45) scale(1)" d="M-15 1L-9-11H9L15 1V12H-15ZM-15 1H-6Q0 11 6 1H15" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
-  <text x="77" y="51" class="teal big" text-anchor="start">Two MCP clients, one MQTTMCP inbox</text>
+  <text x="77" y="51" class="teal big" text-anchor="start">Two ordinary clients, one shared inbox</text>
   <rect x="16" y="87" width="278" height="72" rx="8" class="lilac"/>
   <path transform="translate(44 123) scale(1)" d="M-15-11H15V8H-15ZM0 8V13M-8 13H8M-10-6L-5-2L-10 2M0 2H8" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="68" y="118" class="plum b" text-anchor="start">Client A</text>
@@ -59,14 +59,14 @@
   <text x="501" y="547.5" class="teal b mid" text-anchor="middle">#1  #2  #3</text>
   <rect x="33" y="573" width="82" height="39" rx="7" class="lilac"/>
   <text x="74" y="598.5" class="plum sm b" text-anchor="middle">Client B</text>
-  <text x="130" y="598" class="ink mono" text-anchor="start">mqtt_receive</text>
+  <text x="130" y="598" class="ink mono" text-anchor="start">mqtt_wait</text>
   <rect x="305" y="573" width="102" height="39" rx="7" class="mint"/>
   <text x="356" y="598.5" class="green b mid" text-anchor="middle">21 °C</text>
   <rect x="436" y="573" width="130" height="39" rx="7" class="aqua"/>
   <text x="501" y="598.5" class="teal b mid" text-anchor="middle">#2   #3</text>
   <rect x="33" y="624" width="82" height="39" rx="7" class="lilac"/>
   <text x="74" y="649.5" class="plum sm b" text-anchor="middle">Client A</text>
-  <text x="130" y="649" class="ink mono" text-anchor="start">mqtt_receive</text>
+  <text x="130" y="649" class="ink mono" text-anchor="start">mqtt_wait</text>
   <rect x="305" y="624" width="102" height="39" rx="7" class="mint"/>
   <text x="356" y="649.5" class="green b mid" text-anchor="middle">24 °C</text>
   <rect x="436" y="624" width="130" height="39" rx="7" class="aqua"/>
