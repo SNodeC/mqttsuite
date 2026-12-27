@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="877" viewBox="0 0 600 822" role="img" aria-labelledby="title description">
   <title id="title">Controlled shutdown</title>
-  <desc id="description">Pause input, disable observations and allow the last wait to finish. Check active work and any publications. Release control and quit the client. Stop only owned processes and confirm the expected services are still available.</desc>
+  <desc id="description">Pause inputs and save the thread ID. Check the queue, active turn, tool results and subscriber. Preserve uncertain outcomes, stop only owned processes and verify the surviving listeners.</desc>
   <style>
     .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} .red{fill:#a53036;color:#a53036} .rose{fill:#fce5e6;color:#fce5e6} text{fill:#152b42}
     @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} .red{fill:#ffaaa7;color:#ffaaa7} .rose{fill:#512a33;color:#512a33} text{fill:#eff5fc} }
@@ -26,14 +26,14 @@
   <path d="M52 222v42" class="soft" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-soft)"/>
   <circle cx="52" cy="205" r="14" class="teal"/>
   <text x="52" y="211" class="white b mid" text-anchor="middle">2</text>
-  <text x="87" y="202" class="teal b" text-anchor="start">Disable observations</text>
-  <text x="87" y="227" class="ink sm" text-anchor="start">Enter events disable and confirm the disabled state.</text>
+  <text x="87" y="202" class="teal b" text-anchor="start">Record the binding</text>
+  <text x="87" y="227" class="ink sm" text-anchor="start">Save the thread ID and check the source and policy.</text>
   <path d="M87 243H564" class="rule"/>
   <path d="M52 298v42" class="soft" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-soft)"/>
   <circle cx="52" cy="281" r="14" class="amber"/>
   <text x="52" y="287" class="white b mid" text-anchor="middle">3</text>
-  <text x="87" y="278" class="amber b" text-anchor="start">Let the consuming wait finish</text>
-  <text x="87" y="303" class="ink sm" text-anchor="start">A late result may consume an input and be discarded.</text>
+  <text x="87" y="278" class="amber b" text-anchor="start">Allow admitted readings to settle</text>
+  <text x="87" y="303" class="ink sm" text-anchor="start">Check queued, inFlight and running on the agent.</text>
   <path d="M87 319H564" class="rule"/>
   <path d="M52 374v42" class="soft" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-soft)"/>
   <circle cx="52" cy="357" r="14" class="amber"/>
@@ -44,8 +44,8 @@
   <path d="M52 450v42" class="soft" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-soft)"/>
   <circle cx="52" cy="433" r="14" class="plum"/>
   <text x="52" y="439" class="white b mid" text-anchor="middle">5</text>
-  <text x="87" y="430" class="plum b" text-anchor="start">Give up control</text>
-  <text x="87" y="455" class="ink sm" text-anchor="start">Enter release. Wait for confirmation, then enter quit.</text>
+  <text x="87" y="430" class="plum b" text-anchor="start">Record uncertain outcomes</text>
+  <text x="87" y="455" class="ink sm" text-anchor="start">Keep the last request and reply evidence together.</text>
   <path d="M87 471H564" class="rule"/>
   <path d="M52 526v42" class="soft" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-soft)"/>
   <circle cx="52" cy="509" r="14" class="plum"/>
@@ -59,7 +59,7 @@
   <text x="87" y="607" class="ink sm" text-anchor="start">Check listeners and confirm that shared services remain.</text>
   <rect x="16" y="647" width="568" height="72" rx="8" class="cream"/>
   <path transform="translate(44 683) scale(1)" d="M0-14L15 12H-15ZM0-5V3M0 7V8" class="amber" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
-  <text x="68" y="678" class="amber b" text-anchor="start">Disabling observations does not cancel an active turn</text>
+  <text x="68" y="678" class="amber b" text-anchor="start">A disconnect can leave a turn running</text>
   <text x="68" y="701" class="amber sm" text-anchor="start">Check the independent subscriber before ending the session.</text>
   <rect x="16" y="734" width="568" height="72" rx="8" class="aqua"/>
   <path transform="translate(44 770) scale(1)" d="M-8 9A7 7 0 0 1-8-5A9 9 0 0 1 9-3A6 6 0 0 1 9 9Z" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>

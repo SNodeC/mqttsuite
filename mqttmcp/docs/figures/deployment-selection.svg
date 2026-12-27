@@ -31,9 +31,9 @@
   <text x="74" y="248" class="ink b" text-anchor="start">Who will start MQTTMCP?</text>
   <path d="M48 258v45h19" class="soft" style="fill:none;stroke:currentColor;stroke-width:1.6"/>
   <rect x="70" y="279" width="233" height="47" rx="7" class="aqua"/>
-  <text x="186.5" y="308.5" class="teal b mid" text-anchor="middle">A   Parent over stdio</text>
+  <text x="186.5" y="308.5" class="teal b mid" text-anchor="middle">Host over stdio</text>
   <rect x="331" y="279" width="237" height="47" rx="7" class="aqua"/>
-  <text x="449.5" y="308.5" class="teal b mid" text-anchor="middle">C   Service operator</text>
+  <text x="449.5" y="308.5" class="teal b mid" text-anchor="middle">A or C   Service owner</text>
   <path d="M33 346H567" class="rule"/>
   <circle cx="48" cy="368" r="14" class="plum"/>
   <text x="48" y="374" class="white b mid" text-anchor="middle">3</text>
@@ -52,12 +52,12 @@
   <text x="92" y="578" class="ink" text-anchor="start">Separate components across hosts.</text>
   <rect x="33" y="604" width="45" height="38" rx="7" class="lilac"/>
   <text x="55.5" y="629" class="plum b" text-anchor="middle">E</text>
-  <text x="92" y="629" class="ink" text-anchor="start">Run independent observation controllers.</text>
+  <text x="92" y="629" class="ink" text-anchor="start">Operate independent agents.</text>
   <rect x="33" y="655" width="45" height="38" rx="7" class="lilac"/>
   <text x="55.5" y="680" class="plum b" text-anchor="middle">F</text>
   <text x="92" y="680" class="ink" text-anchor="start">Include Codex Manager and CodexUI.</text>
   <rect x="16" y="727" width="568" height="72" rx="8" class="mint"/>
   <path transform="translate(44 763) scale(1)" d="M-14-10H14V7H0L-9 14V7H-14ZM-8-4H8M-8 1H3" class="green" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="68" y="758" class="green b" text-anchor="start">Choose the interaction separately</text>
-  <text x="68" y="781" class="green sm" text-anchor="start">Ask on demand or configure event handling for that integration.</text>
+  <text x="68" y="781" class="green sm" text-anchor="start">Choose ordinary tools, an agent or a Claude channel.</text>
 </svg>

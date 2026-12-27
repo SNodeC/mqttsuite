@@ -23,9 +23,9 @@
   <path d="M50 147V342M50 184H80M50 311H80" class="plum" style="fill:none;stroke:currentColor;stroke-width:2"/>
   <rect x="82" y="147" width="483" height="87" rx="9" class="lilac"/>
   <text x="100" y="176" class="plum b" text-anchor="start">Codex profile</text>
-  <text x="548" y="175" class="plum mono" text-anchor="end">~/.codex</text>
+  <text x="548" y="175" class="plum mono" text-anchor="end">$CODEX_HOME</text>
   <text x="100" y="201" class="plum sm" text-anchor="start">Configuration, sign-in data and saved sessions</text>
-  <text x="100" y="221" class="plum sm" text-anchor="start">CODEX_HOME can select another directory.</text>
+  <text x="100" y="221" class="plum sm" text-anchor="start">Use a dedicated profile for this application.</text>
   <rect x="82" y="250" width="483" height="111" rx="9" class="aqua"/>
   <text x="100" y="279" class="teal b" text-anchor="start">Application workspace</text>
   <text x="548" y="278" class="teal mono" text-anchor="end">~/grower</text>
@@ -35,7 +35,7 @@
   <path d="M50 341V397H80" class="plum" style="fill:none;stroke:currentColor;stroke-width:2"/>
   <rect x="82" y="374" width="483" height="56" rx="9" class="wash"/>
   <text x="100" y="399" class="ink b" text-anchor="start">Deployment directory</text>
-  <text x="100" y="420" class="soft sm" text-anchor="start">deployment.json  ·  controller.conf  ·  native files</text>
+  <text x="100" y="420" class="soft sm" text-anchor="start">deployment.json  ·  agent.json  ·  native files</text>
   <rect x="16" y="463" width="568" height="145" rx="9" class="white"/>
   <path transform="translate(49 492) scale(1)" d="M13 0A13 13 0 1 1-13 0A13 13 0 1 1 13 0M0-8V0L6 3" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="78" y="498" class="teal big" text-anchor="start">Private runtime directory</text>
