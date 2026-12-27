@@ -61,13 +61,3 @@ function Link(link)
 
   return result
 end
-
--- The older chapters start after the current-edition introduction.
-function HorizontalRule(rule)
-  local result = rule
-  if FORMAT == "latex" then
-    result = pandoc.RawBlock("latex", "\\clearpage\\def\\PreviousEdition{}")
-  end
-
-  return result
-end

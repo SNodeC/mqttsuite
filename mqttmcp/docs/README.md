@@ -1,6 +1,6 @@
 # MQTTMCP documentation
 
-For a first installation with AISuite 4, start with **Quickstart**. To select a process layout or generate launch scripts, open **Bootstrap**. **System** explains what happens between an MQTT publication, a conversation turn and a reply.
+Start with **Quickstart** to send a temperature through a running broker and verify the reply in CodexUI and MQTT. To select a process layout or generate launch scripts, open **Bootstrap**. **System** explains what happens between an MQTT publication, a conversation turn and a reply.
 
 | Guide | What it covers | Read | Figures |
 | --- | --- | --- | --- |
@@ -9,8 +9,6 @@ For a first installation with AISuite 4, start with **Quickstart**. To select a 
 | Operator | Choose a role, configure access and verify an installation | [Markdown](operator-guide.md) · [PDF](operator-guide.pdf) | [Gallery](operator-guide-figures.md) |
 | System | Trace ownership, message flow, permissions and recovery | [Markdown](system-guide.md) · [PDF](system-guide.pdf) | [Gallery](system-guide-figures.md) |
 | Bootstrap | Choose a topology, configure the conversation and start processes in order | [Markdown](bootstrap/MQTTMCP-bootstrap.md) · [PDF](bootstrap/MQTTMCP-bootstrap.pdf) | [Interactive edition](bootstrap/MQTTMCP-bootstrap.html) |
-
-**Edition note.** Quickstart opens with a current AISuite 4 procedure. Its older chapters describe the previous controller. Use the User’s Guide for current hands-on examples. Use Operator for commissioning and maintenance, System for architecture and Bootstrap for launch commands. The interactive controller no longer takes event options.
 
 Download [Bootstrap with scripts](bootstrap/MQTTMCP-bootstrap.zip) or save the [HTML file](bootstrap/MQTTMCP-bootstrap.html) and open it locally. Choose **Generate scripts** to edit the paths, transports, permissions, instructions and first turn. The editor works offline. The [command lines](bootstrap/MQTTMCP-command-lines.md) and [ready-made scripts](bootstrap/README.md#terminal-order) follow the same scenario numbers.
 
