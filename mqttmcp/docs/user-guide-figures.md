@@ -1,5 +1,7 @@
 # MQTTMCP User’s Guide figures
 
+These figures accompany the previous-edition chapters of the [User’s Guide](user-guide.md). See the [System Guide figures](system-guide-figures.md) for AISuite 4.
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ## Making information accessible

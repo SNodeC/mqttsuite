@@ -14,7 +14,7 @@ A private deployment with a `controller` object gives that terminal process owne
 
 Run `./bootstrap.sh ROLE [deployment.json] [options]` from `mqttmcp/bootstrap/`. Use the same role names as in the deployment description. The five choices are `mqttbroker`, `mqttmcp`, `app-server`, `bridge` and `controller`. Omit the filename to use the script's adjacent `deployment.json`.
 
-The default `deployment.json` selects a listening bridge and three independently started roles. The [Quickstart](quickstart.md) instead derives a private deployment from `deployment.controller.json` and starts two roles. Preview their commands with the same broker port override on the listener and its client.
+The default `deployment.json` selects a listening bridge and three independently started roles. The private terminal example uses `deployment.controller.json` and starts two roles. The [numbered scenarios](bootstrap/MQTTMCP-bootstrap.md) have their own launch scripts. Preview their commands with the same broker port override on the listener and its client.
 
 ```bash
 ./bootstrap.sh mqttbroker --mqttbroker-port 18883 --dry-run
@@ -96,7 +96,7 @@ Use [deployment.controller.json](../bootstrap/deployment.controller.json) with a
 
 The terminal supports interactive commands and exits on EOF. For a private session use `start --cwd /work/probes` or `resume <id>`. Use `turn <id> Check the reading` or select an installed skill with `turn <id> --skill review-probe -- Check the reading`. For a shared bridge launch `bridge` and `controller` separately, then use `release` for handover and `quit` to close the terminal.
 
-For unattended observation follow [MQTTMCP agent setup](../../docs/guides/mqttmcp-aisuite.md). Remove `events` and `event-*` keys from old terminal profiles. Launch the agent directly with a distinct credential and register its HTTP(S) URL in Codex. The interactive stdio bootstrap profile starts its own MQTTMCP and must stay separate from the agent profile.
+For unattended observation follow [MQTTMCP agent setup](reference/agent.md). Remove `events` and `event-*` keys from old terminal profiles. Launch the agent directly with a distinct credential and register its HTTP(S) URL in Codex. The interactive stdio bootstrap profile starts its own MQTTMCP and must stay separate from the agent profile.
 
 ## Migrating an existing controller
 

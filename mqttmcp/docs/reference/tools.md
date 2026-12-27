@@ -1,16 +1,16 @@
 <a id="banner"></a>
 
-# MQTTMCP
+# MQTTMCP tool and transport reference
 
-[MQTTSuite](../../README.md#banner) · [Guides](README.md#banner)
+[MQTTSuite](../../../README.md#banner) · [MQTTMCP guides](../README.md)
 
 `mqttmcp` connects one MQTT 3.1.1 client to one MCP server. An MCP client can ask for the next measurement, do other work during the wait and publish a reply. It can also read a named latest value and subscribe to changes. The broker can be MQTTBroker or another MQTT 3.1.1 broker.
 
-One ordinary consumer can share its inbox across HTTP(S) sessions with the ordinary token. Local stdio gives the launching client exclusive access. An optional [agent binding](mqttmcp-aisuite.md) uses a separate HTTP(S) credential and independent input commissions on the same connection. For additional independent ordinary consumers, use separate processes, MQTT client IDs, private session files, credentials, listener addresses and topic grants.
+One ordinary consumer can share its inbox across HTTP(S) sessions with the ordinary token. Local stdio gives the launching client exclusive access. An optional [agent binding](agent.md) uses independent input commissions on the same MQTT connection. HTTP(S) separates the two roles by credential. With private stdio the launching client gets the configured role. For additional independent ordinary consumers, use separate processes, MQTT client IDs, private session files, credentials, listener addresses and topic grants.
 
 ## Build from the matching sources
 
-Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Use SNode.C 7.0.0 or a later 7.x release; SNode.C 5.x lacks the required MQTT and MCP interfaces. Rebuild applications and plugins together. Keep the stage private to the revision and toolchain.
+Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](../../../docs/guides/build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Use SNode.C 7.0.0 or a later 7.x release; SNode.C 5.x lacks the required MQTT and MCP interfaces. Rebuild applications and plugins together. Keep the stage private to the revision and toolchain.
 
 From the MQTTSuite root, build into a fresh sibling directory. The SNode.C applications include the example MCP client used below.
 
@@ -179,7 +179,7 @@ Send `Authorization: Bearer <token>` on every request to `/mcp`. The SNode.C rou
 
 ## Tool contracts
 
-Migrate clients from `mqtt_receive` to `mqtt_wait` with `{"timeoutMs":0}` for an immediate consuming read. Positive deadlines still wait asynchronously. Only ordinary clients can read the inbox and resources. The subscription tools operate on the caller’s interest. The [agent guide](mqttmcp-aisuite.md#authority-and-recovery) describes the two views.
+Migrate clients from `mqtt_receive` to `mqtt_wait` with `{"timeoutMs":0}` for an immediate consuming read. Positive deadlines still wait asynchronously. Only ordinary clients can read the inbox and resources. The subscription tools operate on the caller’s interest. The [agent guide](agent.md#authority-and-recovery) describes the two views.
 
 Use standard `tools/list` to retrieve the schemas and annotations. Invoke a name with standard `tools/call`, for example `{"name":"mqtt_subscribe","arguments":{"filter":"demo/in","qos":1}}` in the request parameters. The seven names below belong to MQTTMCP. Successful tool results include the same value as JSON text and `structuredContent`. Unknown input fields are rejected. Tool failures carry `isError` and an explanation. Invalid MCP envelopes or parameters can also produce a protocol error.
 
@@ -250,13 +250,13 @@ For 2025-11-25 use `resources/subscribe` with `{"uri":"mqtt://latest/topic-demo%
 
 ## Event delivery and conversation control
 
-A tool result or latest-value read is ordinary MCP communication. A resource change tells a subscribed host to read again. A host can also leave a consuming `mqtt_wait` outstanding without running a model. Completing it answers that request. Only the host can supply external context to a conversation or authorize an inference turn. MQTTMCP never selects conversations, starts app-servers or relays permission prompts.
+A tool result or latest-value read is ordinary MCP communication. A resource change tells a subscribed host to read again. A host can also leave a consuming `mqtt_wait` outstanding without running a model. Completing it answers that request. In ordinary tool mode the host decides whether to supply context to a conversation or start an inference turn.
 
 ### Codex through AISuite
 
-[Configure an agent](mqttmcp-aisuite.md) to feed selected publications directly to the AISuite frontend. The controller claims its bridge, creates or verifies a conversation and submits labelled external documents. A publication can satisfy an ordinary wait and be offered to the agent independently. No agent operation dequeues the ordinary message. Tool calls take the reverse route from Codex through the HTTP(S) MCP server with the agent token.
+[Configure an agent](agent.md) to feed selected publications directly to the AISuite frontend. The controller claims its bridge, creates or verifies a conversation and submits labelled external documents. A publication can satisfy an ordinary wait and be offered to the agent independently. No agent operation dequeues the ordinary message. The app-server calls the tools on that same MQTTMCP process over private stdio or over HTTP(S) with the agent token.
 
-The interactive `codex-controller` still supports private and shared bridges. Remove the former event settings and the `codex-mqtt-run` supervisor. For a terminal-only deployment see [deployment profiles](../../mqttmcp/docs/deployment.md).
+The interactive `codex-controller` still supports private and shared bridges. Remove the former event settings and the `codex-mqtt-run` supervisor. For a terminal-only deployment see [deployment profiles](../deployment.md).
 
 ### Claude Code Channels
 

@@ -1,6 +1,6 @@
 # MQTTMCP command lines
 
-[Operator guide](MQTTMCP-bootstrap.md)
+[Bootstrap guide](MQTTMCP-bootstrap.md)
 
 [Interactive guide and script generator](MQTTMCP-bootstrap.html) · [A4 guide](MQTTMCP-bootstrap.pdf)
 

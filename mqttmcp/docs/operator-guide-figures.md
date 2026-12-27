@@ -1,5 +1,7 @@
 # MQTTMCP Operator’s Guide figures
 
+These figures accompany the previous-edition chapters of the [Operator’s Guide](operator-guide.md). See the [System Guide figures](system-guide-figures.md) for AISuite 4.
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ## Preparing the operational environment
@@ -86,7 +88,7 @@ D1 uses three hosts. The operator starts four roles across them. The bridge star
 
 ### 14 · Three ways to reach Codex app-server
 
-![The bridge can start a private app-server or connect to a Unix socket or an unencrypted WebSocket listener. Codex home, workspace and MCP registration belong to the app-server environment in all three arrangements.](figures/app-server-ownership.svg)
+![The bridge starts a private app-server over stdio or connects over WebSocket using a local Unix socket or an unencrypted IP connection. Codex home, workspace and MCP registration stay with the app-server.](figures/app-server-ownership.svg)
 
 D2 changes the app-server owner. The supported app-server network listener uses plain WS. WSS on a bridge frontend is a separate choice.
 

@@ -1,4 +1,4 @@
-"""Generate the guide and executable presets in an empty TMPDIR. See the scenarios README."""
+"""Generate the guide and executable presets in an empty TMPDIR. See mqttmcp/docs/README.md."""
 
 import json
 import os
@@ -427,7 +427,7 @@ intro = [
 index = []
 readme = [
     "# MQTTMCP bootstrap scenarios",
-    "[Interactive guide and script generator](../../docs/bootstrap/MQTTMCP-bootstrap.html) · [PDF](../../docs/bootstrap/MQTTMCP-bootstrap.pdf) · [Markdown](../../docs/bootstrap/MQTTMCP-bootstrap.md) · [Download all scripts and guides](../../docs/bootstrap/MQTTMCP-bootstrap.zip)",
+    "[Interactive guide and script generator](MQTTMCP-bootstrap.html) · [PDF](MQTTMCP-bootstrap.pdf) · [Markdown](MQTTMCP-bootstrap.md) · [Download all scripts and guides](MQTTMCP-bootstrap.zip)",
     "Download the HTML file and open it locally. Select the topology and mode, then choose **Generate scripts** to edit the settings and instructions. The browser builds a ZIP offline. In the checkout you can run the defaults directly.",
     "## Start one scenario",
     "Use Linux desktop Bash, Python 3.11+, jq, OpenSSL and an existing MQTT broker on 127.0.0.1 port 1883. Check the executable paths in setup.sh. Use snodec-mcp-client for the HTTP check and Python websockets with its sync API for the optional session client in 11.1.",
@@ -441,7 +441,7 @@ readme = [
     "Run `./check.sh` in the setup terminal. Right-click **MQTT 09.1** in CodexUI, choose **Copy thread ID** and compare it with the saved ID. Select that row and leave control with MQTTMCP. Verify the broker and subscription as well as agent.controller, providerReady, bindingReady and agent.conversation.",
     "## What triggers a reply",
     "In **.1** the agent starts turns for eligible observations on `test/in/#`. The server allows publication only on `test/out/#` and the private profile preapproves mqtt_publish. Reserve both trees for the example. Several sessions on the same filter can each answer. The model chooses the tool call. Confirm the actual result in the conversation and on the broker.",
-    'Subscribe to `test/out/#` first. Publish `705 kPa` to `test/in/line1/pressure` at QoS 1 without retain. Look for `{"reading":"705 kPa","equivalent":"7.05 bar"}` on `test/out/line1/pressure`. The [skill](common/agent/SKILL.md) also covers temperature and voltage. Invalid readings should get an explanation without a publication.',
+    'Subscribe to `test/out/#` first. Publish `705 kPa` to `test/in/line1/pressure` at QoS 1 without retain. Look for `{"reading":"705 kPa","equivalent":"7.05 bar"}` on `test/out/line1/pressure`. The [skill](../../bootstrap/scenarios/common/agent/SKILL.md) also covers temperature and voltage. Invalid readings should get an explanation without a publication.',
     "In **.2** publish to `test/in`, then ask CodexUI to use mqtt_peek with that filter. Ordinary tools grant no publication rights. Chapters 09 to 11 require the agent to start the bridge.",
     "## Terminal order",
     "Use one foreground terminal per numbered script. Wait for the listener before starting its client. For MCP over stdio let the app-server launch its child. In 11.1 run the session client only if the provider has yet to open the saved conversation. Stop in reverse order.",
@@ -478,7 +478,7 @@ for recipe in recipes + [reference]:
         ):
             commands.append(markdown(section, blocks))
     if recipe is not reference:
-        folder = c["directory"]
+        folder = "../../bootstrap/scenarios/" + c["directory"]
         order = " → ".join("[" + s["file"] + "](" + folder + "/" + s["file"] + ")" for s in recipe["steps"])
         readme[-1] += (
             "\n| ["
@@ -499,12 +499,14 @@ readme.extend(
         "The scripts use the desktop builds shown in setup.sh. Private state goes into `/home/voc/projects/snodec/build/codex/mqttsuite/operator/` under the numbered mode and optional transport suffix. Profiles created under the old names stay untouched. To keep an existing conversation, select **Use an existing conversation** in the HTML generator. It requires a dedicated signed-in profile with no mqtt registration and checks the saved ID and workspace.",
         "For 01.1, 03.1, 05.1 and 07.1 claim control in CodexUI, select the saved row, wait for resume, then release control. Other agents keep control. For ordinary tools retain control in CodexUI. Confirm coverage with mqtt_status and mqtt_subscriptions on the same server. A readiness file only confirms the agent binding.",
         "For secure local links setup creates and verifies a 30-day server certificate covering localhost, 127.0.0.1 and ::1. The default broker still uses plain MQTT. Loopback ports are 3337 for HTTP, 3338 for HTTPS, 4600 for IP frontends and 4500 for IP providers.",
-        "## Rebuild the editions",
-        "The shared setup and session files here and `../../docs/bootstrap/src/recipes.js` define the scripts. The same JavaScript runs in Node and in the offline editor. Edit those sources, then regenerate the numbered directories and guides. Use Python 3 with Pycairo and pypdf, Node.js, Inkscape, Inter and DejaVu Sans Mono. From this directory use an empty output directory separate from the checkout.",
-        '```bash\nexport TMPDIR=/tmp/codex/artifacts/mqttsuite/bootstrap-guide\nmkdir -p "$TMPDIR"\npython3 -B ../../docs/bootstrap/src/atlas.py\n```',
+        "See [Rebuild all five guides](../README.md#rebuild-all-five-guides) for the documentation sources and build command.",
     ]
 )
-(out / "scenarios/README.md").write_text("\n\n".join(readme) + "\n")
+(out / "README.md").write_text("\n\n".join(readme) + "\n")
+(out / "scenarios/README.md").write_text(
+    "# MQTTMCP bootstrap scripts\n\n"
+    "[Setup and terminal order](../../docs/bootstrap/README.md) · [All MQTTMCP guides](../../docs/README.md)\n"
+)
 (out / (stem + ".md")).write_text(
     "\n\n".join([*intro, "[Command reference](MQTTMCP-command-lines.md)", "\n".join(index), *guide]) + "\n"
 )
@@ -512,7 +514,7 @@ readme.extend(
     "\n\n".join(
         [
             "# MQTTMCP command lines",
-            "[Operator guide](MQTTMCP-bootstrap.md)",
+            "[Bootstrap guide](MQTTMCP-bootstrap.md)",
             *intro[1:],
             "\n".join(index),
             *commands,
@@ -520,8 +522,11 @@ readme.extend(
     )
     + "\n"
 )
-with zipfile.ZipFile(out / (stem + ".zip"), "w", compression=zipfile.ZIP_DEFLATED) as archive:
+with zipfile.ZipFile(out / (stem + ".zip"), "w") as archive:
     publications = [out / (stem + ext) for ext in (".pdf", ".html", ".md")]
     publications.append(out / "MQTTMCP-command-lines.md")
     for path in publications + [r["fig"] for r in recipes] + sorted(written):
-        archive.write(path, path.relative_to(out))
+        # Fix archive metadata so regeneration is independent of time and umask.
+        entry = zipfile.ZipInfo(path.relative_to(out).as_posix())
+        entry.external_attr = (0o100755 if path.suffix == ".sh" else 0o100644) << 16
+        archive.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)

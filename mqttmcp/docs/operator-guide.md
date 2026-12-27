@@ -1,10 +1,30 @@
 # MQTTMCP — Operator’s Guide
 
-> **Previous release guide.** The workflows, figures and accompanying PDF below describe the earlier controller. Use the [current agent quickstart](../../docs/guides/mqttmcp-aisuite.md) and [current MCP reference](../../docs/guides/mqttmcp.md) with AISuite 4. The interactive controller no longer takes event options. For immediate ordinary consumption replace `mqtt_receive` with `mqtt_wait` and `{"timeoutMs":0}`.
-
 *Deploying and operating interactive and event-driven AI applications*
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
+
+## Commissioning with AISuite 4
+
+Start with a [Bootstrap](bootstrap/MQTTMCP-bootstrap.md) diagram. Check which process starts each child, who listens on each socket and which process owns the MQTT client ID. Give independent installations separate identities and profiles.
+
+### Choose the role and transport
+
+* For ordinary tools, use the standalone build or omit agent options on an agent-enabled build. An HTTP service shares one ordinary inbox across its ordinary sessions.
+* For automatic observation, build with `-DMQTTMCP_AGENT=ON`. The [agent reference](reference/agent.md) gives the build, profile, grants and JSON settings. The interactive controller no longer accepts event options.
+* With private MCP stdio the app-server launches MQTTMCP. Supply `--agent-config` for an agent and omit token files. With MCP over HTTP(S), supply separate `--token-file` and `--agent-token-file` credentials for the two roles. The connection to the bridge is configured independently.
+
+### Accept an installation
+
+1. Check `mqtt_status` for MCP readiness and the MQTT connection. Confirm the intended filter and broker coverage in `mqtt_subscriptions` with the appropriate role.
+2. For an agent, verify controller authority, provider readiness, binding readiness and the selected conversation. Compare the saved ID with **Copy thread ID** on the CodexUI row. A ready signal alone says nothing about broker coverage.
+3. Listen on the authorized output topic. Publish one fresh test reading. Verify the turn, the tool result and the subscriber’s copy separately. If a submission is uncertain, inspect the conversation before taking further action. Reconcile unresolved creation before creating another conversation.
+
+Use the [transport and tool reference](reference/tools.md) for broker, TLS and inbox settings. The [System Guide](system-guide.md) explains the recovery boundaries.
+
+> **Previous edition follows.** The following procedures and version numbers belong to the earlier controller deployment. Use the current Bootstrap scenarios for launch commands.
+
+---
 
 An MQTT publisher has sent a reading. Which process should be waiting for it, under whose account, and what should happen next? Those three questions determine how to start an MQTTMCP installation and how to tell whether it is working.
 

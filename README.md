@@ -314,7 +314,7 @@ If the first exchange fails, use [connection troubleshooting](docs/guides/deploy
 - **MQTTBridge** (`mqttbridge`) — Connect outward to multiple brokers and relay selected topics between them, with configured prefixes and loop prevention.
 - **MQTTCli** (`mqttcli`) — Publish, subscribe and diagnose connections from a terminal or script.
 - **MQTTStore** (`mqttstore`) — Store raw MQTT messages in MariaDB and optionally project JSON fields into application-owned typed tables.
-- **[MQTTMCP](docs/guides/mqttmcp.md#banner)** (`mqttmcp`) — Publish, subscribe, wait for messages and read latest values through standard MCP tools and resources.
+- **[MQTTMCP](mqttmcp/docs/README.md)** (`mqttmcp`) — Publish, subscribe, wait for messages and read latest values through standard MCP tools and resources.
 
 MQTTIntegrator, MQTTBridge, MQTTStore and MQTTMCP connect as MQTT clients; they do not require MQTTBroker as the other endpoint. MQTTBridge is not another broker listener. Its optional `loop_prevention` setting uses a non-standard bridge flag that must be supported by the remote broker; the [two-broker example](#bridge-separate-brokers) explains the distinction.
 
@@ -328,7 +328,7 @@ MQTTIntegrator, MQTTBridge, MQTTStore and MQTTMCP connect as MQTT clients; they 
 | WS broker | `in-http` | `in-https` |
 | WS client | `in-wsmqtt` | `in-wsmqtts` |
 
-MQTTMCP selects one IPv4 MQTT endpoint and one MCP transport per process. See the [MQTTMCP guide](docs/guides/mqttmcp.md#banner) for stdio, Streamable HTTP and HTTPS.
+MQTTMCP selects one IPv4 MQTT endpoint and one MCP transport per process. See the [MQTTMCP transport reference](mqttmcp/docs/reference/tools.md#configuration) for stdio, Streamable HTTP and HTTPS.
 
 IPv4, IPv6 and Unix socket rows use MQTT directly; their instance names apply to both broker and clients. WS means MQTT over WebSocket; those rows show IPv4 instances.
 
@@ -369,15 +369,14 @@ The API menu opens a legacy Doxygen reference snapshot. For current platform ava
 - **Translate messages:** [Mapping walkthrough](docs/guides/mapping.md#banner)
 - **Link brokers:** [Bridge walkthrough](docs/guides/bridging.md#banner)
 - **Store telemetry:** [Storage walkthrough](docs/guides/storage.md#banner) and [MQTTStore reference](docs/mqttstore-user-guide.md#banner)
-- [Exchange MQTT messages with MCP clients](docs/guides/mqttmcp.md#banner)
-- [Commission MQTTMCP as an agent](docs/guides/mqttmcp-aisuite.md)
+- [MQTTMCP guides and references](mqttmcp/docs/README.md)
 - **Choose packages:** [Binary packages](https://github.com/SNodeC/Packages#banner)
 - **Run a service:** [Deployment guide](docs/guides/deployment.md#banner)
 - **Extend applications:** [API reference](https://snodec.github.io/mqttsuite-doc/html/namespacemqtt.html) and [SNode.C](https://github.com/SNodeC/snode.c#banner)
 
 ## Platforms and packages
 
-Native Linux source builds need a C++20 toolchain (GCC 12.2+ or Clang 13+), CMake 3.18+ and a [matching SNode.C development build](docs/guides/mqttmcp.md#build-from-the-matching-sources). Signed packages cover Debian, Ubuntu, Rocky Linux, Fedora, Raspberry Pi OS and OpenWrt. Check [Packages](https://github.com/SNodeC/Packages#banner) for the current release/architecture matrix.
+Native Linux source builds need a C++20 toolchain (GCC 12.2+ or Clang 13+), CMake 3.18+ and a [matching SNode.C development build](mqttmcp/docs/reference/tools.md#build-from-the-matching-sources). Signed packages cover Debian, Ubuntu, Rocky Linux, Fedora, Raspberry Pi OS and OpenWrt. Check [Packages](https://github.com/SNodeC/Packages#banner) for the current release/architecture matrix.
 
 ### Install
 
