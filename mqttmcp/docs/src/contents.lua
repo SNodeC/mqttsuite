@@ -1,4 +1,4 @@
--- Operator and System share a contents page and running chapter titles.
+-- The chapter guides share a contents page and running chapter titles.
 function Pandoc(doc)
   local chapters = {}
   for _, block in ipairs(doc.blocks) do

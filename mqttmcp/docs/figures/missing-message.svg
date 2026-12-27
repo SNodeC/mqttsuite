@@ -33,7 +33,7 @@
   <circle cx="39" cy="215" r="14" class="teal"/>
   <text x="39" y="220.5" class="white b sm" text-anchor="middle">2</text>
   <text x="62" y="221" class="teal b mid">MQTTMCP reception</text>
-  <text x="28" y="243" class="soft sm">Check active filters and drops.</text>
+  <text x="28" y="243" class="soft sm">Check active commissions.</text>
   <path d="M292 225L312 225" class="line" marker-end="url(#arrow-line)"/>
   <rect x="316" y="196" width="268" height="58" rx="8" class="cream"/>
   <text x="328" y="220" class="amber b mid">No match</text>
@@ -42,8 +42,8 @@
   <rect x="16" y="268" width="274" height="58" rx="8" class="white"/>
   <circle cx="39" cy="287" r="14" class="teal"/>
   <text x="39" y="292.5" class="white b sm" text-anchor="middle">3</text>
-  <text x="62" y="293" class="teal b mid">Observation accepted</text>
-  <text x="28" y="315" class="soft sm">Check the controller report.</text>
+  <text x="62" y="293" class="teal b mid">Agent offer</text>
+  <text x="28" y="315" class="soft sm">Check offered and rejected.</text>
   <path d="M292 297L312 297" class="line" marker-end="url(#arrow-line)"/>
   <rect x="316" y="268" width="268" height="58" rx="8" class="mint"/>
   <text x="328" y="292" class="green mono b">display</text>

@@ -22,7 +22,7 @@
   <text x="65" y="44" class="blue mono b">greenhouse/measurements</text>
   <text x="65" y="67" class="blue sm">34.8 °C    ·    East 180 W/m²    ·    West 820 W/m²</text>
   <path d="M300 85L300 122" class="line" marker-end="url(#arrow-line)"/>
-  <text x="319" y="110" class="soft sm">Controller requests a turn</text>
+  <text x="319" y="110" class="soft sm">Agent requests a turn</text>
   <rect x="16" y="125" width="568" height="69" rx="8" class="lilac"/>
   <use xlink:href="#ai" transform="translate(42 159.5)" class="plum"/>
   <text x="65" y="154.5" class="plum b">One model decision</text>
