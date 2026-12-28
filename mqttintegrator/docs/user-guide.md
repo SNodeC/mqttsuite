@@ -4,17 +4,21 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-A push button, a text sensor and a JSON instrument need different treatments. Start with a lookup when the input alphabet is small. Render a template when the output depends on several values.
+A wall switch sends `pressed` and `released`. A lamp expects `on` and `off`. With just two answers, you can write down every possible translation in a small table. A room sensor is different. You need to build a fresh sentence from the temperature and humidity in each report.
+
+Start with the switch. Once you can predict when the lamp should stay silent, use the same test broker to explore templates and decide when a humid room deserves an alert.
 
 ![From a filter to an output](figures/user-guide.svg)
 
 ## 1. Make a lookup visible
 
-Use the Quickstart’s private broker and stop its mapper. Start this instance in terminal 2.
+Open [the Quickstart](quickstart.md#1-inspect-the-input) and start its private broker in terminal 1. Leave it running throughout the exercises. Stop any previous mapper and reader with Ctrl+C. Start all four terminals in the top-level MQTTSuite folder.
+
+**Terminal 2.** Open [mapping.json](examples/mapping.json) from `mqttintegrator/docs/examples/`. Find the row for `pressed`, then start the translator below.
 
 ```bash
 mqttintegrator \
-    --config-file /dev/null \
+    --config-file "" \
     integrator \
         --mqtt-mapping-file mqttintegrator/docs/examples/mapping.json \
     in-http \
@@ -32,7 +36,7 @@ In terminal 3 subscribe to the light command.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -44,13 +48,15 @@ mqttcli \
             --topic actuators/light/set
 ```
 
-Use terminal 4 on the next page. Keep all commands in the repository root. Read [mapping.json](examples/mapping.json) alongside the test. The topic tree identifies the button, and the message table identifies which command to emit.
+Wait until the broker accepts the reader. In chapter 2 you will send the button event from terminal 4. Before you do, follow the topic levels in `mapping.json` to the button, then read across the message table to predict what the lamp should receive.
 
 ## 2. Test a missing row
 
+**Terminal 4.** Pretend you are the button on the workshop wall. Send its usual spelling first. Leave the reader in terminal 3 running for all three attempts.
+
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -65,17 +71,19 @@ mqttcli \
             --message pressed
 ```
 
-The subscriber receives `on`. Change `pressed` to `released` to obtain `off`. Try `Pressed` with a capital P. The exact string comparison has no such row. In a lookup array the first equal message wins. Use unique inputs so rule order never decides between contradictory commands.
+Terminal 3 should show `on`. Run the command again with `--message released` to get `off`. Now try `--message Pressed` with a capital P. The reader should stay quiet. Send `pressed` once more. If `on` reappears, you know the connection still works and the spelling made the difference.
+
+The lookup compares the whole message and uses the first equal entry. Give each input one meaning so that changing the order of the rows cannot turn the light off when someone presses the button.
 
 A separate mapping object in an array can produce another output. Use that for fan-out, for example to update a dashboard and a maintenance counter. Avoid duplicating the same branch at the same topic level. Traversal stops at the first matching branch. Order wildcard siblings with care.
 
 ## 3. Render text from JSON
 
-Stop the button mapper. Use [the room example](examples/summary.json) with the same broker. Start the new mapper and then the observer in separate terminals.
+Stop the button mapper in terminal 2 and its reader in terminal 3. Keep the broker. Open [summary.json](examples/summary.json) and find `mapping_template`. Compare its two expressions with the fields in the reading below. Start the new mapper in terminal 2 and the observer in terminal 3.
 
 ```bash
 mqttintegrator \
-    --config-file /dev/null \
+    --config-file "" \
     integrator \
         --mqtt-mapping-file mqttintegrator/docs/examples/summary.json \
     in-http \
@@ -91,7 +99,7 @@ mqttintegrator \
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -103,7 +111,7 @@ mqttcli \
             --topic normalized/room1/summary
 ```
 
-Send this reading to `sensors/room1` as in the [mapping reference](reference/mapping.md).
+Wait for the reader in terminal 3 to connect. Open [Room summary](reference/mapping.md#room-summary) and run only its final MQTTCLI command in terminal 4. It sends the following object to `sensors/room1`. Which parts of the line on the display came from the sensor?
 
 ```json
 {
@@ -112,11 +120,13 @@ Send this reading to `sensors/room1` as in the [mapping reference](reference/map
 }
 ```
 
-Expect `T=21.5;H=48`. The `json` field describes how the input is read. It does not force the output to be JSON.
+Look for `T=21.5;H=48`. The sensor supplied two numbers. The template supplied the labels and punctuation. The word `json` in the rule tells MQTTIntegrator how to read the input. That still leaves you free to produce a line of plain text for a small display.
 
 ## 4. Understand expressions
 
-In a `value` rule the variable `message` is text. In a `json` rule it is parsed data. The Inja expression `{{ message.temperature }}` selects a property. A conditional such as `{% if message.humidity >= 80 %}humid{% else %}normal{% endif %}` chooses a string. Check behavior below, at and above the threshold.
+A `value` rule sees `message` as text. A `json` rule parses it first, so the Inja expression `{{ message.temperature }}` can pick out just the temperature.
+
+Suppose the reader wants a warning when humidity reaches 80%. The expression `{% if message.humidity >= 80 %}humid{% else %}normal{% endif %}` chooses one of two words. Predict which one it will choose at 79, 80 and 81. Chapter 5 tests those three cases.
 
 The rendering context also contains `topic`, `qos`, `retain` and `package_identifier`. A templated destination is powerful. Review which characters and levels can come from untrusted data. Prefer a fixed output topic for a device request. Never insert arbitrary text into JSON without safe escaping.
 
@@ -124,11 +134,11 @@ The greenhouse template inserts known numeric values directly. A schema-valid te
 
 ## 5. Exercise a threshold
 
-Stop the summary mapper and leave its broker running. Start the [alert definition](examples/alerts.json) in terminal 2. Two rules share one input. The first reports every reading. The second renders `humid` at or above 80 and suppresses the literal result `normal`.
+Stop the summary mapper in terminal 2 and its reader in terminal 3. Leave the broker running. Open [alerts.json](examples/alerts.json) and look for the two rules on the same input. One writes a summary for every reading. The other decides whether to draw attention to the humidity. Start this mapper in terminal 2.
 
 ```bash
 mqttintegrator \
-    --config-file /dev/null \
+    --config-file "" \
     integrator \
         --mqtt-mapping-file mqttintegrator/docs/examples/alerts.json \
     in-http \
@@ -146,7 +156,7 @@ Watch both outputs in terminal 3.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -171,7 +181,7 @@ for humidity in 79 80 81; do
         }') || exit 1
 
     mqttcli \
-        --config-file /dev/null \
+        --config-file "" \
         in-mqtt \
             --disabled=false \
             remote \

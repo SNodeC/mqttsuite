@@ -1,4 +1,16 @@
 {
+    "connection": {
+        "clean_session": true,
+        "client_id": "",
+        "keep_alive": 60,
+        "password": "",
+        "username": "",
+        "will_message": "",
+        "will_qos": 0,
+        "will_retain": false,
+        "will_topic": ""
+    },
+    "discover_prefix": "greenhouse",
     "mapping": {
         "topic_level": {
             "name": "vendor",

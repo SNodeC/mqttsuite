@@ -45,7 +45,7 @@ Use the [summary definition](../examples/summary.json) and a private broker. Sta
 
 ```bash
 mqttintegrator \
-    --config-file /dev/null \
+    --config-file "" \
     integrator \
         --mqtt-mapping-file mqttintegrator/docs/examples/summary.json \
     in-http \
@@ -61,7 +61,7 @@ mqttintegrator \
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -75,7 +75,7 @@ mqttcli \
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \

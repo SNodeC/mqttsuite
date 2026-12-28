@@ -4,13 +4,17 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-The same mapping language works inside a broker and in a standalone subscriber. Follow ownership from the definition file to a new publication and back through the management interface.
+The roof sensor sends a perfectly valid report. A subscriber on `vendor/roof` sees it, yet Mara’s display on `greenhouse/measurements` stays blank. To understand where a report can stop, follow the same input through two decisions. First the broker decides who receives it. Then the mapper decides what to make of it.
+
+Open [the greenhouse mapping](examples/greenhouse.json) beside [the sensor report](examples/roof.json). The same mapping language works in the standalone MQTTIntegrator client and inside MQTTBroker. The difference is where the new publication begins.
 
 ![Transformation responsibilities](figures/system-guide.svg)
 
 ## 1. Build a subscription set
 
-The mapping reader loads the configuration and the mapper walks nested topic levels to derive subscription filters. The standalone application uses the connection settings in that document for MQTT CONNECT. The named network instance supplies the actual peer address. A new accepted session subscribes to the current set. A resumed session can already have broker coverage.
+Follow the two `topic_level` entries in the file, first `vendor` and then `roof`. The mapping reader loads the configuration and the mapper follows these nested names to derive the filter `vendor/roof`. That is how the standalone client knows what to ask the broker for.
+
+The connection settings in the document supply the MQTT CONNECT options. The selected network instance supplies the broker address. After the broker accepts a new session the client requests its filters. A resumed session may already have those subscriptions.
 
 A concrete topic reaches the mapper after broker routing. The second match is local. It chooses the rule that describes the payload. Shared prefix, wildcard and terminal nodes determine where traversal stops. A bare terminal hash can cover a parent with zero remaining levels. A rule for several outputs belongs at the selected subscription.
 
@@ -20,20 +24,24 @@ Suppose Mara adds a second display. It subscribes to the same normalised topic a
 
 ## 2. Turn one publication into several
 
-The mapper looks up the static input or builds an expression context. JSON parsing precedes access to object properties. A template can use topic and message data for both destination and payload. The mapper checks suppressions against the rendered value and constructs outgoing publications with their own delivery policy.
+Open [alerts.json](examples/alerts.json) and look at the two templates for one room. When the sensor reports 79% humidity, the display still needs a summary. The alarm has nothing to say. At 80% both recipients should hear from the same sensor report.
 
-A negative delay takes the immediate path. Nonnegative delays create scheduled work, including zero delay. The standalone client passes these results to its delayed queue and sends immediate publications on its MQTT connection. A delayed publication in memory is not a durable job. A broker-side rule goes through the broker’s publication path.
+The [mapper](../../lib/MqttMapper.cpp) can look up a fixed input or evaluate a template. For a JSON rule it parses the payload before the template can read individual values. It can use the topic and message to form both the output name and the payload. Once it has rendered a result, it tests that value against the suppression list. Suppressing the alarm leaves the summary intact.
 
-A syntax error can reject a file. A missing property may only surface when a particular input reaches a rule. Observe both startup and the per-message log. An error in one transformation does not retract the original publication already routed to other subscribers.
+The [MQTT client](../lib/Mqtt.cpp) can publish a result straight away or keep it in memory until its delay expires. A negative delay selects immediate delivery. Zero still schedules the work, so it can run after an immediate publication from the same report. Stopping the process can lose a pending result.
+
+The [mapping reader](../../lib/JsonMappingReader.cpp) can reject a file with a syntax error before the sensor comes online. It cannot tell you whether tomorrow’s report will contain the field a template expects. Check the translator log as you send the first sample. A subscriber to the original topic can receive it even if the transformation fails.
+
+To trace a change from the editor, start at the [administration router](../../lib/MappingAdminRouter.cpp). The next chapter follows that path.
 
 ## 3. Replace active rules
 
-The editor uses the mapping administration router. A draft has its own identity and revision. Deployment checks the active revision when supplied, applies the selected document and returns reload and persistence information. A change that affects connection parameters can require reconnecting. Otherwise the application can update subscriptions on its existing clients.
+Where does a change live between typing it and seeing a different message? In the [mapping editor](../ui/README.md#change-one-output), **Save changes** updates the browser’s copy. **Upload to server** sends a patch for the default draft, asks the administration router to validate the mapping and then requests deployment. Reloading the browser before upload can lose a local edit.
 
-The HTTP acknowledgement and a broker SUBACK are distinct observations. A control-plane success does not tell you which test payload reached the destination. Keep the input generator stopped until the intended subscription is ready.
+The [operator exercise](operator-guide.md#2-inspect-without-changing-traffic) separates those requests. Two people can work on a named draft, each using its revision to say which version they edited. Deployment can also check the revision of the active mapping. A change to connection settings can require a new MQTT connection. Other changes can update subscriptions on the existing clients.
 
-Review [MqttMapper](../../lib/MqttMapper.cpp), [the router](../../lib/MappingAdminRouter.cpp), [the reader](../../lib/JsonMappingReader.cpp) and [the MQTT client](../lib/Mqtt.cpp) together. The broker shares transformation semantics while each application retains its own delivery lifecycle.
+After a successful upload, listen on the new destination and wait for the broker to grant your subscription. Send a fresh report. Finding it on the new topic tells you that the running translator used your edit.
 
 ![Two editors share a named draft](figures/revision.svg)
 
-Accepting the first edit protects it from accidental replacement. The second editor should read the changed draft, compare the affected paths and construct a patch against that revision. Substituting a fresh revision blindly can overwrite an intentional change. A missing precondition yields HTTP 428. Deployment is a separate operation.
+Imagine one editor changes the destination while another adjusts a threshold. Both read revision 1. Once the first patch succeeds, revision 1 no longer describes the draft. The second editor must read the change and decide whether the new threshold still belongs on that route. Omitting the revision produces HTTP 428. Guessing a fresh number defeats the purpose of the check.
