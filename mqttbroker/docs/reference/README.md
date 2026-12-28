@@ -8,7 +8,7 @@
 
 ## Listener matrix
 
-Use `mqttbroker --config-file /dev/null --command-line=complete` on the target. For every compiled family `in`, `in6` or `un`, the following suffixes describe listener and client names. Use `local --host` and `--port` for IP listeners. Inspect `un-mqtt local --help` for socket naming. The full build enables listeners by default.
+Use `mqttbroker --config-file "" --command-line=complete` on the target. For every compiled family `in`, `in6` or `un`, the following suffixes describe listener and client names. Use `local --host` and `--port` for IP listeners. Inspect `un-mqtt local --help` for socket naming. The full build enables listeners by default.
 
 | Wire | Broker suffix | MQTTCLI suffix | Broker IP port |
 | --- | --- | --- | --- |
