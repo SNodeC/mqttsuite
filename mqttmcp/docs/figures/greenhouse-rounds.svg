@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="720" height="424" viewBox="0 0 600 353" role="img" aria-labelledby="title description">
+  <title id="title">Six readings and four controllers</title>
+  <desc id="description">The simulated dose falls from 50 mL to zero when the soil reading rises. The two shade targets exchange places as the sun moves. Under cloud both shades open. The vent stays at 80% open, then drops to 40% and finally closes as the air cools and dries.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+  </style>
+  <rect width="600" height="353" rx="14" class="paper"/>
+  <g text-anchor="middle">
+    <text x="226" y="29" class="plum b">East</text>
+    <text x="226" y="51" class="plum small">% closed</text>
+    <text x="330" y="29" class="plum b">West</text>
+    <text x="330" y="51" class="plum small">% closed</text>
+    <text x="434" y="29" class="blue b">Vent</text>
+    <text x="434" y="51" class="blue small">% open</text>
+    <text x="538" y="29" class="green b">Water</text>
+    <text x="538" y="51" class="green small">mL</text>
+  </g>
+  <g transform="translate(0 63)">
+    <rect x="12" width="576" height="42" rx="7" class="white"/>
+    <text x="24" y="27" class="b small">Morning</text>
+    <rect x="187" y="5" width="78" height="32" rx="6" class="lilac"/>
+    <text x="226" y="27" class="plum b" text-anchor="middle">80</text>
+    <rect x="291" y="5" width="78" height="32" rx="6" class="lilac"/>
+    <text x="330" y="27" class="plum b" text-anchor="middle">15</text>
+    <rect x="395" y="5" width="78" height="32" rx="6" class="sky"/>
+    <text x="434" y="27" class="blue b" text-anchor="middle">80</text>
+    <rect x="499" y="5" width="78" height="32" rx="6" class="mint"/>
+    <text x="538" y="27" class="green b" text-anchor="middle">50</text>
+  </g>
+  <g transform="translate(0 110)">
+    <rect x="12" width="576" height="42" rx="7" class="white"/>
+    <text x="24" y="27" class="b small">Pot rechecked</text>
+    <rect x="187" y="5" width="78" height="32" rx="6" class="lilac"/>
+    <text x="226" y="27" class="plum b" text-anchor="middle">80</text>
+    <rect x="291" y="5" width="78" height="32" rx="6" class="lilac"/>
+    <text x="330" y="27" class="plum b" text-anchor="middle">15</text>
+    <rect x="395" y="5" width="78" height="32" rx="6" class="sky"/>
+    <text x="434" y="27" class="blue b" text-anchor="middle">80</text>
+    <text x="538" y="27" class="green b" text-anchor="middle">0</text>
+  </g>
+  <g transform="translate(0 157)">
+    <rect x="12" width="576" height="42" rx="7" class="white"/>
+    <text x="24" y="27" class="b small">Sun moves west</text>
+    <rect x="187" y="5" width="78" height="32" rx="6" class="lilac"/>
+    <text x="226" y="27" class="plum b" text-anchor="middle">15</text>
+    <rect x="291" y="5" width="78" height="32" rx="6" class="lilac"/>
+    <text x="330" y="27" class="plum b" text-anchor="middle">80</text>
+    <rect x="395" y="5" width="78" height="32" rx="6" class="sky"/>
+    <text x="434" y="27" class="blue b" text-anchor="middle">80</text>
+    <text x="538" y="27" class="green b" text-anchor="middle">0</text>
+  </g>
+  <g transform="translate(0 204)">
+    <rect x="12" width="576" height="42" rx="7" class="white"/>
+    <text x="24" y="27" class="b small">Cloud arrives</text>
+    <text x="226" y="27" class="plum b" text-anchor="middle">0</text>
+    <text x="330" y="27" class="plum b" text-anchor="middle">0</text>
+    <rect x="395" y="5" width="78" height="32" rx="6" class="sky"/>
+    <text x="434" y="27" class="blue b" text-anchor="middle">80</text>
+    <text x="538" y="27" class="green b" text-anchor="middle">0</text>
+  </g>
+  <g transform="translate(0 251)">
+    <rect x="12" width="576" height="42" rx="7" class="white"/>
+    <text x="24" y="27" class="b small">Air cools</text>
+    <text x="226" y="27" class="plum b" text-anchor="middle">0</text>
+    <text x="330" y="27" class="plum b" text-anchor="middle">0</text>
+    <rect x="395" y="5" width="78" height="32" rx="6" class="sky"/>
+    <text x="434" y="27" class="blue b" text-anchor="middle">40</text>
+    <text x="538" y="27" class="green b" text-anchor="middle">0</text>
+  </g>
+  <g transform="translate(0 298)">
+    <rect x="12" width="576" height="42" rx="7" class="white"/>
+    <text x="24" y="27" class="b small">Humidity falls</text>
+    <text x="226" y="27" class="plum b" text-anchor="middle">0</text>
+    <text x="330" y="27" class="plum b" text-anchor="middle">0</text>
+    <text x="434" y="27" class="blue b" text-anchor="middle">0</text>
+    <text x="538" y="27" class="green b" text-anchor="middle">0</text>
+  </g>
+</svg>

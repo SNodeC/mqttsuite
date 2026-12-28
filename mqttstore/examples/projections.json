@@ -1,15 +1,25 @@
 {
-  "projections": [
-    {
-      "name": "room_temperature",
-      "topic": "normalized/+/temperature",
-      "table": "sensor_measurements",
-      "columns": {
-        "device_id": { "topic_level": 1, "required": true },
-        "metric": { "literal": "temperature" },
-        "value": { "json_pointer": "/value", "required": true },
-        "unit": { "json_pointer": "/unit" }
-      }
-    }
-  ]
+    "projections": [
+        {
+            "columns": {
+                "device_id": {
+                    "required": true,
+                    "topic_level": 1
+                },
+                "metric": {
+                    "literal": "temperature"
+                },
+                "unit": {
+                    "json_pointer": "/unit"
+                },
+                "value": {
+                    "json_pointer": "/value",
+                    "required": true
+                }
+            },
+            "name": "room_temperature",
+            "table": "sensor_measurements",
+            "topic": "normalized/+/temperature"
+        }
+    ]
 }

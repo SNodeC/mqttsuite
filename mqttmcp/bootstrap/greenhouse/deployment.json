@@ -1,0 +1,41 @@
+{
+    "app-server": {
+        "transport": "stdio"
+    },
+    "bridge": {
+        "owner": "mqttmcp",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {},
+    "mqttbroker": {
+        "config": "mqttbroker.conf",
+        "port": 18883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "config": "mqttmcp.conf",
+        "mcp": {
+            "allow-publish": [
+                "greenhouse/assessment",
+                "greenhouse/shade/east/set",
+                "greenhouse/shade/west/set",
+                "greenhouse/vent/roof/set",
+                "greenhouse/water/pot/set"
+            ]
+        },
+        "port": 13337,
+        "security": "legacy",
+        "session": {
+            "client-id": "greenhouse-agent"
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse",
+        "instructions": ".",
+        "name": "Greenhouse"
+    }
+}

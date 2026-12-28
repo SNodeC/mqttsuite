@@ -1,0 +1,9 @@
+CREATE TABLE mqttsuite_demo.climate (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  received_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  temperature DOUBLE NOT NULL,
+  humidity DOUBLE NOT NULL,
+  soil_moisture DOUBLE NOT NULL,
+  solar_east DOUBLE NOT NULL,
+  solar_west DOUBLE NOT NULL
+);

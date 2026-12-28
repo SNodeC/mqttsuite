@@ -1,0 +1,449 @@
+--- a/navigation/plan.yml
++++ b/navigation/plan.yml
+@@ -208,14 +208,7 @@
+     label: Guides
+     up: docs/README.md
+     up_label: Documentation
+-    intro: Guides for building, deploying, bridging, mapping and storing with MQTTSuite.
+-  - old: docs/readme/bridging.md
+-    new: docs/guides/bridging.md
+-    kind: doc
+-    title: Connect two brokers
+-    label: Guides
+-    up: docs/guides/README.md
+-    up_label: Guides
++    intro: Installation, shared configuration, operation and development.
+   - old: docs/readme/install.md
+     new: docs/guides/build-from-source.md
+     kind: doc
+@@ -230,41 +223,404 @@
+     label: Guides
+     up: docs/guides/README.md
+     up_label: Guides
+-  - old: docs/readme/mapping.md
+-    new: docs/guides/mapping.md
+-    kind: doc
+-    title: Map messages into the form your application needs
++  - old: docs/guides/packages.md
++    new: docs/guides/packages.md
++    kind: doc
++    title: Install signed packages
+     label: Guides
+     up: docs/guides/README.md
+     up_label: Guides
+-  - old: docs/readme/storage.md
+-    new: docs/guides/storage.md
+-    kind: doc
+-    title: Persist messages and project useful fields
++  - old: docs/guides/development.md
++    new: docs/guides/development.md
++    kind: doc
++    title: Development and documentation
+     label: Guides
+     up: docs/guides/README.md
+     up_label: Guides
+-  - old: docs/mqttstore-user-guide.md
+-    new: docs/mqttstore-user-guide.md
+-    kind: doc
+-    title: MQTTStore User Guide
+-    label: Documentation
+-    up: docs/README.md
+-    up_label: Documentation
++  - old: docs/openwrt-packaging.md
++    new: docs/openwrt-packaging.md
++    kind: doc
++    title: OpenWrt packaging internals
++    label: Documentation
++    up: docs/README.md
++    up_label: Documentation
++  - old: docs/guides/greenhouse.md
++    new: docs/guides/greenhouse.md
++    kind: doc
++    title: Mara’s greenhouse
++    label: Guides
++    up: docs/guides/README.md
++    up_label: Guides
++  - old: mqttbroker/README.md
++    new: mqttbroker/README.md
++    kind: doc
++    title: MQTTBroker
++    label: MQTTBroker
++    up: README.md
++    up_label: MQTTSuite
++  - old: mqttbroker/docs/README.md
++    new: mqttbroker/docs/README.md
++    kind: doc
++    title: MQTTBroker documentation
++    label: MQTTBroker
++    up: mqttbroker/README.md
++    up_label: MQTTBroker
++  - old: mqttbroker/docs/reference/README.md
++    new: mqttbroker/docs/reference/README.md
++    kind: doc
++    title: MQTTBroker settings
++    label: MQTTBroker
++    up: mqttbroker/docs/README.md
++    up_label: Guides
++  - old: mqttbroker/docs/quickstart.md
++    new: mqttbroker/docs/quickstart.md
++    kind: doc
++    title: MQTTBroker quickstart
++    label: MQTTBroker
++    up: mqttbroker/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttbroker/docs/user-guide.md
++    new: mqttbroker/docs/user-guide.md
++    kind: doc
++    title: MQTTBroker user-guide
++    label: MQTTBroker
++    up: mqttbroker/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttbroker/docs/operator-guide.md
++    new: mqttbroker/docs/operator-guide.md
++    kind: doc
++    title: MQTTBroker operator-guide
++    label: MQTTBroker
++    up: mqttbroker/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttbroker/docs/system-guide.md
++    new: mqttbroker/docs/system-guide.md
++    kind: doc
++    title: MQTTBroker system-guide
++    label: MQTTBroker
++    up: mqttbroker/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttcli/README.md
++    new: mqttcli/README.md
++    kind: doc
++    title: MQTTCLI
++    label: MQTTCLI
++    up: README.md
++    up_label: MQTTSuite
++  - old: mqttcli/docs/README.md
++    new: mqttcli/docs/README.md
++    kind: doc
++    title: MQTTCLI documentation
++    label: MQTTCLI
++    up: mqttcli/README.md
++    up_label: MQTTCLI
++  - old: mqttcli/docs/reference/README.md
++    new: mqttcli/docs/reference/README.md
++    kind: doc
++    title: MQTTCLI settings
++    label: MQTTCLI
++    up: mqttcli/docs/README.md
++    up_label: Guides
++  - old: mqttcli/docs/quickstart.md
++    new: mqttcli/docs/quickstart.md
++    kind: doc
++    title: MQTTCLI quickstart
++    label: MQTTCLI
++    up: mqttcli/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttcli/docs/user-guide.md
++    new: mqttcli/docs/user-guide.md
++    kind: doc
++    title: MQTTCLI user-guide
++    label: MQTTCLI
++    up: mqttcli/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttcli/docs/operator-guide.md
++    new: mqttcli/docs/operator-guide.md
++    kind: doc
++    title: MQTTCLI operator-guide
++    label: MQTTCLI
++    up: mqttcli/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttcli/docs/system-guide.md
++    new: mqttcli/docs/system-guide.md
++    kind: doc
++    title: MQTTCLI system-guide
++    label: MQTTCLI
++    up: mqttcli/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttintegrator/README.md
++    new: mqttintegrator/README.md
++    kind: doc
++    title: MQTTIntegrator
++    label: MQTTIntegrator
++    up: README.md
++    up_label: MQTTSuite
++  - old: mqttintegrator/docs/README.md
++    new: mqttintegrator/docs/README.md
++    kind: doc
++    title: MQTTIntegrator documentation
++    label: MQTTIntegrator
++    up: mqttintegrator/README.md
++    up_label: MQTTIntegrator
++  - old: mqttintegrator/ui/README.md
++    new: mqttintegrator/ui/README.md
++    kind: doc
++    title: MQTTIntegrator editor
++    label: MQTTIntegrator
++    up: mqttintegrator/README.md
++    up_label: MQTTIntegrator
++  - old: docs/guides/mapping.md
++    new: mqttintegrator/docs/reference/mapping.md
++    kind: doc
++    title: MQTTIntegrator reference
++    label: MQTTIntegrator
++    up: mqttintegrator/docs/README.md
++    up_label: Guides
++  - old: mqttintegrator/docs/reference/README.md
++    new: mqttintegrator/docs/reference/README.md
++    kind: doc
++    title: MQTTIntegrator settings
++    label: MQTTIntegrator
++    up: mqttintegrator/docs/README.md
++    up_label: Guides
++  - old: mqttintegrator/docs/quickstart.md
++    new: mqttintegrator/docs/quickstart.md
++    kind: doc
++    title: MQTTIntegrator quickstart
++    label: MQTTIntegrator
++    up: mqttintegrator/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttintegrator/docs/user-guide.md
++    new: mqttintegrator/docs/user-guide.md
++    kind: doc
++    title: MQTTIntegrator user-guide
++    label: MQTTIntegrator
++    up: mqttintegrator/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttintegrator/docs/operator-guide.md
++    new: mqttintegrator/docs/operator-guide.md
++    kind: doc
++    title: MQTTIntegrator operator-guide
++    label: MQTTIntegrator
++    up: mqttintegrator/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttintegrator/docs/system-guide.md
++    new: mqttintegrator/docs/system-guide.md
++    kind: doc
++    title: MQTTIntegrator system-guide
++    label: MQTTIntegrator
++    up: mqttintegrator/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttbridge/README.md
++    new: mqttbridge/README.md
++    kind: doc
++    title: MQTTBridge
++    label: MQTTBridge
++    up: README.md
++    up_label: MQTTSuite
++  - old: mqttbridge/docs/README.md
++    new: mqttbridge/docs/README.md
++    kind: doc
++    title: MQTTBridge documentation
++    label: MQTTBridge
++    up: mqttbridge/README.md
++    up_label: MQTTBridge
+   - old: mqttbridge/ui/README.md
+     new: mqttbridge/ui/README.md
+     kind: doc
+-    title: MQTT Bridge Configuration UI
+-    label: Bridge UI
+-    up: docs/guides/bridging.md
+-    up_label: Bridging
+-  - old: mqttintegrator/ui/README.md
+-    new: mqttintegrator/ui/README.md
+-    kind: doc
+-    title: MQTT Integrator Mapping UI
+-    label: Integrator UI
+-    up: docs/guides/mapping.md
+-    up_label: Mapping
++    title: MQTTBridge editor
++    label: MQTTBridge
++    up: mqttbridge/README.md
++    up_label: MQTTBridge
++  - old: docs/guides/bridging.md
++    new: mqttbridge/docs/reference/topology.md
++    kind: doc
++    title: MQTTBridge reference
++    label: MQTTBridge
++    up: mqttbridge/docs/README.md
++    up_label: MQTTBridge docs
++  - old: mqttbridge/docs/reference/README.md
++    new: mqttbridge/docs/reference/README.md
++    kind: doc
++    title: MQTTBridge settings
++    label: MQTTBridge
++    up: mqttbridge/docs/README.md
++    up_label: Guides
++  - old: mqttbridge/docs/quickstart.md
++    new: mqttbridge/docs/quickstart.md
++    kind: doc
++    title: MQTTBridge quickstart
++    label: MQTTBridge
++    up: mqttbridge/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttbridge/docs/user-guide.md
++    new: mqttbridge/docs/user-guide.md
++    kind: doc
++    title: MQTTBridge user-guide
++    label: MQTTBridge
++    up: mqttbridge/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttbridge/docs/operator-guide.md
++    new: mqttbridge/docs/operator-guide.md
++    kind: doc
++    title: MQTTBridge operator-guide
++    label: MQTTBridge
++    up: mqttbridge/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttbridge/docs/system-guide.md
++    new: mqttbridge/docs/system-guide.md
++    kind: doc
++    title: MQTTBridge system-guide
++    label: MQTTBridge
++    up: mqttbridge/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttstore/README.md
++    new: mqttstore/README.md
++    kind: doc
++    title: MQTTStore
++    label: MQTTStore
++    up: README.md
++    up_label: MQTTSuite
++  - old: mqttstore/docs/README.md
++    new: mqttstore/docs/README.md
++    kind: doc
++    title: MQTTStore documentation
++    label: MQTTStore
++    up: mqttstore/README.md
++    up_label: MQTTStore
++  - old: docs/guides/storage.md
++    new: mqttstore/docs/reference/temperature.md
++    kind: doc
++    title: MQTTStore reference
++    label: MQTTStore
++    up: mqttstore/docs/README.md
++    up_label: MQTTStore docs
++  - old: mqttstore/docs/reference/README.md
++    new: mqttstore/docs/reference/README.md
++    kind: doc
++    title: MQTTStore settings
++    label: MQTTStore
++    up: mqttstore/docs/README.md
++    up_label: Guides
++  - old: mqttstore/docs/quickstart.md
++    new: mqttstore/docs/quickstart.md
++    kind: doc
++    title: MQTTStore quickstart
++    label: MQTTStore
++    up: mqttstore/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: docs/mqttstore-user-guide.md
++    new: mqttstore/docs/user-guide.md
++    kind: doc
++    title: MQTTStore user-guide
++    label: MQTTStore
++    up: mqttstore/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttstore/docs/operator-guide.md
++    new: mqttstore/docs/operator-guide.md
++    kind: doc
++    title: MQTTStore operator-guide
++    label: MQTTStore
++    up: mqttstore/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttstore/docs/system-guide.md
++    new: mqttstore/docs/system-guide.md
++    kind: doc
++    title: MQTTStore system-guide
++    label: MQTTStore
++    up: mqttstore/docs/README.md
++    up_label: Guides
++    excluded: true
++  - old: mqttmcp/README.md
++    new: mqttmcp/README.md
++    kind: doc
++    title: MQTTMCP
++    label: MQTTMCP
++    up: README.md
++    up_label: MQTTSuite
++  - old: mqttmcp/docs/README.md
++    new: mqttmcp/docs/README.md
++    kind: doc
++    title: MQTTMCP documentation
++    label: MQTTMCP
++    up: mqttmcp/README.md
++    up_label: MQTTMCP
++  - old: mqttmcp/docs/reference/agent.md
++    new: mqttmcp/docs/reference/agent.md
++    kind: doc
++    title: MQTTMCP agent configuration reference
++    label: MQTTMCP
++    up: mqttmcp/docs/README.md
++    up_label: Guides
++  - old: mqttmcp/docs/reference/tools.md
++    new: mqttmcp/docs/reference/tools.md
++    kind: doc
++    title: MQTTMCP tool and transport reference
++    label: MQTTMCP
++    up: mqttmcp/docs/README.md
++    up_label: Guides
++  - old: mqttmcp/docs/qualification-agent.md
++    new: mqttmcp/docs/qualification-agent.md
++    kind: doc
++    title: Qualify an MQTTMCP installation
++    label: MQTTMCP
++    up: mqttmcp/docs/README.md
++    up_label: Guides
++  - old: mqttmcp/docs/deployment.md
++    new: mqttmcp/docs/deployment.md
++    kind: doc
++    title: Who starts the Codex bridge?
++    label: MQTTMCP
++    up: mqttmcp/docs/README.md
++    up_label: Guides
++  - old: mqttmcp/docs/design/README.md
++    new: mqttmcp/docs/design/README.md
++    kind: doc
++    title: MQTTMCP design boundaries
++    label: MQTTMCP
++    up: mqttmcp/docs/README.md
++    up_label: Guides
++  - old: mqttmcp/docs/user-guide-figures.md
++    new: mqttmcp/docs/user-guide-figures.md
++    kind: doc
++    title: MQTTMCP User’s Guide figures
++    label: MQTTMCP
++    up: mqttmcp/docs/README.md
++    up_label: Guides
++  - old: mqttmcp/docs/operator-guide-figures.md
++    new: mqttmcp/docs/operator-guide-figures.md
++    kind: doc
++    title: MQTTMCP Operator’s Guide figures
++    label: MQTTMCP
++    up: mqttmcp/docs/README.md
++    up_label: Guides
++  - old: mqttmcp/docs/system-guide-figures.md
++    new: mqttmcp/docs/system-guide-figures.md
++    kind: doc
++    title: MQTTMCP System Guide figures
++    label: MQTTMCP
++    up: mqttmcp/docs/README.md
++    up_label: Guides
+ AISuite:
+   display: AISuite
+   source: AISuite

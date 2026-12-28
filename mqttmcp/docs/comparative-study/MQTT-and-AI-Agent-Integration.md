@@ -110,8 +110,13 @@ The existing sensor publishes measurements. You can replace it during a test wit
 Here is the complete [morning payload](https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L468-L476). It carries no prompt, conversation identifier or instruction to call a tool.
 
 ```json
-{"temperature":34.8,"humidity":82,"soil_moisture":24,
- "solar_east":820,"solar_west":180}
+{
+    "humidity": 82,
+    "soil_moisture": 24,
+    "solar_east": 820,
+    "solar_west": 180,
+    "temperature": 34.8
+}
 ```
 
 The grower wants to keep the daytime temperature between 24 and 28 °C and preserve useful daylight. Humid air can coexist with dry soil. The 24% reading deserves attention, but it does not tell you which half of the roof is in the sun.
@@ -679,8 +684,11 @@ One agent result containing three fields can still be one item. To publish three
 Open a test execution and look at the output of the agent. Imagine the result below. The field names belong to this example. You choose them when you configure the workflow.
 
 ```json
-{"assessment":"The east roof is in full sun.",
- "east":80,"west":15}
+{
+    "assessment": "The east roof is in full sun.",
+    "east": 80,
+    "west": 15
+}
 ```
 
 ### Decide which values the agent supplies

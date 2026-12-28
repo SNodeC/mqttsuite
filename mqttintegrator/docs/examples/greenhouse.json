@@ -1,0 +1,18 @@
+{
+    "mapping": {
+        "topic_level": {
+            "name": "vendor",
+            "topic_level": {
+                "name": "roof",
+                "subscription": {
+                    "json": {
+                        "mapped_topic": "greenhouse/measurements",
+                        "mapping_template": "{\"temperature\":{{ message.t }},\"humidity\":{{ message.rh }},\"soil_moisture\":{{ message.soil }},\"solar_east\":{{ message.east }},\"solar_west\":{{ message.west }}}",
+                        "qos": 1
+                    },
+                    "qos": 1
+                }
+            }
+        }
+    }
+}

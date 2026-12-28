@@ -1,5 +1,6 @@
 """Check the deployment authority at schema, normalization and launcher boundaries."""
 import json
+import os
 from pathlib import Path
 import shlex
 import subprocess
@@ -56,6 +57,17 @@ class Bootstrap(unittest.TestCase):
                             self.assertNotIn("--exec", args)
                             self.assertIn("codex-bridge", shlex.split(bridge.splitlines()[-1]))
 
+    def test_existing_thread_never_falls_back_to_creation(self):
+        plan = json.loads((BOOTSTRAP / "greenhouse/deployment.json").read_text())
+        plan["app-server"]["codex-home"] = "dedicated"
+        plan["setup"].update(workspace="work", thread="thread-01")
+        self.normalize(plan)
+        for thread in ("", "new", None):
+            with self.subTest(thread=thread):
+                plan["setup"]["thread"] = thread
+                self.normalize(plan, False)
+                self.preview("setup", False)
+
     def test_private_provider_choices(self):
         for provider in ({}, {"transport": "unix", "path": "/tmp/provider.sock"},
                          {"transport": "ws", "family": "ipv6", "security": "legacy", "port": 4221}):
@@ -79,6 +91,57 @@ class Bootstrap(unittest.TestCase):
                 self.assertEqual('"--app-server-executable"' in encoded, not provider)
                 if provider:
                     self.assertIn("codex-bridge-app-server-", encoded)
+
+    def test_greenhouse_ownership_and_trace(self):
+        plan = json.loads((BOOTSTRAP / "greenhouse/deployment.json").read_text())
+        plan["setup"]["directory"] = str(self.root / "private")
+        self.normalize(plan)
+        gateway = shlex.split(self.preview("mqttmcp"))
+        bridge = shlex.split(gateway[gateway.index("--exec") + 1])
+        self.assertIn("codex-bridge-stdio", bridge)
+        self.assertIn("--bridge-shared-control=true", bridge)
+        ui = shlex.split(self.preview("codex-ui"))
+        self.assertEqual(bridge[bridge.index("--sun-path") + 1], ui[ui.index("--sun-path") + 1])
+        self.assertIn("mqttmcp owns", self.preview("bridge"))
+        self.assertIn("mcp add mqtt", self.preview("setup"))
+        self.assertFalse((self.root / "private").exists())
+        plan["mqttmcp"].pop("agent")
+        self.normalize(plan, False)
+        self.preview("bridge", False)
+
+    def test_private_provider_inherits_agent_listener(self):
+        plan = {"mqttbroker": {}, "mqttmcp": {"agent": "agent.json"}, "app-server": {"command": "/bin/echo"},
+                "bridge": {"transport": "unix", "path": "/tmp/desk.sock"}, "controller": {}}
+        resolved = self.normalize(plan)
+        result = subprocess.run([BOOTSTRAP / "bootstrap.sh", "app-server"], check=True,
+                                env=dict(os.environ, MQTTMCP_BRIDGE_DEPLOYMENT=json.dumps(resolved)),
+                                capture_output=True, text=True)
+        self.assertIn('"agent-unix","remote","--sun-path","/tmp/desk.sock"', result.stdout)
+        plan["bridge"]["owner"] = "mqttmcp"
+        self.normalize(plan, False)
+
+    def test_verbose_is_a_separate_inspection(self):
+        executable = self.root / "fake gateway"
+        executable.write_text("""#!/bin/bash
+if [[ $3 == --command-line=standard ]]; then
+    test "$2" = /dev/null || exit 7
+    echo native-inspection
+    exit 2
+fi
+printf 'service %s\n' "$2"
+""")
+        executable.chmod(0o700)
+        config = self.root / "site.conf"
+        config.write_text("session.password=private-test-value\n")
+        self.normalize({"mqttbroker": {}, "mqttmcp": {"command": str(executable), "config": str(config),
+                        "transport": "http", "security": "legacy"}, "bridge": {}, "app-server": {}, "controller": {}})
+        for flags in ([], ["--verbose"]):
+            result = subprocess.run([BOOTSTRAP / "bootstrap.sh", "mqttmcp", self.path, *flags],
+                                    check=True, capture_output=True, text=True)
+            self.assertEqual(result.stdout, "service " + str(config) + "\n")
+            self.assertEqual(result.stderr.count("native-inspection"), len(flags))
+            self.assertNotIn("private-test-value", result.stderr)
+        self.assertNotIn("service ", self.preview("mqttmcp"))
 
     def test_invalid_ownership_and_endpoint(self):
         for endpoint in ({"transport": "unix", "path": "/tmp/bridge.sock"},

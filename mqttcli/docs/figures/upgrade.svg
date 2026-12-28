@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="408" viewBox="0 0 840 408" role="img" aria-labelledby="title description">
+<title id="title">Upgrade before MQTT starts</title>
+<desc id="description">HTTP selects a WebSocket subprotocol. MQTT then negotiates a session over the upgraded connection. Both server roles can live in one broker.</desc>
+<style>
+text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
+.paper{fill:#f6f8fb}.actor{fill:#12354c}.name{fill:white;font-weight:bold}
+.trace{stroke:#a7bacb;stroke-width:2}.signal{stroke:#006b70;stroke-width:3}
+.head{font-size:23px;font-weight:bold;text-anchor:start}.tip{fill:#006b70}
+@media(prefers-color-scheme:dark){text{fill:#eff5fc}.paper{fill:#151c26}.actor{fill:#174353}.trace{stroke:#536679}.signal{stroke:#7fe3dc}.tip{fill:#7fe3dc}}
+</style>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" class="tip"/></marker></defs>
+<rect class="paper" width="840" height="408" rx="14"/>
+<text class="head" x="30" y="39">Upgrade before MQTT starts</text>
+<path class="trace" d="M120 109V385"/>
+<rect class="actor" x="16" y="62" width="208" height="48" rx="8"/>
+<text class="name" x="120" y="93">MQTTCLI</text>
+<path class="trace" d="M420 109V385"/>
+<rect class="actor" x="316" y="62" width="208" height="48" rx="8"/>
+<text class="name" x="420" y="93">HTTP listener</text>
+<path class="trace" d="M720 109V385"/>
+<rect class="actor" x="616" y="62" width="208" height="48" rx="8"/>
+<text class="name" x="720" y="93">MQTT handler</text>
+<path class="signal" d="M120 171H420" marker-end="url(#arrow)"/>
+<rect class="paper" x="128" y="134" width="284" height="31"/>
+<text x="270" y="159">GET /ws • mqtt</text>
+<path class="signal" d="M420 236H120" marker-end="url(#arrow)"/>
+<rect class="paper" x="128" y="199" width="284" height="31"/>
+<text x="270" y="224">101 Switching Protocols</text>
+<path class="signal" d="M120 301H720" marker-end="url(#arrow)"/>
+<rect class="paper" x="278" y="264" width="284" height="31"/>
+<text x="420" y="289">CONNECT via WebSocket</text>
+<path class="signal" d="M720 366H120" marker-end="url(#arrow)"/>
+<rect class="paper" x="278" y="329" width="284" height="31"/>
+<text x="420" y="354">CONNACK via WebSocket</text>
+</svg>

@@ -13,7 +13,21 @@ Open **[the HTML edition](MQTT-and-AI-Agent-Integration.html)** in a browser to 
 
 ## Editing the study
 
-The [Markdown manuscript](MQTT-and-AI-Agent-Integration.md) refers to the 20 SVGs in `figures/`. Keep that directory beside it. The PDF and HTML are finished editions. Editing a local copy of the manuscript or the CSV files leaves those editions unchanged.
+Edit the [Markdown manuscript](MQTT-and-AI-Agent-Integration.md) and its [20 SVGs](figures/). Each page begins with its numbered anchor. The [builder](src/build.py) renders these pages into the [offline HTML template](src/page.html), embeds the evidence and scoring tables from the CSV files, then prints the same pages with Chrome and adds PDF bookmarks. Preserve the page anchors so that links from the worksheet and contents still work.
+
+Run the following from the MQTTSuite root with Python 3, `markdown-it-py`, `pypdf`, Google Chrome, Arimo and Liberation Mono. The reference build uses markdown-it-py 4.3.0, pypdf 7.3.1 and Chrome 159. Choose a fresh output directory outside the checkout.
+
+```bash
+study=mqttmcp/docs/comparative-study
+edition=MQTT-and-AI-Agent-Integration
+output=/tmp/codex/build/mqttsuite/study
+mkdir -p "$(dirname "$output")"
+python3 -B "$study/src/build.py" "$output"
+cmp "$output/$edition.html" "$study/$edition.html"
+cmp "$output/$edition.pdf" "$study/$edition.pdf"
+```
+
+Use the same browser and font versions for byte comparisons. Check the two worked JSON examples on pages 5 and 31, the worksheet and the figure links. From the study directory run `sha256sum -c SHA256SUMS` to check the distributed files.
 
 ## Checking the calculations
 

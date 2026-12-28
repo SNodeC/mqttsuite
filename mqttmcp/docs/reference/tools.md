@@ -1,4 +1,8 @@
-<a id="banner"></a>
+<!-- snodec:begin page-header -->
+<a id="banner"></a><a id="page-overview"></a>
+<p><picture><source media="(max-width: 640px)" srcset="../../../docs/media/nav/banner-mqttmcp-compact.svg"><img src="../../../docs/media/nav/banner-mqttmcp.svg" alt="MQTTSuite — MQTTMCP" width="100%"></picture></p>
+<p><a href="../README.md#banner" title="Up to Guides"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/up-guides-dark.svg"><img src="../../../docs/media/nav/up-guides-light.svg" alt="Up to Guides" title="Up to Guides" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/account-dark.svg"><img align="right" src="../../../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/organization-dark.svg"><img align="right" src="../../../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../../../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/repository-dark.svg"><img align="right" src="../../../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
+<!-- snodec:end page-header -->
 
 # MQTTMCP tool and transport reference
 
@@ -10,27 +14,15 @@ One ordinary consumer can share its inbox across HTTP(S) sessions with the ordin
 
 ## Build from the matching sources
 
-Start with adjacent SNode.C and MQTTSuite source trees and initialized submodules. Follow the [native prerequisites](../../../docs/guides/build-from-source.md#native-linux-build) and install Python 3 and the OpenSSL command-line tools for the wire tests. Use SNode.C 7.0.0 or a later 7.x release; SNode.C 5.x lacks the required MQTT and MCP interfaces. Rebuild applications and plugins together. Keep the stage private to the revision and toolchain.
+Follow the [Linux installation](../../../docs/guides/build-from-source.md#native-linux-build) through verification. Use `agent=OFF` for a standalone server. The examples require MQTTBroker, MQTTCLI, MQTTMCP and the SNode.C example application `snodec-mcp-client`. Include SNode.C applications in the framework build. Use the same PATH and library environment in every terminal.
 
-From the MQTTSuite root, build into a fresh sibling directory. The SNode.C applications include the example MCP client used below.
+In a shell with the build guide’s `workspace`, `build` and `prefix` variables, prepare the broker’s web root and check the binaries. The dashboard belongs to the test broker. A tools-only deployment can use an independent MQTT broker.
 
-```sh
-root="$PWD/../build/codex"
-sdk="$root/snode.c/mqttmcp-example"
-suite="$root/mqttsuite/mqttmcp-example"
-cmake -S ../snode.c -B "$sdk" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-  -DSNODEC_BUILD_APPS=ON -DSNODEC_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX="$sdk/stage"
-cmake --build "$sdk" --parallel 4
-cmake --install "$sdk"
-cmake -S . -B "$suite" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON \
-  -DCMAKE_PREFIX_PATH="$sdk/stage" -Dsnodec_DIR="$sdk/stage/lib/cmake/snodec" \
-  -DCMAKE_INSTALL_PREFIX="$suite/install"
-cmake --build "$suite" --parallel 4
-ctest --test-dir "$suite" --output-on-failure
-cmake --install "$suite" --component mcp
-export MQTTBROKER_HTML="$PWD/mqttbroker/html"
-export PATH="$suite/install/bin:$suite/mqttbroker:$suite/mqttcli:$sdk/src/apps/mcp:$PATH"
-ldd "$suite/install/bin/mqttmcp" | grep libsnodec
+```bash
+export MQTTBROKER_HTML="$workspace/mqttsuite/mqttbroker/html"
+export PATH="$prefix/bin:$build/framework/src/apps/mcp:$PATH"
+command -v mqttmcp mqttbroker mqttcli snodec-mcp-client
+ldd "$(command -v mqttmcp)" | grep libsnodec
 ```
 
 Check that every framework library comes from the same stage. Adjust `lib` for platforms with a different GNU installation library directory. The `mcp` component installs a single executable. It uses SNode.C's MQTT client, stdio, express HTTP and TLS endpoints, MCP server and Streamable HTTP router. It needs no database, WebSocket plugin or dashboard.
@@ -79,9 +71,20 @@ Use `-w` to persist settings and exit. SNode.C reports a successful configuratio
 
 ```sh
 umask 077
-mqttmcp -w "$PWD/mqttmcp.conf" session --client-id room-reader --qos 1 \
-  in-mqtt remote --host 127.0.0.1 --port 18883 \
-  mcp --subscribe 'room/+' --resource room/desk --allow-publish reply/desk
+mqttmcp \
+    -w "$PWD/mqttmcp.conf" \
+    --config-file /dev/null \
+    mcp \
+        --allow-publish reply/desk \
+        --subscribe room/+ \
+        --resource room/desk \
+    session \
+        --client-id room-reader \
+        --qos 1 \
+    in-mqtt \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883
 mqttmcp --config-file "$PWD/mqttmcp.conf" --show-config
 ```
 
@@ -89,17 +92,43 @@ For a TLS MQTT broker, select `mcp --broker mqtts` and configure `in-mqtts remot
 
 ## Local stdio
 
-Configure the host to launch `mqttmcp` with arguments `["--config-file","/absolute/path/to/mqttmcp.conf"]` and separate pipes for stdin, stdout and stderr. Protocol output goes to stdout. Diagnostics go to stderr. Daemon mode is rejected. Closing stdin stops the event loop even during broker retry and normally exits with status 0. Each process starts with its own empty inbox.
+Configure the host to launch `mqttmcp` with separate pipes for stdin, stdout and stderr. Supply this argument list.
+
+```json
+[
+    "--config-file",
+    "/absolute/path/to/mqttmcp.conf"
+]
+```
+
+Protocol output goes to stdout. Diagnostics go to stderr. Daemon mode is rejected. Closing stdin stops the event loop even during broker retry and normally exits with status 0. Each process starts with its own empty inbox.
 
 If one reply exceeds the output limit, SNode.C tries to return a JSON-RPC `-32603` error with the same request ID. The stdio session can continue when that error fits. If even the error is too large, or queued output leaves too little space for a frame, SNode.C closes stdio and MQTTMCP exits with status 1. Terminal framing errors and unexpected I/O failures also give status 1. Ordinary EOF and host pipe closure (`EPIPE` or `ECONNRESET`) are successful, including when output is pending. A later pipe closure cannot erase an earlier failure.
 
 This example launches a temporary instance for discovery and exits when the client closes it. Use a running broker on the example port.
 
 ```sh
-snodec-mcp-client --config-file /dev/null --log-console stderr client \
-  --server "$(command -v mqttmcp)" \
-  --server-arguments '["--config-file","/dev/null","in-mqtt","remote","--port","18883","mcp","--allow-subscribe","demo/in"]' \
-  --command tools
+server_arguments='[
+    "--config-file",
+    "/dev/null",
+    "in-mqtt",
+    "remote",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18883",
+    "mcp",
+    "--allow-subscribe",
+    "demo/in"
+]'
+
+snodec-mcp-client \
+    --config-file /dev/null \
+    --log-console stderr \
+    client \
+        --server "$(command -v mqttmcp)" \
+        --server-arguments "$server_arguments" \
+        --command tools
 ```
 
 ## Bidirectional example over Streamable HTTP
@@ -109,12 +138,39 @@ Use the default native build, free loopback ports 18883, 18080 and 3337, and fou
 In terminal 1, start an isolated broker.
 
 ```sh
-mqttbroker --config-file /dev/null broker --html-root "$MQTTBROKER_HTML" --mqtt-session-store session.json \
-  in-mqtt local --host 127.0.0.1 --port 18883 \
-  in-http local --host 127.0.0.1 --port 18080 \
-  in-mqtts --disabled=true in6-mqtt --disabled=true in6-mqtts --disabled=true \
-  un-mqtt --disabled=true un-mqtts --disabled=true in-https --disabled=true \
-  in6-http --disabled=true in6-https --disabled=true un-http --disabled=true un-https --disabled=true
+mqttbroker \
+    --config-file /dev/null \
+    broker \
+        --mqtt-session-store session.json \
+        --html-root "$MQTTBROKER_HTML" \
+    in-mqtt \
+        local \
+            --host 127.0.0.1 \
+            --port 18883 \
+    in-mqtts \
+        --disabled=true \
+    in6-mqtt \
+        --disabled=true \
+    in6-mqtts \
+        --disabled=true \
+    un-mqtt \
+        --disabled=true \
+    un-mqtts \
+        --disabled=true \
+    in-http \
+        local \
+            --host 127.0.0.1 \
+            --port 18080 \
+    in-https \
+        --disabled=true \
+    in6-http \
+        --disabled=true \
+    in6-https \
+        --disabled=true \
+    un-http \
+        --disabled=true \
+    un-https \
+        --disabled=true
 ```
 
 In terminal 2, generate a disposable credential and start MQTTMCP. Wait for the accepted MQTT session.
@@ -122,17 +178,40 @@ In terminal 2, generate a disposable credential and start MQTTMCP. Wait for the 
 ```sh
 umask 077
 openssl rand -hex 32 > token
-mqttmcp --config-file /dev/null in-mqtt remote --host 127.0.0.1 --port 18883 \
-  session --client-id mcp-demo mcp --transport http --token-file "$PWD/token" \
-  --allow-subscribe demo/in --allow-publish demo/out --resource demo/in \
-  mcp-http local --host 127.0.0.1 --port 3337
+mqttmcp \
+    --config-file /dev/null \
+    mcp \
+        --transport http \
+        --token-file "$PWD/token" \
+        --allow-publish demo/out \
+        --allow-subscribe demo/in \
+        --resource demo/in \
+    session \
+        --client-id mcp-demo \
+    in-mqtt \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+    mcp-http \
+        local \
+            --host 127.0.0.1 \
+            --port 3337
 ```
 
 In terminal 3, start the independent MQTT subscriber. Wait for its subscription to succeed.
 
 ```sh
-mqttcli --config-file /dev/null in-mqtt --disabled=false remote --host 127.0.0.1 --port 18883 \
-  session --client-id demo-monitor sub --topic demo/out
+mqttcli \
+    --config-file /dev/null \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        session \
+            --client-id demo-monitor \
+        sub \
+            --topic demo/out
 ```
 
 In terminal 4, discover seven tools, subscribe and start a pending MCP call. Each invocation uses the same authorized consumer. Wait for the subscription result before proceeding.
@@ -140,12 +219,21 @@ In terminal 4, discover seven tools, subscribe and start a pending MCP call. Eac
 ```sh
 export MCP_BEARER_TOKEN="$(cat token)"
 demo_mcp_client() {
-  snodec-mcp-client --config-file /dev/null --log-console stderr \
-    mcp-client-http remote --port 3337 client "$@"
+    snodec-mcp-client \
+        --config-file /dev/null \
+        --log-console stderr \
+        client \
+            "$@" \
+        mcp-client-http \
+            remote \
+                --host 127.0.0.1 \
+                --port 3337
 }
 demo_mcp_client --command tools
-demo_mcp_client --command call --name mqtt_subscribe --arguments '{"filter":"demo/in"}'
-demo_mcp_client --command call --name mqtt_wait --arguments '{"timeoutMs":10000}' &
+demo_mcp_client --command call --name mqtt_subscribe \
+    --arguments '{"filter":"demo/in"}'
+demo_mcp_client --command call --name mqtt_wait \
+    --arguments '{"timeoutMs":10000}' &
 waiting=$!
 demo_mcp_client --command call --name mqtt_status
 ```
@@ -153,12 +241,24 @@ demo_mcp_client --command call --name mqtt_status
 Once `waits` is 1, run the following in terminal 4 within ten seconds. Repeat the status command if the wait was still starting.
 
 ```sh
-mqttcli --config-file /dev/null in-mqtt --disabled=false remote --host 127.0.0.1 --port 18883 \
-  session --client-id demo-source pub --topic demo/in --message sensor-17 socket --reconnect=false
+mqttcli \
+    --config-file /dev/null \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        socket \
+            --reconnect=false \
+        session \
+            --client-id demo-source \
+        pub \
+            --topic demo/in \
+            --message sensor-17
 wait "$waiting"
 demo_mcp_client --command read --name mqtt://latest/topic-demo%2Fin
 demo_mcp_client --command call --name mqtt_publish \
-  --arguments '{"topic":"demo/out","payload":"seen-17","qos":1}'
+    --arguments '{"payload":"seen-17","qos":1,"topic":"demo/out"}'
 unset MCP_BEARER_TOKEN
 ```
 
@@ -169,49 +269,147 @@ The outstanding call returns `sensor-17`. The resource still contains that obser
 Use plain HTTP only on a trusted local link. For HTTPS, replace the server command with the following, supplying a certificate and key for the host. Connect to `https://localhost:3338/mcp` with a client trusting the issuer. For a remote machine, bind an explicit service address and use a certificate for that name.
 
 ```sh
-mqttmcp --config-file /dev/null session --client-id secure-demo \
-  in-mqtt remote --host 127.0.0.1 --port 18883 \
-  mcp --transport https --token-file "$PWD/token" --subscribe demo/in --allow-publish demo/out \
-  mcp-https local --host 127.0.0.1 --port 3338 tls --cert server.pem --cert-key server-key.pem
+mqttmcp \
+    --config-file /dev/null \
+    mcp \
+        --transport https \
+        --token-file "$PWD/token" \
+        --allow-publish demo/out \
+        --subscribe demo/in \
+    session \
+        --client-id secure-demo \
+    in-mqtt \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+    mcp-https \
+        local \
+            --host 127.0.0.1 \
+            --port 3338 \
+        tls \
+            --cert server.pem \
+            --cert-key server-key.pem
 ```
 
 Send `Authorization: Bearer <token>` on every request to `/mcp`. The SNode.C router applies its Origin policy. Configure only exact trusted browser origins with `mcp --allowed-origin`. An HTTP connection, a legacy MCP session ID and an individual request ID do not establish consumer identity. SNode.C handles the 2025-11-25 initialization exchange and 2026-07-28 per-request protocol metadata. Legacy SSE replay is disabled so a disconnected consuming request relinquishes its wait.
 
 ## Tool contracts
 
-Migrate clients from `mqtt_receive` to `mqtt_wait` with `{"timeoutMs":0}` for an immediate consuming read. Positive deadlines still wait asynchronously. Only ordinary clients can read the inbox and resources. The subscription tools operate on the caller’s interest. The [agent guide](agent.md#authority-and-recovery) describes the two views.
+For an immediate consuming read, pass these arguments to `mqtt_wait`.
 
-Use standard `tools/list` to retrieve the schemas and annotations. Invoke a name with standard `tools/call`, for example `{"name":"mqtt_subscribe","arguments":{"filter":"demo/in","qos":1}}` in the request parameters. The seven names below belong to MQTTMCP. Successful tool results include the same value as JSON text and `structuredContent`. Unknown input fields are rejected. Tool failures carry `isError` and an explanation. Invalid MCP envelopes or parameters can also produce a protocol error.
+```json
+{
+    "timeoutMs": 0
+}
+```
+
+Positive deadlines still wait asynchronously. Only ordinary clients can read the inbox and resources. The subscription tools operate on the caller’s interest. The [agent guide](agent.md#authority-and-recovery) describes the two views.
+
+Use `tools/list` to retrieve the schemas and annotations. To request a subscription, send these parameters to `tools/call`.
+
+```json
+{
+    "arguments": {
+        "filter": "demo/in",
+        "qos": 1
+    },
+    "name": "mqtt_subscribe"
+}
+```
+
+The seven names below belong to MQTTMCP. Successful tool results include the same value as JSON text and `structuredContent`. Unknown input fields are rejected. Tool failures carry `isError` and an explanation. Invalid MCP envelopes or parameters can also produce a protocol error.
 
 | Tool | Arguments | Successful structured content |
 | --- | --- | --- |
 | `mqtt_status` | `{}` | `connected`, last CONNACK `rejection` (0 after acceptance), `pending` active sender transactions (including replay, 0 offline), `mcpReady` and ordinary counters `eligible`, `consumed`, `buffered`, inbox `bytes`, cumulative `dropped` and pending `waits`. Agent mode adds `agent` status. Only when Claude channels are configured, `claudeRejected` counts matching live observations skipped or refused locally. |
-| `mqtt_publish` | Required `topic` and string `payload`. Optional `encoding` (`utf8` or `base64`), integer `qos` (0–2), boolean `retain`. Defaults are UTF-8, 0 and false. | `{"status":"submitted"}` at QoS 0 or an acknowledgement outcome below |
-| `mqtt_subscribe` | Required `filter`, optional integer `qos` (0–2, defaults to `session --qos`) | `{"status":"acknowledged","packetId":1,"grantedQos":1}` after SUBACK |
-| `mqtt_unsubscribe` | Required `filter` | `{"status":"acknowledged","packetId":2}` after UNSUBACK |
-| `mqtt_subscriptions` | `{}` | `{"subscriptions":[{"filter":"demo/in","desired":true,"qos":1,"effectiveQos":1,"state":"active","grantedQos":1}]}` |
+| `mqtt_publish` | Required `topic` and string `payload`. Optional `encoding` (`utf8` or `base64`), integer `qos` (0–2), boolean `retain`. Defaults are UTF-8, 0 and false. | `submitted` at QoS 0 or an acknowledgement outcome below |
+| `mqtt_subscribe` | Required `filter`, optional integer `qos` (0–2, defaults to `session --qos`) | Acknowledgement with packet ID and granted QoS after SUBACK |
+| `mqtt_unsubscribe` | Required `filter` | Acknowledgement with packet ID after UNSUBACK |
+| `mqtt_subscriptions` | `{}` | Subscription list with interest, requested and effective QoS, state and grant |
 | `mqtt_peek` | Optional authorized `filter` | Inspect oldest match without consuming, or return `empty` |
 | `mqtt_wait` | Optional authorized `filter` and integer `timeoutMs` from 0 through `--max-wait-ms` (also the default) | Consume oldest match. A zero deadline with no match returns `empty`. A positive deadline can return `timeout`. |
 
 Discovery reports effective defaults, retention permission and the configured publish and acknowledgement limits. A decoded payload limit error requires a smaller payload or a configuration change. A local `Busy` error means temporary admission pressure. The broker outcome of an already submitted request can remain unknown after a timeout or disconnect. Check current subscription state before changing it again.
 
-Send bytes `00 ff` with `{"name":"mqtt_publish","arguments":{"topic":"demo/out","payload":"AP8=","encoding":"base64","qos":2}}`. Base64 must be canonical, including necessary padding. Empty payloads are valid. By default each direction permits 65536 decoded payload bytes. Concrete publication topics follow MQTT’s separate 65535-byte UTF-8 limit and must match a grant. A successful reception looks like this.
+### Check the returned values
+
+A QoS 0 publication reports submission. MQTT supplies no acknowledgement at this level.
 
 ```json
 {
-  "status": "message",
-  "dropped": 0,
-  "message": {
-    "id": 17,
-    "topic": "demo/in",
-    "payload": "AP8=",
-    "encoding": "base64",
-    "bytes": 2,
-    "qos": 1,
-    "retained": false,
-    "dup": false,
-    "receivedMs": 1797162747152
-  }
+    "status": "submitted"
+}
+```
+
+For the subscription above, look for the broker’s grant. Packet IDs in these examples are illustrative.
+
+```json
+{
+    "grantedQos": 1,
+    "packetId": 1,
+    "status": "acknowledged"
+}
+```
+
+Call `mqtt_subscriptions` while the subscription is active. Compare the requested QoS with the broker’s grant.
+
+```json
+{
+    "subscriptions": [
+        {
+            "desired": true,
+            "effectiveQos": 1,
+            "filter": "demo/in",
+            "grantedQos": 1,
+            "qos": 1,
+            "state": "active"
+        }
+    ]
+}
+```
+
+After `mqtt_unsubscribe`, expect a separate acknowledgement.
+
+```json
+{
+    "packetId": 2,
+    "status": "acknowledged"
+}
+```
+
+### Send binary data
+
+To send the bytes `00 ff`, supply these parameters to `tools/call`.
+
+```json
+{
+    "arguments": {
+        "encoding": "base64",
+        "payload": "AP8=",
+        "qos": 2,
+        "topic": "demo/out"
+    },
+    "name": "mqtt_publish"
+}
+```
+
+Base64 must be canonical, including necessary padding. Empty payloads are valid. By default each direction permits 65536 decoded payload bytes. Concrete publication topics follow MQTT’s separate 65535-byte UTF-8 limit and must match a grant. A successful reception looks like this.
+
+```json
+{
+    "dropped": 0,
+    "message": {
+        "bytes": 2,
+        "dup": false,
+        "encoding": "base64",
+        "id": 17,
+        "payload": "AP8=",
+        "qos": 1,
+        "receivedMs": 1797162747152,
+        "retained": false,
+        "topic": "demo/in"
+    },
+    "status": "message"
 }
 ```
 
@@ -246,7 +444,27 @@ Use `--subscribe 'plant/#' --resource 'plant//line 1/%'` in the `mcp` section. `
 
 `resources/read` returns JSON text with `connected` and `message`. Before the first eligible observation, `message` is null. Thereafter it has the same fields as a tool publication and `ageMs` reports its age. The latest accepted observation survives inbox consumption, eviction and transient disconnection. Read the timestamp and subscription state before treating it as current.
 
-For 2025-11-25 use `resources/subscribe` with `{"uri":"mqtt://latest/topic-demo%2Fin"}` and keep the HTTP session's GET event stream open when using HTTP. For 2026-07-28 use `subscriptions/listen` with `{"notifications":{"resourceSubscriptions":["mqtt://latest/topic-demo%2Fin"]}}`. On `notifications/resources/updated`, read the URI again. Intermediate values can be superseded before the read.
+For 2025-11-25, call `resources/subscribe` with the following parameters. When using HTTP, keep the session’s GET event stream open.
+
+```json
+{
+    "uri": "mqtt://latest/topic-demo%2Fin"
+}
+```
+
+For 2026-07-28, call `subscriptions/listen` with the same URI in the resource list.
+
+```json
+{
+    "notifications": {
+        "resourceSubscriptions": [
+            "mqtt://latest/topic-demo%2Fin"
+        ]
+    }
+}
+```
+
+On `notifications/resources/updated`, read the URI again. Intermediate values can be superseded before the read.
 
 ## Event delivery and conversation control
 
@@ -256,7 +474,7 @@ A tool result or latest-value read is ordinary MCP communication. A resource cha
 
 [Configure an agent](agent.md) to feed selected publications directly to the AISuite frontend. The controller claims its bridge, creates or verifies a conversation and submits labelled external documents. A publication can satisfy an ordinary wait and be offered to the agent independently. No agent operation dequeues the ordinary message. The app-server calls the tools on that same MQTTMCP process over private stdio or over HTTP(S) with the agent token.
 
-The interactive `codex-controller` still supports private and shared bridges. Remove the former event settings and the `codex-mqtt-run` supervisor. For a terminal-only deployment see [deployment profiles](../deployment.md).
+The interactive `codex-controller` supports private and shared bridges. For a terminal-only deployment see [deployment profiles](../deployment.md).
 
 ### Claude Code Channels
 
@@ -268,17 +486,28 @@ Start the isolated broker from the [HTTP example](#bidirectional-example-over-st
 
 ```sh
 umask 077
-mqttmcp -w "$PWD/channel.conf" session --client-id claude-demo \
-  in-mqtt remote --host 127.0.0.1 --port 18883 \
-  mcp --subscribe 'demo/+' --claude-channel demo/in --claude-min-interval-ms 1000 \
-  --resource demo/in --allow-publish reply/out
+mqttmcp \
+    -w "$PWD/channel.conf" \
+    --config-file /dev/null \
+    mcp \
+        --allow-publish reply/out \
+        --subscribe demo/+ \
+        --resource demo/in \
+        --claude-channel demo/in \
+        --claude-min-interval-ms 1000 \
+    session \
+        --client-id claude-demo \
+    in-mqtt \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883
 claude mcp add --scope local mqtt -- "$(command -v mqttmcp)" --config-file "$PWD/channel.conf"
 claude mcp list
 ```
 
 The configuration write exits with 2. A normal MCP session can use the tools without enabling Claude's event handling.
 
-In the tested environment, Claude Code 2.1.331 negotiated MCP 2026-07-28 by default over stdio. All eight standard MQTTMCP tools were available, but Claude Code could not register the channel under that revision. Setting [`MCP_PROTOCOL_NEGOTIATION=legacy`](https://code.claude.com/docs/en/mcp) selected the required MCP 2025-11-25 initialization handshake. This setting applies to every MCP server in the launched Claude Code process. Check the negotiated revision with `/mcp` when using a different client version.
+Channel registration requires the MCP 2025-11-25 initialization handshake. Check the negotiated revision with `/mcp`. The [protocol selection setting](https://code.claude.com/docs/en/mcp) below applies to every MCP server in that Claude Code process. Ordinary tool discovery alone does not establish a channel.
 
 The [Channels reference](https://code.claude.com/docs/en/channels-reference) describes `--channels` for approved channels. MQTTMCP is a custom server. Where Anthropic and workspace policy permit local development, start an interactive session and explicitly confirm `server:mqtt` at the prompt.
 
@@ -291,22 +520,47 @@ The development flag skips the approved channel list for the selected server. Do
 Wait for the session's channel notice and confirm `mqtt_subscriptions` shows active interest. Use these commands in two other terminals with the same test broker, starting the subscriber first.
 
 ```sh
-mqttcli --config-file /dev/null in-mqtt --disabled=false remote --port 18883 \
-  session --client-id channel-monitor sub --topic reply/out
+mqttcli \
+    --config-file /dev/null \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        session \
+            --client-id channel-monitor \
+        sub \
+            --topic reply/out
 ```
 
 ```sh
-mqttcli --config-file /dev/null in-mqtt --disabled=false remote --port 18883 \
-  session --client-id channel-source pub --topic demo/in --message sensor-17 socket --reconnect=false
+mqttcli \
+    --config-file /dev/null \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        socket \
+            --reconnect=false \
+        session \
+            --client-id channel-source \
+        pub \
+            --topic demo/in \
+            --message sensor-17
 ```
 
-An authorized listener can present the observation in the open session. To test a reply, explicitly request and approve a fixed `mqtt_publish` with `{"topic":"reply/out","payload":"ack","qos":1}`. The observer should receive `ack`. The publication supplies no permission to reply, execute a command or change sandbox settings. Restart the session without the channel selector to stop harness handling. Remove the server grant and restart MQTTMCP to stop outgoing events.
+An authorized listener can present the observation in the open session. To test a reply, explicitly request and approve a fixed `mqtt_publish` with these arguments.
 
-#### Authenticated qualification with Claude Code 2.1.331
+```json
+{
+    "payload": "ack",
+    "qos": 1,
+    "topic": "reply/out"
+}
+```
 
-On 2026-12-13, an idle, authenticated Claude Code session received `notifications/claude/channel` for an independent MQTT publication and automatically attempted to start inference without another user prompt. Claude Code immediately reported “You've hit your weekly limit”. Successful model execution remains unverified. The limit stopped the run before the separate test of a model-selected `mqtt_publish` and independent reply receipt. The run demonstrated no MQTTMCP defect.
-
-The local qualification record for MQTTSuite `e70550e1dac1` is in `$root/mqttsuite/mqttmcp-gcc/Testing/ClaudeChannels-20261213T2115Z/` on the test host. `acceptance.md` records the terminal observations, `stdio-metadata.jsonl` and `broker-observations.log` correlate the notification and publication, and `artifacts.sha256` identifies the tested binaries.
+The observer should receive `ack`. The publication supplies no permission to reply, execute a command or change sandbox settings. Restart the session without the channel selector to stop harness handling. Remove the server grant and restart MQTTMCP to stop outgoing events.
 
 ### Channel wire contract
 
@@ -314,12 +568,14 @@ Only a configured stdio server advertises `capabilities.experimental["claude/cha
 
 ```json
 {
-  "jsonrpc": "2.0",
-  "method": "notifications/claude/channel",
-  "params": {
-    "content": "{\"bytes\":2,\"dup\":false,\"encoding\":\"base64\",\"id\":17,\"payload\":\"AP8=\",\"qos\":1,\"receivedMs\":1797162747152,\"retained\":false,\"topic\":\"demo/in\"}",
-    "meta": {"event_id": "17"}
-  }
+    "jsonrpc": "2.0",
+    "method": "notifications/claude/channel",
+    "params": {
+        "content": "{\"bytes\":2,\"dup\":false,\"encoding\":\"base64\",\"id\":17,\"payload\":\"AP8=\",\"qos\":1,\"receivedMs\":1797162747152,\"retained\":false,\"topic\":\"demo/in\"}",
+        "meta": {
+            "event_id": "17"
+        }
+    }
 }
 ```
 

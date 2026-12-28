@@ -1,8 +1,6 @@
 # Universal AI–IoT system — investigation and proposal
 
-> Status: proposal, not approved; see Open decisions. Exported on 2026-12-19 from the Claude Doc https://claude.ai/artifact/YBYFjQ4bJQ97LL6hzwGFb9; the drawn diagrams are redrawn here as Mermaid.
-
-Dec 19, 2026 · Volker Christian
+> This is a design proposal by Volker Christian. Its acceptance criteria and implementation choices are open for review.
 
 Proposal: one small runtime built from eight primitives over an MQTT bus. Every AI component is itself a thing on the bus, every effect on the physical world passes one effect gate, and the same binary runs from an OpenWrt router to a cloud host. Deployment is a mapping of components to hosts, never a code change. Everything below the requirements is a proposal; the open decisions at the end list what needs the owner’s approval.
 
@@ -143,7 +141,7 @@ Coverage, one composition per scenario class:
 
 Strict Turing completeness comes cheaply and is not the point: Remember holds counters, Detect tests a counter for zero, and Emit loops back, which is a Minsky counter machine. What matters is that every scenario is expressible *and* the invariants hold in every composition.
 
-One mechanism disappears: tiers. Escalation is Emit(situation) followed by Detect at a slower, stronger decider. Rules, small models and agents become a deployment pattern, deciders ordered by latency and cost, so the tier contract and the escalation and result topics of the earlier plan are no longer needed.
+Escalation is Emit(situation) followed by Detect at a slower, stronger decider. Rules, small models and agents become a deployment pattern, deciders ordered by latency and cost, so the tier contract and the escalation and result topics of the earlier plan are no longer needed.
 
 ## Safety under universality
 

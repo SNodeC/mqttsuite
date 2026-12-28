@@ -56,11 +56,11 @@ def stdio_args:
     else . end;
 
 def service($role; $definitions):
-    $definitions[if $role == "app-server" then "appServer" else $role end].properties as $properties
+    $definitions[if $role == "app-server" then "appServer" elif $role == "codex-ui" then "codexUI" else $role end].properties as $properties
     | if type != "object" then error("Missing or invalid \($role) role") else . end
     | {command: $properties.command.default} + .
     | .command |= (required_string("\($role) command") | if contains("/") then local_path else . end)
-    | if $role == "controller" then .
+    | if $role == "controller" or $role == "codex-ui" then .
       else
           {transport: $properties.transport.default} + .
           | .transport as $transport
@@ -84,7 +84,42 @@ if length != 1 or (.[0] | type) != "object" then error("Expected one deployment 
 | reduce ["mqttbroker", "mqttmcp", "app-server", "bridge"][] as $role (.;
     .[$role] |= service($role; $definitions)
   )
-| if has("controller") or .bridge.transport != "stdio" then .controller |= service("controller"; $definitions) else . end
+| if has("controller") then .controller |= service("controller"; $definitions)
+  elif .bridge.transport != "stdio" and (has("codex-ui") | not) then error("Missing controller or codex-ui") else . end
+| if has("codex-ui") or .bridge.transport == "stdio" and (has("controller") | not) then
+      .["codex-ui"] = ((.["codex-ui"] // {}) | service("codex-ui"; $definitions)) else . end
+| if .bridge.transport == "stdio" and (.bridge | has("owner") | not) then
+      .bridge.owner = (if has("controller") then "controller" else "codex-ui" end) else . end
+| if .mqttmcp.agent then .mqttmcp.agent |= (required_string("agent file") | local_path) else . end
+| if .bridge.owner == "mqttmcp" then
+      if .mqttmcp.agent == null or (.mqttmcp.transport == "stdio" and .["app-server"].transport == "stdio")
+      then error("MQTTMCP ownership needs an agent and an independent gateway or app-server") else . end
+  elif .bridge.owner and ((.bridge.owner != "controller" and .bridge.owner != "codex-ui") or (has(.bridge.owner) | not))
+      then error("Missing bridge owner")
+  elif .mqttmcp.agent and (.bridge.transport == "stdio" or .bridge.transport == "rfcomm")
+      then error("The agent needs a Unix or IP bridge listener") else . end
+| if (.mqttbroker | has("ca") != has("sni")) or (.mqttbroker.ca and .mqttbroker.security != "tls")
+  then error("Use ca and sni together with MQTT over TLS") else . end
+| if .mqttbroker.ca then .mqttbroker.ca |= (required_string("CA") | local_path) else . end
+| reduce ["session","mcp"][] as $section (.;
+    ($definitions.mqttmcp.properties[$section].properties | keys) as $allowed
+    | if ((.mqttmcp[$section] // {} | keys) - $allowed | length) != 0 then
+        error("Unknown native option in " + $section) else . end)
+| if has("setup") then
+      if .mqttmcp.args or .mqttmcp.mcp."token-file" or .mqttmcp.mcp."agent-token-file" then
+          error("Setup manages registration and token files") else . end
+      | .setup.directory |= (required_string("private directory") | local_path)
+      | .setup.instructions |= (required_string("instruction directory") | local_path)
+      | .setup.name |= required_string("scenario name")
+      | if .setup | has("thread") then
+            .setup.workspace |= (required_string("workspace") | local_path)
+            | .["app-server"]["codex-home"] |= required_string("existing profile")
+            | $definitions.setup.properties.thread as $id
+            | if .setup.thread | required_string("thread") | . != $id.not.const and test($id.pattern)
+              then . else error("Expected an existing thread ID") end
+        elif .setup.workspace then error("A supplied workspace requires an existing thread")
+        else .["app-server"]["codex-home"] = (.setup.directory + "/profile") end
+  else . end
 
 | if .["app-server"] | has("codex-home") then
       .["app-server"]["codex-home"] |= (required_string("codex-home") | local_path)

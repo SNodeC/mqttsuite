@@ -1,5 +1,3 @@
-<a id="banner"></a>
-
 <!-- snodec:begin page-header -->
 <a id="banner"></a><a id="page-overview"></a>
 <p><picture><source media="(max-width: 640px)" srcset="../media/nav/banner-guides-compact.svg"><img src="../media/nav/banner-guides.svg" alt="MQTTSuite — Guides" width="100%"></picture></p>
@@ -15,60 +13,112 @@
 </p>
 <!-- snodec:end menu -->
 
-**Prefer prebuilt binaries?** See [Packages](https://github.com/SNodeC/Packages#banner) for supported distributions and installation instructions.
+**[Install signed binaries](packages.md#banner)** for a packaged system. Build locally for a particular feature set, for development or to run the autonomous MQTTMCP examples.
 
 ## Native Linux build
 
-Build and install on the Linux machine that will run the software.
+Use a clean Linux development machine and a private prefix. This example uses Debian trixie with a C++20 compiler, CMake 3.18 or newer, Ninja, nlohmann JSON 3.11 or newer, OpenSSL, MariaDB Connector/C, PCRE2, c-ares, file identification, Bluetooth and terminal libraries. The database server is needed only for storage exercises. Use a recent Node.js with npm for AISuite and browser development. For rebuilding the web UIs choose Node 22.12+ on the 22 line or Node 24.
 
-### Requirements
-
-Install **SNode.C before configuring MQTTSuite**. Use [SNode.C’s prebuilt DEB/RPM packages](https://github.com/SNodeC/Packages#banner) (which include headers and CMake files), or follow the [SNode.C → Build → Native Linux build](https://github.com/SNodeC/snode.c#banner). OpenWrt runtime packages do not provide the development files needed for a native build.
-
-For this development branch, [build a matching SNode.C stage](../../mqttmcp/docs/reference/tools.md#build-from-the-matching-sources) with MQTT and MCP support. The released 5.0.1 SDK lacks the MQTT and MCP interfaces used by this branch. Keep headers and libraries together from the same build.
-
-The suite requires C++20 and CMake 3.18+. The full build also needs the SNode.C components for the chosen transports and MariaDB integration. On Debian/Ubuntu:
-
-```text
+```bash
 sudo apt-get update
-sudo apt-get install git cmake ninja-build g++ pkg-config \
-  nlohmann-json3-dev libssl-dev libmariadb-dev libpcre2-dev python3 openssl
+sudo apt-get install build-essential cmake ninja-build git pkg-config \
+    curl ca-certificates openssl libssl-dev libc-ares-dev libmagic-dev \
+    libbluetooth-dev libmariadb-dev libncurses-dev libpcre2-dev \
+    nlohmann-json3-dev python3 python3-jsonschema jq nodejs npm
 ```
 
-### Build and install
+### Choose compatible revisions
 
-```text
+The dependency range in [the package definition](../../ci/packages.json) is SNode.C 7.0.0 through 7.x. Use a matching patch level with MQTT, MCP, stdio and HTTP(S) enabled. The native multiline examples require the framework’s indented command output. The reference configuration uses SNode.C 7.0.4 with that formatter, MQTTSuite 2.0.0 sources and AISuite 4.0.0 for the optional agent. A release number alone cannot identify unmerged changes. Use matching source revisions, including this checkout for unreleased features. Record each SHA and recursive submodule status so another installation can reproduce your choices.
+
+```bash
+set -e
+workspace=$HOME/projects/mqtt-lab
+mkdir -p "$workspace"
+cd "$workspace"
+git clone --recurse-submodules https://github.com/SNodeC/snode.c.git
 git clone --recurse-submodules https://github.com/SNodeC/mqttsuite.git
-cd mqttsuite
-cmake -S . -B build -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_INSTALL_PREFIX=/usr/local
-cmake --build build --parallel
-sudo cmake --install build
-sudo ldconfig
 ```
 
-If SNode.C is in a custom prefix, add `-DCMAKE_PREFIX_PATH=/path/to/prefix`. Database server provisioning is separate from installing the connector library and MQTTStore executable.
+If you already have the sources, set `workspace` to their parent and skip cloning. Use `git -C mqttsuite submodule update --init --recursive` after selecting the desired revision. The validator under `lib/` is a submodule. Check `cat snode.c/VERSION mqttsuite/VERSION` and `git -C mqttsuite rev-parse HEAD` before continuing. Use sibling build directories and run these blocks in the same Bash shell from `$workspace`.
 
-### Select build features
+### Install the framework
 
-Transport options are application-specific, such as `CONFIG_MQTTSUITE_BROKER_TCP_IPV4`, `CONFIG_MQTTSUITE_BROKER_TLS_IPV4` and `CONFIG_MQTTSUITE_BROKER_WS`. For example, append `-DCONFIG_MQTTSUITE_BROKER_WS=OFF` to the configure command to omit the broker’s WebSocket component; its dependent WSS option is disabled too. Use `cmake -LAH -N build` to inspect the configured options and consult each application’s CMake file before reducing other transports. Examples using an omitted instance will not work unchanged.
+```bash
+prefix=$workspace/sdk
+build=$workspace/build
+export PATH="$prefix/bin:$PATH"
+export LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+common=(-G Ninja -DCMAKE_BUILD_TYPE=Release
+        -DCMAKE_INSTALL_PREFIX="$prefix" -DCMAKE_INSTALL_LIBDIR=lib
+        -DCMAKE_PREFIX_PATH="$prefix")
+cmake -S snode.c -B "$build/framework" "${common[@]}" \
+    -DSNODEC_BUILD_TESTS=ON -DSNODEC_BUILD_APPS=ON
+cmake --build "$build/framework" --parallel 4
+ctest --test-dir "$build/framework" -LE mariadb --output-on-failure
+cmake --install "$build/framework"
+test -f "$prefix/lib/cmake/snodec/snodecConfig.cmake"
+```
+
+CTest excludes tests labeled `mariadb` here. Run those separately only with the isolated database fixture that the tests expect. Inspect failures before installing. The server and client components, headers, plugin loaders and CMake imports must come from the same SDK. The prefix tells CMake where to look. The environment tells the loader where to find the libraries in this shell.
+
+### Optional AISuite and graphical client
+
+For standalone tools skip this entire section. For the agent build and test AISuite 4 first. Leave application targets enabled for `codex-bridge`.
+
+```bash
+git clone --recurse-submodules https://github.com/SNodeC/AISuite.git
+cmake -S AISuite -B "$build/ai" "${common[@]}" \
+    -DAISUITE_BUILD_APPS=ON -DAISUITE_BUILD_CODEX_TESTS=ON
+cmake --build "$build/ai" --parallel 4
+ctest --test-dir "$build/ai" -LE mariadb --output-on-failure
+cmake --install "$build/ai"
+command -v codex-bridge
+```
+
+For the shared graphical conversation install Qt 6.6+ Widgets and Network, KF6 Sonnet 6.13+, libgit2 and CMake 3.20+ on a desktop that offers these versions. Check the installed versions before configuring, particularly on stable distributions with older KDE libraries. The desktop and the broker can run on separate hosts with an appropriate protected bridge connection.
+
+```bash
+sudo apt-get install qt6-base-dev libkf6sonnet-dev libgit2-dev
+git clone --recurse-submodules https://github.com/SNodeC/CodexUI.git
+cmake -S CodexUI -B "$build/ui" "${common[@]}" -DBUILD_TESTING=ON
+cmake --build "$build/ui" --parallel 4
+QT_QPA_PLATFORM=offscreen ctest --test-dir "$build/ui" --output-on-failure
+cmake --install "$build/ui"
+command -v codex-ui
+```
+
+The [complete deployment](../../mqttmcp/docs/quickstart.md) also uses a Codex CLI providing `codex app-server`, a separate signed-in profile, an account with model access, Python 3.11+, Bash, jq and OpenSSL. Install the CLI using the [provider’s distribution](https://github.com/openai/codex) and check `codex app-server --help`. Setup sends a real first turn. Never use a personal profile for a test. MQTTBroker and MQTTCLI work independently of these AI components.
+
+### Build one suite configuration
+
+Choose `agent=OFF` for ordinary tools. Set `agent=ON` instead after installing AISuite to include observation commissions and conversation binding. The same six programs build in both configurations. Use a separate prefix for another installation if you need both variants side by side.
+
+```bash
+agent=OFF
+suite=$build/suite-$agent
+cmake -S mqttsuite -B "$suite" "${common[@]}" \
+    -DBUILD_TESTING=ON -DMQTTMCP_AGENT="$agent"
+cmake --build "$suite" --parallel 4
+ctest --test-dir "$suite" -LE mariadb --output-on-failure
+cmake --install "$suite"
+```
+
+Inspect `cmake -LAH -N "$suite"` for application-specific TCP IPv4, TCP IPv6, Unix, TLS, WS and WSS options. For example `-DCONFIG_MQTTSUITE_BROKER_WS=OFF` also removes broker WSS. Check `snodec_DIR` and, for the agent, `AISuite_DIR` in `CMakeCache.txt`. To resolve multiple SDKs, pass `-Dsnodec_DIR="$prefix/lib/cmake/snodec"` and `-DAISuite_DIR="$prefix/lib/cmake/AISuite"` to a fresh configure as appropriate. Rebuild consumers when changing framework headers or ABI.
 
 ### Verify the installation
 
-```text
-mqttbroker --help
-mqttcli --help
-mqttbridge bridge --help
-mqttstore in-mqtt --help=expanded
+```bash
+for program in mqttbroker mqttcli mqttintegrator mqttbridge mqttstore mqttmcp; do
+    command -v "$program"
+    ldd "$prefix/bin/$program" | grep -E 'snodec|not found'
+done
 mqttmcp mcp --help
 ```
 
-Run the checks for the applications you installed. Keep source installations and package-managed installations separate; stale libraries or WebSocket plugins can otherwise be selected at runtime.
+Expect paths under the chosen prefix, no unresolved libraries and `--agent-config` only with agent support. Help and configuration inspection can return a nonzero status even on success. Read diagnostics. Run the [first exchange](../../README.md#first-success) before moving a service. Set the same loader environment in its supervisor or register a trusted system library directory with the platform loader. Plugins must also be present under their installed component paths.
 
-### Next step
-
-Run the [loopback publish/subscribe example](../../README.md#publish-your-first-message).
+For an update record revisions with `git rev-parse HEAD` and `git submodule status --recursive` in each checkout. Back up state, select the new compatible revisions, update their submodules and build in dependency order into a fresh prefix. Verify with a private broker, then switch the service paths together. Keep the previous prefix until the restore test succeeds.
 
 ## OpenWrt cross-compilation
 
@@ -76,13 +126,13 @@ Build MQTTSuite packages with an official OpenWrt SDK matching the device's rele
 
 ### Prepare the SDK
 
-Follow [SNode.C → Build → OpenWrt cross-compilation → Prepare the SDK](https://github.com/SNodeC/snode.c#banner) to choose, verify and extract the official SDK. Continue below in that SDK; OpenWrt will build SNode.C automatically as MQTTSuite's dependency. No published SNode.C SDK archive is required.
+Use the [OpenWrt release directory](https://downloads.openwrt.org/releases/) for the firmware release and the target/subtarget from `ubus call system board`. Under `targets/<target>/<subtarget>/` download the matching Linux SDK tarball, `sha256sums` and `sha256sums.asc`. With the trusted OpenWrt release key already imported, run `gpg --verify sha256sums.asc sha256sums` and `sha256sum --ignore-missing -c sha256sums`. Require an OK result for the SDK itself. Install host tools including make, GCC, g++, file, patch, rsync, gawk, gettext, zstd, unzip, patchelf, Python 3 and ncurses development headers. Extract the verified archive with `tar -xf` followed by its filename and enter the extracted directory as a regular user.
 
 The recipes are included in the upstream checkouts. Clone whichever checkout you do not already have:
 
 ```text
-git clone https://github.com/SNodeC/snode.c.git
-git clone https://github.com/SNodeC/mqttsuite.git
+git clone --recurse-submodules https://github.com/SNodeC/snode.c.git
+git clone --recurse-submodules https://github.com/SNodeC/mqttsuite.git
 ```
 
 ### Link the recipes into the SDK
@@ -91,15 +141,19 @@ Run the following inside the extracted SDK. Replace `/path/to/snode.c` and `/pat
 
 ```text
 ./scripts/feeds update base packages
-./scripts/feeds install nlohmannjson libopenssl libmagic bluez-libs libmariadb
+./scripts/feeds install nlohmannjson libopenssl libmagic bluez-libs libmariadb c-ares pcre2
 mkdir -p package/local
-ln -s /path/to/snode.c/ci/openwrt package/local/snode.c
-ln -s /path/to/mqttsuite/ci/openwrt package/local/mqttsuite
+export SNODEC_SOURCE_DIR=/path/to/snode.c
+export MQTTSUITE_SOURCE_DIR=/path/to/mqttsuite
+export SNODEC_PACKAGE_VERSION=$(cat "$SNODEC_SOURCE_DIR/VERSION")
+export MQTTSUITE_PACKAGE_VERSION=$(cat "$MQTTSUITE_SOURCE_DIR/VERSION")
+ln -s "$SNODEC_SOURCE_DIR/ci/openwrt" package/local/snode.c
+ln -s "$MQTTSUITE_SOURCE_DIR/ci/openwrt" package/local/mqttsuite
 ```
 
 The symlinks use the recipes from your current checkouts and reflect recipe changes automatically. Keep the checkouts at those locations while using the SDK.
 
-After the coordinated CI conversion, recipes build from local source checkouts. Check out compatible release tags with their submodules, then export `SNODEC_SOURCE_DIR=/path/to/snode.c` and `MQTTSUITE_SOURCE_DIR=/path/to/mqttsuite`. Set `SNODEC_PACKAGE_VERSION` and `MQTTSUITE_PACKAGE_VERSION` from the respective `VERSION` files, and pass numeric package releases as needed. Record the source commits, recipe commits and versions to reproduce the build; no source archive is downloaded.
+The recipes build from local source checkouts. Check out compatible release tags with their submodules, then export `SNODEC_SOURCE_DIR=/path/to/snode.c` and `MQTTSUITE_SOURCE_DIR=/path/to/mqttsuite`. Set `SNODEC_PACKAGE_VERSION` and `MQTTSUITE_PACKAGE_VERSION` from the respective `VERSION` files, and pass numeric package releases as needed. Record the source commits, recipe commits and versions to reproduce the build; no source archive is downloaded.
 
 ### Select and compile MQTTSuite
 
@@ -122,7 +176,7 @@ OpenWrt builds and stages SNode.C before compiling MQTTSuite. The example uses s
 
 This example creates unsigned packages for local use. Adjust the parallel job count to the build host. In an existing SDK, retain your `.config` and change selections through `make menuconfig` instead of replacing it.
 
-Use **Network / MQTTSuite** in `make menuconfig`. `CONFIG_PACKAGE_<package>=m` builds an installable package; `y` also selects it for an image build; `n` omits it unless required by a selected consumer. `mqttsuite` selects all six applications and both mapping plugins. Required SNode.C layers are selected automatically. See the [package catalog](https://github.com/SNodeC/Packages/blob/main/docs/catalogs/mqttsuite.md#banner) for contents.
+Use **Network / MQTTSuite** in `make menuconfig`. `CONFIG_PACKAGE_<package>=m` builds an installable package; `y` also selects it for an image build; `n` omits it unless required by a selected consumer. `mqttsuite` selects all six applications and both mapping plugins. Required SNode.C layers are selected automatically. See the [package catalog](packages.md#choose-a-feed) for contents.
 
 The `mqttsuite-mcp` package includes IPv4 MQTT with TCP or TLS and MCP over stdio, HTTP or HTTPS. The other five applications have eight transport options each. Disabling WS omits the corresponding WebSocket plugin from both the build and the installation. TLS requires its base socket family; WSS requires WS and an enabled TLS family. WS requires a socket family. IPv4 TCP is retained when both IPv6 and Unix sockets are disabled. Unix-socket TLS defaults to disabled. Mapping plugins are selected separately for packaging.
 
@@ -198,4 +252,4 @@ Then check application help/configuration, native MQTT, WS and WSS connections, 
 
 Configure the applications you installed, then start the packaged procd services for MQTTBroker, MQTTBridge or MQTTIntegrator as appropriate. Review listener bindings, administrative access and logs before opening firewall access.
 
-Next: [deployment](deployment.md#banner).
+Continue with [deployment](deployment.md#banner).

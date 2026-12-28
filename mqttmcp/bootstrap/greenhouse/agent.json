@@ -1,0 +1,18 @@
+{
+    "allowSubscribe": [
+        "greenhouse/measurements"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "filter": "greenhouse/measurements",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "policy": "turn",
+    "startupMs": -1
+}

@@ -132,14 +132,14 @@ def pagebody(r, blocks, sz):
     return y
 
 
-def paper(recipes, reference, output):
+def paper(sections, output):
     global ctx
     pages = []
     chapters = {}
-    for recipe in recipes + [reference]:
+    for recipe in sections:
         config = recipe["c"]
         recipe["page"] = len(pages) + 1
-        chapters.setdefault(config["number"], []).append(recipe)
+        chapters.setdefault(config["number"].removeprefix("0"), []).append(recipe)
         for part, (title, blocks) in enumerate(recipe["groups"], 1):
             pages.append((recipe, part, title, blocks))
 
@@ -162,7 +162,7 @@ def paper(recipes, reference, output):
         muted,
     )
     links = []
-    top = 132
+    top = 124
     for index, (number, group) in enumerate(chapters.items()):
         y = top + index * 39
         if index == 0:
@@ -199,32 +199,38 @@ def paper(recipes, reference, output):
                 x = margin + 378 + j * 89
                 match = next((r for r in group if r["c"]["agent"] == (j == 0)), None)
                 if match:
-                    line(x, y + 24, match["c"]["id"] + "   /   " + str(match["page"] + 1), 10.1, blue, True)
+                    line(x, y + 24, match["c"]["id"].removeprefix("0") + "   /   " + str(match["page"] + 1), 10.1, blue, True)
                     links.append((0, (x - 6, PAGE_H - y - 37, x + 68, PAGE_H - y - 2), match["page"]))
                 else:
                     line(x, y + 24, "—", 10, muted)
-    line(margin, 650, "Transport examples", 12, teal, True)
-    options = [recipe for recipe in recipes if recipe["c"]["id"] != recipe["c"]["key"]]
+    line(margin, 640, "9.1 applications", 12, teal, True)
+    for i, recipe in enumerate(chapters["9"]):
+        x = margin + 181 + i * 165
+        line(x, 640, recipe["variant"] + "   /   " + str(recipe["page"] + 1), 10, blue, True)
+        links.append((0, (x, PAGE_H - 645, x + 165, PAGE_H - 625), recipe["page"]))
+    line(margin, 664, "Transport examples", 12, teal, True)
+    options = [r for r in sections if r["c"]["id"] != r["c"]["key"]]
     for i, recipe in enumerate(options):
         x = margin + (i % 4) * 134
-        y = 672 + 17 * (i // 4)
-        line(x, y, recipe["c"]["key"] + "   /   " + str(recipe["page"] + 1), 9, blue, True)
+        y = 683 + 17 * (i // 4)
+        line(x, y, recipe["c"]["key"].removeprefix("0") + "   /   " + str(recipe["page"] + 1), 9, blue, True)
         links.append((0, (x, PAGE_H - y - 4, x + 126, PAGE_H - y + 12), recipe["page"]))
     for i, text in enumerate(
         [
             "The number after the slash is the page. Select Index in any footer to return here.",
             "In .1 the agent handles observations. In .2 you request a tool call in CodexUI.",
-            "Only the agent can launch a bridge, so chapters 09 to 11 have one mode.",
+            "Only the agent can launch a bridge, so chapters 9 to 11 have one mode.",
             "Extract the guide ZIP or use the canonical checkout. Run one setup and keep the saved thread.",
             "Setup signs in to an isolated Codex profile and sends one real model turn.",
         ]
     ):
-        line(margin, 728 + 15 * i, text, 9.5, muted)
+        line(margin, 738 + 14 * i, text, 9.5, muted)
     footer("Contents", "Startup order and command lines", 1)
     ctx.show_page()
 
     for pg, (recipe, part, title, blocks) in enumerate(pages, 1):
         config = recipe["c"]
+        label = config["key"].removeprefix("0")
         size = 9.6
         ctx.save()
         ctx.rectangle(0, 0, 1, 1)
@@ -236,12 +242,12 @@ def paper(recipes, reference, output):
         ctx.restore()
         assert height <= 795, (config["key"], title, height)
         titlebar(
-            "MQTTMCP    /    " + config["key"] + "    •    " + recipe["role"].upper(),
+            "MQTTMCP    /    " + label + "    •    " + (recipe["variant"] or recipe["role"]).upper(),
             f"PART {part} OF " + str(len(recipe["groups"])),
             title,
         )
         pagebody(recipe, blocks, size)
-        footer(config["key"], recipe["role"], pg + 1)
+        footer(label, recipe["role"], pg + 1)
         links.append((pg, (447, 8, 569, 39), 0))
         ctx.show_page()
     surface.finish()
@@ -249,18 +255,19 @@ def paper(recipes, reference, output):
     doc = PdfWriter()
     doc.append(PdfReader(data), import_outline=False)
     doc.add_metadata({"/Title": "MQTTMCP bootstrap | Startup scripts and command lines", "/Author": "SNode.C"})
+    doc.page_mode = "/UseOutlines"
     doc.add_outline_item("Contents", 0)
     for number, group in chapters.items():
-        chapter = doc.add_outline_item(number + "   " + group[0]["c"]["title"], group[0]["page"], is_open=False)
+        chapter = doc.add_outline_item(number + "   " + group[0]["c"]["title"], group[0]["page"])
+        modes = {}
         for recipe in group:
-            config = recipe["c"]
-            if config["key"] == config["id"]:
-                parent = doc.add_outline_item(
-                    config["id"] + "   " + recipe["role"], recipe["page"], parent=chapter, is_open=False
-                )
-                target = parent
-            else:
-                target = doc.add_outline_item(recipe["variant"], recipe["page"], parent=parent, is_open=False)
+            setup = recipe["c"]["id"].removeprefix("0")
+            if setup not in modes:
+                mode = recipe["mode"] if recipe["variant"] else recipe["role"]
+                modes[setup] = doc.add_outline_item(setup + "   " + mode, recipe["page"], parent=chapter, is_open=False)
+            target = modes[setup]
+            if recipe["variant"]:
+                target = doc.add_outline_item(recipe["variant"], recipe["page"], parent=target, is_open=False)
             for offset, (title, _) in enumerate(recipe["groups"]):
                 doc.add_outline_item(title, recipe["page"] + offset, parent=target)
     for page, rect, to in links:

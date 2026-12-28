@@ -32,7 +32,7 @@ The procedures target MQTTSuite 2 with SNode.C 7 and, for the integrated agent, 
 | Interactive Codex | Use `codex-controller` for a terminal or CodexUI for a graphical session. Codex Manager can operate the selected profile. Neither is required as a second controller for the agent. |
 | Claude Code | Use ordinary tools or a dedicated stdio channel. Check the client’s channel eligibility separately. |
 
-For a site running MQTTBroker, select a framework build containing the overlapping subscription fix in SNode.C `ff3b033ac`. Older builds can deliver the same publication twice when both an exact filter and a wildcard match. Equal values alone cannot identify duplicates.
+MQTTBroker combines overlapping subscription matches per client. Verify a broad ordinary filter and an exact commission with a single test publication. Equal values alone cannot identify duplicates.
 
 An application account may send observations and conversation history to the provider and incur charges. Use synthetic data for commissioning. Reserve the test topics and leave actuators disconnected.
 
@@ -91,7 +91,7 @@ Decide first who must remain available when a user closes a window. An HTTP(S) s
 
 The letters identify procedures in this guide. Start with **A** for a local test, **B** for an existing broker or **C** for a separate MCP service. **D** distributes services, **E** separates applications, **F** adds a graphical frontend and **G** covers Claude Code.
 
-The Bootstrap Guide numbers complete deployments. In `01` through `08`, suffix `.1` selects an agent and `.2` ordinary tools. In `09` through `11` MQTTMCP starts its bridge, which requires the agent. Choose one set of launch instructions per installation.
+The Bootstrap Guide numbers complete deployments. In `1` through `8`, suffix `.1` selects an agent and `.2` ordinary tools. In `9` through `11` MQTTMCP starts its bridge, which requires the agent. Choose one set of launch instructions per installation.
 
 An app-server can launch several stdio children. Each can subscribe and attempt control. Check client IDs and filters. For one shared consumer, register a single HTTP(S) endpoint.
 
@@ -131,7 +131,7 @@ Use a private, account-owned `XDG_RUNTIME_DIR` with mode `0700` for transient fi
 | Automatic work | `--agent-config` names a separate JSON file containing the conversation, policy, source grants and commissions. The corresponding `agent-` instance supplies the bridge address. |
 | Model and task | The app-server account selects `CODEX_HOME`, workspace and MCP registration. Instructions describe what to do. The tool policy and topic grants determine what can be done. |
 
-Before upgrading, keep the old configuration with its matching executables. Remove controller event options and the former observation supervisor from service definitions. Move approved inputs into the agent file and check them with `display` before enabling turns.
+Before upgrading, save the configuration with its matching executables. List the approved inputs in the agent file and check them with `display` before enabling turns.
 
 ### Reading a deployment description
 
@@ -140,18 +140,36 @@ The role launcher reads a deployment description. This file differs from the age
 | Field | How to supply it |
 |---|---|
 | `mqttbroker`, `mqttmcp`, `app-server`, `bridge` | Describe all four roles, including services operated elsewhere. A description never starts every role automatically. |
-| `controller` | Include it for a listening bridge. With a private bridge, its presence selects the controller as parent. Omit it for CodexUI ownership. |
+| `controller` and `codex-ui` | Include the clients you need. A listener requires at least one of them. A private stdio bridge defaults to the controller when present and otherwise to CodexUI. |
+| `bridge.owner` | Choose `mqttmcp`, `controller` or `codex-ui` for a child bridge. A non-stdio transport then provides an additional listener. Omit the owner to start a listening bridge independently. |
 | `command` | One executable. A bare name uses the launch environment’s `PATH`. A relative name containing a slash resolves from the JSON directory. |
-| `config` | Native file for broker, MQTTMCP, bridge or controller. The launcher otherwise selects `/dev/null`. Relative paths start at the JSON directory. |
+| `config` | Native file for broker, MQTTMCP, bridge or either frontend. The launcher otherwise selects `/dev/null`. Relative paths start at the JSON directory. |
 | `app-server.codex-home` | Selects `CODEX_HOME` for this app-server. Relative paths also start at the JSON directory. Otherwise export a dedicated `CODEX_HOME` before launch. |
 | `mqttmcp.args` | A stdio-only array of individual strings appended to the MCP arguments. A leading `--config-file` and path supply `config` instead. Specify it only once. |
 | Endpoint fields | Use `transport` and, where applicable, `family`, `security`, `host` and `port`. Unix sockets use `path`. RFCOMM uses `host` and `channel`. A WS bridge may set `endpoint`. |
+
+### Choose the lifetime before the address
+
+A grower who wants reports after the office closes needs a gateway that survives the window. In `greenhouse/deployment.json`, `bridge.owner` is `mqttmcp` and the bridge transport is `unix`. The gateway starts the child on private pipes. Only the window needs the listener. For a terminal that should disappear with its private conversation service, use `deployment.controller.json` instead.
+
+An agent that joins someone else’s bridge needs a Unix or IP listener. If the gateway owns the bridge and Codex starts the gateway over stdio, operate the app-server independently. Otherwise each member of the chain would be waiting for its own parent to start.
+
+**Supply the native settings**
+
+| Field | What the launcher passes on |
+|---|---|
+| `mqttbroker.ca` and `sni` | The broker client’s trust file and expected TLS server name. Set them together for an existing secured broker. Keep the server’s key on the broker host. |
+| `mqttmcp.session` | Client identity, keep-alive, QoS, session retention and store. Choose a different identity for each simultaneous connection. |
+| `mqttmcp.mcp` | Native keys for inbox and payload limits, acknowledgement timeout, subscription and publication grants, resources and retained output. Arrays produce repeated options. Use absolute paths for native file options. |
+| `mqttmcp.agent` | Path to a native agent file. In a prepared deployment it points to the template used to write `run/agent.json`. Omit this field for ordinary tools. |
+
+For a deployment without `setup` the operator supplies any HTTP token files, the agent’s actual conversation and its matching transport. Check these against the native settings in chapters 10 and 11. For a prepared deployment leave the token files and the extra stdio `args` out of the description. Setup manages those parts of the registration.
 
 Validate proposed files against `deployment.schema.json`. Preview the actual roles as well. The launcher applies overrides, resolves defaults and checks combinations with `deployment.jq`. It performs only part of the validation a JSON Schema processor provides.
 
 ## 4. Bootstrap reference
 
-Run `./bootstrap.sh ROLE [deployment.json] [options]`. Put the optional file immediately after the role. Without it, the script reads `deployment.json` beside itself. A foreground invocation replaces the launcher with the selected application. Use a separate terminal or service for each independently operated role.
+Run `./bootstrap.sh ROLE [deployment.json] [options]`. Put the optional file immediately after the role. Without it, the script reads `deployment.json` beside itself. The role runs in the foreground. With a prepared profile, the launcher also reports startup and the final exit status. Use a separate terminal or service for each independently operated role.
 
 ![The controller profile defaults to TLS on 8883. Both previews override that port. The controller starts its private bridge and MQTTMCP runs below the app-server.](figures/bootstrap-resolution.svg)
 
@@ -164,9 +182,9 @@ Run `./bootstrap.sh ROLE [deployment.json] [options]`. Put the optional file imm
 
 Check the broker’s local address and the remote address in the MQTTMCP command. If the change is permanent, put it in the shared deployment file and retire the overrides together.
 
-When changing a listener, preview the client as well. A preview of `bridge` with a private frontend identifies its owner. Preview `controller` to inspect the complete private launch.
+When changing a listener, preview the client as well. A preview of `bridge` with a private frontend identifies its owner. Preview the named owner to see the child command in `--exec`.
 
-### Roles and command-line options
+### Choosing the role to start
 
 | Role | Result |
 |---|---|
@@ -175,7 +193,13 @@ When changing a listener, preview the client as well. A preview of `bridge` with
 | `app-server` | Runs Codex on a Unix or IP WebSocket listener. A bridge starts its own stdio app-server. |
 | `bridge` | Runs a listening `codex-bridge` and starts or contacts its app-server. A private bridge requires its frontend. |
 | `controller` | Runs the interactive `codex-controller`. It starts a private bridge or contacts a listener. The agent runs inside MQTTMCP. |
+| `codex-ui` | Runs the window. It launches an owned bridge or connects to the selected listener. |
+| `setup` | Creates the private files and registers `mqtt`. Use once, before the service roles, for a deployment with a `setup` section. |
+| `check` | Reads the saved ID and checks any agent file. For HTTP it calls `mqtt_status` and `mqtt_subscriptions`. For an HTTPS agent it reads the readiness file. |
+| `session` | Resumes the selected thread on a Unix app-server. In scenario 11.1 this is an optional client. Codex decides when to launch stdio tools. |
 | `certificates` | Creates test certificates in a new directory specified by `--tls-dir`. Exits after creation. |
+
+### Command-line options
 
 Replace `ROLE` below with `mqttbroker`, `mqttmcp`, `app-server` or `bridge`. Both `--option value` and `--option=value` work for valued options. The last supplied value for a field wins.
 
@@ -187,8 +211,39 @@ Replace `ROLE` below with `mqttbroker`, `mqttmcp`, `app-server` or `bridge`. Bot
 | `--ROLE-host` | Set a host name or address without scheme, path or IPv6 brackets. RFCOMM takes a Bluetooth address. |
 | `--ROLE-port` | Set a decimal IP port from 1 to 65535. |
 | `--tls-dir DIR` | Use loopback test files. Relative paths start at the current working directory. |
+| `--verbose` | Show the launch on stderr. SNode.C programs also report the options supplied by the launcher with `--command-line=standard`. |
+| `--device-auth` | Ask Codex for device authentication during setup. |
+| `--signed-in` | Continue a prepared sign-in before the first creation attempt. Do not combine with device authentication. |
 | `--dry-run` | Preview commands or certificate paths. Extra stdio arguments are counted and omitted. No service starts. |
 | `-h`, `--help` | Show usage, alone or after a role. |
+
+Consider a technician moving the greenhouse broker for a test. The MQTTMCP gateway still needs to connect to the broker after it moves. Before starting either process, check the change from both sides.
+
+```bash
+./bootstrap.sh mqttbroker greenhouse/deployment.json \
+  --mqttbroker-port 18884 --dry-run
+./bootstrap.sh mqttmcp greenhouse/deployment.json \
+  --mqttbroker-port 18884 --dry-run
+```
+
+The broker’s `local` section and the gateway’s `remote` section should now name the same port. The override expires with each invocation. A separately launched sensor and monitor must also use the test port. Leave the file unchanged if you want to return to the original port on the next start.
+
+### Prepare a profile without losing its identity
+
+The numbered terminal scripts all call the same `bootstrap.sh`. Their deployment files describe what to prepare and where to find it after a restart. Start with a preview. This one shows which tool address the greenhouse conversation will use.
+
+```bash
+./bootstrap.sh setup greenhouse/deployment.json --dry-run
+./bootstrap.sh mqttmcp greenhouse/deployment.json --dry-run
+```
+
+**For a new conversation**, choose a `setup.name` and a fresh private `setup.directory`. Point `setup.instructions` at a directory with `base.md`, `developer.md`, `AGENTS.md` and `first-turn.md`. Include `SKILL.md` for a workspace procedure. Read these files first. The setup trusts the new workspace. It uses a dedicated Codex home under the private directory, signs in and sends a billable opening turn before it registers the server. Set `setup.approve` to true only if unattended publication is intended. Limit the destinations independently.
+
+**For an existing conversation**, set `setup.thread` to the ID copied from CodexUI, `setup.workspace` to its working directory and `app-server.codex-home` to the signed-in, dedicated profile that owns it. Supply the setup directory, name and instructions path as above. The existing profile keeps its instructions. Setup checks the conversation and workspace, skips the opening turn and adds the registration. Resolve an existing `mqtt` registration first.
+
+**On restart**, keep the private directory. The file `thread-id` identifies the conversation. The saved registration names either a URL or the complete command for a stdio child. Changing a launch override does not rewrite it. If you move an endpoint, compare the new preview with `codex mcp get mqtt` in that profile and update the registration before restarting the provider. A changed agent template also requires a deliberate update of the bound file. Never repeat setup to repair an uncertain creation.
+
+Use `--verbose` when a real launch differs from the preview. The launcher runs a separate native inspection with `/dev/null` in place of the configuration file, then starts the application with its real file. Read that file separately. Keep secrets in private files or environment variables. A saved ID or readiness file alone cannot prove that a current process is receiving messages.
 
 ### Supported endpoints and defaults
 
@@ -204,7 +259,7 @@ Replace `ROLE` below with `mqttbroker`, `mqttmcp`, `app-server` or `bridge`. Bot
 | `bridge` · `ws` | WSS or plain WS on 4600, IPv4 or IPv6. `endpoint` defaults to `/codex` and must begin with a slash. |
 | `bridge` · `unix` | Absolute socket `path` in a protected local directory. |
 | `bridge` · `rfcomm` | Bluetooth address and channel 1–30, TLS or plain. Omit IP family and port. Verify hardware support locally. |
-| `bridge` · `stdio` | In the private launcher profile the selected frontend owns the bridge. The numbered scripts can also enable a listener for a second frontend. |
+| `bridge` · `stdio` | Only the parent has access to the private pipe. To add a listener, select its transport and specify the parent separately with `owner`. |
 
 IP defaults are `ipv4` and `127.0.0.1`, or `::1` for `ipv6`. Security defaults to `tls` where applicable. A supplied port survives a change of security mode. Omit network fields entirely for Unix and stdio. Edit JSON for socket paths, WS paths, channels, commands, arguments and files. A transport override leaves existing fields in place and can make them invalid.
 
@@ -256,8 +311,11 @@ Create the test files once. Stop if the directory already exists. The deployment
   run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-check"
   mkdir -m 700 "$run_dir"
   openssl rand -hex 32 > "$run_dir/ordinary.token"
-  jq '.mqttmcp = {transport:"http", security:"legacy",
-                  config:"mqttmcp.conf"}' \
+  jq -S --indent 4 '.mqttmcp = {
+      config: "mqttmcp.conf",
+      security: "legacy",
+      transport: "http"
+  }' \
     deployment.controller.json > "$run_dir/site.json"
   cat > "$run_dir/mqttmcp.conf" <<EOF
 [session]
@@ -306,9 +364,16 @@ inspect_gateway() {
   local role=$1
   shift
   MCP_BEARER_TOKEN="$(cat "$run_dir/$role.token")" \
-    snodec-mcp-client --config-file /dev/null --log-console stderr \
-    mcp-client-http remote --host 127.0.0.1 --port 3337 \
-    client --command call --name "$@"
+    snodec-mcp-client \
+        --config-file /dev/null \
+        --log-console stderr \
+        client \
+            --command call \
+            --name "$@" \
+        mcp-client-http \
+            remote \
+                --host 127.0.0.1 \
+                --port 3337
 }
 inspect_gateway ordinary mqtt_status
 inspect_gateway ordinary mqtt_subscriptions
@@ -318,28 +383,42 @@ Wait for `mcpReady` and `connected` to be true. Find `ops/check/in` with `desire
 
 ### A1 · Proving delivery without a model
 
-In terminal 3, publish a single non-retained sample. The test publisher has its own MQTT identity. The final socket option keeps this one-shot client from reconnecting.
+In terminal 3, publish a single non-retained sample. The test publisher has its own MQTT identity. The socket option keeps this one-shot client from reconnecting.
 
 ```bash
 publish_check() {
-  mqttcli --config-file /dev/null in-mqtts --disabled=false \
-    remote --host 127.0.0.1 --port 8883 \
-    tls --ca-cert "$run_dir/tls/mqttbroker.crt" \
-        --ca-cert-accept-unknown=false --sni localhost \
-    session --client-id ops-publisher-01 \
-    pub --topic ops/check/in --message "$1" socket --reconnect=false
+    mqttcli \
+        --config-file /dev/null \
+        in-mqtts \
+            --disabled=false \
+            remote \
+                --host 127.0.0.1 \
+                --port 8883 \
+            socket \
+                --reconnect=false \
+            tls \
+                --ca-cert "$run_dir/tls/mqttbroker.crt" \
+                --ca-cert-accept-unknown=false \
+                --sni localhost \
+            session \
+                --client-id ops-publisher-01 \
+            pub \
+                --topic ops/check/in \
+                --message "$1"
 }
 publish_check 'check-01 21.6 C'
 inspect_gateway ordinary mqtt_peek --arguments '{"filter":"ops/check/in"}'
 ```
 
+### A1 · Check what the inbox keeps
+
 Wait until the peek shows `check-01 21.6 C`. If it returns `empty`, inspect the subscription, broker and counters before sending another sample. Once the value is present, consume it and check the same queue again.
 
 ```bash
 inspect_gateway ordinary mqtt_wait \
-  --arguments '{"filter":"ops/check/in","timeoutMs":0}'
+    --arguments '{"filter":"ops/check/in","timeoutMs":0}'
 inspect_gateway ordinary mqtt_wait \
-  --arguments '{"filter":"ops/check/in","timeoutMs":0}'
+    --arguments '{"filter":"ops/check/in","timeoutMs":0}'
 inspect_gateway ordinary mqtt_status
 ```
 
@@ -372,34 +451,45 @@ The next step creates a conversation. A fresh process with `new` asks for anothe
 
 ### A2 · Binding the agent to its own conversation
 
-Continue in terminal 2. Add the agent options in the existing `[mcp]` section and the socket under the native client’s remote section. Keep the ordinary subscription so you can verify both paths. Run this preparation once.
+Continue in terminal 2. Keep the ordinary subscription so you can verify both paths. The new deployment gives the bridge a Unix socket and points the agent at the same listener. The additional token stays in the gateway’s native configuration. Run this preparation once.
 
 ```bash
 cat > "$run_dir/agent.json" <<EOF
 {
-  "transport": "unix",
-  "conversation": "new",
-  "workspace": "$profile/work",
-  "policy": "display",
-  "startupMs": -1,
-  "allowSubscribe": ["ops/check/in"],
-  "commissions": [
-    {"source": 7, "name": "probe", "filter": "ops/check/in",
-     "qos": 1, "retained": false, "rawBytes": 4096,
-     "documentBytes": 8192}
-  ]
+    "allowSubscribe": [
+        "ops/check/in"
+    ],
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "ops/check/in",
+            "name": "probe",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "conversation": "new",
+    "policy": "display",
+    "startupMs": -1,
+    "transport": "unix",
+    "workspace": "$profile/work"
 }
 EOF
-cat >> "$run_dir/mqttmcp.conf" <<EOF
-agent-config="$run_dir/agent.json"
-agent-token-file="$run_dir/agent.token"
-
-[agent-unix.remote]
-sun-path="$run_dir/bridge.sock"
-EOF
+printf 'agent-token-file="%s/agent.token"\n' "$run_dir" \
+  >> "$run_dir/mqttmcp.conf"
+jq -S --indent 4 --arg run "$run_dir" --arg home "$profile/codex" '
+    .mqttmcp.agent="agent.json" |
+    .bridge = {
+        transport: "unix",
+        path: ($run+"/bridge.sock")
+    } |
+    .["app-server"]["codex-home"]=$home |
+    .controller={}' "$run_dir/site.json" > "$run_dir/probe.json"
 ```
 
-In terminal 4, read the saved profile path and sign in. Wait for login to succeed before registering `mqtt`. This bridge starts a private app-server under that profile. Leave control free for the agent.
+In terminal 4, sign in with the saved profile. Once login succeeds, start the listening bridge. It gives its private app-server the registration for this launch. The agent can hold an observation grant while an authorized person inspects the binding.
 
 ```bash
 run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-check"
@@ -407,13 +497,7 @@ profile=$(cat "$run_dir/profile-path")
 export CODEX_HOME="${profile:?Check the saved path}/codex"
 codex login
 export MCP_BEARER_TOKEN="$(cat "$run_dir/agent.token")"
-codex mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-codex-bridge --config-file /dev/null --daemonize=false codex \
-  --bridge-first-frontend-controller=false \
-  --app-server-transport stdio --app-server-executable codex \
-  --codex-home "$CODEX_HOME" \
-  codex-bridge local --sun-path "$run_dir/bridge.sock"
+./bootstrap.sh bridge "$run_dir/probe.json"
 ```
 
 ### A2 · Checking both paths with one reading
@@ -422,7 +506,7 @@ In terminal 2, verify the Unix listener and start the same service with its upda
 
 ```bash
 ss -H -lx | grep -F "$run_dir/bridge.sock"
-./bootstrap.sh mqttmcp "$run_dir/site.json" --tls-dir "$run_dir/tls"
+./bootstrap.sh mqttmcp "$run_dir/probe.json" --tls-dir "$run_dir/tls"
 ```
 
 In terminal 3 compare both views. Look inside `agent` for `controller`, `providerReady` and `bindingReady`. All three must be true. Save `agent.conversation`. Check `connected` and confirm the same active filter in both inventories. The agent row must identify source 7 and owner `configuration`. Record a counter baseline.
@@ -452,36 +536,71 @@ Stop test inputs. Stop MQTTMCP in terminal 2, then the bridge in terminal 4 and 
 
 ### A3 · Verifying inference and publication
 
-Use [Bootstrap scenario 09.1](bootstrap/MQTTMCP-bootstrap.md#start-09-1) for this separate test. Its defaults use an existing plain MQTT broker at `127.0.0.1:1883`, a new signed-in profile and the two topic trees `test/in/#` and `test/out/#`. Reserve both. Check the executable paths in `setup.sh`. The HTML generator can prepare scripts for other paths.
+Use [Bootstrap scenario 9.1](bootstrap/MQTTMCP-bootstrap.md#start-09-1) for this separate test. Its defaults use an existing plain MQTT broker at `127.0.0.1:1883`, a new signed-in profile and the two topic trees `test/in/#` and `test/out/#`. Reserve both. Check the executable paths in `deployment.json`. The HTML generator can prepare scripts for other paths.
 
 In the setup terminal, starting in `mqttmcp/bootstrap`, run the following once. This step sends an opening turn and saves the real thread ID before registering the tool. It can incur model usage.
 
 ```bash
-cd scenarios/09/agent
-./setup.sh
+./bootstrap.sh setup scenarios/09/agent/deployment.json
 ```
 
-In two new terminals in that same scenario directory run `./01-mqttmcp.sh`, then `./02-codex-ui.sh` once the bridge is listening. The gateway starts the bridge and the bridge starts the app-server. In the setup terminal run `./check.sh`. In CodexUI right-click **MQTT 09.1**, choose **Copy thread ID**, compare with the saved ID and select that row. Leave control with the agent.
+Use a separate terminal for each service, starting in `mqttmcp/bootstrap`. The gateway starts the bridge and the bridge starts the app-server. Wait for the bridge listener before opening the window. Run the last command back in the setup terminal.
+
+```bash
+./bootstrap.sh mqttmcp scenarios/09/agent/deployment.json
+./bootstrap.sh codex-ui scenarios/09/agent/deployment.json
+./bootstrap.sh check scenarios/09/agent/deployment.json
+```
+
+In CodexUI right-click **MQTT 09.1**, choose **Copy thread ID**, compare with the saved ID and select that row. Leave control with the agent.
 
 Confirm the binding and active commission. In another terminal start the monitor and wait for its subscription acknowledgement.
 
 ```bash
-mqttcli --config-file /dev/null in-mqtt --disabled=false \
-  remote --host 127.0.0.1 --port 1883 \
-  session --client-id ops-monitor-09 sub --topic 'test/out/#'
+mqttcli \
+    --config-file /dev/null \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 1883 \
+        session \
+            --client-id ops-monitor-09 \
+        sub \
+            --topic 'test/out/#'
 ```
+
+### A3 · Check the conversion at the subscriber
 
 In the setup terminal send one fresh input. Leave the monitor running.
 
 ```bash
-mqttcli --config-file /dev/null in-mqtt --disabled=false \
-  remote --host 127.0.0.1 --port 1883 \
-  session --client-id ops-publisher-09 pub \
-  --topic test/in/freezer/temperature --message '20 °C' \
-  socket --reconnect=false
+mqttcli \
+    --config-file /dev/null \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 1883 \
+        socket \
+            --reconnect=false \
+        session \
+            --client-id ops-publisher-09 \
+        pub \
+            --topic test/in/freezer/temperature \
+            --message '20 °C'
 ```
 
-The procedure calls for `{"reading":"20 °C","equivalent":"68 °F"}` on `test/out/freezer/temperature`. Check the turn, the `mqtt_publish` result and the monitor’s copy separately. The model chooses whether to call the tool. If the answer is missing, use chapter 13 before sending another sample. On restart reuse the saved profile and skip setup.
+Look for this reply on `test/out/freezer/temperature`.
+
+```json
+{
+    "equivalent": "68 °F",
+    "reading": "20 °C"
+}
+```
+
+Check the turn, the `mqtt_publish` result and the monitor’s copy separately. The model chooses whether to call the tool. If the answer is missing, use chapter 13 before sending another sample. On restart reuse the saved profile and skip setup.
 
 ## 6. B and C · Reusing services
 
@@ -500,8 +619,11 @@ Derive an ordinary private terminal profile for B2. Replace the illustrative DNS
 ```bash
 umask 077
 site=$(mktemp -d "$HOME/mqtt-site.XXXXXXXX")
-jq '.mqttbroker = {host:"meter.example.org", port:8883}
-    | .mqttmcp.config = "mqttmcp.conf"' \
+jq -S --indent 4 '.mqttbroker = {
+    host: "meter.example.org",
+    port: 8883
+}
+| .mqttmcp.config = "mqttmcp.conf"' \
   deployment.controller.json > "$site/deployment.json"
 
 printf '[codex-controller]\njson=true\n' > "$site/controller.conf"
@@ -539,7 +661,7 @@ If a previously stable MQTT connection begins cycling as soon as this one starts
 
 Select `mqttmcp.transport` = `http`. Move any stdio `args` into the service’s native configuration. Set `security` to `legacy` explicitly for C1 or use the TLS default for C2. Start the `mqttmcp` role once. The broker and MCP listener use separate connections and trust settings.
 
-On a Codex deployment the bootstrap supplies the URL and bearer environment variable name when it starts the app-server. For stdio it supplies the executable and arguments instead. These settings apply to that invocation. Do not register a second `mqtt` server with `codex mcp add`. Inspect the selected profile for conflicting entries.
+For a deployment without `setup`, the bootstrap supplies the URL and bearer environment variable name when it starts the app-server. For stdio it supplies the executable and arguments instead. These settings apply to that invocation. Do not register a second `mqtt` server with `codex mcp add`. Inspect the selected profile for conflicting entries.
 
 If another operator supplies the app-server, confirm its active registration and environment with that operator. Changing the bridge’s copy of the JSON cannot reconfigure a running Codex process.
 
@@ -552,7 +674,10 @@ umask 077
 openssl rand -hex 32 > "$site/mcp.token"
 printf 'token-file="%s"\n' "$site/mcp.token" >> "$site/mqttmcp.conf"
 
-jq '.mqttmcp += {transport:"http", security:"legacy"}' \
+jq -S --indent 4 '.mqttmcp += {
+    transport: "http",
+    security: "legacy"
+}' \
   "$site/deployment.json" > "$site/service.json"
 printf 'Site directory %s\n' "$site"
 ./bootstrap.sh mqttmcp "$site/service.json"
@@ -563,13 +688,29 @@ In a second terminal set `site` to the printed directory. With the matching SNod
 ```bash
 (
   export MCP_BEARER_TOKEN="$(cat "$site/mcp.token")"
-  snodec-mcp-client --config-file /dev/null --log-console stderr \
-    mcp-client-http remote --port 3337 client --command tools
-  snodec-mcp-client --config-file /dev/null --log-console stderr \
-    mcp-client-http remote --port 3337 client \
-    --command call --name mqtt_status
+    snodec-mcp-client \
+        --config-file /dev/null \
+        --log-console stderr \
+        client \
+            --command tools \
+        mcp-client-http \
+            remote \
+                --host 127.0.0.1 \
+                --port 3337
+    snodec-mcp-client \
+        --config-file /dev/null \
+        --log-console stderr \
+        client \
+            --command call \
+            --name mqtt_status \
+        mcp-client-http \
+            remote \
+                --host 127.0.0.1 \
+                --port 3337
 )
 ```
+
+### C1 · Inspect the shared inbox
 
 Expect seven MQTT tools and `connected` true. The B2 file requests the test filter at startup. Verify broker coverage, then use an independent test publisher and inspect the inbox on that same endpoint.
 
@@ -577,9 +718,16 @@ Expect seven MQTT tools and `connected` true. The B2 file requests the test filt
 (
   export MCP_BEARER_TOKEN="$(cat "$site/mcp.token")"
   for tool in mqtt_subscriptions mqtt_peek; do
-    snodec-mcp-client --config-file /dev/null --log-console stderr \
-      mcp-client-http remote --port 3337 client \
-      --command call --name "$tool"
+    snodec-mcp-client \
+        --config-file /dev/null \
+        --log-console stderr \
+        client \
+            --command call \
+            --name "$tool" \
+        mcp-client-http \
+            remote \
+                --host 127.0.0.1 \
+                --port 3337
   done
 )
 ```
@@ -614,18 +762,25 @@ Save this example as `deployment.json` in the deployment directory on each host.
 
 ```json
 {
-  "mqttbroker": {
-    "host": "broker.example.org",
-    "config": "broker.conf"
-  },
-  "mqttmcp": {
-    "transport": "http",
-    "host": "gateway.example.org",
-    "config": "mqttmcp.conf"
-  },
-  "app-server": {"transport": "stdio"},
-  "bridge": {"transport": "unix", "path": "/run/user/1000/energy.sock"},
-  "controller": {"config": "controller.conf"}
+    "app-server": {
+        "transport": "stdio"
+    },
+    "bridge": {
+        "path": "/run/user/1000/energy.sock",
+        "transport": "unix"
+    },
+    "controller": {
+        "config": "controller.conf"
+    },
+    "mqttbroker": {
+        "config": "broker.conf",
+        "host": "broker.example.org"
+    },
+    "mqttmcp": {
+        "config": "mqttmcp.conf",
+        "host": "gateway.example.org",
+        "transport": "http"
+    }
 }
 ```
 
@@ -635,7 +790,7 @@ Save this example as `deployment.json` in the deployment directory on each host.
 | B · Gateway | In `mqttmcp.conf` set a distinct client ID, broker credentials, client trust and HTTPS server identity. Request the meter topic at startup. |
 | C · AI host | Give the app-server trust for the gateway and the matching `MCP_BEARER_TOKEN` through the bridge’s launch environment. Use a dedicated signed-in `CODEX_HOME` and the interactive controller file below. |
 
-A private stdio bridge on C is another valid choice when handover is unnecessary. Replace the entire `bridge` object with `{"transport":"stdio"}`. Start only the controller on C. The gateway and broker remain unchanged.
+A private stdio bridge on C is another valid choice when handover is unnecessary. In `bridge`, keep only the `transport` field and set it to `stdio`. Start only the controller on C. The gateway and broker remain unchanged.
 
 ### D1 · Connecting the gateway to both sides
 
@@ -677,12 +832,16 @@ For D1 with an existing broker, run only the gateway, bridge and controller role
 For a separate local service, replace the D1 `app-server` object with a Unix endpoint. For a separate host use WS only on a trusted isolated path. The following commands produce alternatives from D1. Select one file for all affected roles.
 
 ```bash
-jq '.["app-server"] = {
-  transport:"unix", path:"/run/user/1000/provider.sock"
+jq -S --indent 4 '.["app-server"] = {
+    transport: "unix",
+    path: "/run/user/1000/provider.sock"
 }' "$site/deployment.json" > "$site/unix.json"
 
-jq '.["app-server"] = {
-  transport:"ws", security:"legacy", host:"ai.example.org", port:4500
+jq -S --indent 4 '.["app-server"] = {
+    transport: "ws",
+    security: "legacy",
+    host: "ai.example.org",
+    port: 4500
 }' "$site/deployment.json" > "$site/ws.json"
 ```
 
@@ -697,8 +856,17 @@ An analyst should be able to close CodexUI while the gateway continues recording
 Use the D1 file on the participating hosts. Save this alternative as `desk.json`. Give the bridge host a matching certificate and key in `bridge.conf` under `[codex-bridge-wss-ipv4.tls]`.
 
 ```bash
-jq '.bridge = {transport:"ws", security:"tls", host:"ai.example.org",
-               endpoint:"/codex", config:"bridge.conf"}' \
+jq -S --indent 4 '.bridge = {
+    transport: "ws",
+    security: "tls",
+    host: "ai.example.org",
+    endpoint: "/codex",
+    config: "bridge.conf"
+} |
+.mqttmcp.agent="energy-agent.json" |
+.["codex-ui"] = {
+    config: "screen.conf"
+}' \
   "$site/deployment.json" > "$site/desk.json"
 ```
 
@@ -706,29 +874,38 @@ A WSS connection to the bridge carries frontend messages. The HTTPS connection t
 
 ### D3 · Configuring the gateway and workstation
 
-On the AI host enable observer reads for trusted frontends only. Set `bridge-observer-reads=true` and `bridge-first-frontend-controller=false` under `[codex]` in `bridge.conf`. Use the agent token for `MCP_BEARER_TOKEN` when starting this app-server.
+The agent entry enables shared control and observer reads on the bridge. Restrict its listener to trusted frontends. Use the agent token for `MCP_BEARER_TOKEN` when starting this app-server.
 
 Use a conversation already established in that profile. In CodexUI right-click the intended row, choose **Copy thread ID** and verify its workspace. On the gateway set `thread_id` to this value. Use a protected `site` directory. For the native example below it is `/etc/mqtt`.
 
 ```bash
 umask 077
-jq -n --arg id "${thread_id:?Select the existing conversation}" '
-  {transport:"wss4", endpoint:"/codex", conversation:$id,
-   policy:"context", allowSubscribe:["building/energy/measurements"],
-   commissions:[{source:7, name:"meter", qos:1, retained:false,
-                 filter:"building/energy/measurements"}]}' \
+jq -Sn --indent 4 --arg id "${thread_id:?Select the existing conversation}" '
+    {
+        transport: "wss4",
+        endpoint: "/codex",
+        conversation: $id,
+        policy: "context",
+        allowSubscribe: [
+            "building/energy/measurements"
+        ],
+        commissions: [
+            {
+                source: 7,
+                name: "meter",
+                qos: 1,
+                retained: false,
+                filter: "building/energy/measurements"
+            }
+        ]
+    }' \
   > "$site/energy-agent.json"
 ```
 
-In the gateway’s D1 file replace the ordinary `subscribe` line with the following two `[mcp]` options. Keep the ordinary token file and the HTTPS server settings. Use the actual absolute agent path. Add the named instance sections alongside the other native sections.
+In the gateway’s D1 file replace the ordinary `subscribe` line with `agent-token-file` under `[mcp]`. Keep the ordinary token and HTTPS settings. The deployment supplies the agent file and address. Add the client trust section below.
 
 ```ini
-agent-config="/etc/mqtt/energy-agent.json"
 agent-token-file="/etc/mqtt/energy-agent.token"
-
-[agent-wss4.remote]
-host="ai.example.org"
-port=4600
 
 [agent-wss4.tls]
 ca-cert="/etc/mqtt/bridge-ca.pem"
@@ -736,7 +913,7 @@ sni="ai.example.org"
 ca-cert-accept-unknown=false
 ```
 
-Give CodexUI the WSS address, endpoint `/codex` and matching trust. Select the same row and leave control with MQTTMCP. Start with one agreed test reading. Verify `inserted` and the thread contents. The `context` policy starts no turn and the gateway has no publication grant.
+On the workstation copy the three trust settings into `screen.conf` under `[codex-ui-wss-ipv4.tls]`. Use the local copy of the public CA certificate. The launcher supplies the WSS address and endpoint `/codex`. Select the same row and leave control with MQTTMCP. Start with one agreed test reading. Verify `inserted` and the thread contents. The `context` policy starts no turn and the gateway has no publication grant.
 
 ### Bringing a distributed installation into service
 
@@ -745,13 +922,19 @@ Give CodexUI the WSS address, endpoint `/codex` and matching trust. Select the s
 For D1 use a separate terminal for each line. For D2 substitute the chosen D2 file throughout and start `./bootstrap.sh app-server` with it on the provider host before the bridge. Skip externally supplied roles.
 
 ```bash
-./bootstrap.sh mqttbroker "$site/deployment.json"   # A
-./bootstrap.sh mqttmcp "$site/deployment.json"      # B
-./bootstrap.sh bridge "$site/deployment.json"       # C
-./bootstrap.sh controller "$site/deployment.json"   # C
+./bootstrap.sh mqttbroker "$site/deployment.json" # A
+./bootstrap.sh mqttmcp "$site/deployment.json" # B
+./bootstrap.sh bridge "$site/deployment.json" # C
+./bootstrap.sh controller "$site/deployment.json" # C
 ```
 
-For D3 use `desk.json` for the first three roles. Leave out the terminal controller. Join the listening bridge from CodexUI. Confirm the commissioned filter with the agent credential, check the thread ID and test one fresh reading.
+For D3 use `desk.json` for the first three roles. Instead of the terminal controller, join the bridge from the workstation.
+
+```bash
+./bootstrap.sh codex-ui "$site/desk.json"
+```
+
+Confirm the commissioned filter with the agent credential, check the thread ID and test one fresh reading.
 
 ## 8. E and F · Independent and managed operation
 
@@ -767,7 +950,7 @@ Test isolation before enabling automatic turns. Send one sample to each input in
 
 ![Two ordinary tool deployments use the same local transport. One operator starts a terminal and a listener. The other opens a managed graphical profile.](figures/headless-and-managed.svg)
 
-In Manager, select the profile’s Codex home, executables and ownership of the bridge and app-server separately. Use **Check installed transports** after a build or ownership change. Verify the profile’s MCP registration, trust and credentials under the app-server account. A registration passed to an earlier bootstrap invocation applies only to that invocation.
+In Manager, select the profile’s Codex home, executables and ownership of the bridge and app-server separately. Use **Check installed transports** after a build or ownership change. Verify the profile’s MCP registration, trust and credentials under the app-server account. An invocation override expires with that process. A registration written by the setup role stays in its chosen profile.
 
 For a listener, use **Start & open** and check the account state. Manager’s `codex-controller` probe uses `--json`. It checks access to the listener. Confirm the MQTT connection and subscription separately.
 
@@ -801,13 +984,16 @@ For G1, prepare a protected native MQTTMCP file with broker TLS, credentials and
 
 ```json
 {
-  "mcpServers": {
-    "mqtt": {
-      "type": "stdio",
-      "command": "mqttmcp",
-      "args": ["--config-file", "/srv/pump/mqttmcp.conf"]
+    "mcpServers": {
+        "mqtt": {
+            "args": [
+                "--config-file",
+                "/srv/pump/mqttmcp.conf"
+            ],
+            "command": "mqttmcp",
+            "type": "stdio"
+        }
     }
-  }
 }
 ```
 
@@ -817,7 +1003,7 @@ claude --strict-mcp-config --mcp-config "$PWD/tools.json"
 
 Once the subscription is active, send a synthetic alarm. An ordinary connection stays idle until a client requests work. Inspect the queued alarm with `mqtt_peek` or consume it with `mqtt_wait` and `timeoutMs` set to zero. End this session before reusing its MQTT identity.
 
-For G3 add `claude-channel="factory/pump-07/alarm"` to the same `[mcp]` section. Keep the startup subscription. The [tool reference](reference/tools.md) records the Claude Code 2.1.331 development setup. Use the following switch only in that approved environment. It admits the named local server as a development channel.
+For G3 add `claude-channel="factory/pump-07/alarm"` to the same `[mcp]` section. Keep the startup subscription. Review the [channel requirements](reference/tools.md#claude-code-channels). Use the following switch only in an approved development environment. It admits the named local server as a development channel.
 
 ```bash
 MCP_PROTOCOL_NEGOTIATION=legacy claude --strict-mcp-config \
@@ -894,15 +1080,40 @@ Use the client attached to the application’s actual server. Opening a second p
 |---|---|
 | `mqtt_status` | Call with `{}`. Both roles can see the connection and agent status when enabled. Only the ordinary role sees its inbox counters. |
 | `mqtt_subscriptions` | Call with `{}`. Find the exact filter in the current role’s inventory. An agent commission also reports `source` and `owner`. |
-| `mqtt_subscribe` | Use `{"filter":"ops/check/in","qos":1}` with the appropriate grant. Set ordinary interest or request a new agent commission. |
-| `mqtt_unsubscribe` | Use `{"filter":"ops/check/in"}`. Withdraw ordinary interest or remove an agent-owned commission. A configuration-owned commission stays under operator control. |
+| `mqtt_subscribe` | With the appropriate grant, set ordinary interest or request a new agent commission. |
+| `mqtt_unsubscribe` | Withdraw ordinary interest or remove an agent-owned commission. A configuration-owned commission stays under operator control. |
 | `mqtt_peek` | Ordinary only. Inspect the oldest queued match without consuming. Omit `filter` to select from the whole inbox. |
-| `mqtt_wait` | Ordinary only. Use `{"timeoutMs":0}` to consume immediately or get `empty`. A positive deadline can return `timeout`. A matching arrival may go straight to a pending wait. |
+| `mqtt_wait` | Ordinary only. A zero deadline consumes immediately or returns `empty`. A positive deadline can return `timeout`. A matching arrival may go straight to a pending wait. |
 | `mqtt_publish` | Supply a concrete `topic` and a string `payload`. Optional `encoding`, `qos` and `retain` default to `utf8`, 0 and false. Check the returned outcome in chapter 13. |
 
 Ordinary clients alone can read configured latest values. A read leaves the inbox intact. A consuming wait removes one match for all ordinary sessions. The agent keeps its own observation path.
 
-When migrating a client that called `mqtt_receive`, use `mqtt_wait` with `timeoutMs` set to zero. A call without that argument uses the configured maximum wait.
+### Check an ordinary subscription
+
+With a grant for `ops/check/in`, pass these arguments to `mqtt_subscribe`. Check the granted QoS before sending a test message.
+
+```json
+{
+    "filter": "ops/check/in",
+    "qos": 1
+}
+```
+
+Call `mqtt_wait` on the same server to consume the oldest queued message immediately. Omitting `timeoutMs` uses the configured maximum wait.
+
+```json
+{
+    "timeoutMs": 0
+}
+```
+
+When the test is over, withdraw ordinary interest with `mqtt_unsubscribe`.
+
+```json
+{
+    "filter": "ops/check/in"
+}
+```
 
 ### Reading a shared subscription
 
@@ -952,7 +1163,7 @@ The MCP transport determines how the app-server calls MQTTMCP. The `transport` f
 | `tls4`, `tls6` | Matching `agent-tls4` or `agent-tls6` instance plus TLS trust and server name. |
 | `ws4`, `ws6`, `wss4`, `wss6` | Matching `agent-` instance in a WebSocket build. Match `endpoint` to the bridge path, default `/codex`. Use WSS and verify trust across hosts. |
 
-In `01.1` CodexUI starts a bridge with both stdio and a Unix listener. The app-server starts MQTTMCP through MCP stdio. The agent connects back over Unix. In `09.1` the agent starts its bridge over stdio and Codex calls back over HTTP. In `11.1` the bridge connects to the already running app-server. Leave child launch timing to the app-server.
+In `1.1` CodexUI starts a bridge with both stdio and a Unix listener. The app-server starts MQTTMCP through MCP stdio. The agent connects back over Unix. In `9.1` the agent starts its bridge over stdio and Codex calls back over HTTP. In `11.1` the bridge connects to the already running app-server. Leave child launch timing to the app-server.
 
 ### Reading the agent file
 
@@ -971,7 +1182,7 @@ Start from A2 for a local example or D3 for an existing conversation across host
 | `readyFd` | Default 0, off. Otherwise supply an inherited, open, writable descriptor numbered 3 or higher. |
 | `maxBackoffSeconds` | Private bridge respawn delay ceiling. Default 60 seconds, range 1–3,600. Socket transports use their own retry settings. |
 
-**Validate the file in two steps.** Use `jq .` on a protected terminal to check syntax. Then start the gateway in isolation and inspect the actual subscription inventory, conversation ID and status. A native configuration preview cannot verify the agent’s runtime JSON, its provider or the broker grant.
+**Validate the file in two steps.** Use `jq -S --indent 4 .` on a protected terminal to check syntax. Then start the gateway in isolation and inspect the actual subscription inventory, conversation ID and status. A native configuration preview cannot verify the agent’s runtime JSON, its provider or the broker grant.
 
 ### Commissioning a filter
 
@@ -979,13 +1190,22 @@ Start from A2 for a local example or D3 for an existing conversation across host
 
 ```json
 {
-  "allowSubscribe": ["ops/line/+/temperature", "ops/lab/pressure"],
-  "commissions": [
-    {"filter": "ops/line/+/temperature", "source": 7,
-     "namespace": "mqttmcp", "name": "temperature",
-     "qos": 1, "retained": false,
-     "rawBytes": 4096, "documentBytes": 8192}
-  ]
+    "allowSubscribe": [
+        "ops/line/+/temperature",
+        "ops/lab/pressure"
+    ],
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "ops/line/+/temperature",
+            "name": "temperature",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ]
 }
 ```
 
@@ -1042,7 +1262,7 @@ When finished, release control. Restart the gateway with the saved ID. Confirm `
 
 ### When the app-server starts MQTTMCP
 
-For Bootstrap `01.1`, `03.1`, `05.1` and `07.1`, claim control in CodexUI, select the saved row and wait for resume. Release control so the agent can claim it. Opening the intended thread lets the app-server launch its registered child when needed. A separate manual MQTTMCP launch would create a different consumer.
+For Bootstrap `1.1`, `3.1`, `5.1` and `7.1`, claim control in CodexUI, select the saved row and wait for resume. Release control so the agent can claim it. Opening the intended thread lets the app-server launch its registered child when needed. A separate manual MQTTMCP launch would create a different consumer.
 
 For `11.1` the app-server is independent. Use its normal session lifecycle or the supplied session client to open the saved thread. The agent starts its bridge only after the app-server has launched MQTTMCP. No initial MQTT publication is needed to start the child.
 
@@ -1062,8 +1282,7 @@ Choose the terminal for interactive work or inspection of an existing listener. 
 
 ```bash
 run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-check"
-codex-controller --config-file /dev/null --daemonize=false \
-  codex-controller-unix remote --sun-path "$run_dir/bridge.sock"
+./bootstrap.sh controller "$run_dir/probe.json"
 ```
 
 Enter the commands below at the controller prompt. Substitute the IDs returned by the provider. Access to observer reads depends on bridge policy. For a change requiring control, first follow the handover procedure and verify the resulting role.

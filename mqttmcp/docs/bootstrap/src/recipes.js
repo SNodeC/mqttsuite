@@ -35,6 +35,7 @@ const defaultSource = {
     rawBytes: 4096,
     documentBytes: 8192
 };
+const pressureReply = shared["agent/SKILL.md"].match(/^```json\n(.*?)\n```$/ms)[1];
 const setupTexts = {
     "base.md": "Base instructions replace the profile's model instructions. Define the role and safety limits here.",
     "developer.md": "Persistent task rules in profile/config.toml. Specify the accepted input, tool, destination and failure handling.",
@@ -43,19 +44,22 @@ const setupTexts = {
     "first-turn.md": "The setup client sends this once, before registering mqtt. No tool call is needed yet. Later agent turns use the new observation."
 };
 
-function defaults(id, variant = "") {
+function defaults(id, variant = "", application = "") {
     const topology = topologies.find(t => t.number === id.split(".")[0]);
     const agent = id.endsWith(".1");
-    const key = id + (variant ? "-" + variant : "");
+    const greenhouse = id === "09.1" && application === "greenhouse";
+    const key = id + (greenhouse ? "-greenhouse" : variant ? "-" + variant : "");
     const directory = topology.number + "/" + (agent ? "agent" : "tools") + (variant ? "/" + variant : "");
-    return {
+    const settings = {
         ...topology,
+        greenhouse,
         agent,
         id,
         key,
         directory,
         root: build + "/mqttsuite/operator/" + key,
         codex: "/usr/lib/chatgpt/resources/codex",
+        broker: build + "/mqttsuite/agent-v4/mqttbroker/mqttbroker",
         mqttmcp: build + "/mqttsuite/agent-v4/mqttmcp/mqttmcp",
         bridge: build + "/AISuite/agent-v4/sdk/bin/codex-bridge",
         ui: build + "/CodexUI/agent-v4/codex-ui",
@@ -102,18 +106,37 @@ function defaults(id, variant = "") {
         }],
         edits: {}
     };
+
+    if (greenhouse) {
+        const {setup, mqttbroker, mqttmcp} = garden.plan;
+        Object.assign(settings, {
+            root: setup.directory,
+            directory: directory + "/greenhouse",
+            port: mqttbroker.port,
+            httpPort: mqttmcp.port,
+            client: mqttmcp.session["client-id"],
+            output: mqttmcp.mcp["allow-publish"],
+            policy: garden.agent.policy,
+            startupMs: garden.agent.startupMs,
+            capacity: garden.agent.capacity,
+            commissions: garden.agent.commissions.map(source => ({...defaultSource, ...source})),
+            brokerConfig: ""
+        });
+    }
+
+    return settings;
 }
 
 function instructions(c) {
     const files = {};
     if (!c.existing) {
         for (const file of Object.keys(setupTexts)) {
-            const text = shared[(c.agent ? "agent/" : "tools/") + file];
+            const text = c.greenhouse ? garden.files[file] : shared[(c.agent ? "agent/" : "tools/") + file];
             if (text) {
                 files[file] = text;
             }
         }
-        if (c.agent) {
+        if (c.agent && !c.greenhouse) {
             const first = c.commissions[0];
             const filters = c.commissions.map(s => s.filter).join(", ");
             if (!c.publish) {
@@ -151,12 +174,15 @@ function problems(c) {
     const errors = [];
     const size = value => new TextEncoder().encode(value).length;
     const validFilter = value => value && size(value) <= 256 && !/^[\-]|[\x00-\x1f]/.test(value) && value.split("/").every((part, i, parts) => part === "+" || part === "#" && i === parts.length - 1 || !/[+#]/.test(part));
-    const paths = [c.root, c.ui, c.bridge, c.codex, c.mqttmcp];
+    const paths = [c.root, c.ui, c.bridge, c.codex, c.mqttmcp, c.broker];
     if (c.credentials) {
         paths.push(c.credentials);
     }
     if (c.mqtts) {
         paths.push(c.brokerCA);
+        if (c.greenhouse) {
+            paths.push(c.brokerConfig);
+        }
     }
     if (c.existing) {
         paths.push(c.profile, c.work);
@@ -190,7 +216,8 @@ function problems(c) {
         if (c.commissions.some(source => /[\x00-\x1f]/.test(source.namespace + source.name))) {
             errors.push("Use single-line commission labels without control characters.");
         }
-        if (c.publish && !validFilter(c.output)) {
+        const grants = c.publish ? [c.output].flat() : [];
+        if (!grants.every(validFilter)) {
             errors.push("Supply a valid MQTT publication filter.");
         }
         const ids = new Set();
@@ -206,7 +233,7 @@ function problems(c) {
             if (s.documentBytes > c.maxBytes) {
                 errors.push(label + "Document limit exceeds the agent byte limit.");
             }
-            if (c.commissions.slice(0, i).some(other => intersects(s.filter, other.filter)) || c.publish && intersects(s.filter, c.output)) {
+            if (c.commissions.slice(0, i).some(other => intersects(s.filter, other.filter)) || grants.some(grant => intersects(s.filter, grant))) {
                 errors.push(label + "Input overlaps another input or the publication grant.");
             }
         }
@@ -228,96 +255,42 @@ function links(c) {
     const version = c.frontend.slice(-1);
     const kind = c.frontend.slice(0, -1);
     const tls = ["wss", "tls"].includes(kind);
-    const web = kind.startsWith("ws");
-    const host = version === "6" ? "::1" : "127.0.0.1";
-    const instance = (kind === "tcp" ? "" : (kind === "ws" ? "websocket" : kind) + "-") + "ipv" + version;
-    const server = 'tls --cert "$RUNTIME_DIR/server.pem" --cert-key "$RUNTIME_DIR/server-key.pem"';
-    const trust = 'tls --ca-cert "$RUNTIME_DIR/ca.pem" --sni localhost';
-    const local = socket ? 'codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"' : command(["codex-bridge --disabled=true", `codex-bridge-${instance} --disabled=false`, tls && server, `local --host ${host} --port ${c.frontPort}`]);
-    const remote = socket ? 'remote --sun-path "$BRIDGE_SOCKET"' : command([tls && trust, `remote --host ${host} --port ${c.frontPort}`]);
-    const provider6 = c.provider === "provider6";
-    const provider = c.provider === "unix" ? "unix" : "websocket-ipv" + c.provider.slice(-1);
-    const address = provider === "unix" ? 'remote --sun-path "$PROVIDER_SOCKET"' : `remote --host ${provider6 ? "::1" : "127.0.0.1"} --port ${c.providerPort}`;
-    const listen = provider === "unix" ? '"unix://$PROVIDER_SOCKET"' : `'ws://${provider6 ? "[::1]" : "127.0.0.1"}:${c.providerPort}'`;
     return {
         secure: tls || c.http && c.https,
-        server,
-        web,
-        local,
-        listen,
-        providerArgs: c.external ? [`--app-server-transport ${provider}`, `codex-bridge-app-server-${provider} ${address}`] : ['--app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE"'],
-        uiArgs: socket ? ["codex-ui-unix " + remote] : [web ? "codex-ui --bridge-websocket-endpoint " + c.endpoint : "", "codex-ui-unix --disabled=true", "codex-ui-" + instance + " --disabled=false", remote],
-        agentArgs: c.owner === "mqtt" ? ['agent-stdio remote --exec "$BRIDGE_COMMAND"'] : ["agent-" + c.frontend + (socket ? "" : " --disabled=false"), remote],
         mcp: !c.http ? "stdio" : c.https ? "https" : "http",
         frontLabel: socket ? "Unix" : kind.toUpperCase() + " / IPv" + version,
-        providerLabel: provider === "unix" ? "WS / Unix" : "WS / IPv" + c.provider.slice(-1)
+        providerLabel: c.provider === "unix" ? "WS / Unix" : "WS / IPv" + c.provider.slice(-1)
     };
 }
 
-function quote(value) {
-    return "'" + value.replaceAll("'", "'\\''") + "'";
-}
-
-function command(args) {
-    return args.filter(Boolean).join(" \\\n  ");
+// Match nlohmann::json::dump(4) for the configuration files, preserving array order.
+function configurationJSON(value) {
+    return JSON.stringify(value, (name, field) =>
+        field && typeof field === "object" && !Array.isArray(field)
+            ? Object.fromEntries(Object.keys(field).sort().map(key => [key, field[key]]))
+            : field, 4);
 }
 
 function makeRecipe(c) {
     const link = links(c);
     const files = {};
     const steps = [];
-    const mode = c.agent ? "agent" : "tools";
-    const token = c.agent ? "agent" : "ordinary";
+    const mode = c.greenhouse ? "greenhouse" : c.agent ? "agent" : "tools";
     const owner = c.owner === "mqtt";
     const ui = c.owner === "ui";
-    const child = c.owner !== "bridge";
-    const expose = !ui || c.agent;
     const short = c.directory.split("/").map(() => "..").join("/");
-    const prefix = `#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=${c.key}
-CASE_DIR=${c.root}
-source "$(dirname "$0")/${short}/common/`;
     const add = (file, value) => {
         files[c.directory + "/" + file] = value.trimEnd() + "\n";
     };
-    const terminal = (name, action, body, wait) => {
-        const file = String(steps.length + 1).padStart(2, "0") + "-" + name + ".sh";
-        const script = `${prefix}session.bash"
-
-begin ${quote(action)} '${name} exited.'
-use_thread
-
-${body}`;
-        add(file, script);
-        steps.push({
-            file,
-            action,
-            wait,
-            body
-        });
+    const script = (file, role) => {
+        const body = 'exec "$directory/' + short + '/../bootstrap.sh" ' + role + ' "$directory/deployment.json" "$@"';
+        add(file, '#!/usr/bin/env bash\nset -eu\ndirectory=$(dirname -- "$0")\n' + body);
     };
-    const bridgeArgs = ['"$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex',
-        c.agent && "--bridge-shared-control=true --bridge-observer-reads=true",
-        expose && link.web && "--bridge-websocket-endpoint " + c.endpoint, ...link.providerArgs, expose ? link.local : "codex-bridge --disabled=true",
-        child && "codex-bridge-stdio --disabled=false"
-    ];
-    const childCommand = 'BRIDGE_COMMAND="' + command(bridgeArgs).replaceAll('"', '') + '"\n';
-    const broker = c.mqtts ? "mqtts" : "mqtt";
-    const config = c.credentials || "/dev/null";
-    const grant = c.agent && c.publish;
-    const mqttArgs = [`"$MQTTMCP_BIN" --config-file ${config} --daemonize=false`, "session" + (c.client ? " --client-id " + c.client : "") + ` --keep-alive ${c.keepAlive} --qos ${c.qos}`,
-        c.persistent && '--retain-session --session-store "$CASE_DIR/protocol"', "in-" + broker + (c.mqtts ? ` tls --ca-cert ${c.brokerCA} --sni ${c.sni}` : ""), `remote --host ${c.host} --port ${c.port}`, `mcp --broker ${broker} --transport ${link.mcp}`, `--ack-timeout-ms ${c.ackTimeout} --max-messages ${c.maxMessages} --max-bytes ${c.inboxBytes}`, `--max-incoming-payload-bytes ${c.incoming} --max-outgoing-payload-bytes ${c.outgoing}`,
-        c.http && '--token-file "$RUNTIME_DIR/ordinary.token"',
-        c.http && c.agent && '--agent-token-file "$RUNTIME_DIR/agent.token"', !c.agent && `--subscribe ${quote(c.topic)} --resource ${quote(c.topic)}`,
-        grant && "--allow-publish " + quote(c.output) + (c.retain ? " --allow-retain" : ""),
-        c.agent && '--agent-config "$RUNTIME_DIR/agent.json"',
-        c.http && `mcp-${link.mcp} local --host 127.0.0.1 --port ${c.httpPort}`,
-        c.http && c.https && link.server, ...(c.agent ? link.agentArgs : [])
-    ];
-    const check = c.agent ? 'check_conversation "$RUNTIME_DIR/agent.json"\n' : "";
-    const prepareMqtt = check + (owner ? childCommand : "");
-    const bearer = c.http ? "use_token " + token + "\n" : "";
+    const terminal = (name, action, role, wait) => {
+        const file = String(steps.length + 1).padStart(2, "0") + "-" + name + ".sh";
+        script(file, role);
+        steps.push({file, action, role, wait});
+    };
     const texts = instructions(c);
     for (const file of ["session.bash", "setup.bash", "thread.py"]) {
         files["common/" + file] = shared[file];
@@ -325,77 +298,122 @@ ${body}`;
     for (const [file, text] of Object.entries(texts)) {
         files["common/" + mode + "/" + file] = text;
     }
-    const setup = [prefix + 'setup.bash"', "", `CODEX_BIN=${c.codex}`, `MQTTMCP_BIN=${c.mqttmcp}`, `BRIDGE_BIN=${c.bridge}`, `CODEXUI_BIN=${c.ui}`, `EXISTING_THREAD=${c.existing ? quote(c.thread) : "''"}`, 'CODEX_HOME=' + (c.existing ? c.profile : '"$CASE_DIR/profile"'), 'WORKSPACE=' + (c.existing ? c.work : '"$CASE_DIR/work"'), `instructions="$common/${mode}"`, 'prepare_profile "$@"'];
-    if (link.secure) {
-        setup.push("issue_certificate");
+
+    const bridge = {command: c.bridge};
+    if (ui || owner) {
+        bridge.owner = ui ? "codex-ui" : "mqttmcp";
     }
-    if (c.http) {
-        setup.push("create_tokens");
-    }
-    if (c.agent) {
-        const settings = {
-            transport: owner ? "stdio" : c.frontend,
-            endpoint: link.web && !owner ? c.endpoint : "/codex",
-            policy: c.policy,
-            startupMs: c.startupMs,
-            ...(c.http ? {
-                readyFd: 3
-            } : {}),
-            capacity: c.capacity,
-            intervalMs: c.intervalMs,
-            maxAgeMs: c.maxAgeMs,
-            maxBytes: c.maxBytes,
-            maxBackoffSeconds: c.maxBackoffSeconds,
-            allowSubscribe: c.commissions.map(s => s.filter),
-            commissions: c.commissions
-        };
-        setup.push("activity='binding the saved thread'", 'run jq --arg id "$THREAD_ID" \'.conversation=$id\' > "$RUNTIME_DIR/agent.json" <<\'JSON\'', JSON.stringify(settings, null, 2), "JSON");
-    }
-    setup.push("activity='registering mqtt'");
-    if (c.http) {
-        setup.push(command([`run "$CODEX_BIN" mcp add mqtt --url ${link.mcp}://127.0.0.1:${c.httpPort}/mcp`, "--bearer-token-env-var MCP_BEARER_TOKEN"]));
+    if (ui && !c.agent) {
+        bridge.transport = "stdio";
+    } else if (c.frontend === "unix") {
+        bridge.transport = "unix";
+        bridge.path = c.root + "/run/bridge.sock";
     } else {
-        setup.push(prepareMqtt + 'run "$CODEX_BIN" mcp add mqtt -- ' + command(mqttArgs));
+        bridge.transport = c.frontend.startsWith("ws") ? "ws" : "tcp";
+        bridge.security = /^(wss|tls)/.test(c.frontend) ? "tls" : "legacy";
+        bridge.family = "ipv" + c.frontend.slice(-1);
+        bridge.port = c.frontPort;
+        if (bridge.transport === "ws") {
+            bridge.endpoint = c.endpoint;
+        }
     }
-    if (grant && c.approve) {
-        setup.push(`printf '\\n[mcp_servers.mqtt.tools.mqtt_publish]\\napproval_mode = "approve"\\n' >> "$CODEX_HOME/config.toml"`);
+
+    const provider = {command: c.codex};
+    if (c.existing) {
+        provider["codex-home"] = c.profile;
     }
-    setup.push('run "$CODEX_BIN" mcp get mqtt');
-    add("setup.sh", setup.join("\n"));
-    const provider = () => terminal("app-server", "Start the independent app-server.", bearer + 'run "$CODEX_BIN" app-server --listen ' + link.listen, "Keep this terminal open. Wait for the provider listener.");
+    if (c.external && c.provider === "unix") {
+        provider.transport = "unix";
+        provider.path = c.root + "/run/provider.sock";
+    } else if (c.external) {
+        provider.transport = "ws";
+        provider.family = "ipv" + c.provider.slice(-1);
+        provider.security = "legacy";
+        provider.port = c.providerPort;
+    }
+
+    const session = {"keep-alive": c.keepAlive, qos: c.qos};
+    if (c.client) {
+        session["client-id"] = c.client;
+    }
+    if (c.persistent) {
+        session["retain-session"] = true;
+        session["session-store"] = c.root + "/protocol";
+    }
+    const mcp = {
+        "ack-timeout-ms": c.ackTimeout, "max-messages": c.maxMessages, "max-bytes": c.inboxBytes,
+        "max-incoming-payload-bytes": c.incoming, "max-outgoing-payload-bytes": c.outgoing
+    };
+    if (!c.agent) {
+        mcp.subscribe = c.topic;
+        mcp.resource = c.topic;
+    } else if (c.publish) {
+        mcp["allow-publish"] = c.output;
+        if (c.retain) {
+            mcp["allow-retain"] = true;
+        }
+    }
+    const deployment = {
+        setup: {name: c.greenhouse ? garden.plan.setup.name : c.key, directory: c.root, instructions: short + "/common/" + mode,
+            ...(c.existing && {thread: c.thread, workspace: c.work}),
+            ...(c.agent && c.publish && c.approve && {approve: true})},
+        mqttbroker: {command: c.broker, host: c.host, port: c.port, security: c.mqtts ? "tls" : "legacy",
+            ...(c.mqtts && {ca: c.brokerCA, sni: c.sni})},
+        mqttmcp: {command: c.mqttmcp, ...(c.credentials && {config: c.credentials}),
+            ...(c.http && {transport: "http", security: c.https ? "tls" : "legacy", port: c.httpPort}),
+            ...(c.agent && {agent: "agent.json"}), session, mcp},
+        "app-server": provider,
+        bridge,
+        "codex-ui": {command: c.ui}
+    };
+    if (c.greenhouse) {
+        provider.transport = garden.plan["app-server"].transport;
+        deployment.mqttbroker.config = c.mqtts ? c.brokerConfig : garden.plan.mqttbroker.config;
+        deployment.mqttmcp.config = c.credentials || garden.plan.mqttmcp.config;
+        for (const role of ["mqttbroker", "mqttmcp"]) {
+            const file = deployment[role].config;
+            if (file === garden.plan[role].config) {
+                add(file, garden.files[file].replace("mcp-http.", c.https ? "mcp-https." : "mcp-http."));
+            }
+        }
+        terminal("mqttbroker", "Start the isolated simulation broker.", "mqttbroker", "Wait for the loopback listener on port " + c.port + ".");
+    }
+    add("deployment.json", configurationJSON(deployment));
+    if (c.agent) {
+        add("agent.json", configurationJSON({
+            policy: c.policy, startupMs: c.startupMs, capacity: c.capacity, intervalMs: c.intervalMs,
+            maxAgeMs: c.maxAgeMs, maxBytes: c.maxBytes, maxBackoffSeconds: c.maxBackoffSeconds,
+            allowSubscribe: c.commissions.map(s => s.filter), commissions: c.commissions
+        }));
+    }
+    script("setup.sh", "setup");
+    script("check.sh", "check");
+    const startProvider = () => terminal("app-server", "Start the independent app-server.", "app-server", "Keep this terminal open. Wait for the provider listener.");
     if (c.external && owner) {
-        provider();
+        startProvider();
     }
     if (c.http) {
-        terminal("mqttmcp", `Start MQTTMCP on ${link.mcp.toUpperCase()} port ${c.httpPort}.`, prepareMqtt + (owner && !c.external ? bearer : "") + "run " + command(mqttArgs) + (c.agent ? ' 3>"$RUNTIME_DIR/ready"' : ""), owner ? "Wait for the bridge listener before opening CodexUI." : "Wait for the MCP listener. Agent readiness may require the next terminal.");
+        terminal("mqttmcp", "Start MQTTMCP on port " + c.httpPort + ".", "mqttmcp", owner ? "Wait for the bridge listener before opening CodexUI." : "Wait for the MCP listener. Agent readiness may require the next terminal.");
     }
     if (c.external && !owner) {
-        provider();
+        startProvider();
     }
-    if (!child) {
-        terminal("codex-bridge", "Start the shared bridge.", (c.external ? "" : bearer) + "run " + command(bridgeArgs), "Leave the bridge running. Wait for its listener before opening CodexUI.");
+    if (c.owner === "bridge") {
+        terminal("codex-bridge", "Start the shared bridge.", "bridge", "Wait for its listener before opening CodexUI.");
     }
     if (c.number === "11") {
         files["common/resume.py"] = shared["resume.py"];
-        terminal("session-client", "Resume the saved conversation without sending a prompt.", 'export PROVIDER_SOCKET THREAD_ID\nrun python3 "$common/resume.py"', "Use only if the app-server has not already opened this session. Keep it open and wait for the bridge listener before starting CodexUI.");
+        terminal("session-client", "Resume the saved conversation without sending a prompt.", "session", "Use only if the app-server has not already opened this session. Keep it open and wait for the bridge listener before starting CodexUI.");
     }
     const selection = !c.agent ? "Select the saved conversation and keep control." : !owner && !c.http ? "Claim control and select the saved row to resume. MQTTMCP can keep running." : "Select the saved conversation. Claim control to respond while MQTTMCP runs.";
-    const launchUI = ui ? ["codex-ui-unix --disabled=true", 'codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"'] : link.uiArgs;
-    terminal("codex-ui", ui ? "Start CodexUI and launch the bridge." : "Join the bridge from CodexUI.", "printf '" + selection + " Use thread %s.\\n' \"$THREAD_ID\" >&2\n" + (ui && !c.external ? bearer : "") + (ui ? childCommand : "") + (c.number === "11" && c.frontend === "unix" ? 'test -S "$BRIDGE_SOCKET" || { echo "Bridge socket not ready" >&2; exit 1; }\n' : "") + command(['run "$CODEXUI_BIN" --config-file /dev/null', ...launchUI]), selection);
-    const query = c.http && !c.https ? `query_broker ${token} ${c.httpPort}` : c.http && c.agent ? 'run cat "$RUNTIME_DIR/ready"' : "";
-    add("check.sh", `${prefix}session.bash"
+    terminal("codex-ui", ui ? "Start CodexUI and launch the bridge." : "Join the bridge from CodexUI.", "codex-ui", selection);
 
-begin 'Show the saved thread${query ? " and inspect the listener" : ""}.' 'Compare the ID in CodexUI and confirm broker coverage.'
-show_thread
-${check}${query}`);
-    return {
-        c,
-        link,
-        steps,
-        files,
-        texts,
-        selection
-    };
+    const order = steps.map((step, index) => ({...step, terminal: index + 1}));
+    order.splice(order.length - Number(c.greenhouse), 0, {
+        file: "check.sh", action: "Compare the saved thread ID.", wait: "Verify binding and broker coverage in Checks."
+    });
+
+    return {c, link, steps, order, files, texts, selection};
 }
 
 function describe({
@@ -417,7 +435,7 @@ function figure({
         green = "#006958",
         blue = "#20589f";
     const height = c.http ? 342 : c.agent ? 302 : 212;
-    const elements = [`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="${height}" viewBox="0 0 1600 ${height}" role="img" aria-label="Startup for ${c.id}" font-family="Inter, sans-serif">`];
+    const elements = [`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="${height}" viewBox="0 0 1600 ${height}" role="img" aria-label="Startup for ${c.id.replace(/^0/, "")}" font-family="Inter, sans-serif">`];
     const label = (x, y, text, color, bold = false, size = 25) => {
         elements.push(`<text x="${x}" y="${y}" text-anchor="middle" fill="${color}" font-size="${size}" font-weight="${bold ? 700 : 400}">${text}</text>`);
     };
@@ -500,14 +518,24 @@ function checkGuide(c) {
         if (!c.http) {
             rows.push("Let the app-server launch its child. Each child has its own subscriptions. Several sessions on the same filter can each handle a publication.");
         }
-        if (c.policy === "turn") {
+        if (c.greenhouse) {
+            rows.push("Keep the demo disconnected from equipment. Existing conversations keep their own instructions. Verify them before publishing. Start the monitor in terminal 4. In the setup shell run one reading at a time, waiting for each turn and checking all five requests.");
+            for (const step of garden.checks) {
+                let text = step.replaceAll("--port 18883", "--port " + c.port);
+                if (c.mqtts) {
+const trust = "tls \\\n    --ca-cert " + c.brokerCA + " \\\n    --sni " + c.sni + " \\\n";
+                    text = text.replace("in-mqtt ", "in-mqtts ").replace(/^( +)session /m, (line, indent) => indent + trust.replaceAll("\n", "\n" + indent) + "session ");
+                }
+                rows.push(text);
+            }
+        } else if (c.policy === "turn") {
             if (c.publish) {
                 rows.push("Subscribe to " + c.output + " first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.");
             }
             const target = input.split('/').map(part => part === '+' ? 'line1' : part === '#' ? 'line1/pressure' : part).join('/');
             rows.push("Use your publisher to send 705 kPa to " + target + " at QoS 1 without retain. Check the selected conversation for a new turn.");
             if (!c.existing && c.publish && input === "test/in/#" && c.output === "test/out/#" && !Object.keys(c.edits).length) {
-                rows.push('With the example instructions, look for {"reading":"705 kPa","equivalent":"7.05 bar"} on test/out/line1/pressure. Confirm the tool result and the subscriber receipt.');
+                rows.push("Compare the payload on test/out/line1/pressure with the skill example. Confirm the tool result and the subscriber receipt.", pressureReply);
             }
         } else {
             rows.push(c.policy === "context" ? "Check conversation history for the observation. This policy adds context without starting a turn." : "Check the local MQTTMCP log. Display policy starts no turn.");

@@ -4,7 +4,7 @@ let recipe;
 let c;
 const drafts = new Map();
 let tab = "order";
-let preview = "setup.sh";
+let preview = "deployment.json";
 let variant = "";
 
 function el(parent, tag, text = "", className = "") {
@@ -91,6 +91,7 @@ function fields() {
         field(profile, "work", "Existing workspace", "Must match the selected thread. Setup checks thread/read and sends no opening prompt.");
     }
     for (const [key, label] of [
+            ["broker", "MQTTBroker"],
             ["mqttmcp", "MQTTMCP"],
             ["bridge", "Codex bridge"],
             ["ui", "CodexUI"],
@@ -133,10 +134,17 @@ function fields() {
         el(transports, "p", "Setup creates and verifies a 30-day loopback certificate and private CA with OpenSSL. The ZIP contains no keys.", "hint");
     }
     const mqtt = section("MQTT broker and session", open[2]);
-    field(mqtt, "host", "Broker host", "An existing MQTT broker, reachable by IPv4.");
+    if (c.greenhouse) {
+        el(mqtt, "p", "Start a dedicated broker on 127.0.0.1. Use a free port, never a broker connected to equipment.", "hint");
+    } else {
+        field(mqtt, "host", "Broker host", "An existing MQTT broker, reachable by IPv4.");
+    }
     field(mqtt, "port", "Broker port", "", [1, 65535]);
     field(mqtt, "mqtts", "Use TLS for MQTT", "Independent of HTTPS and bridge encryption.");
     if (c.mqtts) {
+        if (c.greenhouse) {
+            field(mqtt, "brokerConfig", "Private broker TLS configuration", "Absolute path. Set in-mqtts.tls.cert and in-mqtts.tls.cert-key for your test identity.");
+        }
         field(mqtt, "brokerCA", "Trusted broker CA file");
         field(mqtt, "sni", "Broker TLS server name");
     }
@@ -146,7 +154,7 @@ function fields() {
     field(mqtt, "qos", "Session QoS", "Default subscription QoS.", [0, 2]);
     field(mqtt, "persistent", "Retain the MQTT session", "Requires a stable ID. Keep protocol and its .commissions companion together.");
     const topics = section(c.agent ? "Inputs and publication rights" : "Ordinary tools", open[3]);
-    if (c.agent) {
+    if (c.agent && !c.greenhouse) {
         for (const [index, source] of c.commissions.entries()) {
             const row = el(topics, "div", "", "row");
             el(row, "h3", "Commission " + (index + 1), "space");
@@ -181,16 +189,22 @@ function fields() {
             field(topics, "approve", "Preapprove mqtt_publish", "Writes an approval entry for this tool only in the selected profile.");
             field(topics, "retain", "Permit retained publication", "The default prompt still requests non-retained reports.");
         }
+    } else if (c.greenhouse) {
+        el(topics, "p", "Fresh readings on " + c.commissions[0].filter + " · QoS " + c.commissions[0].qos, "hint");
+        el(topics, "pre", c.output.join("\n"), "wide");
+        field(topics, "approve", "Preapprove mqtt_publish", "Only the five simulation topics are granted.");
     } else {
         field(topics, "topic", "Subscribed resource topic", "An exact topic for --subscribe and --resource. Use mqtt_peek on request.");
     }
     const limits = section("Policies and limits", open[4]);
     if (c.agent) {
-        field(limits, "policy", "Observation policy", "Turn starts inference. Context inserts observations into history. Display writes to the local log.", [
-            ["turn", "Start a turn"],
-            ["context", "Add context"],
-            ["display", "Display only"]
-        ]);
+        if (!c.greenhouse) {
+            field(limits, "policy", "Observation policy", "Turn starts inference. Context inserts observations into history. Display writes to the local log.", [
+                ["turn", "Start a turn"],
+                ["context", "Add context"],
+                ["display", "Display only"]
+            ]);
+        }
         field(limits, "startupMs", "Startup (ms)", "−1 waits for binding readiness. 0 connects to MQTT immediately. Positive values bound the wait.", [-1, 3600000]);
         field(limits, "capacity", "Capacity", "Pending observations.", [0, 1024]);
         field(limits, "intervalMs", "Minimum interval (ms)", "", [100, 3600000]);
@@ -209,7 +223,7 @@ function fields() {
     if (c.existing) {
         el(texts, "p", "The existing thread keeps its own instructions. Verify that they match any grants before starting.", "hint");
     } else {
-        el(texts, "p", "Edit the files before setup. Default text follows your topic settings until edited. Instructions are saved as data. Never include secrets.", "hint");
+        el(texts, "p", "Edit the files before setup. Review all five files against the selected grants. Instructions are saved as data. Never include secrets.", "hint");
         for (const [name, text] of Object.entries(instructions(c))) {
             const label = el(texts, "label", "", "wide");
             el(label, "span", name);
@@ -291,39 +305,49 @@ function showOutput() {
         byId(id).setAttribute("aria-pressed", String(tab === id));
     }
     if (recipe && tab === "order") {
-        el(target, "p", "Extract the ZIP. In each Bash terminal, start in the extracted folder containing common/ and " + c.number + "/. Run setup once.", "hint");
+        el(target, "p", "Extract the ZIP. In each Bash terminal, start in the extracted folder containing bootstrap.sh and scenarios/" + c.number + "/. Run setup once.", "hint");
         const action = (name, file, help) => {
             const item = el(target, "div", "", "action");
             const heading = el(item, "header");
             el(heading, "h3", name);
-            const text = "bash " + c.directory + "/" + file;
+            const text = "bash scenarios/" + c.directory + "/" + file;
             button(heading, "Copy", event => copy(event.currentTarget, text));
             el(item, "pre", text);
             el(item, "p", help, "small");
         };
         action("Setup terminal", "setup.sh", c.existing ? "Verify the existing ID and register mqtt in the chosen profile." : "Complete sign-in. Wait for the saved thread ID. Setup uses one real model turn.");
-        recipe.steps.forEach((s, i) => action("Terminal " + (i + 1), s.file, s.action + " " + s.wait));
-        action("Back in setup", "check.sh", "Compare the thread ID and review Checks.");
+        for (const step of recipe.order) {
+            action(step.terminal ? "Terminal " + step.terminal : "Back in setup", step.file, step.action + " " + step.wait);
+        }
     } else if (recipe && tab === "files") {
-        const paths = Object.keys(recipe.files).sort();
+        const allFiles = {...recipe.files, ...launcher};
+        const paths = Object.keys(allFiles).sort();
         const select = el(target, "select");
         select.id = "file";
         select.setAttribute("aria-label", "Preview file");
         const current = c.directory + "/" + preview;
-        selectOptions(select, paths.map(name => [name, name]), paths.includes(current) ? current : paths.includes(preview) ? preview : c.directory + "/setup.sh");
-        const code = el(target, "pre", recipe.files[select.value]);
+        selectOptions(select, paths.map(name => [name, name]), paths.includes(current) ? current : paths.includes(preview) ? preview : c.directory + "/deployment.json");
+        const code = el(target, "pre", allFiles[select.value]);
         code.id = "preview";
         select.onchange = () => {
             preview = select.value.startsWith(c.directory + "/") ? select.value.slice(c.directory.length + 1) : select.value;
-            code.textContent = recipe.files[select.value];
+            code.textContent = allFiles[select.value];
             code.scrollTop = 0;
         };
         button(target, "Copy file", event => copy(event.currentTarget, code.textContent));
     } else if (recipe) {
         el(target, "p", "Configuration checks passed. Verify the following on your machine after launch.", "hint");
-        const list = el(target, "ol");
-        for (const row of checkGuide(c)) {
-            el(list, "li", row);
+        showChecks(target);
+    }
+}
+
+function showChecks(target) {
+    const list = el(target, "ol");
+    for (const row of checkGuide(c)) {
+        if (row.includes("\n")) {
+            el(list.lastElementChild, "pre", row);
+        } else {
+            el(list, "li", row.replace(/^(\d+)   /, "Reading $1 · "));
         }
     }
 }
@@ -333,7 +357,8 @@ function showGuide() {
     target.replaceChildren();
     el(target, "div", "Bootstrap guide", "kicker");
     el(target, "h2", "Before you start");
-    el(target, "p", "Use a Linux desktop with Bash, Python 3.11+, jq, OpenSSL and a running broker. Confirm the four executable paths in Configuration. Agent mode requires an agent-enabled MQTTMCP. WebSocket links need matching frontend support.");
+    el(target, "p", "Use a Linux desktop with Bash, Python 3.11+, jq and OpenSSL. Confirm the executable paths in Configuration. Agent mode needs an agent-enabled MQTTMCP. WebSocket links need matching frontend support.");
+    el(target, "p", c.greenhouse ? "Use MQTTCLI on PATH and start the private broker with terminal 1. Keep this simulation separate from real equipment." : "Connect to an existing MQTT broker.");
     if (c.number === "11") {
         el(target, "p", "The session client needs the Python websockets package with its sync API. It resumes the saved thread without a new prompt.");
     }
@@ -341,15 +366,12 @@ function showGuide() {
         el(target, "p", "Install snodec-mcp-client for the HTTP status check.");
     }
     el(target, "h3", "1 · Prepare the conversation");
-    el(target, "p", c.existing ? "Use the dedicated signed-in profile. The script checks the saved conversation and workspace, then adds mqtt. Existing instructions are preserved." : "Download and extract the scripts. Setup creates a private profile, signs in, saves the new conversation ID and registers mqtt. The first turn runs before the registration. You can use --device-auth for device login.");
+    el(target, "p", c.existing ? "Use the dedicated signed-in profile. The script checks the saved conversation and workspace, then adds mqtt. Existing instructions are preserved." : "Download and extract the scripts. The launcher reads deployment.json. Add --verbose to a terminal script to inspect its launch, or --dry-run to preview without starting it. Setup creates a private profile, signs in, saves the new conversation ID and registers mqtt. The first turn runs before the registration. You can use --device-auth for device login.");
     el(target, "p", "Never repeat an uncertain thread creation. Inspect creation/id and the saved thread before continuing.", "hint warn");
     el(target, "h3", "2 · Start the terminals");
     el(target, "p", "Use the startup order alongside this guide. Keep each terminal open. " + recipe.selection);
     el(target, "h3", "3 · Verify and use the thread");
-    const list = el(target, "ul");
-    for (const row of checkGuide(c)) {
-        el(list, "li", row);
-    }
+    showChecks(target);
     for (const [file, text] of Object.entries(recipe.texts)) {
         const details = el(target, "details");
         el(details, "summary", file);
@@ -362,8 +384,8 @@ function showGuide() {
 function refresh() {
     recipe = makeRecipe(c);
     byId("figure").innerHTML = figure(recipe);
-    byId("kicker").textContent = c.id + "   /   " + (c.agent ? "Autonomous agent" : "Ordinary MCP tools") + "   /   MCP " + recipe.link.mcp.toUpperCase();
-    byId("title").textContent = c.title;
+    byId("kicker").textContent = c.id.replace(/^0/, "") + "   /   " + byId("mode").selectedOptions[0].textContent + "   /   MCP " + recipe.link.mcp.toUpperCase();
+    byId("title").textContent = c.title + " · " + byId("application").selectedOptions[0].textContent;
     byId("terminals").textContent = recipe.steps.length + (recipe.steps.length === 1 ? " runtime terminal" : " runtime terminals");
     byId("description").textContent = describe(recipe);
     byId("modeNote").textContent = c.owner === "mqtt" ? "Agent only. MQTTMCP needs its agent to launch the bridge." : c.agent ? "MQTTMCP submits readings. Claim control in CodexUI to answer prompts." : "You control the conversation. Codex uses MQTT tools on request.";
@@ -403,17 +425,23 @@ function view(edit) {
     byId("edit").setAttribute("aria-pressed", String(edit));
 }
 
-function choose(id, preset = "") {
+function choose(id, preset = "", application = "") {
     variant = preset;
-    const key = id + "-" + preset;
-    c = drafts.get(key) || defaults(id, preset);
-    drafts.set(key, c);
+    const settings = defaults(id, preset, application);
+    c = drafts.get(settings.key) || settings;
+    drafts.set(c.key, c);
     byId("topology").value = c.number;
+    const examples = [["", c.agent ? "Unit converter" : "Read a measurement"]];
+    if (id === "09.1") {
+        examples.push(["greenhouse", "Tomato greenhouse"]);
+    }
+    selectOptions(byId("application"), examples, application);
+    byId("application").disabled = examples.length === 1;
     const modes = [
-        [c.number + ".1", ".1  Autonomous agent"]
+        [c.number + ".1", "Autonomous agent"]
     ];
     if (c.owner !== "mqtt") {
-        modes.push([c.number + ".2", ".2  Ordinary MCP tools"]);
+        modes.push([c.number + ".2", "Ordinary MCP tools"]);
     }
     selectOptions(byId("mode"), modes, c.id);
     byId("mode").disabled = modes.length === 1;
@@ -426,7 +454,7 @@ function choose(id, preset = "") {
     }
     selectOptions(byId("preset"), options, variant);
     byId("preset").disabled = options.length === 1;
-    preview = "setup.sh";
+    preview = "deployment.json";
     tab = "order";
     fields();
     refresh();
@@ -434,13 +462,14 @@ function choose(id, preset = "") {
 }
 byId("download").onclick = () => {
     if (recipe) {
-        const start = ["MQTTMCP " + c.key, describe(recipe), "", "Run from the extracted directory in separate Bash terminals.", "bash " + c.directory + "/setup.sh"];
-        for (const step of recipe.steps) {
-            start.push("bash " + c.directory + "/" + step.file, step.wait);
+        const start = ["MQTTMCP " + c.key.replace(/^0/, ""), describe(recipe), "", "Run from the extracted directory in separate Bash terminals.", "bash scenarios/" + c.directory + "/setup.sh"];
+        for (const step of recipe.order) {
+            start.push("bash scenarios/" + c.directory + "/" + step.file, step.wait);
         }
-        start.push("bash " + c.directory + "/check.sh", "", ...checkGuide(c));
+        start.push("", ...checkGuide(c));
         const url = URL.createObjectURL(archive({
-            ...recipe.files,
+            ...launcher,
+            ...Object.fromEntries(Object.entries(recipe.files).map(([name, text]) => ["scenarios/" + name, text])),
             "START.txt": start.join("\n") + "\n"
         }));
         const link = el(document.body, "a");
@@ -464,17 +493,18 @@ for (const id of ["order", "files", "checks"]) {
     };
 }
 container.onsubmit = event => event.preventDefault();
-selectOptions(byId("topology"), topologies.map(t => [t.number, t.number + " · " + t.title]), "01");
+selectOptions(byId("topology"), topologies.map(t => [t.number, Number(t.number) + " · " + t.title]), "01");
 byId("topology").onchange = () => {
     const number = byId("topology").value;
     choose(number + (c.agent || Number(number) > 8 ? ".1" : ".2"));
 };
 byId("mode").onchange = () => choose(byId("mode").value);
-byId("preset").onchange = () => choose(c.id, byId("preset").value);
+byId("application").onchange = () => choose(c.id, variant, byId("application").value);
+byId("preset").onchange = () => choose(c.id, byId("preset").value, byId("application").value);
 byId("reset").onclick = () => {
-    drafts.delete(c.id + "-" + variant);
-    choose(c.id, variant);
+    drafts.delete(c.key);
+    choose(c.id, variant, byId("application").value);
 };
 const [initial, transport] = location.hash.slice(1).split("-");
 view(false);
-choose(/^(0[1-8]\.[12]|(09|10|11)\.1)$/.test(initial) ? initial : "01.1", presets[initial]?.includes(transport) ? transport : "");
+choose(/^(0[1-8]\.[12]|(09|10|11)\.1)$/.test(initial) ? initial : "01.1", presets[initial]?.includes(transport) ? transport : "", initial === "09.1" && transport === "greenhouse" ? transport : "");

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="720" height="546" viewBox="0 0 600 455" role="img" aria-labelledby="title description">
+  <title id="title">A morning in the tomato greenhouse</title>
+  <desc id="description">A roof vent sits between two rollers. Each shade unrolls from the ridge towards its own eave. Morning sun reaches the east bed at 820 W/m² and the west at 180 W/m². At 34.8 °C and 82% relative humidity the simulated vent request is 80% open. The test pot reads 24% and receives a 50 mL request.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+  </style>
+  <rect width="600" height="455" rx="14" class="paper"/>
+  <defs>
+    <path id="temp" d="M-4 1V-9A4 4 0 0 1 4-9V1A7 7 0 1 1-4 1ZM0-4V7M9-8H12M9-3H11" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="drop" d="M0-13C-4-6-10-1-10 4A10 10 0 0 0 10 4C10-1 4-6 0-13ZM-5 4Q-5 8-1 9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="pot" d="M-11 0H11L8 12H-8ZM-13 0H13M0 0V-5Q-1-13-11-12Q-10-4 0-5M0-4Q0-12 10-12Q10-4 0-4" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <g id="plant">
+      <path class="soil" d="M-16 0H16L12 16H-12Z"/>
+      <rect x="-19" y="-3" width="38" height="5" rx="1" class="amber"/>
+      <path class="line" d="M0-2V-30"/>
+      <path class="leaf" d="M0-8Q-21-9-20-25Q-4-24 0-8Z"/>
+      <path class="green" d="M0-16Q2-31 19-33Q16-16 0-16ZM0-24Q-8-31-5-40Q7-36 0-24Z"/>
+    </g>
+    <g id="sun">
+      <circle r="13" class="cream"/>
+      <path d="M-19 0H-25M19 0H25M0-19V-25M0 19V25M-13-13L-18-18M13 13L18 18M-13 13L-18 18M13-13L18-18" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      <circle r="12" stroke="currentColor" stroke-width="2" fill="none"/>
+    </g>
+  </defs>
+  <rect x="14" y="14" width="572" height="288" rx="10" class="white"/>
+  <use xlink:href="#sun" transform="translate(59 61) scale(1.16)" class="amber"/>
+  <g text-anchor="middle">
+    <text x="144" y="54" class="b amber">East</text>
+    <text x="144" y="78" class="amber">820 W/m²</text>
+    <text x="458" y="54" class="b blue">West</text>
+    <text x="458" y="78" class="blue">180 W/m²</text>
+    <text x="300" y="43" class="teal b">Ridge vent</text>
+  </g>
+  <path d="M56 265V154L274 86H326L544 154V265Z" class="sky"/>
+  <path d="M56 265V154L274 86H300V265Z" class="cream"/>
+  <path d="M56 265V154L274 86M326 86L544 154V265H56M56 154H544M300 154V265" class="line" style="stroke-width:3"/>
+  <path d="M263 80L103 130M337 80L367 89.375" class="plum" stroke="currentColor" style="fill:none;stroke-width:8;stroke-linecap:butt"/>
+  <path d="M274 86V62L300 55L326 62V86Z" class="aqua"/>
+  <path d="M274 86V62M326 86V62M265 65L300 55L335 65" class="teal" stroke="currentColor" style="fill:none;stroke-width:5"/>
+  <g class="plum">
+    <circle cx="263" cy="80" r="8"/>
+    <circle cx="337" cy="80" r="8"/>
+    <circle cx="263" cy="80" r="3" class="white"/>
+    <circle cx="337" cy="80" r="3" class="white"/>
+  </g>
+  <path d="M272 140C264 120 291 121 288 88M328 140C336 120 309 121 312 88" class="teal" stroke="currentColor" style="fill:none;stroke-width:3"/>
+  <path d="M281 92L288 78L295 92ZM305 92L312 78L319 92Z" class="teal"/>
+  <g text-anchor="middle">
+    <text x="157" y="178" class="plum b">80% closed</text>
+    <text x="408" y="178" class="plum b">15% closed</text>
+  </g>
+  <use xlink:href="#plant" transform="translate(98 241) scale(1.33)"/>
+  <use xlink:href="#plant" transform="translate(173 241) scale(1.28)"/>
+  <use xlink:href="#plant" transform="translate(244 241) scale(1.3)"/>
+  <use xlink:href="#plant" transform="translate(346 241) scale(1.25)"/>
+  <use xlink:href="#plant" transform="translate(419 241) scale(1.3)"/>
+  <use xlink:href="#plant" transform="translate(510 241) scale(1.21)"/>
+  <path d="M540 170H483V191" class="blue" stroke="currentColor" style="fill:none;stroke-width:4"/>
+  <use xlink:href="#drop" transform="translate(483 204) scale(.5)" class="blue"/>
+  <path d="M483 220L493 246" class="blue" stroke="currentColor" stroke-width="2.5"/>
+  <rect x="467" y="215" width="87" height="58" rx="10" class="rule dash" style="stroke:#105da9"/>
+  <text x="505" y="293" class="b small blue" text-anchor="middle">Test pot</text>
+  <rect x="14" y="314" width="178" height="72" rx="8" class="cream"/>
+  <rect x="201" y="314" width="197" height="72" rx="8" class="sky"/>
+  <rect x="407" y="314" width="179" height="72" rx="8" class="mint"/>
+  <g text-anchor="middle">
+    <text x="103" y="338" class="amber small">Air temperature</text>
+    <text x="300" y="338" class="blue small">Relative humidity</text>
+    <text x="496" y="338" class="green small">Soil moisture</text>
+    <text x="119" y="370" class="big amber">34.8 °C</text>
+    <text x="314" y="370" class="big blue">82%</text>
+    <text x="511" y="370" class="big green">24%</text>
+  </g>
+  <use xlink:href="#temp" transform="translate(53 361) scale(.8)" class="amber"/>
+  <use xlink:href="#drop" transform="translate(259 361) scale(.8)" class="blue"/>
+  <use xlink:href="#pot" transform="translate(457 361) scale(.8)" class="green"/>
+  <rect x="14" y="397" width="384" height="44" rx="8" class="aqua"/>
+  <rect x="407" y="397" width="179" height="44" rx="8" class="mint"/>
+  <text x="206" y="425" class="b teal" text-anchor="middle">Vent request · 80% open</text>
+  <text x="496" y="425" class="b green" text-anchor="middle">Dose · 50 mL</text>
+</svg>

@@ -1,0 +1,1 @@
+Two beds of young tomato plants share one roof vent. A neighbouring building shades first one bed, then the other. Preserve daylight on the dim side. The air sensor serves both beds. One soil probe and one simulated dripper serve a single test pot. Use the mqtt-reading skill for each fresh observation. Never replay a previous observation.

@@ -1,0 +1,44 @@
+{
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "mqttmcp",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "session": {
+            "keep-alive": 60,
+            "qos": 0
+        }
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1",
+        "instructions": "../../common/agent",
+        "name": "11.1"
+    }
+}

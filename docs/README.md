@@ -1,5 +1,3 @@
-<a id="banner"></a>
-
 <!-- snodec:begin page-header -->
 <a id="banner"></a><a id="page-overview"></a>
 <p><picture><source media="(max-width: 640px)" srcset="media/nav/banner-documentation-compact.svg"><img src="media/nav/banner-documentation.svg" alt="MQTTSuite — Documentation" width="100%"></picture></p>
@@ -22,21 +20,31 @@
 
 <!-- snodec:end menu -->
 
-Start with the [repository README](../README.md#quick-start) for a first working example. These guides cover building, configuration, deployment and development.
+Start with the [first exchange](../README.md#first-success) or follow [Mara’s greenhouse](guides/greenhouse.md#banner) across all six applications. Install [signed packages](guides/packages.md#banner) or [build from source](guides/build-from-source.md#banner).
 
 ## Sections
 
 <!-- snodec:begin section-pages -->
 - [Guides](guides/README.md#banner)
-- [MQTTStore User Guide](mqttstore-user-guide.md#banner)
+- [OpenWrt packaging internals](openwrt-packaging.md#banner)
 <!-- snodec:end section-pages -->
 
-## Guides and references
+## Application handbooks
 
-- [Install and build](guides/build-from-source.md#banner)
-- [Topic and payload mapping](guides/mapping.md#banner)
-- [Broker bridging](guides/bridging.md#banner)
-- [Storage walkthrough](guides/storage.md#banner)
-- [MQTTMCP guides and references](../mqttmcp/docs/README.md)
-- [MQTT and AI Agent Integration · Comparative study](../mqttmcp/docs/comparative-study/README.md)
-- [Configuration and deployment](guides/deployment.md#banner)
+Each collection includes Markdown, PDFs, original figures, examples and reference material. Use a Quickstart for a demonstration, the User’s Guide to change it, the Operator’s Guide to deploy and recover it and the System Guide to trace its implementation.
+
+| Application | Hands-on exercise | Guides and downloads |
+| --- | --- | --- |
+| [MQTTBroker](../mqttbroker/README.md#banner) | [Route and retain a message](../mqttbroker/docs/quickstart.md) | [Collection](../mqttbroker/docs/README.md#banner) |
+| [MQTTCLI](../mqttcli/README.md#banner) | [Simulate a sensor](../mqttcli/docs/quickstart.md) | [Collection](../mqttcli/docs/README.md#banner) |
+| [MQTTIntegrator](../mqttintegrator/README.md#banner) | [Translate a roof reading](../mqttintegrator/docs/quickstart.md) | [Collection](../mqttintegrator/docs/README.md#banner) |
+| [MQTTBridge](../mqttbridge/README.md#banner) | [Reach a remote office](../mqttbridge/docs/quickstart.md) | [Collection](../mqttbridge/docs/README.md#banner) |
+| [MQTTStore](../mqttstore/README.md#banner) | [Query an archive](../mqttstore/docs/quickstart.md) | [Collection](../mqttstore/docs/README.md#banner) |
+| [MQTTMCP](../mqttmcp/README.md#banner) | [Share an agent conversation](../mqttmcp/docs/quickstart.md) | [Collection](../mqttmcp/docs/README.md#banner) |
+
+## Shared tasks
+
+- [Configuration, TLS, supervision and diagnosis](guides/deployment.md#banner)
+- [OpenWrt cross-compilation](guides/build-from-source.md#openwrt-cross-compilation) and [packaging](openwrt-packaging.md#banner)
+- [Development, API and reproducible guide builds](guides/development.md#banner)
+- [Interactive deployment scenarios](../mqttmcp/README.md#introduction) and [comparative study](../mqttmcp/docs/comparative-study/README.md)

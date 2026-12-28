@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="414" viewBox="0 0 820 414" role="img" aria-labelledby="title description">
+<title id="title">Transformation responsibilities</title>
+<desc id="description">Definition Parse the mapping document Connection options and rules have different jobs.. Selection Traverse topic levels Stop at the first matching branch.. Render Evaluate the selected rule Collect immediate and scheduled publications.. Delivery Publish through the owning application The broker or the standalone client sends output.</desc>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
+.paper{fill:#f6f8fb}.ink{fill:#152b42}.teal{fill:#006b70}.edge{stroke:#006b70}.muted{fill:#455c73}
+.tile{fill:#def2f0}.card{fill:white;stroke:#cbd9e4}.badge{fill:#fff;font-weight:bold}
+.head{font-weight:bold;font-size:26px}.lead{font-weight:bold;font-size:20px}
+@media (prefers-color-scheme:dark){text,.ink{fill:#eff5fc}.paper{fill:#151c26}.tile{fill:#103e43}.teal{fill:#7fe3dc}.edge{stroke:#7fe3dc}.muted{fill:#b4c6da}.card{fill:#1a2636;stroke:#405569}.badge{fill:#132337}}
+</style>
+<rect width="820" height="414" rx="18" class="paper"/>
+<text x="32" y="46" class="head">Transformation responsibilities</text>
+<text x="788" y="45" text-anchor="end" class="teal lead">MQTTIntegrator</text>
+<g transform="translate(0 72)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">1</text>
+<text class="lead teal" x="86" y="43">Definition</text>
+<text class="lead" x="260" y="29">Parse the mapping document</text>
+<text class="muted" x="260" y="55">Connection options and rules have different jobs.</text>
+</g>
+<g transform="translate(0 155)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">2</text>
+<text class="lead teal" x="86" y="43">Selection</text>
+<text class="lead" x="260" y="29">Traverse topic levels</text>
+<text class="muted" x="260" y="55">Stop at the first matching branch.</text>
+</g>
+<g transform="translate(0 238)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">3</text>
+<text class="lead teal" x="86" y="43">Render</text>
+<text class="lead" x="260" y="29">Evaluate the selected rule</text>
+<text class="muted" x="260" y="55">Collect immediate and scheduled publications.</text>
+</g>
+<g transform="translate(0 321)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">4</text>
+<text class="lead teal" x="86" y="43">Delivery</text>
+<text class="lead" x="260" y="29">Publish through the owning application</text>
+<text class="muted" x="260" y="55">The broker or the standalone client sends output.</text>
+</g>
+</svg>

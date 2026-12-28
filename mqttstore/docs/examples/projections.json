@@ -1,0 +1,22 @@
+{
+    "projections": [
+        {
+            "columns": {
+                "device_id": {
+                    "required": true,
+                    "topic_level": 1
+                },
+                "unit": {
+                    "json_pointer": "/unit"
+                },
+                "value": {
+                    "json_pointer": "/value",
+                    "required": true
+                }
+            },
+            "name": "temperature",
+            "table": "sensor_measurements",
+            "topic": "normalized/+/temperature"
+        }
+    ]
+}

@@ -5,7 +5,7 @@
 <p>
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/hero-mobile.svg">
-  <img src="docs/media/hero.svg" alt="MQTTSuite — Make messages useful. Connect. Translate. Bridge. Store. Broker · Integrator · Bridge · CLI · Store. MQTT 3.1.1 · Built on SNode.C." width="100%">
+  <img src="docs/media/hero.svg" alt="MQTTSuite — Make messages useful. Connect. Translate. Bridge. Store. Broker · Integrator · Bridge · CLI · Store · MCP. MQTT 3.1.1 · Built on SNode.C." width="100%">
 </picture>
 </p>
 
@@ -27,7 +27,9 @@
 
 **From a device message to an integrated system.**
 
-MQTTSuite provides six C++ applications for **MQTT 3.1.1**. Run a broker, translate topics and payloads, connect separate brokers, publish and subscribe from the command line, persist messages in MariaDB or exchange messages with Model Context Protocol clients. Use the applications independently or combine them into a pipeline that fits your devices and existing services.
+MQTTSuite is a collection of six C++ applications for **MQTT 3.1.1**, built on [SNode.C](https://github.com/SNodeC/snode.c#banner). A sensor publishes a message under a topic name. A broker delivers it to clients that subscribe to matching topics. The sensor needs no knowledge of the dashboard, database or automation that will use the reading.
+
+Start with a broker and a command-line client. Add a translator when devices disagree about formats, a bridge when two sites need to exchange data, or a database writer when the last value is no longer enough. Connect an MCP client for interactive work or let an authorised agent respond to observations.
 
 <!-- snodec:begin menu -->
 <p>
@@ -45,355 +47,116 @@ MQTTSuite provides six C++ applications for **MQTT 3.1.1**. Run a broker, transl
 
 ## Quick start
 
-1. [Install](#install): get the MQTT applications you need.
-2. [Use](#first-success): publish and receive your first message.
-3. [Configure](#configuration): review runtime settings and access controls before deployment.
+**[Install signed packages](docs/guides/packages.md#banner) · [Build from source](docs/guides/build-from-source.md#banner) · [Open the guide collection](docs/README.md#banner)**
+
+Run the [first exchange](#first-success) with two programs. For a larger example follow [Mara’s greenhouse](docs/guides/greenhouse.md#banner) from a temperature sensor to a remote office, a database and an AI-assisted conversation.
+
+## Choose an application
+
+| I want to… | Start here | What the application owns |
+| --- | --- | --- |
+| Connect devices and distribute readings | [MQTTBroker](mqttbroker/README.md#banner) | Listeners, sessions, subscriptions, retained messages and a live dashboard |
+| Send a test reading, watch a topic or automate a check | [MQTTCLI](mqttcli/README.md#banner) | A shell publisher and subscriber |
+| Standardise incompatible device messages | [MQTTIntegrator](mqttintegrator/README.md#banner) | Topic and payload mapping, JSON templates, lookups and a mapping editor |
+| Link independent sites | [MQTTBridge](mqttbridge/README.md#banner) | Broker connections, selected directions, topic prefixes and a topology editor |
+| Keep measurements and analyse them with SQL | [MQTTStore](mqttstore/README.md#banner) | Raw MariaDB records and typed projections |
+| Ask about a reading or respond to a new one | [MQTTMCP](mqttmcp/README.md#banner) | MCP tools, latest-value resources and optional MQTT-triggered inference |
+
+## Install
+
+### Signed packages
+
+Select the [matching distribution, signing key and repository](docs/guides/packages.md#banner). Install `mqttsuite-broker` and `mqttsuite-cli` for this exercise. After registering a matching APT feed, for example, run the following.
+
+```bash
+sudo apt-get update
+sudo apt-get install mqttsuite-broker mqttsuite-cli
+```
+
+Check the installed service state before starting an extra broker. Use only a free loopback port and a separate test environment. The [package guide](docs/guides/packages.md#banner) also covers DNF, opkg and apk, dependency checks, upgrades and removal.
+
+### Source
+
+Use the [complete Linux build](docs/guides/build-from-source.md#native-linux-build) for this checkout. Install SNode.C 7 into a private prefix, point CMake at that prefix and build MQTTSuite. The independent build includes the MQTTMCP tool server. For autonomous operation build AISuite 4 first and select `-DMQTTMCP_AGENT=ON`. The guide includes CodexUI for sharing an agent conversation.
 
 ## First success
 
-Start with [one publish/subscribe exchange](#publish-your-first-message); then try [mapping](#translate-a-devices-language), [bridging](#bridge-separate-brokers) or [storage](docs/guides/storage.md#banner).
+You need `mqttbroker` and `mqttcli` on your PATH. Open three terminals in the repository root. For a package-only installation download [private.conf](mqttbroker/docs/examples/private.conf) and substitute its path below. The profile binds the IPv4 listener to `127.0.0.1:18883` and disables the other listeners.
 
-### Publish your first message
+**Terminal 1** starts the broker. Check the log for a listening socket. Stop here if the bind fails.
 
-Send a message through a broker on your machine; the clients connect through loopback.
+```bash
+mqttbroker --config-file mqttbroker/docs/examples/private.conf
+```
 
-**You need:** installed `mqttbroker` and `mqttcli`, three terminals in the same working directory, and free loopback port **18883**. No source checkout is required for these examples.
+**Terminal 2** subscribes to one topic. Wait for the subscription acknowledgement before publishing. The topic is a routing name, and a live subscriber can miss a message sent before it subscribes.
 
-These experiments assume a first launch without a saved application configuration. Commands show the settings explicitly. MQTTBroker keeps all compiled listeners enabled; the commands below configure the IPv4 MQTT endpoint used by the experiments. Listener addresses retain their defaults, so the broker is not restricted to loopback; the clients below connect through `127.0.0.1`.
-
-**Run — terminal 1, start the broker:**
-
-```text
-mqttbroker \
+```bash
+mqttcli \
+    --config-file /dev/null \
     in-mqtt \
-        local --port 18883
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        session \
+            --qos 1 \
+        sub \
+            --topic demo/hello
 ```
 
-**Run — terminal 2, subscribe:**
+**Terminal 3** sends a message and exits.
 
-```text
+```bash
 mqttcli \
-    in-mqtt --disabled=false \
-        remote --host 127.0.0.1 --port 18883 \
-        sub --topic 'demo/#'
-```
-
-**Run — terminal 3, publish:**
-
-```text
-mqttcli \
-    in-mqtt --disabled=false \
-        remote --host 127.0.0.1 --port 18883 \
-        pub --topic 'demo/hello' --message 'Hello from MQTTSuite!' \
-        socket --reconnect=false
-```
-
-**Expected result:** the subscriber reports topic `demo/hello` and payload `Hello from MQTTSuite!`. Stop the subscriber and broker with Ctrl+C before starting the next example.
-
-The examples use unencrypted MQTT without credentials or persistent sessions. Other compiled broker listeners remain enabled on their default addresses; see [listener configuration](docs/guides/deployment.md#broker-and-management-listeners) before exposing the broker. `socket --reconnect=false` makes the publisher exit after sending.
-
-Next: [deployment and access controls](docs/guides/deployment.md#banner).
-
-**Keep a working configuration:** append `-w` (short for `--write-config`) to a working command to save its persistent settings in the application's default INI-style configuration file and exit. Then run the same application without arguments, as the same user, to start with those saved settings. Nonpersistent options are not saved. Configuration uses dotted keys such as `in-mqtt.remote.host="127.0.0.1"`. Save settings after experimenting; later examples assume no saved configuration. See [configuration and deployment](docs/guides/deployment.md#configuration).
-
-### Translate a device’s language
-
-Not every device publishes the topic or payload your application expects. This mapping turns button events into light commands inside MQTTBroker.
-
-**You need:** `mqttbroker` and `mqttcli`. Stop any previous broker on 18883.
-
-**Configuration — save as `mapping.json`:**
-
-```json
-{
-  "mapping": {
-    "topic_level": {
-      "name": "devices",
-      "topic_level": {
-        "name": "button",
-        "subscription": {
-          "qos": 0,
-          "static": {
-            "mapped_topic": "actuators/light/set",
-            "message_mapping": [
-              { "message": "pressed", "mapped_message": "on" },
-              { "message": "released", "mapped_message": "off" }
-            ]
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-**Run — terminal 1:**
-
-```text
-mqttbroker \
+    --config-file /dev/null \
     in-mqtt \
-        local --port 18883 \
-    broker --mqtt-mapping-file mapping.json
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        socket \
+            --reconnect=false \
+        session \
+            --qos 1 \
+        pub \
+            --topic demo/hello \
+            --message 'Hello from MQTTSuite!'
 ```
 
-**Run — terminal 2, subscribe before publishing:**
-
-```text
-mqttcli \
-    in-mqtt --disabled=false \
-        remote --host 127.0.0.1 --port 18883 \
-        sub --topic 'actuators/light/set'
-```
-
-**Run — terminal 3, publish:**
-
-```text
-mqttcli \
-    in-mqtt --disabled=false \
-        remote --host 127.0.0.1 --port 18883 \
-        pub --topic 'devices/button' --message 'pressed' \
-        socket --reconnect=false
-```
-
-**Expected result:**
-
-| Input on `devices/button` | Output on `actuators/light/set` |
-| --- | --- |
-| `pressed` | `on` |
-| `released` | `off` |
-
-Other payloads do not match these rules. Publish `released` in terminal 3 to check the `off` row too. To map through an existing broker, use [MQTTIntegrator](docs/guides/mapping.md#use-a-separate-integrator).
-
-Next: [complete integrator and JSON-template examples](docs/guides/mapping.md#banner).
-
-### Bridge separate brokers
-
-Forward selected topics between two independent brokers without changing their publishers.
-
-**You need:** `mqttbroker`, `mqttbridge`, `mqttcli`, and free loopback ports **18883** and **18884**. Stop earlier demo brokers.
-
-**Configuration — save as `bridge.json`:**
-
-<details>
-<summary>Complete two-broker topology</summary>
-
-```json
-{
-  "bridges": [{
-    "name": "demo",
-    "prefix": "relay/",
-    "brokers": [
-      {
-        "prefix": "a/",
-        "network": {
-          "instance_name": "demo-a",
-          "protocol": "in",
-          "in": { "host": "127.0.0.1", "port": 18883 },
-          "encryption": "legacy",
-          "transport": "stream"
-        },
-        "mqtt": {
-          "client_id": "readme-bridge-a",
-          "clean_session": true,
-          "loop_prevention": true
-        },
-        "topics": [{ "topic": "telemetry/#", "qos": 0 }]
-      },
-      {
-        "prefix": "b/",
-        "network": {
-          "instance_name": "demo-b",
-          "protocol": "in",
-          "in": { "host": "127.0.0.1", "port": 18884 },
-          "encryption": "legacy",
-          "transport": "stream"
-        },
-        "mqtt": {
-          "client_id": "readme-bridge-b",
-          "clean_session": true,
-          "loop_prevention": true
-        },
-        "topics": [{ "topic": "commands/#", "qos": 0 }]
-      }
-    ]
-  }]
-}
-```
-
-</details>
-
-**Run — terminals 1 and 2, one broker in each:**
-
-```text
-mqttbroker \
-    in-mqtt \
-        local --port 18883
-```
-
-```text
-mqttbroker \
-    in-mqtt \
-        local --port 18884 \
-    in-mqtts \
-        local --port 18885 \
-    in6-mqtt \
-        local --port 18886 \
-    in6-mqtts \
-        local --port 18887 \
-    in-http \
-        local --port 18081 \
-    in-https \
-        local --port 18082 \
-    in6-http \
-        local --port 18083 \
-    in6-https \
-        local --port 18084 \
-    un-mqtt \
-        local --sun-path /tmp/readme-broker-b-un-mqtt \
-    un-mqtts \
-        local --sun-path /tmp/readme-broker-b-un-mqtts \
-    un-http \
-        local --sun-path /tmp/readme-broker-b-un-http \
-    un-https \
-        local --sun-path /tmp/readme-broker-b-un-https
-```
-
-The second broker assigns separate ports and Unix socket paths to its other listeners to avoid conflicts. Omit instance sections absent from your build; see `mqttbroker --help`.
-
-**Run — terminal 3, bridge:**
-
-```text
-mqttbridge \
-    bridge --definition bridge.json \
-    admin-legacy --disabled \
-    admin-tls --disabled
-```
-
-**Run — terminal 4, subscribe on broker B:**
-
-```text
-mqttcli \
-    in-mqtt --disabled=false \
-        remote --host 127.0.0.1 --port 18884 \
-        sub --topic 'relay/#'
-```
-
-**Run — terminal 5, publish on broker A after the bridge and subscriber connect:**
-
-```text
-mqttcli \
-    in-mqtt --disabled=false \
-        remote --host 127.0.0.1 --port 18883 \
-        pub --topic 'telemetry/temperature' --message '21.5' \
-        socket --reconnect=false
-```
-
-**Expected result:** broker B's subscriber receives `relay/a/b/telemetry/temperature` with payload `21.5`. The rule is **bridge prefix + source prefix + destination prefix + original topic**.
-
-<picture>
-  <source media="(max-width: 600px)" srcset="docs/media/bridge-topics-mobile.svg">
-  <img src="docs/media/bridge-topics.svg" alt="A to B: relay/ + a/ + b/ + telemetry/temperature. B to A: relay/ + b/ + a/ + commands/light. Relayed topics do not match the input subscriptions.">
-</picture>
-
-`legacy` selects unencrypted transport. `loop_prevention` uses a non-standard MQTT CONNECT bridge bit also used by Mosquitto; disable it for brokers that do not support it. This example’s `relay/` outputs match neither input subscription, preventing feedback. MQTTBridge may rewrite `bridge.json`, so use a writable copy.
-
-Next: [bridge topology, sessions and deployment](docs/guides/bridging.md#banner).
-
-### Keep the original message—and query the useful fields
-
-MQTTStore keeps the raw MQTT envelope and projects JSON fields into application-owned typed tables. The [complete storage walkthrough](docs/guides/storage.md#banner) covers MariaDB provisioning, `projections.json`, run commands, expected rows and delivery boundaries. It needs a local MariaDB server; start there after the basic publish/subscribe exchange.
-
-If the first exchange fails, use [connection troubleshooting](docs/guides/deployment.md#troubleshoot-the-first-connection).
-
-## Capabilities
-
-### Choose the job, choose the application
-
-- **MQTTBroker** (`mqttbroker`) — Connect MQTT publishers and subscribers, inspect clients in the Web UI, and optionally run mappings inside the broker.
-- **MQTTIntegrator** (`mqttintegrator`) — Subscribe to an existing broker, transform topics or payloads with static rules and INJA templates, and publish the result.
-- **MQTTBridge** (`mqttbridge`) — Connect outward to multiple brokers and relay selected topics between them, with configured prefixes and loop prevention.
-- **MQTTCli** (`mqttcli`) — Publish, subscribe and diagnose connections from a terminal or script.
-- **MQTTStore** (`mqttstore`) — Store raw MQTT messages in MariaDB and optionally project JSON fields into application-owned typed tables.
-- **[MQTTMCP](mqttmcp/docs/README.md)** (`mqttmcp`) — Publish, subscribe, wait for messages and read latest values through standard MCP tools and resources.
-
-MQTTIntegrator, MQTTBridge, MQTTStore and MQTTMCP connect as MQTT clients; they do not require MQTTBroker as the other endpoint. MQTTBridge is not another broker listener. Its optional `loop_prevention` setting uses a non-standard bridge flag that must be supported by the remote broker; the [two-broker example](#bridge-separate-brokers) explains the distinction.
-
-### Connect it your way
-
-| Transport | Plain | TLS |
-| --- | --- | --- |
-| IPv4 | `in-mqtt` | `in-mqtts` |
-| IPv6 | `in6-mqtt` | `in6-mqtts` |
-| Unix socket | `un-mqtt` | `un-mqtts` |
-| WS broker | `in-http` | `in-https` |
-| WS client | `in-wsmqtt` | `in-wsmqtts` |
-
-MQTTMCP selects one IPv4 MQTT endpoint and one MCP transport per process. See the [MQTTMCP transport reference](mqttmcp/docs/reference/tools.md#configuration) for stdio, Streamable HTTP and HTTPS.
-
-IPv4, IPv6 and Unix socket rows use MQTT directly; their instance names apply to both broker and clients. WS means MQTT over WebSocket; those rows show IPv4 instances.
-
-WebSocket client/server variants also exist for IPv6 and Unix sockets. MQTTBridge creates its connection instances from its topology instead of using this fixed name list. Build-time selections may omit transports. WebSocket peers must agree on the `mqtt` subprotocol; certificates and trust are required for TLS/WSS.
+Terminal 2 should report `demo/hello` and `Hello from MQTTSuite!`. That receipt verifies the route. If it stays quiet, compare the broker address, port and case of the topic in both terminals. Check the [diagnostic steps](docs/guides/deployment.md#troubleshoot-the-first-connection). Stop the subscriber and then the broker with Ctrl+C.
 
 ## Architecture
 
-Built on [SNode.C](https://github.com/SNodeC/snode.c#banner), each application processes networking and administration callbacks on a single event-loop thread. The suite shares SNode.C’s configuration model and supports native MQTT and MQTT over WebSockets over IPv4, IPv6 and Unix-domain sockets, with plain and TLS variants according to build configuration.
-
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/message-flow-mobile.svg">
-  <img src="docs/media/message-flow.svg" alt="Example message paths: devices publish to a broker; an integrator transforms and republishes, a bridge forwards to another broker, and a store persists messages in MariaDB.">
+  <img src="docs/media/message-flow.svg" alt="The site broker exchanges messages with MQTTCLI, MQTTIntegrator, MQTTBridge and MQTTMCP. MQTTStore receives deliveries and writes them to MariaDB. The bridge exchanges selected topics with the office." width="100%">
 </picture>
 
-*Choose the branches you need. Each application can run independently.*
+Mara’s roof sensor calls the temperature `t`. MQTTCLI simulates that device on `vendor/roof`. MQTTIntegrator reads the sample and republishes it with the key `temperature` under `greenhouse/measurements`. The broker routes each publication independently. MQTTBridge sends the measurement to the office and MQTTStore records it locally.
+
+MQTTMCP can expose the latest sample to an MCP client. With an agent and a matching observation commission, the same sample can start a turn in a conversation shared with Mara through CodexUI. A tool call can request different shade settings for the two beds. The [working simulation](docs/guides/greenhouse.md#banner) keeps those requests away from real equipment.
 
 ## Configuration
 
-Use the [runtime configuration guide](docs/guides/deployment.md#configuration) to inspect application settings, save configuration and configure network access. For compilation and CMake options, see [Build from source](docs/guides/build-from-source.md#banner).
+Choose an executable for the job, an instance for the transport and a section for the setting. For example, `in-mqtt remote` selects the IPv4 MQTT peer on a client. The applications share SNode.C command-line inspection, configuration files and logging. Use [configuration and deployment](docs/guides/deployment.md#banner) to inspect active options, identify persistent settings and plan supervision.
 
-### Before exposing a service
-
-- **MQTTBroker authentication:** MQTT CONNECT username/password are recorded, not validated against a credential store; there is no topic ACL. Restrict broker access at the network boundary or through an appropriate authenticated gateway.
-- **MQTTBroker web listeners:** `in-http` / `in-https` combine MQTT-over-WebSocket and the client-inspection UI. They are not separate public/private listeners.
-- **MQTTBridge:** `admin-legacy` (8081) and `admin-tls` (8082) expose mutable bridge configuration without built-in authentication. Disable them when unused; isolate or authenticate access outside the application when enabled.
-- **MQTTIntegrator:** its mapping-admin HTTP API uses built-in Basic-auth credentials `admin` / `admin` and can rewrite the mapping file. Disable `in-http` and `in-https` unless that API is deliberately isolated behind access controls.
-- **MQTTMCP** defaults to local stdio with no topic grants. Remote instances require a private token file. Use separate instances for independent consumers.
-
-Review the [deployment guide](docs/guides/deployment.md#banner) before exposing a service.
+The native builds support IPv4, IPv6 and Unix sockets, with stream and WebSocket options and TLS where enabled. Check the actual binary before choosing a listener. Keep administration interfaces private and treat MQTT authentication, authorisation and TLS trust as separate decisions.
 
 ## Documentation
 
-
-The API menu opens a legacy Doxygen reference snapshot. For current platform availability and installation instructions, use the [Packages matrix](https://github.com/SNodeC/Packages#banner).
-
-[Documentation index](docs/README.md#banner) — guides and application references.
-
-- **Translate messages:** [Mapping walkthrough](docs/guides/mapping.md#banner)
-- **Link brokers:** [Bridge walkthrough](docs/guides/bridging.md#banner)
-- **Store telemetry:** [Storage walkthrough](docs/guides/storage.md#banner) and [MQTTStore reference](docs/mqttstore-user-guide.md#banner)
-- [MQTTMCP guides and references](mqttmcp/docs/README.md)
-- **Choose packages:** [Binary packages](https://github.com/SNodeC/Packages#banner)
-- **Run a service:** [Deployment guide](docs/guides/deployment.md#banner)
-- **Extend applications:** [API reference](https://snodec.github.io/mqttsuite-doc/html/namespacemqtt.html) and [SNode.C](https://github.com/SNodeC/snode.c#banner)
+- [Documentation index](docs/README.md#banner) links each Quickstart, User’s Guide, Operator’s Guide and System Guide with its PDF edition.
+- [The interactive MQTTMCP scenario creator](mqttmcp/README.md#introduction) prepares deployment scripts and instructions for a selected example.
+- [MQTT and AI Agent Integration](mqttmcp/docs/comparative-study/README.md) compares approaches across systems.
+- [Development and API documentation](docs/guides/development.md#banner) covers local builds, tests, interface documentation and guide generation.
 
 ## Platforms and packages
 
-Native Linux source builds need a C++20 toolchain (GCC 12.2+ or Clang 13+), CMake 3.18+ and a [matching SNode.C development build](mqttmcp/docs/reference/tools.md#build-from-the-matching-sources). Signed packages cover Debian, Ubuntu, Rocky Linux, Fedora, Raspberry Pi OS and OpenWrt. Check [Packages](https://github.com/SNodeC/Packages#banner) for the current release/architecture matrix.
-
-### Install
-
-Install from [signed packages](https://github.com/SNodeC/Packages#banner) for your distribution, release and architecture, or [build from source](docs/guides/build-from-source.md#banner) for native Linux or OpenWrt.
-
-The Rocky Linux 9 package hook activates GCC Toolset 14.
-
-## Releases
-
-
-[Release history and release notes](https://github.com/SNodeC/mqttsuite/releases). SNode.C and MQTTSuite have independent release histories. This tree requires SNode.C 7.0.0 or a later 7.x release. Rebuild applications, libraries and transport plugins together with the matching development SDK. See [upgrade checks](docs/guides/deployment.md#before-an-upgrade).
+The [package target matrix](docs/guides/packages.md#banner) covers Debian, Ubuntu, Raspberry Pi OS, Fedora, Rocky Linux and OpenWrt. For embedded installations use the [OpenWrt SDK procedure](docs/guides/build-from-source.md#openwrt-cross-compilation) and [package definitions](docs/openwrt-packaging.md#banner). Select only the processes a device needs.
 
 ## Contributing
 
-[Engineering instructions for coding agents](AGENTS.md).
-
-[Report an issue](https://github.com/SNodeC/mqttsuite/issues) with the application, transport, version and a sanitized configuration. Small topic/payload examples make mapping and forwarding reports much easier to reproduce.
+Start with the [development guide](docs/guides/development.md#banner) and [engineering instructions](AGENTS.md). When [reporting an issue](https://github.com/SNodeC/mqttsuite/issues), include the build, transport, smallest safe configuration, a sample message and what the receiver actually saw. Remove credentials, tokens and private payloads.
 
 <!-- snodec:begin ecosystem -->
 ## Ecosystem
