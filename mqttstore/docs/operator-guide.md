@@ -4,7 +4,9 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Mara wants to keep recording when a reporting job is offline and to notice when a schema change disrupts ingestion. Separate writer responsibilities from analysis and prove the recovery procedure before depending on it.
+Yesterday’s report printed the same temperature for three hours. Did the greenhouse really stay that steady, or did the reporting job keep showing an old row? Check the raw archive and the climate table separately before restarting the writer.
+
+This guide uses the two tables from [the Quickstart](quickstart.md). Keep a database client open on that test installation and the writer’s log visible beside it. You will need both to distinguish a gap in delivery from a report the database could not accept.
 
 ![Operating an archive](figures/operator-guide.svg)
 
@@ -18,7 +20,7 @@ Store the private configuration under the service identity and limit the file to
 
 ## 2. Detect loss and drift
 
-Check the subscription result at startup and the raw table confirmation when creation is enabled. Compare the newest expected sample in both tables and the publisher cadence. A single last-value display can hide a gap.
+Start with the MQTTStore terminal. Check that the broker granted the subscription and, when creation is enabled, that the writer confirmed the raw table. Now switch to the MariaDB prompt. The first query looks only at measurement messages. The second asks how many became climate rows. The third shows the constraints those rows must satisfy.
 
 ```sql
 SELECT MAX(received_at), COUNT(*)
@@ -28,13 +30,15 @@ SELECT MAX(received_at), COUNT(*) FROM mqttsuite_demo.climate;
 SHOW CREATE TABLE mqttsuite_demo.climate;
 ```
 
-An empty raw table calls for a broker-side check with MQTTCLI and a database connection check. A growing raw table alongside a stationary climate table points to the topic selector, JSON shape, pointer values, grants or constraints. Inspect the projection name and SQL error in the log. Review database disk space, index growth and retention separately.
+If the raw table stays empty, run the [MQTTCLI monitor](user-guide.md#1-choose-the-subscription) on the same broker. If the monitor sees reports, check the writer’s subscription and database connection. If both are quiet, follow the sensor back to the broker.
+
+If new raw messages arrive while the climate count stands still, open the newest payload and the projection file side by side. Check the topic and follow each JSON Pointer. Compare the extracted values with the column constraints. Look for the projection name, SQL error and any permission failure in the writer log. Check free disk space, index growth and retention separately.
 
 When an insert fails, retain evidence of the time range and failing SQL operation. Restore connectivity, validate one fresh publication and reconcile missing records explicitly. Reconnecting does not establish that a failed statement succeeded. Avoid replaying an archive onto live control topics.
 
 ## 3. Preserve and restore
 
-Set a private backup directory. Use a database backup account with sufficient read privileges and substitute its name below. Keep DDL changes out of a transactional dump. Verify that the tables use a transactional engine.
+Open a shell in a new private backup directory. The next command writes `archive.sql` there, so first check that no file with that name exists. Replace `archive_backup` with your backup account. It needs permission to read the tables. Check that they use a transactional engine and keep schema changes out of the backup window.
 
 ```bash
 umask 077
@@ -42,9 +46,11 @@ mariadb-dump --single-transaction -u archive_backup -p \
     mqttsuite_demo > archive.sql
 ```
 
-Check the exit status and file size. Store the dump securely alongside the matching projection, table DDL, service configuration and recovery instructions. Keep secrets in the protected credential store.
+Run `echo "$?"` immediately after the dump. If the result is nonzero, inspect the diagnostic and retain your last verified backup. A failed dump can still leave a file. Even a successful dump needs a restore test.
 
-On a separate test server, create a fresh database named `recovered`. Load the dump using an account authorised for restoration. Confirm the client destination before redirecting input.
+Keep the dump with the projection file, table definitions and service settings that produced those rows. Protect the backup as you would the original data. Keep passwords in the protected credential store.
+
+Copy the dump to a private directory on a separate test server. In its MariaDB client create a fresh database called `recovered`. Confirm the server identity with `SELECT @@hostname, CURRENT_USER()`. Return to the shell on that test server, open the directory containing `archive.sql` and run the following commands with your restore account.
 
 ```bash
 mariadb -u restore_user -p recovered < archive.sql
@@ -52,7 +58,9 @@ mariadb -u restore_user -p recovered \
     -e 'SELECT COUNT(*),MAX(received_at) FROM climate'
 ```
 
-Compare raw counts, typed counts and time bounds with the backup point. Reconnect a test writer with the restored schema selected and publish a fresh simulated sample. Rotate backups only after a successful recovery check.
+The last result tells you how many measurements survived and when the newest arrived. Compare it with the counts and time bounds you recorded at backup. Repeat the query with `mqtt_messages` in place of `climate` to check the raw archive as well. The two counts may differ, as the incomplete sample demonstrated.
+
+Finally, point a test writer at `recovered` and connect it to an isolated broker. Send the [morning report](quickstart.md#3-read-the-evidence) and check that both counts increase. Keep the previous backup until you have verified both the restored data and the next write.
 
 ## 4. Change a schema
 

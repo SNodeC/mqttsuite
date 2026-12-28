@@ -4,17 +4,19 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-A greenhouse operator needs an answer to two questions. What arrived from the network and how long did the plants experience high temperatures? Use the archive for the first question and typed observations for the second.
+Mara wants to know what the sensor actually sent at midday and how often the greenhouse got too hot. For the first question she needs the original messages. For the second she needs numbers she can group by hour. MQTTStore can keep both, and you decide which messages belong in each table.
 
 ![Choose a useful record](figures/user-guide.svg)
 
 ## 1. Choose the subscription
 
-Complete the [Quickstart](quickstart.md) first. Use `greenhouse/#` for an archive of measurements, assessments and requests. Use `greenhouse/measurements` alone to minimise data collection. The database never sees publications that the broker does not deliver. Compare what MQTTCLI sees on the same filter.
+Complete the [Quickstart](quickstart.md) first so that you have a test database and some rows to examine. For the live check, restart its broker and writer as shown in [Connect the writer](quickstart.md#2-connect-the-writer). Start the reader below from the top of the checkout in a separate terminal.
+
+Which messages would you miss if you subscribed only to `greenhouse/measurements`? You would see the weather but miss Mara’s assessment and the requests for the vent and shades. The wider filter `greenhouse/#` includes those, too. Choose the narrower filter when you only need the measurements.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -26,13 +28,17 @@ mqttcli \
             --topic 'greenhouse/#'
 ```
 
-The session QoS in the Quickstart requests level 1. Append `##1` to an individual subscription to request that level for just that filter. For example, `normalized/###1` combines `normalized/#` with the suffix. Quote the entire value. Delivery also depends on the publisher’s QoS and the subscription granted by the broker.
+After the grant, open [Read the evidence](quickstart.md#3-read-the-evidence) in a second window. Run its publisher from another shell at the repository root. Compare the five numbers on the reader with the newest `climate` row in MariaDB. You can now distinguish the message delivered by the broker from the values the writer chose to store.
+
+The Quickstart requests QoS 1 for the session. To request that level for one subscription, append `##1`. For example, `'normalized/###1'` combines the filter `normalized/#` and the suffix. Delivery also depends on the publisher’s QoS and the grant returned by the broker.
 
 A retained value may arrive immediately on subscription. Check `retain_flag` and the sample’s own timestamp before using it as a new observation. For the sample payload, receive time is the only available clock.
 
 ## 2. Design a projection
 
-Read [greenhouse.json](examples/greenhouse.json) alongside [climate.sql](examples/climate.sql). The `topic` selects a subset of delivered messages. Each key in `columns` names a table column. The JSON Pointer `/solar_east` selects the east sensor independently of `/solar_west`. No averaging or unit conversion occurs.
+Open [greenhouse.json](examples/greenhouse.json) and [climate.sql](examples/climate.sql) side by side in `mqttstore/docs/examples/`. Follow one value across the two files. The `topic` first selects the combined measurement. Inside `columns`, the JSON Pointer `/solar_east` finds the number in the message. The name `solar_east` tells the writer which column should receive it.
+
+This set of instructions is a **projection**. It keeps the east and west readings separate. If you need an average, calculate it when you query the table. The projection leaves the units unchanged.
 
 For another application, consider meters publishing on `normalized/room1/temperature`. This fragment extracts the room from the topic, the reading from JSON and a fixed source label.
 
@@ -61,7 +67,11 @@ Put the object in a projections array and create a table with compatible columns
 
 Use a pointer such as `/beds/0/moisture` for an array element. Escape a slash in a member name as `~1` and a tilde as `~0`. Choose SQL types according to what the device actually sends. Quoted digits are strings. JSON objects and arrays arrive as serialised values. Check column sizes and the server SQL mode.
 
-An absent source normally leaves a column out of the INSERT so a default may apply. With `required` set, absence produces SQL NULL. An explicit JSON null also produces SQL NULL. A non-nullable column can make that insert fail. If all columns are omitted there is no projection row. Raw bytes still provide a way to inspect the publication.
+Return to the [incomplete sample](quickstart.md#4-test-an-incomplete-sample). It contains a temperature and no humidity. The projection marks humidity as `required`, so the writer supplies SQL NULL for that missing value. The `humidity` column in `climate.sql` says `NOT NULL`. That explains why the database can accept the raw message and reject the climate row.
+
+For an optional field the writer normally leaves an absent column out of the INSERT, allowing a database default to apply. An explicit JSON null produces SQL NULL. If the writer has no columns to insert, it skips the projection row.
+
+At the MariaDB prompt, run this query and look for the report containing only a temperature. Compare it with the complete report on either side of it.
 
 ```sql
 SELECT id, received_at, payload_text
@@ -72,7 +82,7 @@ ORDER BY id DESC LIMIT 5;
 
 ## 4. Analyse an afternoon
 
-Set a consistent reporting time zone. Group samples by hour and include the count to spot gaps. The two identical Quickstart samples produce the same mean and maximum.
+At what hour did the greenhouse get hottest? In the MariaDB client run the following query against the test database. It groups readings by hour in UTC. Read the sample count alongside each average. A high temperature recorded once before the sensor went offline tells you much less about the hour than a full series of measurements.
 
 ```sql
 SET time_zone = '+00:00';
@@ -83,7 +93,7 @@ FROM mqttsuite_demo.climate
 GROUP BY hour_utc ORDER BY hour_utc;
 ```
 
-Look for decisions near the peak. Expand the filter to include vent and watering requests when needed.
+With only Mara’s morning sample, the mean and peak should both be 34.8 °C. In a working greenhouse you might see a high peak with a much lower mean. Did anyone ask for shade around that time? Run the second query in the same session and compare the timestamps with the hour you just identified.
 
 ```sql
 SELECT received_at, topic, payload_text
@@ -93,4 +103,6 @@ WHERE topic LIKE 'greenhouse/shade/%'
 ORDER BY received_at, id;
 ```
 
-The instrument-only exercise produces no decisions. In the complete greenhouse, a zero shade target is a real request and silence supplies no new target. For causal analysis include an application event identifier and a sensor timestamp in the messages and schema. Independent auto-increment values cannot join the two tables.
+An empty result is expected if you ran only the Quickstart. The sensor supplied measurements and nobody published a decision. In the complete greenhouse, a shade target of `0` means “open the shade”. Silence leaves the last request unresolved.
+
+To connect a particular request to the reading that prompted it, carry a common event identifier and sensor timestamp in the messages and store them in the database. The two tables assign their own row numbers. Equal numbers alone cannot tell you that two rows belong together.

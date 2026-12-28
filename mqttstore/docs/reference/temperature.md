@@ -36,7 +36,7 @@ Start the writer in terminal 2 and wait for the raw table confirmation and subsc
 
 ```bash
 mqttstore \
-    --config-file "$HOME/.config/mara/store.conf" \
+    --config-file "../mqtt-work/store.conf" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -60,7 +60,7 @@ In terminal 3 publish a sample.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \

@@ -4,19 +4,21 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-A broker acknowledgement and a database commit describe different events. Follow the connection, the plan and the two write paths to understand where to investigate an incomplete archive.
+MQTTCLI reports that the broker accepted the measurement, yet the latest row in MariaDB is still yesterday’s. Which part of the trip did that acknowledgement cover? Follow a report from the broker to MQTTStore, then follow the two writes the program can ask MariaDB to make.
+
+Keep [the incomplete sample](quickstart.md#4-test-an-incomplete-sample) beside this guide. It is a useful case because the original message reaches the archive even though the report cannot supply a complete row of measurements.
 
 ![Independent write outcomes](figures/system-guide.svg)
 
 ## 1. Connection and subscription
 
-An enabled transport instance supplies the broker address, session parameters, subscriptions and database configuration. The MQTT client starts the session and examines the broker response. A rejected connection or an empty subscription set cannot supply records. On acceptance the client requests the configured filters. Inspect SUBACK for each requested QoS.
+Start with the `in-mqtt` section of the [Quickstart writer](quickstart.md#2-connect-the-writer). It tells the client which broker to contact, how to identify itself, which messages to request and where to store them. Once the broker accepts the connection, the client asks for the configured filters. Each result in the subscription acknowledgement (SUBACK) tells you what the broker actually granted.
 
 On delivery the client passes the connection name, topic, QoS, retain and duplicate flags, packet identifier and payload to storage. The database connection has a distinct lifecycle. Database readiness and MQTT subscription readiness each require a check. See [Mqtt.cpp](../lib/Mqtt.cpp) and [MariaDbStorage.cpp](../lib/MariaDbStorage.cpp).
 
 ## 2. Build a raw row
 
-The storage object checks table identifiers and can create the raw table on database connection. A CREATE IF NOT EXISTS operation leaves an existing schema intact. A mismatch can surface on a later INSERT.
+When the database connection opens, the storage object checks table identifiers and can create the raw table. The SQL instruction `CREATE TABLE IF NOT EXISTS` leaves an existing table alone. That explains a surprising failure after a schema change. The connection succeeds, but the first INSERT can still fail if a column is missing.
 
 The raw row carries the original bytes. JSON parsing supplies a separate representation for queries. The text test rejects NUL and certain control bytes. Treat that test as a classification aid and retain the original blob for byte-exact analysis. A database timestamp records arrival at storage. Packet identifiers can recur across sessions and are unsuitable as global event keys.
 
