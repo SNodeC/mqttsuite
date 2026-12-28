@@ -8,6 +8,8 @@
 
 [MQTTMCP guides](../README.md) · [Tool reference](tools.md) · [Deployment profiles](../deployment.md)
 
+For a working example, open [the greenhouse agent template](../operator-guide.md#decide-which-message-can-start-a-turn) and compare it with [the bound agent file](../operator-guide.md#inspect-the-file-the-agent-actually-reads). Follow [the observation path](../system-guide.md#where-a-measurement-becomes-an-observation) to see why a received MQTT message can be skipped.
+
 One `mqttmcp` process owns the MQTT session and the MCP endpoint. In the example below, HTTP(S) uses `--token-file` for ordinary tools and `--agent-token-file` for the agent, with distinct credentials. For private MCP stdio the app-server launches MQTTMCP with `--agent-config` and no token files. See [Bootstrap](../bootstrap/MQTTMCP-bootstrap.md#start-01-1) for the complete stdio launch. In either case, the agent’s connection to the bridge is a separate choice.
 
 Incoming broker publications go directly to the configured observation binding. A separate ordinary interest can receive the same publication through a wait, the inbox and a latest-value resource. Only an authorized MCP call can publish an action. No agent reception requires discovery, an MCP call or an inbox entry.
@@ -30,12 +32,12 @@ Use the [qualification checklist](../qualification-agent.md) to select fixtures.
 
 ## Prepare a profile
 
-Use a private profile directory outside an empty, dedicated workspace. Keep the two bearer files, model credentials and provider state inaccessible to untrusted workspace processes. Use a fresh MQTT client ID. This example assumes a local broker on port 18883, a configured Codex provider, and an owned private runtime directory. Set `profile` to an absolute directory and substitute an existing absolute workspace below.
+Use a private profile directory outside an empty, dedicated workspace. Keep the two bearer files, model credentials and provider state inaccessible to untrusted workspace processes. Use a fresh MQTT client ID. This example assumes a local broker on port 18883, a configured Codex provider, and an owned private runtime directory. Open Bash in a new private `mqtt-work` directory. The following commands create separate directories for the profile, socket and workspace.
 
 ```sh
 umask 077
 profile="$PWD/greenhouse-profile"
-mkdir -m 700 "$profile" "$profile/codex"
+mkdir -m 700 "$profile" "$profile/codex" "$profile/run" "$PWD/greenhouse-work"
 openssl rand -hex 32 > "$profile/ordinary.token"
 openssl rand -hex 32 > "$profile/agent.token"
 export CODEX_HOME="$profile/codex"
@@ -57,7 +59,7 @@ If the operator authorizes automatic publication, grant that specific tool in th
 approval_mode = "approve"
 ```
 
-Save the following as `$profile/agent.json`. Start with `display`, which sends the document to the local information log. Protect that log. With `context` the document is inserted without starting a turn. With `turn` the model receives an external output with the selected namespace and name, empty input and no call ID. Treat payloads as untrusted. Keep standing instructions in a separate file.
+Save the following as `$profile/template.json`. Start with `display`, which sends the document to the local information log. Protect that log. With `context` the document is inserted without starting a turn. With `turn` the model receives an external output with the selected namespace and name, empty input and no call ID. Treat payloads as untrusted. Keep standing instructions in a separate file.
 
 ```json
 {
@@ -84,17 +86,25 @@ Save the following as `$profile/agent.json`. Start with `display`, which sends t
     "maxBytes": 8192,
     "policy": "display",
     "transport": "unix",
-    "workspace": "/work/greenhouse"
+    "workspace": "greenhouse-work"
 }
+```
+
+The agent requires the full name of an existing workspace. Turn the template into the file it will read. The shell supplies the current location, so the file refers to the same directory in both terminals.
+
+```bash
+jq -S --indent 4 --arg root "$PWD" \
+    '.workspace = ($root + "/" + .workspace)' \
+    "$profile/template.json" > "$profile/agent.json"
 ```
 
 ## Start and verify
 
-Run MQTTMCP and the shared bridge in separate terminals. Use the same socket path. Set `profile` and `PATH` in each terminal. The bridge needs the Codex environment from the profile setup. The first command deliberately requests ordinary interest on the same input so an operator can check both paths.
+Run MQTTMCP and the shared bridge in separate terminals. Use the same socket path. Start both in `mqtt-work` with `profile="$PWD/greenhouse-profile"` and the same PATH. The bridge needs the Codex environment from the profile setup. The first command deliberately requests ordinary interest on the same input so an operator can check both paths.
 
 ```sh
 mqttmcp \
-    --config-file /dev/null \
+    --config-file "" \
     mcp \
         --transport http \
         --token-file "$profile/ordinary.token" \
@@ -115,19 +125,19 @@ mqttmcp \
             --port 3337 \
     agent-unix \
         remote \
-            --sun-path "$XDG_RUNTIME_DIR/greenhouse.sock"
+            --sun-path "$profile/run/greenhouse.sock"
 ```
 
 ```sh
 codex-bridge \
-    --config-file /dev/null \
+    --config-file "" \
     --daemonize=false \
     codex \
         --app-server-executable codex \
         --app-server-transport stdio \
     codex-bridge \
         local \
-            --sun-path "$XDG_RUNTIME_DIR/greenhouse.sock"
+            --sun-path "$profile/run/greenhouse.sock"
 ```
 
 With the ordinary credential call `mqtt_status`. Check `mcpReady`, `connected`, `agent.controller`, `agent.providerReady` and `agent.bindingReady` independently. Use `mqtt_subscriptions` with each credential to check confirmed coverage. `agent.toolReachability` remains `unknown` until a separate application check is implemented. An optional `readyFd` of 3 or higher receives `ready` followed by a newline once the binding is ready. This signal does not assert broker coverage.
@@ -152,7 +162,7 @@ The first successful HTTP(S) listen or stdio attachment starts the agent once. `
 | `transport` | Native connection settings |
 |---|---|
 | `unix` (default) | `agent-unix remote --sun-path PATH` |
-| `stdio` | `agent-stdio remote --exec 'codex-bridge --config-file /dev/null --daemonize=false codex --app-server-transport stdio --app-server-executable codex codex-bridge --disabled=true codex-bridge-stdio --disabled=false'` |
+| `stdio` | `agent-stdio remote --exec 'codex-bridge --config-file "" --daemonize=false codex --app-server-transport stdio --app-server-executable codex codex-bridge --disabled=true codex-bridge-stdio --disabled=false'` |
 | `tcp4`, `tcp6` | `agent-tcp4 remote --host 127.0.0.1 --port PORT` or the IPv6 instance |
 | `tls4`, `tls6` | `agent-tls4 remote --host HOST --port PORT tls --ca-cert CA.pem` or the IPv6 instance |
 | `ws4`, `ws6`, `wss4`, `wss6` | Corresponding `agent-` instance, with `endpoint` defaulting to `/codex` and TLS settings for WSS |
@@ -173,7 +183,7 @@ Each subscription grant is an exact filter. `plant/#` alone does not permit `pla
 
 The agent supplies a filter and optional QoS. MQTTMCP assigns a source ID and filter-derived label, skips retained messages and applies the binding limits. Removing a source discards unsent work for that source. Configured commissions survive negative SUBACK as rejected and can recover on reconnect. A rejected agent creation is removed and counted. Delayed acknowledgements remain correlated after a caller timeout. Changes during an outstanding operation can return `submitted`. Check the final role view. Effective QoS is the maximum requested by both owners. A change issues another SUBSCRIBE. A lower successful grant is accepted and reported separately. Only the last withdrawal needs UNSUBSCRIBE.
 
-For persistent intent add `--retain-session --session-store /private/greenhouse.session` in the `session` section. MQTTMCP keeps a 256 KiB mapped JSON file with suffix `.commissions` beside the protocol store. It updates that file on agent changes, validates it before CONNECT and re-establishes the saved commissions on process restart even when the broker retained the session. Preserve both files together with the grants. Updates use asynchronous writeback and have no atomic power-loss guarantee. A malformed store fails startup. When changing authorization scope use a fresh client ID and store. An in-process resume reuses unchanged confirmed coverage, reconciles pending work and reissues current demand if the broker lost the session.
+For persistent intent add `--retain-session --session-store "$profile/greenhouse.session"` in the `session` section. MQTTMCP keeps a 256 KiB mapped JSON file with suffix `.commissions` beside the protocol store. It updates that file on agent changes, validates it before CONNECT and re-establishes the saved commissions on process restart even when the broker retained the session. Preserve both files together with the grants. Updates use asynchronous writeback and have no atomic power-loss guarantee. A malformed store fails startup. When changing authorization scope use a fresh client ID and store. An in-process resume reuses unchanged confirmed coverage, reconciles pending work and reissues current demand if the broker lost the session.
 
 ## Limits and accounting
 

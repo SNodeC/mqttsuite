@@ -8,6 +8,8 @@
 
 [MQTTSuite](../../../README.md#banner) · [MQTTMCP guides](../README.md)
 
+To try these calls, start with [the local broker and gateway](../operator-guide.md#a1--preparing-the-broker-and-service). To follow a waiting call through delivery, timeout or cancellation, open [How can a waiting caller disappear?](../system-guide.md#how-can-a-waiting-caller-disappear).
+
 `mqttmcp` connects one MQTT 3.1.1 client to one MCP server. An MCP client can ask for the next measurement, do other work during the wait and publish a reply. It can also read a named latest value and subscribe to changes. The broker can be MQTTBroker or another MQTT 3.1.1 broker.
 
 One ordinary consumer can share its inbox across HTTP(S) sessions with the ordinary token. Local stdio gives the launching client exclusive access. An optional [agent binding](agent.md) uses independent input commissions on the same MQTT connection. HTTP(S) separates the two roles by credential. With private stdio the launching client gets the configured role. For additional independent ordinary consumers, use separate processes, MQTT client IDs, private session files, credentials, listener addresses and topic grants.
@@ -65,15 +67,15 @@ The root `session` section applies to the selected broker. The root `mcp` sectio
 
 Repeat the filter and resource options for multiple entries. Each direction accepts up to 64 filters of at most 256 bytes each. A subscription grant of `room/+` permits exactly the string `room/+`. A request for `room/#` or even `room/desk` needs its own grant. Publication permissions use the MQTT matcher against concrete names. A grant never comes from a message payload.
 
-Use a separate private, writable directory for each persistent client. A missing file is valid for a new broker session. A resumed session requires a readable regular file with valid MQTT state. The framework consumes it after acceptance and creates a new file on orderly disconnect, including JSON `null` for empty state. A missing, truncated (including older zero-byte files), malformed or unwritable store can prevent recovery. Unknown transaction collections also prevent activation. MQTTMCP reports consequential restore or save failures and exits with an error. Recover the matching state or start with a fresh identity and file. This provides orderly persistence only. Buffered messages and ordinary dynamic subscription intent live in the process. Persistent agent commissions have a separate store.
+Use a separate private, writable directory for each persistent client. A missing file is valid for a new broker session. A resumed session requires a readable regular file with valid MQTT state. The framework consumes it after acceptance and creates a new file on orderly disconnect, including JSON `null` for empty state. A missing, truncated, malformed or unwritable store can prevent recovery. Unknown transaction collections also prevent activation. MQTTMCP reports consequential restore or save failures and exits with an error. Recover the matching state or start with a fresh identity and file. This provides orderly persistence only. Buffered messages and ordinary dynamic subscription intent live in the process. Persistent agent commissions have a separate store.
 
-Use `-w` to persist settings and exit. SNode.C reports a successful configuration write with exit code 2. For example, save this file in a private working directory and supply the same path to the launching host.
+Use `-w` to persist settings and exit. SNode.C reports a successful configuration write with exit code 2. For example, save this file in a private `mqtt-work` directory and supply the same path to the launching host.
 
 ```sh
 umask 077
 mqttmcp \
     -w "$PWD/mqttmcp.conf" \
-    --config-file /dev/null \
+    --config-file "" \
     mcp \
         --allow-publish reply/desk \
         --subscribe room/+ \
@@ -88,16 +90,16 @@ mqttmcp \
 mqttmcp --config-file "$PWD/mqttmcp.conf" --show-config
 ```
 
-For a TLS MQTT broker, select `mcp --broker mqtts` and configure `in-mqtts remote --host broker.example.org --port 8883 tls --sni broker.example.org --ca-cert /path/to/ca.pem`. Supply `--cert` and `--cert-key` in the same TLS section when the broker requires a client certificate. Use broker ACLs as an additional boundary. MQTTBroker alone does not enforce topic ACLs. Protect configuration, session files and logs, particularly when enabling protocol tracing.
+For a TLS MQTT broker, put your trusted CA in `broker-ca.pem` in the working directory. Select `mcp --broker mqtts` and configure `in-mqtts remote --host broker.example.org --port 8883 tls --sni broker.example.org --ca-cert broker-ca.pem`. Supply `--cert` and `--cert-key` in the same TLS section when the broker requires a client certificate. Use broker ACLs as an additional boundary. MQTTBroker alone does not enforce topic ACLs. Protect configuration, session files and logs, particularly when enabling protocol tracing.
 
 ## Local stdio
 
-Configure the host to launch `mqttmcp` with separate pipes for stdin, stdout and stderr. Supply this argument list.
+Configure the host to launch `mqttmcp` with separate pipes for stdin, stdout and stderr. Set the child’s working directory to `mqtt-work` beside the configuration saved above. Supply this argument list.
 
 ```json
 [
     "--config-file",
-    "/absolute/path/to/mqttmcp.conf"
+    "mqttmcp.conf"
 ]
 ```
 
@@ -110,7 +112,7 @@ This example launches a temporary instance for discovery and exits when the clie
 ```sh
 server_arguments='[
     "--config-file",
-    "/dev/null",
+    "",
     "in-mqtt",
     "remote",
     "--host",
@@ -123,7 +125,7 @@ server_arguments='[
 ]'
 
 snodec-mcp-client \
-    --config-file /dev/null \
+    --config-file "" \
     --log-console stderr \
     client \
         --server "$(command -v mqttmcp)" \
@@ -133,13 +135,13 @@ snodec-mcp-client \
 
 ## Bidirectional example over Streamable HTTP
 
-Use the default native build, free loopback ports 18883, 18080 and 3337, and four terminals with the same PATH and MQTTBROKER_HTML from the build step in a private directory. Use a fresh directory for a fresh broker session. The example disables every other compiled broker listener. Omit an instance only if absent from `mqttbroker --help`.
+Use the default native build, free loopback ports 18883, 18080 and 3337, and four terminals with the same PATH and MQTTBROKER_HTML from the build step in a private `mqtt-work` directory. Use a fresh directory for a fresh broker session. The example disables every other compiled broker listener. Omit an instance only if absent from `mqttbroker --help`.
 
 In terminal 1, start an isolated broker.
 
 ```sh
 mqttbroker \
-    --config-file /dev/null \
+    --config-file "" \
     broker \
         --mqtt-session-store session.json \
         --html-root "$MQTTBROKER_HTML" \
@@ -179,7 +181,7 @@ In terminal 2, generate a disposable credential and start MQTTMCP. Wait for the 
 umask 077
 openssl rand -hex 32 > token
 mqttmcp \
-    --config-file /dev/null \
+    --config-file "" \
     mcp \
         --transport http \
         --token-file "$PWD/token" \
@@ -202,7 +204,7 @@ In terminal 3, start the independent MQTT subscriber. Wait for its subscription 
 
 ```sh
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -220,7 +222,7 @@ In terminal 4, discover seven tools, subscribe and start a pending MCP call. Eac
 export MCP_BEARER_TOKEN="$(cat token)"
 demo_mcp_client() {
     snodec-mcp-client \
-        --config-file /dev/null \
+        --config-file "" \
         --log-console stderr \
         client \
             "$@" \
@@ -242,7 +244,7 @@ Once `waits` is 1, run the following in terminal 4 within ten seconds. Repeat th
 
 ```sh
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -270,7 +272,7 @@ Use plain HTTP only on a trusted local link. For HTTPS, replace the server comma
 
 ```sh
 mqttmcp \
-    --config-file /dev/null \
+    --config-file "" \
     mcp \
         --transport https \
         --token-file "$PWD/token" \
@@ -488,7 +490,7 @@ Start the isolated broker from the [HTTP example](#bidirectional-example-over-st
 umask 077
 mqttmcp \
     -w "$PWD/channel.conf" \
-    --config-file /dev/null \
+    --config-file "" \
     mcp \
         --allow-publish reply/out \
         --subscribe demo/+ \
@@ -521,7 +523,7 @@ Wait for the session's channel notice and confirm `mqtt_subscriptions` shows act
 
 ```sh
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -535,7 +537,7 @@ mqttcli \
 
 ```sh
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
