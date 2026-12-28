@@ -4,13 +4,17 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-One listener accepts the connection. Several clients may receive a publication. One retained value may outlive all of them. Trace the three decisions independently to understand a seemingly inconsistent delivery.
+The sensor has disconnected. The first display saw its last report as it arrived, the second display can still retrieve it and a third sees nothing. How can one publication have three different outcomes? Follow the connection, the subscription and the lifetime of the retained value separately.
+
+Open [the broker Quickstart](quickstart.md) beside this guide. Its temperature report and vent request give you two concrete messages to follow through the diagrams.
 
 ![From socket to subscriber](figures/system-guide.svg)
 
 ## 1. Connection ownership
 
-MQTTBroker wires stream listeners and HTTP upgrade handlers to the framework’s MQTT server. On a WebSocket path the HTTP upgrade and subprotocol negotiation precede CONNECT. A successful TCP handshake therefore says little about MQTT readiness. Compare transport logs, CONNACK and SUBACK as three separate observations.
+Begin with the client that sends the report. With native MQTT, the listener passes the stream to the SNode.C MQTT server. A WebSocket client has an extra step. It asks the HTTP server to upgrade the connection and agree on the MQTT subprotocol. Only then can it send the MQTT CONNECT packet.
+
+A successful TCP connection tells you that the listener answered. Look for CONNACK to learn whether the broker accepted the MQTT client, and SUBACK to learn which subscriptions it granted.
 
 Each connection has a protocol context. Client identity selects a session in the shared broker. If the ID already has a live owner, the previous connection loses ownership. A clean connection discards old subscriptions. A returning persistent client can renew the retained session, receive the session-present indication and resume queued work.
 
@@ -26,7 +30,7 @@ Consider a message on `greenhouse/shade/east/set`. A monitor has `greenhouse/#` 
 
 The broker then delegates to each destination session. It does not hand the publisher’s network connection to the subscriber. Incoming and outgoing exchanges have different packet lifetimes. This explains why a successful publish can coexist with a downstream subscriber still reconnecting.
 
-Live fan-out and retained lookup are separate operations. A retained publication is distributed to current subscribers and updates the retained tree. A later subscription triggers a lookup against that tree. Sending a zero-length retained value removes the stored answer. A string containing the digit zero has one byte and remains a value.
+Now imagine a display that connects after the publisher has gone home. It missed the live delivery. If the sender asked the broker to retain the publication, the broker can still match that saved value against the new subscription. A later retained value on the same topic replaces the first. An empty retained payload clears the saved copy. The digit `0` occupies one byte, so a request for zero stays available to the next reader.
 
 ![A retained target has two delivery paths](figures/snapshot.svg)
 

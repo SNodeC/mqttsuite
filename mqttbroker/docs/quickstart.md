@@ -4,23 +4,27 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Mara’s replacement display comes online after the vent request. Will it have to wait for tomorrow’s first measurement? Try one event and one snapshot. You need a full MQTTBroker build, MQTTCLI, three terminals and the repository examples.
+Mara plugs in a replacement display after the greenhouse has already asked for the roof vent to open. What should the screen show while she waits for the next measurement? If the last request is still useful, the sender can ask the broker to keep a copy. MQTT calls this a **retained message**.
+
+You will try the same late arrival twice. First, let a temperature report pass while the display is off. Then leave a vent request with the broker and reconnect the display. MQTTCLI plays both the sensor and the display, so you can watch the difference without connecting equipment.
 
 ![When a reader arrives late](figures/quickstart.svg)
 
 ## 1. Start in isolation
 
-Work from the repository root in every shell. Use a private test host with port 18883 free. Check `command -v mqttbroker mqttcli` and compare the compiled listeners with the configuration. Use the signed broker and CLI packages or the suite build. The examples require no sign-in, equipment or database.
+Open three terminals in the top-level MQTTSuite directory, the folder containing `mqttbroker/` and `mqttcli/`. Use a private test host with port 18883 free. Check `command -v mqttbroker mqttcli`. You can install both programs from [signed packages](../../docs/guides/packages.md) or [build them from source](../../docs/guides/build-from-source.md).
+
+**Terminal 1.** Open [private.conf](examples/private.conf) in a text editor. It leaves one MQTT listener on this computer and turns off the others. The file assumes the full set of listeners. Compare the instance names with `mqttbroker --help` if your build omits a transport. Start the broker with this file.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-Leave terminal 1 open. Inspect the listener log. The equivalent native command below shows why the configuration is longer than a local client address. Use one launch method only.
+Leave the broker running and look for `127.0.0.1:18883` in its log. The longer command below is an alternative way of starting the same listener. If you have already used the file, read the command to see how each line corresponds to a setting and go straight to chapter 2.
 
 ```bash
 mqttbroker \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         local \
             --host 127.0.0.1 \
@@ -55,7 +59,7 @@ In terminal 2 send a non-retained sample before anyone subscribes.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -70,11 +74,11 @@ mqttcli \
             --message 34.8
 ```
 
-Now start terminal 3. Wait for a grant such as `r: 1`.
+**Terminal 3.** Start the display by asking MQTTCLI to subscribe to the temperature topic. Look for an acknowledgement such as `r: 1`. This tells you the broker has accepted the subscription. Will the earlier reading appear?
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -96,7 +100,7 @@ Send the following in terminal 2 while the display is offline.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -116,7 +120,7 @@ Start a fresh subscriber in terminal 3.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -132,11 +136,11 @@ Look for `greenhouse/vent/roof/set` and `80`. This time the broker delivers the 
 
 ## 4. Remove a snapshot
 
-Stop the subscriber. Publish an empty retained payload to the same concrete topic.
+Stop the display in terminal 3 with Ctrl+C. Suppose Mara has taken the vent out of service. She wants a replacement display to start with no target. In terminal 2 send an empty retained payload to the same topic. The empty value tells the broker to remove its saved copy.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -152,6 +156,6 @@ mqttcli \
             --retain=true
 ```
 
-Restart the subscriber from the previous page. The grant should arrive without the old target. To distinguish an idle link from an empty retained tree, send the 80 command once more with the subscriber connected. Observe the live delivery.
+In terminal 3 run the vent subscriber from chapter 3 again. The broker should acknowledge the subscription and the display should remain quiet. To check that the connection still works, repeat the `80` publication from chapter 3 in terminal 2 while the display is listening. Look for a fresh delivery.
 
 A payload of `0` is a perfectly meaningful target. An empty retained publication clears a snapshot. Silence provides no new instruction. Keep these cases separate in any display or rule. Stop clients before the broker. Without a session file this exercise has no durable broker state.

@@ -26,11 +26,13 @@ MQTTBroker distributes MQTT 3.1.1 messages among clients. Each publisher names a
 
 ## Motivation
 
-Mara needs to show a measurement to a local display, store it and send it for interpretation. Three direct sensor connections would put three delivery policies in the sensor. One broker lets each reader choose a filter and session instead.
+When Mara installs a second display in the packing room, should she have to climb onto the roof to reconfigure the sensor? The sensor already publishes a report to the broker. The new display can subscribe to that report just as the archive and the greenhouse agent do. Each reader chooses the messages it needs and when to listen.
 
 ## Practical example
 
-Publish the last known vent target as retained state. Connect a second display later and check what it learns. Keep one-shot watering requests out of retained state. A late display must never start another dose.
+Imagine that the roof vent received a request to open to 80% before Mara switched on the new display. Can the display find out what was requested? In the [Quickstart](docs/quickstart.md) you will send a temperature measurement and a vent request while the display is off. Ask the broker to **retain** the vent request, meaning it keeps the latest value for a reader that joins later.
+
+When the display connects, only the vent request should appear. Mara now knows the requested position. She still needs a sensor to tell her whether the vent moved. A dose of water is different. Delivering an earlier request to a newly connected dripper could water the pot a second time. Keep one-time requests off retained topics.
 
 ## Architecture
 
@@ -48,7 +50,7 @@ QoS acknowledgements cover protocol exchanges. They cannot establish that an act
 
 ## Installation
 
-Install `mqttsuite-broker` and `mqttsuite-cli` from the signed feed or build both programs from source. Use the full listener build for the supplied configurations. Compare `mqttbroker --config-file /dev/null --command-line=complete` with them first.
+Install `mqttsuite-broker` and `mqttsuite-cli` from the signed feed or build both programs from source. Use the full listener build for the supplied configurations. Compare `mqttbroker --config-file "" --command-line=complete` with them first.
 
 ## Quickstart
 
@@ -58,11 +60,11 @@ From the repository root in terminal 1, reserve 18883 on loopback and start with
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-In terminal 2 send one retained target. This isolated demonstration has no equipment connected.
+**Terminal 2.** Leave the display off for now. Send the value `80` on the vent topic. The final retain option asks the broker to remember this value after the publisher exits. No equipment is connected to this demonstration.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -82,7 +84,7 @@ In terminal 3 subscribe after publication.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -118,7 +120,9 @@ CONNECT credentials are recorded without a built-in password check or topic ACL.
 
 ## Troubleshooting
 
-For a missing snapshot check the exact topic, publishing retain flag, later clears and session-file restore. For repeated disconnects check client IDs. For address conflicts change the listener and every client together. See [the recovery exercise](docs/operator-guide.md).
+**The new display is blank.** Check the exact topic on the publisher and reader. Was the original request retained? Did a later empty publication clear it? If the broker restarted in between, follow the [recovery exercise](docs/operator-guide.md#3-rehearse-a-restart) to check which state it restored.
+
+**A reader keeps reconnecting.** Compare the client IDs. If two readers use the same ID, they can repeatedly displace one another. If you had to move the broker to a free port, change the destination in every reader and publisher too.
 
 ## Detailed documentation and downloads
 
