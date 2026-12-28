@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="672" viewBox="0 0 600 630" role="img" aria-labelledby="title description">
+  <title id="title">From input files to the prepared greenhouse</title>
+  <desc id="description">Setup reads the input folder once to prepare the case. The launcher continues to read the deployment and native settings on later launches. The gateway uses the prepared binding, while the app-server uses the profile and workspace.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} .red{fill:#a53036;color:#a53036} .rose{fill:#fce5e6;color:#fce5e6} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} .red{fill:#ffaaa7;color:#ffaaa7} .rose{fill:#512a33;color:#512a33} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+      text{text-anchor:middle}
+  </style>
+  <defs>
+    <marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#546e88"/>
+    </marker>
+  </defs>
+  <rect width="600" height="630" rx="12" class="paper"/>
+  <rect x="16" y="16" width="568" height="107" rx="9" class="sky"/>
+  <text x="300" y="45" class="blue big">Private input folder</text>
+  <text x="300" y="76" class="ink mono">agent.json · base.md · developer.md</text>
+  <text x="300" y="101" class="ink mono">AGENTS.md · SKILL.md · first-turn.md</text>
+  <path d="M300 123V175" class="line" marker-end="url(#tip)"/>
+  <text x="406" y="155" class="soft mid">Once during setup</text>
+  <rect x="16" y="177" width="568" height="235" rx="9" class="white"/>
+  <text x="300" y="208" class="ink big">Prepared case</text>
+  <text x="300" y="236" class="ink mono">env.bash · thread-id · base.md · first-turn.md</text>
+  <rect x="32" y="254" width="260" height="139" rx="8" class="mint"/>
+  <text x="162" y="283" class="green b">Gateway</text>
+  <text x="162" y="316" class="ink mono">run/agent.json</text>
+  <text x="162" y="342" class="ink mono">run/agent.token</text>
+  <text x="162" y="368" class="ink mono">run/ordinary.token</text>
+  <rect x="308" y="254" width="260" height="139" rx="8" class="lilac"/>
+  <text x="438" y="283" class="plum b">App-server</text>
+  <text x="438" y="316" class="ink mono">profile/config.toml</text>
+  <text x="438" y="342" class="ink mono">work/AGENTS.md</text>
+  <text x="438" y="368" class="ink mono">work/.agents/skills/</text>
+  <path d="M300 412V462" class="line dash" marker-end="url(#tip)"/>
+  <text x="399" y="443" class="soft mid">On each launch</text>
+  <rect x="16" y="465" width="568" height="54" rx="9" class="aqua"/>
+  <text x="300" y="499" class="teal b">bootstrap.sh starts the selected role</text>
+  <path d="M300 553V521" class="line dash" marker-end="url(#tip)"/>
+  <rect x="16" y="554" width="568" height="60" rx="9" class="sky"/>
+  <text x="300" y="579" class="blue b">Also read from the input folder</text>
+  <text x="300" y="602" class="ink mono">deployment.json · mqttbroker.conf · mqttmcp.conf</text>
+</svg>

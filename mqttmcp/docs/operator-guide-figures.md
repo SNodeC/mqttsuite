@@ -197,3 +197,7 @@ Restore the original identities and verify fresh coverage.
 ![A request can fail to arrive or a turn can begin before its reply is lost. The agent counts the outcome as uncertain and never resubmits that reading. After recoverable loss it verifies the same thread before accepting new work.](figures/revoked-observation.svg)
 
 Inspect the thread and the subscriber before considering another action.
+
+### 31 · Which copy will a restart use?
+
+![A solid arrow marks setup. Dashed arrows show which files a later launch reads. The example uses a new profile and HTTP tools.](figures/prepared-case.svg)
