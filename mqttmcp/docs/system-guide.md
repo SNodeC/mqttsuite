@@ -18,7 +18,7 @@ A greenhouse has two independently adjustable shades. The grower wants to limit 
 
 A useful answer has two audiences. The grower wants the reasoning. Each shade controller needs a target for its own section of the roof. A large language model (LLM) can interpret the readings in the light of a changing brief, explain a trade-off and request different outputs for those audiences.
 
-![One possible interpretation of the afternoon conditions. Each percentage denotes the requested fraction closed, measured from fully open.](figures/greenhouse-monitoring.svg)
+![This example controls only the shades. Each percentage shows how far to lower a shade from the ridge. The west bed gets more afternoon sun.](figures/greenhouse-monitoring.svg)
 
 The percentages are illustrative decisions. A different brief, such as protecting newly transplanted seedlings, can change both targets without changing a sensor or its MQTT client. A prescribed control law, by contrast, belongs in a controller that can enforce it consistently.
 
@@ -491,15 +491,19 @@ Each independent launch performs this work for itself. An override supplied to t
 
 ### How the launcher passes ownership to the applications
 
-The launcher recognizes `mqttbroker`, `mqttmcp`, `app-server`, `bridge` and `controller`. In the private terminal arrangement only the broker and controller need independent owners. An existing broker can already satisfy the first role.
+The six running roles are `mqttbroker`, `mqttmcp`, `app-server`, `bridge`, `codex-ui` and `controller`. In the private terminal arrangement only the broker and controller need independent owners. An existing broker can already satisfy the first role.
 
-The launcher constructs native arguments for the requested role. With a private bridge, the controller receives the child command to execute. The bridge in turn receives the bootstrap script as the executable for its private app-server. The resolved deployment travels in the child environment, preserving the original overrides. When the bridge invokes the app-server role, the script builds the Codex command and hands execution to it.
+The launcher constructs native arguments for the requested role. In this terminal example, the controller receives the child command to execute. The bridge in turn receives the bootstrap script as the executable for its private app-server. The resolved deployment travels in the child environment, preserving the original overrides. When the bridge invokes the app-server role, the script builds the Codex command and hands execution to it.
 
 ![The app-server invocation gives the MCP server the name mqtt. The registration describes either a child command or a service URL.](figures/mcp-registration.svg)
 
 For stdio, Codex receives the executable and argument list for MQTTMCP. For HTTP or HTTPS, it receives the URL and the name of the variable supplying the bearer token. These settings apply to that invocation. Registration alone neither commissions an input nor selects a thread.
 
 ### Preparing an unattended application
+
+Now consider the [local greenhouse](quickstart.md). Its `deployment.json` adds a `setup` section. We want the same conversation tomorrow, even if the gateway stops overnight. This gives us a reason to separate preparation from startup.
+
+The `setup` role stores the conversation ID and the MCP registration in the dedicated installation. The app-server can now read the registration from its profile. When the bridge owns this app-server, it launches Codex directly. There is no need to pass the registration down again. A new gateway address in a command-line preview cannot change the URL already stored in that profile.
 
 The [bootstrap guide](bootstrap/MQTTMCP-bootstrap.md) groups the launch arrangements by who starts each process. The suffix `.1` denotes an agent. Where present, `.2` denotes ordinary tools. The same connection drawing can explain part of both installations. The distinction appears as soon as the first measurement arrives.
 
@@ -527,13 +531,15 @@ The launch description cannot by itself reproduce a running application. Two hos
 | Which observation reaches which thread | A commission and the agent’s authorized binding to a selected conversation. |
 | What an application should do | Instructions, conversation context and the procedures available in the workspace. |
 
-For a private bridge, the presence of the controller object selects terminal ownership. Omitting it leaves ownership to CodexUI. Codex Manager supplies the graphical profile and launch information. The shell identifies that ownership and declines a standalone bridge launch. It does not become a second graphical process manager.
+An address answers the question “where can I join?” The field `bridge.owner` answers “whose lifetime do I share?” In the greenhouse, the gateway launches its bridge on private pipes and the window uses the bridge’s Unix listener. The grower can close the window without interrupting the next measurement. A standalone launch of that same bridge would compete for its socket, so the launcher directs the operator to start the owner.
 
-The local certificate provisioner is a separate operation. It creates short-lived credentials for selected loopback listeners in a new private directory. The server needs its key and certificate. Its peer needs trust in the certificate. For HTTPS the Codex host must also trust the server and supply the matching bearer credential. A common endpoint description cannot establish that trust.
+A private stdio bridge without an explicit owner belongs to the controller if one is configured, otherwise to CodexUI. Codex Manager can also supply graphical launch information. A listening bridge with no owner starts independently. The [User’s Guide](user-guide.md) shows the native arguments that produce these relationships.
+
+Prepared loopback scenarios can issue their own local CA and server certificate during setup. For an installation without setup the `certificates` role is a separate operation. It creates short-lived credentials for selected loopback listeners in a new private directory. The server needs its key and certificate. Its peer needs trust in the certificate. For HTTPS the Codex host must also trust the server and supply the matching bearer credential. A common endpoint description cannot establish that trust.
 
 For example, the supplied `deployment.json` selects a listening bridge. The private headless file `deployment.controller.json` instead selects stdio and supplies a controller object. Both can place MQTTMCP under Codex. Changing between these files moves the bridge’s lifetime across a boundary, even if the MQTT topic selection and the Codex account are identical.
 
-Finally, a dry run can show the derived commands without executing them. It deliberately omits configured extra MQTTMCP arguments from the preview. Neither a plausible command nor a valid description establishes that the service is listening, that the broker granted a subscription or that the selected thread can accept observations.
+A dry run shows the derived commands without executing them. During an actual launch, `--verbose` also asks SNode.C to describe the supplied options with `--command-line=standard`. The inspection excludes the contents of native configuration files. The preview also omits extra stdio arguments. Neither a plausible command nor a valid description establishes that the service is listening, that the broker granted a subscription or that the selected thread can accept observations.
 
 ## 15. End-to-end lifecycles
 
@@ -598,7 +604,7 @@ Return to the incident at the beginning of this guide. A measurement was visible
 
 An answer in the right thread with no publication request calls for a check of the brief and the tools Codex could see. If Codex requested publication, identify who refused it. If the broker acknowledged it, check delivery to the subscriber.
 
-**If Codex asks for approval.** The unattended agent will decline. For a server registered as `mqtt`, the Bootstrap scripts set `approval_mode = "approve"` under `[mcp_servers.mqtt.tools.mqtt_publish]` in `config.toml`. This permits unattended calls to the tool. Keep the MQTTMCP publication grants limited to the intended topics.
+**If Codex asks for approval.** The unattended agent will decline. When `setup.approve` is enabled for `mqtt`, the setup role sets `approval_mode = "approve"` under `[mcp_servers.mqtt.tools.mqtt_publish]` in `config.toml`. This permits unattended calls to the tool. Keep the MQTTMCP publication grants limited to the intended topics.
 
 A thread contains many turns. A turn can contain several calls. Compare `started` and `completed` with the individual calls. An MQTT packet identifier belongs to one protocol exchange. Where the application carries no common identifier, timing and matching values may support an interpretation without proving it.
 

@@ -18,7 +18,8 @@ else:
     prompt = (case / "first-turn.md").read_text().strip()
 
 command = [os.environ["CODEX_BIN"], "app-server"]
-print("+", shlex.join(command), file=sys.stderr, flush=True)
+if os.environ.get("MQTTMCP_VERBOSE") == "true":
+    print("+", shlex.join(command), file=sys.stderr, flush=True)
 with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
 
     def send(message):

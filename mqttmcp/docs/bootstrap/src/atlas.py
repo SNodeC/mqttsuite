@@ -1,6 +1,7 @@
 """Generate the guide and executable presets in an empty TMPDIR. See mqttmcp/docs/README.md."""
 
 import json
+import re
 import os
 import subprocess
 import textwrap
@@ -20,7 +21,13 @@ shared = {
     for p in sorted((scenarios / "common").rglob("*"))
     if p.is_file() and p.suffix in (".md", ".py", ".bash")
 }
-program = "const shared = " + json.dumps(shared, ensure_ascii=False) + ";\n" + (src / "recipes.js").read_text()
+launcher = {name: (scenarios.parent / name).read_text() for name in ("bootstrap.sh", "deployment.jq", "deployment.schema.json")}
+greenhouse = {
+    "greenhouse/" + name: (scenarios.parent / "greenhouse" / name).read_bytes()
+    for name in ("deployment.json", "agent.json", "mqttbroker.conf", "mqttmcp.conf", "AGENTS.md", "SKILL.md",
+                 "base.md", "developer.md", "first-turn.md")
+}
+program = "const launcher = " + json.dumps(launcher) + ";\nconst shared = " + json.dumps(shared, ensure_ascii=False) + ";\n" + (src / "recipes.js").read_text()
 catalog = """
 const recipes=[];
 for (const t of topologies) {
@@ -37,7 +44,7 @@ for (const t of topologies) {
         }
     }
 }
-console.log(JSON.stringify({recipes,setupTexts}));
+console.log(JSON.stringify({recipes,setupTexts,pressureReply}));
 """
 data = json.loads(
     subprocess.run(["node"], input=program + catalog, capture_output=True, text=True, check=True).stdout
@@ -49,7 +56,6 @@ html = (
     .read_text()
     .replace("/* SOURCE */", (program + (src / "editor.js").read_text()).replace("</script", "<\\/script"))
 )
-(out / (stem + ".html")).write_text(html)
 (out / "diagrams").mkdir(exist_ok=True)
 
 
@@ -71,14 +77,52 @@ def bash(title, cmd):
     return block("bash", title, cmd)
 
 
+# Keep the sensor inputs identical across the three editions.
+quickstart = (src.parents[1] / "quickstart.md").read_text()
+quickstart_commands = re.findall(r"^```bash\n(.*?)\n```$", quickstart, re.M | re.S)
+monitor, morning, recheck, afternoon, cloud, cool, drier = [
+    cmd for cmd in quickstart_commands if "--topic 'greenhouse/#'" in cmd or 'publish_roof "$' in cmd
+]
+example = "Quickstart in the tomato greenhouse"
+exercise = [
+    paragraph("Start here to run the greenhouse on its own. MQTTMCP starts the bridge, which starts the app-server. The greenhouse uses a private profile and a local broker for its five output topics. Keep it isolated from equipment."),
+    paragraph("Use Linux, Bash, jq, OpenSSL and Python 3.11+. Put mqttbroker, mqttcli, agent-enabled mqttmcp, snodec-mcp-client, codex-bridge, codex and codex-ui on PATH. Start each shell beside bootstrap.sh in mqttmcp/bootstrap or the extracted ZIP root. Use free ports 18883 and 13337 and a fresh private directory."),
+    bash("Setup   /   once for MQTT Greenhouse", "./bootstrap.sh setup greenhouse/deployment.json"),
+    paragraph("Sign in to the private profile. Wait for the opening turn and saved ID. Skip setup on restart. Never repeat an uncertain creation."),
+    bash("Terminal 1   /   wait for the broker on 18883", "./bootstrap.sh mqttbroker greenhouse/deployment.json --verbose"),
+    bash("Terminal 2   /   wait for HTTP on 13337 and the Unix listener", "./bootstrap.sh mqttmcp greenhouse/deployment.json --verbose"),
+    bash("Back in setup   /   check the saved ID, binding and subscription", "./bootstrap.sh check greenhouse/deployment.json"),
+    bash("Terminal 3   /   select MQTT Greenhouse and compare its ID", "./bootstrap.sh codex-ui greenhouse/deployment.json"),
+    bash("Terminal 4   /   wait for the subscription grant", monitor),
+    paragraph("Compare greenhouse/assessment with greenhouse/shade/east/set and greenhouse/shade/west/set in percent closed, greenhouse/vent/roof/set in percent open and greenhouse/water/pot/set in mL."),
+    paragraph("Keep the subscriber open. Wait for five replies before the next reading. Never repeat an uncertain dose."),
+    paragraph("Four zeroes request open shades, a closed vent and no new water. Silence is different. No request proves a physical change."),
+]
+trials = [
+    bash("1   Setup shell   /   more east shade, vent 80, dose 50 mL at 24% soil", morning),
+    bash("2   Soil at 38%   /   keep east shade higher and vent 80, dose 0", recheck),
+    bash("3   Afternoon sun   /   more west shade, vent 80, dose 0", afternoon),
+    bash("4   Cloud cover   /   both shades 0, vent 80, dose 0", cloud),
+    bash("5   Air at 21 °C   /   humidity keeps the vent at 40", cool),
+    bash("6   Humidity at 72%   /   four explicit zeroes", drier),
+    block("note", "Finish the shift", "Claim control in CodexUI and ask why the pot received a request for 50 mL despite humid air. Ask for a reply without tools. Release control, then stop the UI, gateway, monitor and broker in that order."),
+]
+
+
 def make_pages(recipe):
     c = recipe["c"]
     name = c["key"]
-    mode = "Autonomous agent" if c["agent"] else "Ordinary MCP tools"
-    recipe["role"] = mode + "    /    MCP " + recipe["link"]["mcp"].upper()
-    recipe["variant"] = name.split("-", 1)[-1].upper()
-    if name != c["id"]:
-        recipe["role"] += "    /    " + recipe["variant"]
+    link = recipe["link"]
+    mcp = link["mcp"].upper()
+    recipe["mode"] = "Autonomous agent" if c["agent"] else "Ordinary MCP tools"
+    recipe["role"] = recipe["mode"] + "    /    MCP " + mcp
+    variant = {
+        "02.2": "MCP over " + mcp,
+        "06.1": link["frontLabel"] + (" with MCP over HTTPS" if c["https"] else ""),
+        "08.1": "App-server over " + link["providerLabel"],
+        "09.1": "Unit converter",
+    }.get(c["id"], "")
+    recipe["variant"] = variant.replace("WSS /", "Secure WebSocket /").replace("WS /", "WebSocket /")
     folder = c["directory"]
     files = recipe["files"]
     path = root + "/" + folder
@@ -92,7 +136,7 @@ def make_pages(recipe):
             + "MQTTMCP. Start with a broker on 127.0.0.1 port 1883. "
             + ("Install snodec-mcp-client for the HTTP check. " if c["http"] and not c["https"] else "")
             + ("The session client needs Python websockets with its sync API. " if c["number"] == "11" else "")
-            + "Check executable paths in setup.sh. The HTML generator lets you change them."
+            + "Check executable paths in deployment.json. The HTML generator lets you change them."
         ),
         bash("3.1   Setup terminal   /   once for this profile", "cd " + path + "\n./setup.sh"),
         paragraph(
@@ -117,7 +161,7 @@ def make_pages(recipe):
     settings = (terminals if separate else []) + [
         heading("5   Confirm the active conversation"),
         bash("Back in the setup terminal", "./check.sh"),
-        *[paragraph(row) for row in recipe["checks"]],
+        *[block("json", "Expected pressure conversion", row) if row == data["pressureReply"] else paragraph(row) for row in recipe["checks"]],
     ]
     if c["agent"] or separate:
         groups.append(
@@ -151,59 +195,43 @@ def make_pages(recipe):
             settings,
         )
     )
-    setup = files[folder + "/setup.sh"].strip()
-    first, registration = setup.split("activity='registering mqtt'")
-    groups.append(
-        (
-            "Setup commands and binding",
-            [
-                paragraph(
-                    "The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error."
-                ),
-                bash("setup.sh   /   profile and preparation", first.rstrip()),
-                paragraph(
-                    "prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in "
-                    + c["root"]
-                    + "/thread-id."
-                ),
-                paragraph(
-                    "For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation."
-                ),
-                block(
-                    "note",
-                    "Private files",
-                    "Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.",
-                ),
-            ],
-        )
-    )
-    runtime = [bash("setup.sh   /   finish registration", registration.strip())]
+    deployment = files[folder + "/deployment.json"].strip()
+    groups.append(("How the processes find each other", [
+        paragraph("Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio."),
+        block("json", "deployment.json   /   keep beside the numbered scripts", deployment),
+        paragraph("Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it."),
+    ]))
+    runtime = []
+    if c["agent"]:
+        runtime.extend([
+            paragraph("The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json."),
+            block("json", "agent.json   /   input for setup", files[folder + "/agent.json"].strip()),
+        ])
+        runtime.extend([
+            heading("Before sending the first reading"),
+            paragraph("After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation."),
+            paragraph("Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one."),
+        ])
+        groups.append(("How the observation reaches the conversation", runtime))
+        runtime = []
+    here = "../" * (len(folder.split("/")) + 1)
+    runtime.extend([
+        paragraph("Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once."),
+        bash("Setup", here + "bootstrap.sh setup deployment.json"),
+    ])
     for index, step in enumerate(recipe["steps"], 1):
-        body = step["body"]
-        if body.startswith("printf "):
-            body = body.split("\n", 1)[1]
-        item = bash("Terminal " + str(index) + "   /   " + step["file"], body)
-        if sum(len(b[2].splitlines()) + 4 for b in runtime) + len(body.splitlines()) > 49:
-            groups.append(("Registration and runtime commands", runtime))
-            runtime = []
-        runtime.append(item)
-    runtime.append(
-        paragraph(
-            "Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment."
-        )
-    )
-    groups.append(
-        (
-            "Runtime command lines"
-            if groups[-1][0] == "Registration and runtime commands"
-            else "Registration and runtime commands",
-            runtime,
-        )
-    )
+        runtime.append(bash("Terminal " + str(index) + "   /   " + step["file"], here + "bootstrap.sh " + step["role"] + " deployment.json"))
+    runtime.extend([
+        bash("Back in setup", here + "bootstrap.sh check deployment.json"),
+        paragraph("Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup."),
+        paragraph("For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn."),
+    ])
+    groups.append(("Launch directly with bootstrap.sh", runtime))
     recipe["groups"] = groups
 
 
 written = set()
+sections = []
 for recipe in recipes:
     config = recipe["c"]
     figure = out / "diagrams" / (config["key"] + ".png")
@@ -233,6 +261,14 @@ for recipe in recipes:
         else:
             assert target.read_text() == body
     make_pages(recipe)
+    sections.append(recipe)
+    if config["key"] == "09.1":
+        garden = dict(recipe, variant="Tomato greenhouse", groups=[
+            (example, exercise),
+            ("Morning watering and afternoon sun", trials[:3]),
+            ("Cloud cover, cooling and lower humidity", trials[3:]),
+        ])
+        sections.append(garden)
 
 
 def reference_pages():
@@ -282,6 +318,8 @@ def reference_pages():
             )
         elif part.startswith("|"):
             skill.append(block("text", "Conversions", part))
+        elif part.startswith("```json"):
+            skill.append(block("json", "Reply payload", part.removeprefix("```json\n").removesuffix("\n```")))
         else:
             skill.append(paragraph(part.strip("# \n")))
     skill.extend(
@@ -316,35 +354,31 @@ def reference_pages():
         block(
             "note",
             "Keep credentials private",
-            "For MQTT credentials set the path to a private SNode.C configuration file containing only session credentials. The command log records the path. Do not put secret values in instructions, commands or the ZIP.",
+            "For MQTT credentials set the path to a private SNode.C configuration file containing only session credentials. Verbose output displays the path. Do not put secret values in instructions, commands or the ZIP.",
         ),
     ]
     transport = [
         heading("Frontend and provider listeners"),
         paragraph(
-            "Choose 06.1 for TCP, TLS, WS and WSS bridge examples on IPv4 or IPv6. In 08.1 the provider examples use WS on port 4500. HTTPS is shown in 02.2 and 06.1. Use Connections and TLS in the HTML edition to combine supported links. Loopback listeners keep these desktop examples local."
+            "Choose 6.1 for TCP, TLS, WS and WSS bridge examples on IPv4 or IPv6. In 8.1 the provider examples use WS on port 4500. HTTPS is shown in 2.2 and 6.1. Use Connections and TLS in the HTML edition to combine supported links. Loopback listeners keep these desktop examples local."
         ),
         paragraph(
             "The bridge listener is shared by the connecting frontends. When a frontend owns the bridge it uses stdio. Other clients still need a separate socket. An independent app-server listens for the bridge over WebSocket. A bridge-owned app-server uses stdio."
         ),
         heading("Observe from a terminal"),
         paragraph(
-            "This example joins the 06.1 Unix bridge after setup. Run the Bash block, then type the commands at the controller prompt. Stay an observer to leave interactive control available."
+            "To join the 6.1 Unix bridge with a terminal client, add an empty controller object to a copy of the deployment. Set its command if the controller is outside PATH. Start it alongside the UI and stay an observer."
         ),
         bash(
-            "Bash   /   print the saved ID and connect to the bridge",
-            "source "
-            + next(r["c"]["root"] for r in recipes if r["c"]["key"] == "06.1")
-            + "/env.bash\n"
-            + "printf 'threads\\nread %s\\n' \"$THREAD_ID\"\n"
-            + '/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-controller \\\n  --config-file /dev/null codex-controller-unix remote --sun-path "$BRIDGE_SOCKET"',
+            "From scenarios/06/agent   /   keep the copy beside the original",
+            "set -C\njq -S --indent 4 '.controller={}' deployment.json > desk.json\n../../../bootstrap.sh controller desk.json",
         ),
         paragraph(
-            "For IP use the same remote and tls arguments as in the matching CodexUI example. Replace the codex-ui instance prefix with codex-controller and keep the same WebSocket endpoint."
+            "For a network listener the launcher selects the matching controller transport, trust and WebSocket endpoint. The same bridge can serve several observers."
         ),
         heading("Other launch paths"),
         paragraph(
-            "The separate bootstrap.sh role launcher reads deployment.json. It can start one configured role at a time. The numbered recipes also cover a UI or an MQTTMCP that owns the bridge. Inspect a role without starting it as follows."
+            "Every numbered terminal uses bootstrap.sh with the deployment file beside the script. To see the native command without starting a second process, preview one role. A child bridge identifies its parent. Preview the parent to see the child command."
         ),
         bash(
             "Preview a role",
@@ -396,21 +430,23 @@ def reference_pages():
 reference = {
     "c": {"number": "Ref", "key": "Reference", "id": "Reference", "title": "Operator reference"},
     "role": "Operator reference",
+    "variant": "",
     "groups": reference_pages(),
 }
-paper(recipes, reference, out / (stem + ".pdf"))
+sections.append(reference)
+paper(sections, out / (stem + ".pdf"))
 
 
-def markdown(name, blocks):
-    parts = ["### " + name]
+def markdown(name, blocks, level="###"):
+    parts = [level + " " + name]
     for kind, title, text in blocks:
         if kind == "fig":
-            parts[0] = "### 1   Launch diagram"
+            parts[0] = level + " 1   Launch diagram"
             parts.append("![Launch diagram](diagrams/" + recipe["c"]["key"] + ".png)")
         elif kind == "p":
             parts.append(title)
         elif kind == "heading":
-            parts.append("#### " + title)
+            parts.append(level + "# " + title)
         elif kind in ("intro", "note", "warn"):
             parts.append("**" + title + "**\n\n" + text)
         else:
@@ -422,17 +458,20 @@ def markdown(name, blocks):
 intro = [
     "# MQTTMCP bootstrap",
     "[Interactive guide and script generator](" + stem + ".html) · [A4 guide](" + stem + ".pdf)",
-    "Choose a topology and mode. Each .1 section runs the autonomous agent. Each .2 section provides ordinary MCP tools. Transport examples stay with their parent sections. Use the scripts from the checkout or extract the guide ZIP and open scenarios/.",
+    "For the [Greenhouse Quickstart](#quickstart-in-the-tomato-greenhouse), use the dedicated 9.1 example. Its local broker, profile, instructions and grants are included in the ZIP under `greenhouse/`.",
+    "Choose a topology, mode, application and transport. Each .1 section runs the autonomous agent. Each .2 section provides ordinary MCP tools. Transport examples stay with their parent sections. Use the scripts from the checkout or extract the guide ZIP and open scenarios/.",
 ]
 index = []
 readme = [
     "# MQTTMCP bootstrap scenarios",
     "[Interactive guide and script generator](MQTTMCP-bootstrap.html) · [PDF](MQTTMCP-bootstrap.pdf) · [Markdown](MQTTMCP-bootstrap.md) · [Download all scripts and guides](MQTTMCP-bootstrap.zip)",
-    "Download the HTML file and open it locally. Select the topology and mode, then choose **Generate scripts** to edit the settings and instructions. The browser builds a ZIP offline. In the checkout you can run the defaults directly.",
+    "Every numbered script passes a role and its deployment.json to the same bootstrap.sh. Use --dry-run for a preview or --verbose for a traced start. Download the HTML file and open it locally. Select topology, mode, application and transport, then choose **Generate scripts** to edit the settings and instructions. The browser builds a ZIP offline. In the checkout you can run the defaults directly.",
+    "## Greenhouse Quickstart · 9.1",
+    "Follow [the day in the tomato greenhouse](../quickstart.md) or go straight to the [9.1 greenhouse commands](MQTTMCP-bootstrap.md#quickstart-in-the-tomato-greenhouse). Choose topology 9 and **Tomato greenhouse** under Application example or [open it directly](MQTTMCP-bootstrap.html#09.1-greenhouse). Generate scripts to customize the download. The [deployment](../../bootstrap/greenhouse/deployment.json) uses the same launch order as 9.1 and adds its own broker on 18883. Its saved conversation, port 13337 and five exact output topics are separate from the unit converter.",
     "## Start one scenario",
-    "Use Linux desktop Bash, Python 3.11+, jq, OpenSSL and an existing MQTT broker on 127.0.0.1 port 1883. Check the executable paths in setup.sh. Use snodec-mcp-client for the HTTP check and Python websockets with its sync API for the optional session client in 11.1.",
+    "Use Linux desktop Bash, Python 3.11+, jq, OpenSSL and an existing MQTT broker on 127.0.0.1 port 1883. Check the executable paths in deployment.json. Use snodec-mcp-client for the HTTP check and Python websockets with its sync API for the optional session client in 11.1.",
     "Run setup.sh once. It creates a private profile, signs in, sends one opening turn, saves the new thread ID and registers mqtt. The first turn says Ready without publishing. For device login use --device-auth. Never repeat an uncertain thread creation. Keep the saved directory and skip setup on restart.",
-    "For example, in **09.1** MQTTMCP starts the bridge and the bridge starts the app-server. In the setup terminal run",
+    "For example, in **9.1** MQTTMCP starts the bridge and the bridge starts the app-server. In the setup terminal run",
     "```bash\ncd " + root + "/09/agent\n./setup.sh\n```",
     "In terminal 1 run",
     "```bash\n" + root + "/09/agent/01-mqttmcp.sh\n```",
@@ -440,64 +479,55 @@ readme = [
     "```bash\n" + root + "/09/agent/02-codex-ui.sh\n```",
     "Run `./check.sh` in the setup terminal. Right-click **MQTT 09.1** in CodexUI, choose **Copy thread ID** and compare it with the saved ID. Select that row. Claim control to answer prompts while MQTTMCP runs. Verify the broker and subscription as well as agent.controller, providerReady, bindingReady and agent.conversation.",
     "## What triggers a reply",
-    "In **.1** the agent starts turns for eligible observations on `test/in/#`. The server allows publication only on `test/out/#` and the private profile preapproves mqtt_publish. Reserve both trees for the example. Several sessions on the same filter can each answer. The model chooses the tool call. Confirm the actual result in the conversation and on the broker.",
-    'Subscribe to `test/out/#` first. Publish `705 kPa` to `test/in/line1/pressure` at QoS 1 without retain. Look for `{"reading":"705 kPa","equivalent":"7.05 bar"}` on `test/out/line1/pressure`. The [skill](../../bootstrap/scenarios/common/agent/SKILL.md) also covers temperature and voltage. Invalid readings should get an explanation without a publication.',
-    "In **.2** publish to `test/in`, then ask CodexUI to use mqtt_peek with that filter. Ordinary tools grant no publication rights. Chapters 09 to 11 require the agent to start the bridge.",
+    "In the default **.1** scripts the agent starts turns for eligible observations on `test/in/#`. The server allows publication only on `test/out/#` and the private profile preapproves mqtt_publish. Reserve both trees for the example. Several sessions on the same filter can each answer. The model chooses the tool call. Confirm the actual result in the conversation and on the broker.",
+    "Subscribe to `test/out/#` first. Publish `705 kPa` to `test/in/line1/pressure` at QoS 1 without retain. Compare the reply on `test/out/line1/pressure` with this example.",
+    "```json\n" + data["pressureReply"] + "\n```",
+    "The [skill](../../bootstrap/scenarios/common/agent/SKILL.md) also covers temperature and voltage. Invalid readings should get an explanation without a publication.",
+    "In **.2** publish to `test/in`, then ask CodexUI to use mqtt_peek with that filter. Ordinary tools grant no publication rights. Chapters 9 to 11 require the agent to start the bridge.",
     "## Terminal order",
     "Use one foreground terminal per numbered script. Wait for the listener before starting its client. For MCP over stdio let the app-server launch its child. In 11.1 run the session client only if the provider has yet to open the saved conversation. Stop in reverse order.",
     "| Topology and mode | Setup | Runtime terminals in order | Inspect |\n|---|---|---|---|",
 ]
 guide = []
 commands = []
-for recipe in recipes + [reference]:
+for recipe in sections:
     c = recipe["c"]
     name = c["key"]
-    title = name + " · " + c["title"]
-    link = "start-" + name.replace(".", "-")
-    index.append("- [" + title + "](#" + link + ")")
-    head = '<a id="' + link + '"></a>\n\n## ' + title + "\n\n**" + recipe["role"] + "**"
+    link = "start-" + name.replace(".", "-") + ("-greenhouse" if recipe is garden else "")
+    variant = recipe["variant"]
+    head = ""
+    if name == c["id"] and recipe is not garden:
+        title = name.removeprefix("0") + " · " + c["title"]
+        index.append(f"- [{title}](#{link})")
+        head = f'<a id="{link}"></a>\n\n## {title}\n\n'
+        link += "-default"
+    if variant:
+        index.append(f"  - [{variant}](#{link})")
+        head += f'<a id="{link}"></a>\n\n### {name.removeprefix("0")} · {variant}\n\n'
+    head += "**" + recipe["role"] + "**"
     guide.append(head)
     commands.append(head)
-    for pos, (section, blocks) in enumerate(recipe["groups"]):
-        if recipe is reference or section not in (
-            "Setup commands and binding",
-            "Registration and runtime commands",
-            "Runtime command lines",
+    for section, blocks in recipe["groups"]:
+        content = markdown(section, blocks, "####" if variant else "###")
+        guide.append(content)
+        if section not in (
+            "Verify the conversation and the reply",
+            "Review the instructions and first turn",
+            "Verify the result and review the first turn",
         ):
-            guide.append(markdown(section, blocks))
-        if (
-            recipe is reference
-            or pos == 0
-            or section
-            in (
-                "Runtime terminals and verification",
-                "Setup commands and binding",
-                "Registration and runtime commands",
-                "Runtime command lines",
-            )
-        ):
-            commands.append(markdown(section, blocks))
-    if recipe is not reference:
-        folder = "../../bootstrap/scenarios/" + c["directory"]
-        order = " → ".join("[" + s["file"] + "](" + folder + "/" + s["file"] + ")" for s in recipe["steps"])
-        readme[-1] += (
-            "\n| ["
-            + name
-            + "]("
-            + folder
-            + "/) | [setup]("
-            + folder
-            + "/setup.sh) | "
-            + order
-            + " | [check]("
-            + folder
-            + "/check.sh) |"
-        )
+            commands.append(content)
+
+for recipe in recipes:
+    folder = "../../bootstrap/scenarios/" + recipe["c"]["directory"]
+    name = recipe["c"]["key"].removeprefix("0")
+    order = " → ".join(f"[{step['file']}]({folder}/{step['file']})" for step in recipe["steps"])
+    readme[-1] += f"\n| [{name}]({folder}/) | [setup]({folder}/setup.sh) | {order} | [check]({folder}/check.sh) |"
+
 readme.extend(
     [
         "## Profiles and control",
-        "The scripts use the desktop builds shown in setup.sh. Private state goes into `/home/voc/projects/snodec/build/codex/mqttsuite/operator/` under the numbered mode and optional transport suffix. Profiles created under the old names stay untouched. To keep an existing conversation, select **Use an existing conversation** in the HTML generator. It requires a dedicated signed-in profile with no mqtt registration and checks the saved ID and workspace.",
-        "The agent recipes enable shared control. In 01.1, 03.1, 05.1 and 07.1 claim control in CodexUI and select the row to resume. You can keep control while the agent runs. Check each request before answering. Release control when you leave. Without an interactive owner the bridge refuses prompts. For ordinary tools retain control in CodexUI. Confirm coverage with mqtt_status and mqtt_subscriptions on the same server. A readiness file only confirms the agent binding.",
+        "Scenario 9.1 uses folder 09/agent and the saved name MQTT 09.1. The scripts use the desktop builds shown in deployment.json. Private state goes into `/home/voc/projects/snodec/build/codex/mqttsuite/operator/` under the numbered mode and optional transport suffix. To keep an existing conversation, select **Use an existing conversation** in the HTML generator. It requires a dedicated signed-in profile with no mqtt registration and checks the saved ID and workspace.",
+        "The agent recipes enable shared control. In 1.1, 3.1, 5.1 and 7.1 claim control in CodexUI and select the row to resume. You can keep control while the agent runs. Check each request before answering. Release control when you leave. Without an interactive owner the bridge refuses prompts. For ordinary tools retain control in CodexUI. Confirm coverage with mqtt_status and mqtt_subscriptions on the same server. A readiness file only confirms the agent binding.",
         "For secure local links setup creates and verifies a 30-day server certificate covering localhost, 127.0.0.1 and ::1. The default broker still uses plain MQTT. Loopback ports are 3337 for HTTP, 3338 for HTTPS, 4600 for IP frontends and 4500 for IP providers.",
         "See [Rebuild all five guides](../README.md#rebuild-all-five-guides) for the documentation sources and build command.",
     ]
@@ -522,11 +552,30 @@ readme.extend(
     )
     + "\n"
 )
-with zipfile.ZipFile(out / (stem + ".zip"), "w") as archive:
-    publications = [out / (stem + ext) for ext in (".pdf", ".html", ".md")]
-    publications.append(out / "MQTTMCP-command-lines.md")
-    for path in publications + [r["fig"] for r in recipes] + sorted(written):
-        # Fix archive metadata so regeneration is independent of time and umask.
-        entry = zipfile.ZipInfo(path.relative_to(out).as_posix())
-        entry.external_attr = (0o100755 if path.suffix == ".sh" else 0o100644) << 16
-        archive.writestr(entry, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+
+
+def package(destination, files):
+    # Fixed archive metadata keeps the downloads independent of date and umask.
+    with zipfile.ZipFile(destination, "w") as archive:
+        for name, body in {**launcher, **greenhouse, **files}.items():
+            entry = zipfile.ZipInfo(name)
+            entry.external_attr = (0o100755 if name.endswith(".sh") else 0o100644) << 16
+            archive.writestr(entry, body, compress_type=zipfile.ZIP_DEFLATED)
+
+
+# The interactive recipe consumes the same instructions and readings as the printed exercise.
+garden_files = {Path(name).name: body.decode() for name, body in greenhouse.items()}
+garden_data = {
+    "plan": json.loads(garden_files.pop("deployment.json")),
+    "agent": json.loads(garden_files.pop("agent.json")),
+    "files": garden_files,
+    "checks": [part for kind, title, value in exercise[8:] + trials for part in (title, value) if part],
+}
+html = html.replace("/* EXAMPLE */", "const garden = " + json.dumps(garden_data, ensure_ascii=False).replace("</", "<\\/") + ";")
+(out / (stem + ".html")).write_text(html)
+publications = [out / (stem + ext) for ext in (".pdf", ".html", ".md")]
+publications.append(out / "MQTTMCP-command-lines.md")
+package(out / (stem + ".zip"), {
+    path.relative_to(out).as_posix(): path.read_bytes()
+    for path in publications + [r["fig"] for r in recipes] + sorted(written)
+})

@@ -1,15 +1,12 @@
 {
-    "mqttbroker": {},
-
-    "mqttmcp": {
-        "transport": "stdio"
-    },
-
     "app-server": {
         "transport": "stdio"
     },
-
     "bridge": {
+        "transport": "stdio"
+    },
+    "mqttbroker": {},
+    "mqttmcp": {
         "transport": "stdio"
     }
 }

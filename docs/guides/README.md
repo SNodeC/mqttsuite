@@ -1,5 +1,3 @@
-<a id="banner"></a>
-
 <!-- snodec:begin page-header -->
 <a id="banner"></a><a id="page-overview"></a>
 <p><picture><source media="(max-width: 640px)" srcset="../media/nav/banner-guides-compact.svg"><img src="../media/nav/banner-guides.svg" alt="MQTTSuite — Guides" width="100%"></picture></p>
@@ -8,15 +6,14 @@
 
 # Guides
 
-Guides for building, deploying, bridging, mapping, storing and using MCP with MQTTSuite.
+Choose a task below. For individual settings, worked examples and PDF editions open the [application handbooks](../README.md#application-handbooks).
 
 ## Sections
 
 <!-- snodec:begin section-pages -->
-- [Connect two brokers](bridging.md#banner)
 - [Build and install MQTTSuite from source](build-from-source.md#banner)
 - [Configure and deploy MQTTSuite](deployment.md#banner)
-- [MQTTMCP guides and references](../../mqttmcp/docs/README.md)
-- [Map messages into the form your application needs](mapping.md#banner)
-- [Persist messages and project useful fields](storage.md#banner)
+- [Install signed packages](packages.md#banner)
+- [Develop, test and rebuild the guides](development.md#banner)
+- [A day in Mara’s tomato greenhouse](greenhouse.md#banner)
 <!-- snodec:end section-pages -->

@@ -1,10 +1,14 @@
 """Offline regression checks for the bootstrap guide. Run with Python 3 and Node.js."""
 
 import json
+import shlex
 import subprocess
+import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+
+from jsonschema import Draft202012Validator
 
 MQTTMCP = Path(__file__).resolve().parents[1] / "mqttmcp"
 GUIDE = MQTTMCP / "docs/bootstrap"
@@ -13,6 +17,7 @@ SCENARIOS = MQTTMCP / "bootstrap/scenarios"
 
 class StartupScripts(unittest.TestCase):
     def test_published_scenarios(self):
+        self.validator = Draft202012Validator(json.loads((SCENARIOS.parent / "deployment.schema.json").read_text()))
         setups = list(SCENARIOS.glob("**/setup.sh"))
         self.assertEqual(len(setups), 31)
         with zipfile.ZipFile(GUIDE / "MQTTMCP-bootstrap.zip") as bundle:
@@ -25,19 +30,92 @@ class StartupScripts(unittest.TestCase):
                     terminals = sorted(setup.parent.glob("[0-9]*.sh"))
                     self.assertEqual(terminals[-1].name[3:], "codex-ui.sh")
                     self.assertEqual([int(f.name[:2]) for f in terminals], list(range(1, len(terminals) + 1)))
-                    script = "\n".join(f.read_text() for f in files)
-                    self.assertEqual(script.count("--agent-config"), int(agent))
-                    self.assertEqual(script.count("--bridge-shared-control=true"), int(agent))
-                    self.assertEqual(script.count("--allow-publish"), int(agent))
-                    self.assertEqual("--subscribe 'test/in'" in script, not agent)
-                    self.assertEqual(script.count("--transport stdio") + script.count("mcp add mqtt --url"), 1)
-                    self.assertEqual(
-                        "--transport stdio" in script, not any(f.name.endswith("-mqttmcp.sh") for f in files)
-                    )
-                    for file in files:
+                    description = setup.with_name("deployment.json")
+                    plan = json.loads(description.read_text())
+                    self.validator.validate(plan)
+                    commands = [subprocess.check_output([file, "--dry-run"], text=True)
+                                for file in [setup, *terminals]]
+                    words = [shlex.split(line) for output in commands for line in output.splitlines()]
+                    native = [word for line in words for word in line]
+                    self.assertEqual(native.count("--agent-config"), int(agent))
+                    self.assertEqual(sum("--bridge-shared-control=true" in word for word in native), int(agent))
+                    self.assertEqual(native.count("--allow-publish=test/out/#"), int(agent))
+                    self.assertEqual("--subscribe=test/in" in native, not agent)
+                    self.assertEqual(native.count("--url") + sum(native[i:i+2] == ["--transport", "stdio"] for i in range(len(native))), 1)
+                    self.assertEqual("--url" in native, any(f.name.endswith("-mqttmcp.sh") for f in files))
+                    self.assertIn(plan["codex-ui"]["command"], words[-1])
+                    if agent:
+                        self.assertEqual(json.loads(setup.with_name("agent.json").read_text())["allowSubscribe"], ["test/in/#"])
+                    for file in files + [description] + ([setup.with_name("agent.json")] if agent else []):
                         name = "scenarios/" + file.relative_to(SCENARIOS).as_posix()
                         self.assertEqual(bundle.read(name), file.read_bytes())
-                        self.assertTrue(bundle.getinfo(name).external_attr >> 16 & 0o111)
+                        if file.suffix == ".sh":
+                            self.assertTrue(bundle.getinfo(name).external_attr >> 16 & 0o111)
+            for name in ("bootstrap.sh", "deployment.jq", "deployment.schema.json"):
+                self.assertEqual(bundle.read(name), (SCENARIOS.parent / name).read_bytes())
+
+    def test_greenhouse_quickstart(self):
+        plan = SCENARIOS.parent / "greenhouse/deployment.json"
+        preview = subprocess.check_output([SCENARIOS.parent / "bootstrap.sh", "mqttmcp", plan, "--dry-run"], text=True)
+        topics = [arg.split("=", 1)[1] for arg in shlex.split(preview) if arg.startswith("--allow-publish=")]
+        self.assertCountEqual(topics, [
+            "greenhouse/assessment",
+            "greenhouse/shade/east/set",
+            "greenhouse/shade/west/set",
+            "greenhouse/vent/roof/set",
+            "greenhouse/water/pot/set",
+        ])
+
+        with zipfile.ZipFile(GUIDE / "MQTTMCP-bootstrap.zip") as bundle:
+            for name in ("deployment.json", "agent.json", "mqttbroker.conf", "mqttmcp.conf", "base.md",
+                         "developer.md", "AGENTS.md", "SKILL.md", "first-turn.md"):
+                with self.subTest(file=name):
+                    self.assertEqual(bundle.read("greenhouse/" + name), plan.with_name(name).read_bytes())
+
+    def test_interactive_application_examples(self):
+        html = (GUIDE / "MQTTMCP-bootstrap.html").read_text()
+        program = html.split("<script>", 1)[1].split("const byId =", 1)[0]
+        checks = r"""
+const assert = require("node:assert/strict");
+const unit = defaults("09.1");
+const tomato = defaults("09.1", "", "greenhouse");
+assert.notEqual(unit.key, tomato.key);
+assert.notEqual(unit.root, tomato.root);
+assert.equal(unit.output, "test/out/#");
+assert.deepEqual(problems(tomato), []);
+const simulation = makeRecipe(tomato);
+assert.deepEqual(simulation.order.map(step => step.file),
+    ["01-mqttbroker.sh", "02-mqttmcp.sh", "check.sh", "03-codex-ui.sh"]);
+assert.ok(!checkGuide(unit).join("\n").includes("greenhouse/"));
+assert.ok(checkGuide(tomato).join("\n").includes("publish_roof"));
+tomato.port = 28883;
+tomato.mqtts = true;
+assert.ok(problems(tomato).length);
+tomato.brokerConfig = "/private/broker.conf";
+assert.deepEqual(problems(tomato), []);
+const tls = checkGuide(tomato).filter(row => row.includes("mqttcli "));
+assert.equal(tls.length, 2);
+console.log(JSON.stringify({files:simulation.files, tls}));
+"""
+        result = json.loads(subprocess.check_output(["node"], input=program + checks, text=True))
+        files = result["files"]
+        sample = SCENARIOS.parent / "greenhouse"
+        plan = json.loads(files["09/agent/greenhouse/deployment.json"])
+        expected = json.loads((sample / "deployment.json").read_text())
+        Draft202012Validator(json.loads((SCENARIOS.parent / "deployment.schema.json").read_text())).validate(plan)
+        self.assertEqual(plan["mqttbroker"]["port"], expected["mqttbroker"]["port"])
+        self.assertEqual(plan["mqttmcp"]["mcp"]["allow-publish"], expected["mqttmcp"]["mcp"]["allow-publish"])
+        self.assertEqual(plan["mqttmcp"]["session"]["client-id"], "greenhouse-agent")
+        agent = json.loads(files["09/agent/greenhouse/agent.json"])
+        self.assertEqual(agent["allowSubscribe"], ["greenhouse/measurements"])
+        for name in ("base.md", "developer.md", "AGENTS.md", "SKILL.md", "first-turn.md"):
+            self.assertEqual(files["common/greenhouse/" + name].strip(), (sample / name).read_text().strip())
+        for command in result["tls"]:
+            subprocess.run(["bash", "-n"], input=command, text=True, check=True)
+            words = shlex.split(command.replace("\\\n", " "))
+            self.assertIn("in-mqtts", words)
+            self.assertEqual(words[words.index("--port") + 1], "28883")
+            self.assertEqual(words[words.index("--sni") + 1:words.index("--sni") + 3], ["localhost", "session"])
 
     def test_generated_settings(self):
         common = SCENARIOS / "common"
@@ -69,23 +147,31 @@ assert.equal(result.files["common/agent/first-turn.md"],config.edits["first-turn
 assert.equal(result.files["common/agent/developer.md"],config.edits["developer.md"]);
 assert.deepEqual(result.steps.map(s => s.file),
     ["01-mqttmcp.sh","02-app-server.sh","03-codex-bridge.sh","04-codex-ui.sh"]);
-const setup = result.files["08/agent/setup.sh"];
-const agent = JSON.parse(setup.split("<<'JSON'\n")[1].split("\nJSON")[0]);
+const plan = JSON.parse(result.files["08/agent/deployment.json"]);
+const agent = JSON.parse(result.files["08/agent/agent.json"]);
 assert.deepEqual(agent.allowSubscribe,["factory/+/reading","other/#"]);
-assert.equal(agent.transport,"wss6");
-assert.equal(agent.endpoint,"/sample");
-assert.match(setup,/issue_certificate/);
-assert.match(result.steps[0].body,/agent-wss6/);
-assert.match(result.steps[1].body,/ws:\/\/127\.0\.0\.1:4500/);
-assert.match(result.steps[2].body,/codex-bridge-wss-ipv6/);
-assert.match(result.steps[2].body,/--bridge-shared-control=true/);
-assert.match(result.steps[3].body,/Claim control/);
-assert.match(result.steps[3].body,/codex-ui-wss-ipv6/);
+assert.equal(plan.bridge.endpoint,"/sample");
+assert.equal(plan.mqttmcp.security,"tls");
+assert.ok(result.selection.includes("Claim control"));
+console.log(JSON.stringify(plan));
 config.existing = true;
 assert.ok(problems(config).length);
 assert.deepEqual(makeRecipe(config).texts,{});
 """
-        subprocess.run(["node"], input=program + checks, text=True, check=True)
+        output = subprocess.check_output(["node"], input=program + checks, text=True)
+        with tempfile.TemporaryDirectory() as directory:
+            deployment = Path(directory) / "deployment.json"
+            deployment.write_text(output)
+
+            def preview(role):
+                return subprocess.check_output([SCENARIOS.parent / "bootstrap.sh", role, deployment, "--dry-run"], text=True)
+
+            self.assertIn("agent-wss6", preview("mqttmcp"))
+            self.assertIn("ws://127.0.0.1:4500", preview("app-server"))
+            bridge = preview("bridge")
+            self.assertIn("codex-bridge-wss-ipv6", bridge)
+            self.assertIn("--bridge-shared-control=true", bridge)
+            self.assertIn("codex-ui-wss-ipv6", preview("codex-ui"))
 
 
 if __name__ == "__main__":

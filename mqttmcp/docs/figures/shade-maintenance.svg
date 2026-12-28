@@ -12,40 +12,38 @@
   <defs>
     <path id="lock" d="M-10-1H10V12H-10ZM-6-1V-7A6 6 0 0 1 6-7V-1M0 4V7" fill="none" stroke="currentColor" stroke-width="2.1"/>
     <path id="shade" d="M-11-12H11V12H-11ZM-11-6H11M-11 0H11M-11 6H11" fill="none" stroke="currentColor" stroke-width="2.1"/>
-    <!-- Both bays share one ridge. The sloping surface has a length of 100 local units. -->
+    <g id="plant">
+      <path class="soil" d="M-16 0H16L12 16H-12Z"/>
+      <rect x="-19" y="-3" width="38" height="5" rx="1" class="amber"/>
+      <path class="line" d="M0-2V-30"/>
+      <path class="leaf" d="M0-8Q-21-9-20-25Q-4-24 0-8Z"/>
+      <path class="green" d="M0-16Q2-31 19-33Q16-16 0-16ZM0-24Q-8-31-5-40Q7-36 0-24Z"/>
+    </g>
+    <g id="sun">
+      <circle r="13" class="cream"/>
+      <path d="M-19 0H-25M19 0H25M0-19V-25M0 19V25M-13-13L-18-18M13 13L18 18M-13 13L-18 18M13-13L18-18" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      <circle r="12" stroke="currentColor" stroke-width="2" fill="none"/>
+    </g>
+    <path id="cloud" d="M-19 10A10 10 0 0 1-19-10A15 15 0 0 1 9-12A12 12 0 0 1 16-8A9 9 0 0 1 17 10Z" class="sky" style="stroke:#546e88;stroke-width:2.5"/>
     <g id="greenhouse">
-      <path d="M12 138L32 78H172L188 138V184H12Z" class="sky"/>
-      <path d="M152 138L172 78L188 138V184H152Z" class="aqua"/>
-      <path class="rule" d="M47 138V184M117 138V184M12 161H188"/>
-      <path class="line" d="M12 138H188V184H12ZM82 138V184M152 184V138L172 78L188 138M172 78V184"/>
-      <path d="M13 180Q42 171 70 179T126 179T151 179V183H13Z" class="mint"/>
-      <g class="green">
-        <defs><path id="seedling" d="M0 181V170Q-14 170-14 157Q-3 157 0 168Q3 151 15 153Q16 166 2 170V181Z"/></defs>
-        <use xlink:href="#seedling" x="30"/>
-        <use xlink:href="#seedling" x="65"/>
-        <use xlink:href="#seedling" x="100"/>
-        <use xlink:href="#seedling" x="135"/>
+      <path d="M56 265V154L274 86M326 86L544 154V265H56M56 154H544M300 154V265" class="line" style="stroke-width:5"/>
+      <use xlink:href="#plant" transform="translate(98 241) scale(1.33)"/>
+      <use xlink:href="#plant" transform="translate(173 241) scale(1.28)"/>
+      <use xlink:href="#plant" transform="translate(244 241) scale(1.3)"/>
+      <use xlink:href="#plant" transform="translate(346 241) scale(1.25)"/>
+      <use xlink:href="#plant" transform="translate(419 241) scale(1.3)"/>
+      <use xlink:href="#plant" transform="translate(510 241) scale(1.21)"/>
+      <path d="M540 170H483V191" class="blue" stroke="currentColor" style="fill:none;stroke-width:6"/>
+      <path d="M483 220L493 246" class="blue" stroke="currentColor" stroke-width="2.5"/>
+      <rect x="467" y="215" width="87" height="58" rx="10" class="rule dash" style="stroke:#105da9;stroke-width:3"/>
+      <path d="M274 86V62L300 55L326 62V86Z" class="aqua"/>
+      <path d="M274 86V62M326 86V62M265 65L300 55L335 65" class="teal" stroke="currentColor" style="fill:none;stroke-width:7"/>
+      <g class="plum">
+        <circle cx="263" cy="80" r="8"/>
+        <circle cx="337" cy="80" r="8"/>
+        <circle cx="263" cy="80" r="3" class="white"/>
+        <circle cx="337" cy="80" r="3" class="white"/>
       </g>
-    </g>
-    <g id="roof">
-      <rect width="140" height="100" class="sky"/>
-      <path class="line" opacity=".32" d="M35 0V100M105 0V100M0 50H140"/>
-    </g>
-    <g id="shade-80">
-      <rect width="70" height="80" class="cream"/>
-      <path class="amber" opacity=".8" d="M0 0H70V8H0ZM0 16H70V24H0ZM0 32H70V40H0ZM0 48H70V56H0ZM0 64H70V72H0Z"/>
-      <path class="line" d="M0 80H70"/>
-    </g>
-    <g id="shade-15">
-      <rect width="70" height="15" class="cream"/>
-      <rect width="70" height="8" class="amber" opacity=".8"/>
-      <path class="line" d="M0 15H70"/>
-    </g>
-    <g id="frame">
-      <path class="line" d="M12 138L32 78H172L152 138ZM102 78L82 138"/>
-      <path class="line" d="M31 78H173" style="stroke-width:4"/>
-      <text x="54" y="209" class="b" text-anchor="middle">East</text>
-      <text x="145" y="209" class="b" text-anchor="middle">West</text>
     </g>
   </defs>
   <rect x="0" y="0" width="600" height="541" rx="12" class="paper"/>
@@ -53,13 +51,16 @@
     <rect x="6" y="6" width="188" height="270" rx="8" class="white"/>
     <text x="100" y="33" class="blue big" text-anchor="middle">Sunny</text>
     <text x="100" y="57" class="soft sm" text-anchor="middle">Normal operation</text>
-    <use xlink:href="#greenhouse"/>
-    <g transform="matrix(1 0 -.2 .6 32 78)">
-      <use xlink:href="#roof"/>
-      <use xlink:href="#shade-15"/>
-      <use xlink:href="#shade-80" x="70"/>
+    <use xlink:href="#sun" transform="translate(163 93) scale(.67)" class="amber"/>
+    <g transform="translate(-2 89) scale(.34)">
+      <path d="M56 265V154L274 86H326L544 154V265Z" class="sky"/>
+      <path d="M300 265V86H326L544 154V265Z" class="cream"/>
+      <path d="M263 80L233 89.375" class="plum" stroke="currentColor" style="fill:none;stroke-width:11;stroke-linecap:butt"/>
+      <path d="M337 80L497 130" class="plum" stroke="currentColor" style="fill:none;stroke-width:11;stroke-linecap:butt"/>
+      <use xlink:href="#greenhouse"/>
     </g>
-    <use xlink:href="#frame"/>
+    <text x="57" y="209" class="b" text-anchor="middle">East</text>
+    <text x="143" y="209" class="b" text-anchor="middle">West</text>
     <rect x="16" y="224" width="77" height="34" rx="7" class="lilac"/>
     <text x="54.5" y="247" class="plum big" text-anchor="middle">15</text>
     <rect x="106" y="224" width="77" height="34" rx="7" class="lilac"/>
@@ -69,11 +70,13 @@
     <rect x="6" y="6" width="188" height="270" rx="8" class="white"/>
     <text x="100" y="33" class="blue big" text-anchor="middle">Overcast</text>
     <text x="100" y="57" class="soft sm" text-anchor="middle">Normal operation</text>
-    <use xlink:href="#greenhouse"/>
-    <g transform="matrix(1 0 -.2 .6 32 78)">
-      <use xlink:href="#roof"/>
+    <use xlink:href="#cloud" transform="translate(145 93) scale(.76)"/>
+    <g transform="translate(-2 89) scale(.34)">
+      <path d="M56 265V154L274 86H326L544 154V265Z" class="sky"/>
+      <use xlink:href="#greenhouse"/>
     </g>
-    <use xlink:href="#frame"/>
+    <text x="57" y="209" class="b" text-anchor="middle">East</text>
+    <text x="143" y="209" class="b" text-anchor="middle">West</text>
     <rect x="16" y="224" width="77" height="34" rx="7" class="lilac"/>
     <text x="54.5" y="247" class="plum big" text-anchor="middle">0</text>
     <rect x="106" y="224" width="77" height="34" rx="7" class="lilac"/>
@@ -83,15 +86,17 @@
     <rect x="6" y="6" width="188" height="270" rx="8" class="white"/>
     <text x="100" y="33" class="amber big" text-anchor="middle">Maintenance</text>
     <text x="100" y="57" class="soft sm" text-anchor="middle">West unavailable</text>
-    <use xlink:href="#greenhouse"/>
-    <g transform="matrix(1 0 -.2 .6 32 78)">
-      <use xlink:href="#roof"/>
-      <use xlink:href="#shade-15"/>
-      <use xlink:href="#shade-80" x="70" opacity=".4"/>
+    <circle cx="158" cy="90" r="20" class="cream"/>
+    <use xlink:href="#lock" transform="translate(158 90)" class="amber"/>
+    <g transform="translate(-2 89) scale(.34)">
+      <path d="M56 265V154L274 86H326L544 154V265Z" class="sky"/>
+      <path d="M300 265V86H326L544 154V265Z" class="cream"/>
+      <path d="M263 80L233 89.375" class="plum" stroke="currentColor" style="fill:none;stroke-width:11;stroke-linecap:butt"/>
+      <path d="M337 80L497 130" class="plum" opacity=".3" stroke="currentColor" style="fill:none;stroke-width:11;stroke-linecap:butt"/>
+      <use xlink:href="#greenhouse"/>
     </g>
-    <use xlink:href="#frame"/>
-    <circle cx="131" cy="105" r="19" class="cream"/>
-    <use xlink:href="#lock" transform="translate(131 105) scale(0.9)" class="amber"/>
+    <text x="57" y="209" class="b" text-anchor="middle">East</text>
+    <text x="143" y="209" class="b" text-anchor="middle">West</text>
     <rect x="16" y="224" width="77" height="34" rx="7" class="lilac"/>
     <text x="54.5" y="247" class="plum big" text-anchor="middle">15</text>
     <rect x="106" y="224" width="77" height="34" rx="7" class="cream"/>

@@ -1,25 +1,20 @@
-<a id="banner"></a>
-
 <!-- snodec:begin page-header -->
 <a id="banner"></a><a id="page-overview"></a>
-<p><picture><source media="(max-width: 640px)" srcset="../../docs/media/nav/banner-bridge-ui-compact.svg"><img src="../../docs/media/nav/banner-bridge-ui.svg" alt="MQTTSuite — Bridge UI" width="100%"></picture></p>
-<p><a href="../../docs/guides/bridging.md#banner" title="Up to Bridging"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/up-bridging-dark.svg"><img src="../../docs/media/nav/up-bridging-light.svg" alt="Up to Bridging" title="Up to Bridging" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/account-dark.svg"><img align="right" src="../../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/organization-dark.svg"><img align="right" src="../../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/repository-dark.svg"><img align="right" src="../../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
+<p><picture><source media="(max-width: 640px)" srcset="../../docs/media/nav/banner-mqttbridge-compact.svg"><img src="../../docs/media/nav/banner-mqttbridge.svg" alt="MQTTSuite — MQTTBridge" width="100%"></picture></p>
+<p><a href="../README.md#banner" title="Up to MQTTBridge"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/up-mqttbridge-dark.svg"><img src="../../docs/media/nav/up-mqttbridge-light.svg" alt="Up to MQTTBridge" title="Up to MQTTBridge" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/account-dark.svg"><img align="right" src="../../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/organization-dark.svg"><img align="right" src="../../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/repository-dark.svg"><img align="right" src="../../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
 <!-- snodec:end page-header -->
 
-# MQTT Bridge Configuration UI
+# MQTTBridge topology editor
 
-This is a code bundle for a graphical interface for the MQTT Bridge Configuration in the MQTTSuite. It is based on a Figma prototype available at https://www.figma.com/design/YdgbzQUl5u5550Kv88Jw7G/MQTT-Bridge-Configuration-UI-improved.
+Start the [private administration example](../docs/operator-guide.md) and open the HTTP address on the same host. The server owns the topology. Editing a shared live definition can disconnect clients, so practise with the working copy.
 
-## Running the code
+## Trace a direction
 
-Run `npm i` to install the dependencies.
+Select the greenhouse bridge and identify the site and office brokers by address and client ID. Inspect the subscription at the site, then follow the path to the office. Predict the output on paper by concatenating the three prefixes and the input. Check that the office subscription excludes the result.
 
-Run `npm run dev` to start the development server.
+Change the bridge prefix from `relay/` to `audit/`, apply the edit and reload. Read the [configuration endpoint](../docs/reference/README.md#banner) to check the stored value. Send a fresh measurement and look for `audit/site/office/greenhouse/measurements` on the second broker. Restore `relay/` and test both directions. If the editor shows an error, fetch the live definition before retrying. Keep this unauthenticated service private.
 
-
-## MQTTSuite integration
-
-Imported directly from SNodeC/mqtt-bridge-config-ui at commit `47303745064e693f71909f00bc67a01d4884c98f`. These sources are maintained in MQTTSuite; no external checkout or submodule is required. Original source notices and attribution are retained.
+## Build the editor
 
 Use Node.js 22 (22.12 or newer) or Node.js 24, with npm. From this directory, run `npm ci` and `npm run build` to replace `../html/`. Commit source changes, the lockfile, and generated HTML together. Ordinary C++ builds and cross builds install the checked-in HTML without requiring Node or npm.
 

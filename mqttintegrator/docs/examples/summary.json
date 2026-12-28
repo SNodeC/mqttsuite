@@ -1,0 +1,18 @@
+{
+    "mapping": {
+        "topic_level": {
+            "name": "sensors",
+            "topic_level": {
+                "name": "room1",
+                "subscription": {
+                    "json": {
+                        "mapped_topic": "normalized/room1/summary",
+                        "mapping_template": "T={{ message.temperature }};H={{ message.humidity }}",
+                        "qos": 1
+                    },
+                    "qos": 1
+                }
+            }
+        }
+    }
+}

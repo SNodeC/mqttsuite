@@ -1,33 +1,19 @@
 # Shared by setup, check and the independent foreground terminals.
 common=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-scenario_key=$SCENARIO
 umask 077
-
-run() {
-    local argument line=
-    for argument in "$@"; do
-        if [[ $argument =~ ^[a-zA-Z0-9_./:=,+@%-]+$ ]]; then
-            line+=" $argument"
-        else
-            line+=" ${argument@Q}"
-        fi
-    done
-    printf '+%s\n' "$line" >&2
-    "$@"
-}
 
 finish() {
     local status=$1
 
     case $status in
         0) printf '[%s] %s\n' "$scenario_key" "$summary" >&2 ;;
-        130|143) printf '[%s] Stopped %s (exit %s).\n' "$scenario_key" "$activity" "$status" >&2 ;;
+        130|143|241|254) printf '[%s] Stopped %s (exit %s).\n' "$scenario_key" "$activity" "$status" >&2 ;;
         *) printf '[%s] Failed (exit %s) — %s\n' "$scenario_key" "$status" "$activity" >&2 ;;
     esac
 }
 
 begin() {
-    activity=${0##*/}
+    activity=$role
     summary=$2
     trap 'finish "$?"' EXIT
     trap 'exit 130' INT
@@ -38,7 +24,7 @@ begin() {
 load_profile() {
     local directory=$CASE_DIR
     if [[ ! -r $directory/env.bash ]]; then
-        printf 'Missing %s/env.bash. Run setup.sh first.\n' "$directory" >&2
+        printf 'Missing %s/env.bash. Run the setup role first.\n' "$directory" >&2
         exit 1
     fi
 
@@ -71,18 +57,13 @@ check_conversation() {
     fi
 }
 
-show_thread() {
-    use_thread
-    run printf 'Scenario %s   %s\n' "$SCENARIO" "$THREAD_ID"
-}
-
 query_broker() {
     local tool
     use_token "$1"
     for tool in mqtt_status mqtt_subscriptions; do
         activity=$tool
-        run snodec-mcp-client --config-file /dev/null --log-console stderr \
-            mcp-client-http remote --host 127.0.0.1 --port "$2" \
+        launch snodec-mcp-client --config-file /dev/null --log-console stderr \
+            mcp-client-http remote --host "$(setting mqttmcp host)" --port "$(setting mqttmcp port)" \
             client --command call --name "$tool"
     done
 }

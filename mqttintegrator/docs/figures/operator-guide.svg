@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="414" viewBox="0 0 820 414" role="img" aria-labelledby="title description">
+<title id="title">A controlled rule change</title>
+<desc id="description">Active Read the mapping and its revision Save the document before editing.. Draft Edit one named copy Supply the revision of the draft you read.. Deploy Validate and promote the draft Inspect persistence and subscription changes.. Observe Send one known publication Rollback uses a snapshot identifier.</desc>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
+.paper{fill:#f6f8fb}.ink{fill:#152b42}.teal{fill:#006b70}.edge{stroke:#006b70}.muted{fill:#455c73}
+.tile{fill:#def2f0}.card{fill:white;stroke:#cbd9e4}.badge{fill:#fff;font-weight:bold}
+.head{font-weight:bold;font-size:26px}.lead{font-weight:bold;font-size:20px}
+@media (prefers-color-scheme:dark){text,.ink{fill:#eff5fc}.paper{fill:#151c26}.tile{fill:#103e43}.teal{fill:#7fe3dc}.edge{stroke:#7fe3dc}.muted{fill:#b4c6da}.card{fill:#1a2636;stroke:#405569}.badge{fill:#132337}}
+</style>
+<rect width="820" height="414" rx="18" class="paper"/>
+<text x="32" y="46" class="head">A controlled rule change</text>
+<text x="788" y="45" text-anchor="end" class="teal lead">MQTTIntegrator</text>
+<g transform="translate(0 72)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">1</text>
+<text class="lead teal" x="86" y="43">Active</text>
+<text class="lead" x="260" y="29">Read the mapping and its revision</text>
+<text class="muted" x="260" y="55">Save the document before editing.</text>
+</g>
+<g transform="translate(0 155)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">2</text>
+<text class="lead teal" x="86" y="43">Draft</text>
+<text class="lead" x="260" y="29">Edit one named copy</text>
+<text class="muted" x="260" y="55">Supply the revision of the draft you read.</text>
+</g>
+<g transform="translate(0 238)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">3</text>
+<text class="lead teal" x="86" y="43">Deploy</text>
+<text class="lead" x="260" y="29">Validate and promote the draft</text>
+<text class="muted" x="260" y="55">Inspect persistence and subscription changes.</text>
+</g>
+<g transform="translate(0 321)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">4</text>
+<text class="lead teal" x="86" y="43">Observe</text>
+<text class="lead" x="260" y="29">Send one known publication</text>
+<text class="muted" x="260" y="55">Rollback uses a snapshot identifier.</text>
+</g>
+</svg>

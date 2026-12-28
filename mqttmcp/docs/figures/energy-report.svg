@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="534" viewBox="0 0 600 501" role="img" aria-labelledby="title description">
+  <title id="title">One reading, two audiences</title>
+  <desc id="description">In the read-only example the conversation holds the measurement until an analyst asks a question. In the reporting example the same reading starts a turn. MQTTMCP can publish a shortfall report through the broker to the operator’s display. The meter receives no command.</desc>
+  <style>
+    .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} .amber{fill:#925009;color:#925009} .cream{fill:#ffefd2;color:#ffefd2} .soil{fill:#966447;color:#966447} .leaf{fill:#399467;color:#399467} .wash{fill:#e7edf4} text{fill:#152b42}
+    @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} .amber{fill:#ffd08b;color:#ffd08b} .cream{fill:#483620;color:#483620} .soil{fill:#ca9874;color:#ca9874} .leaf{fill:#66b68d;color:#66b68d} .wash{fill:#2a3a50} text{fill:#eff5fc} }
+    text{font-family:Arial,Helvetica,sans-serif;font-size:18px;font-variant-numeric:tabular-nums}
+    .b{font-weight:bold} .big{font-size:21px;font-weight:bold} .small{font-size:16px} .mono{font-family:"Liberation Mono",monospace;font-size:16px}
+    path,use{stroke-linecap:round;stroke-linejoin:round} .line{stroke-width:2} .rule{stroke-width:1.5} .dash{stroke-dasharray:6 6}
+    .mid{font-size:17px} .sm{font-size:16px} .lg{font-size:23px;font-weight:bold} .tiny{font-size:15px}
+  </style>
+  <defs>
+    <marker id="arrow-line" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
+    <path id="plug" d="M-5-13V-6M5-13V-6M-10-6H10V-1Q10 7 0 7Q-10 7-10-1ZM0 7V14" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="broker" d="M-13-10H13V-1H-13ZM-13 3H13V12H-13ZM-9-5.5H-7M-9 7.5H-7M1-5.5H9M1 7.5H9" fill="none" stroke="currentColor" stroke-width="2.1"/>
+    <path id="chart" d="M-12 -12V12H13M-7 6V-1M0 6V-9M7 6V-5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+  </defs>
+  <rect width="600" height="501" rx="12" class="paper"/>
+  <rect x="16" y="16" width="274" height="78" rx="8" class="white"/>
+  <use xlink:href="#plug" transform="translate(45 42)" class="teal"/>
+  <text x="68" y="48" class="ink b">Energy meter</text>
+  <text x="153" y="78" text-anchor="middle" class="soft sm">Solar 1.8 kW · Load 3.7 kW</text>
+  <rect x="310" y="16" width="274" height="78" rx="8" class="mint"/>
+  <use xlink:href="#chart" transform="translate(339 42)" class="green"/>
+  <text x="362" y="48" class="green b">Operator display</text>
+  <text x="447" y="78" text-anchor="middle" class="green sm">At 17:00 · Shortfall 1.9 kW</text>
+  <path d="M153 98V157" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M447 157V98" class="line" marker-end="url(#arrow-line)"/>
+  <text x="139" y="132" text-anchor="end" class="soft sm">Reading</text>
+  <text x="461" y="132" class="soft sm">Report</text>
+  <rect x="16" y="161" width="568" height="101" rx="8" class="sky"/>
+  <use xlink:href="#broker" transform="translate(210 188)" class="blue"/>
+  <text x="234" y="195" class="blue big">MQTTBroker</text>
+  <text x="42" y="222" class="blue mid b">Reading</text>
+  <text x="163" y="222" class="blue mono">building/energy/measurements</text>
+  <text x="42" y="246" class="blue mid b">Report</text>
+  <text x="163" y="246" class="blue mono">building/energy/assessment</text>
+  <path d="M153 265V316" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M417 265V316" class="line" marker-end="url(#arrow-line)"/>
+  <path d="M477 316V265" class="line" marker-end="url(#arrow-line)"/>
+  <text x="139" y="297" text-anchor="end" class="soft sm">Reading</text>
+  <text x="403" y="297" text-anchor="end" class="soft sm">Reading</text>
+  <text x="491" y="297" class="soft sm">Report</text>
+  <rect x="16" y="320" width="274" height="165" rx="8" class="white"/>
+  <rect x="310" y="320" width="274" height="165" rx="8" class="white"/>
+  <rect x="25" y="329" width="256" height="39" rx="7" class="aqua"/>
+  <rect x="319" y="329" width="256" height="39" rx="7" class="aqua"/>
+  <text x="153" y="355" text-anchor="middle" class="teal b">MQTTMCP · Read only</text>
+  <text x="447" y="355" text-anchor="middle" class="teal b">MQTTMCP · Reporting</text>
+  <text x="153" y="396" text-anchor="middle" class="plum b mono">context</text>
+  <text x="447" y="396" text-anchor="middle" class="plum b mono">turn</text>
+  <text x="153" y="422" text-anchor="middle" class="ink mid">Store in conversation</text>
+  <text x="447" y="422" text-anchor="middle" class="ink mid">Assess on arrival</text>
+  <text x="153" y="449" text-anchor="middle" class="soft sm">Analyst asks in CodexUI</text>
+  <text x="447" y="449" text-anchor="middle" class="soft sm">Publish a shortfall report</text>
+  <text x="153" y="472" text-anchor="middle" class="soft sm">No publication grant</text>
+  <text x="447" y="472" text-anchor="middle" class="soft sm">One permitted topic</text>
+</svg>

@@ -1,20 +1,27 @@
+<!-- snodec:begin page-header -->
+<a id="banner"></a><a id="page-overview"></a>
+<p><picture><source media="(max-width: 640px)" srcset="../../docs/media/nav/banner-mqttmcp-compact.svg"><img src="../../docs/media/nav/banner-mqttmcp.svg" alt="MQTTSuite — MQTTMCP" width="100%"></picture></p>
+<p><a href="README.md#banner" title="Up to Guides"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/up-guides-dark.svg"><img src="../../docs/media/nav/up-guides-light.svg" alt="Up to Guides" title="Up to Guides" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/account-dark.svg"><img align="right" src="../../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/organization-dark.svg"><img align="right" src="../../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/repository-dark.svg"><img align="right" src="../../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
+<!-- snodec:end page-header -->
+
 # Who starts the Codex bridge?
 
-The `bridge.transport` field in the [deployment description](../bootstrap/deployment.schema.json) determines how a frontend reaches the bridge and who owns the process. The transport between the bridge and the app-server is a separate choice.
+The `bridge.transport` field in the [deployment description](../bootstrap/deployment.schema.json) describes the frontend endpoint. The optional `bridge.owner` names the parent process. The transport between the bridge and the app-server is a separate choice.
 
 | Deployment | Bridge lifetime | Controller use |
 |---|---|---|
 | [Listening bridge](../bootstrap/deployment.json) | Its launcher or service manager starts and stops it. CodexUI can connect and disconnect. | A separate `codex-controller` can acquire control for interactive use. In shared mode MQTTMCP may also submit observations to its assigned thread. |
 | [Controller-owned private bridge](../bootstrap/deployment.controller.json) | The terminal starts one bridge on private pipes. | Run the controller role for an interactive terminal. |
 | [CodexUI-owned private bridge](../bootstrap/deployment.codexui.json) | CodexUI starts the bridge and owns the pipes and child process. | There is no listener for a separate controller. Use this profile for interactive work. |
+| [Greenhouse](../bootstrap/greenhouse/deployment.json) | MQTTMCP owns the bridge and the bridge starts the app-server. | CodexUI uses the Unix listener while the agent uses private pipes. |
 
-A private deployment with a `controller` object gives that terminal process ownership of the bridge. Omitting the object selects CodexUI. A listening deployment requires the controller object. These choices do not change app-server or MQTTMCP ownership.
+By default a private deployment with a `controller` object gives that terminal process ownership of the bridge. Omitting the object selects CodexUI. A listener requires `controller` or `codex-ui`. Give the bridge an explicit owner to add a private pipe alongside the listener. Without an owner the listener runs independently.
 
 ## Select a role
 
-Run `./bootstrap.sh ROLE [deployment.json] [options]` from `mqttmcp/bootstrap/`. Use the same role names as in the deployment description. The five choices are `mqttbroker`, `mqttmcp`, `app-server`, `bridge` and `controller`. Omit the filename to use the script's adjacent `deployment.json`.
+Run `./bootstrap.sh ROLE [deployment.json] [options]` from `mqttmcp/bootstrap/`. Use the same role names as in the deployment description. The application roles are `mqttbroker`, `mqttmcp`, `app-server`, `bridge`, `codex-ui` and `controller`. The [Operator’s Guide](operator-guide.md) describes `setup`, `check`, `session` and `certificates`. Omit the filename to use the script's adjacent `deployment.json`.
 
-The default `deployment.json` selects a listening bridge and three independently started roles. The private terminal example uses `deployment.controller.json` and starts two roles. The [numbered scenarios](bootstrap/MQTTMCP-bootstrap.md) have their own launch scripts. Preview their commands with the same broker port override on the listener and its client.
+The default `deployment.json` selects a listening bridge and three independently started roles. The private terminal example uses `deployment.controller.json` and starts two roles. The [numbered scenarios](bootstrap/MQTTMCP-bootstrap.md) use short scripts that invoke this launcher with their own deployment files. Use `--verbose` during startup to inspect native options. Preview the default deployment with the same broker port override on the listener and its client.
 
 ```bash
 ./bootstrap.sh mqttbroker --mqttbroker-port 18883 --dry-run
@@ -79,6 +86,7 @@ Omit `controller` and all listener settings from a CodexUI-owned private bridge 
 
 ```bash
 ./bootstrap.sh bridge deployment.codexui.json --dry-run
+./bootstrap.sh codex-ui deployment.codexui.json --dry-run
 ```
 
 The script reports CodexUI ownership. A standalone bridge or controller start is rejected. Use a listener for explicit handover.
@@ -96,13 +104,9 @@ Use [deployment.controller.json](../bootstrap/deployment.controller.json) with a
 
 The terminal supports interactive commands and exits on EOF. For a private session use `start --cwd /work/probes` or `resume <id>`. Use `turn <id> Check the reading` or select an installed skill with `turn <id> --skill review-probe -- Check the reading`. For a shared bridge launch `bridge` and `controller` separately, then use `release` for handover and `quit` to close the terminal.
 
-For unattended observation follow [MQTTMCP agent setup](reference/agent.md). Remove `events` and `event-*` keys from old terminal profiles. Launch the agent directly with a distinct credential and register its HTTP(S) URL in Codex. The interactive stdio bootstrap profile starts its own MQTTMCP and must stay separate from the agent profile.
+For unattended observation follow [MQTTMCP agent setup](reference/agent.md). For the greenhouse, launch the HTTP gateway with its own agent credential. Its registration belongs to the prepared profile. An agent over MCP stdio instead runs when the host starts a child. Give that agent a separate path to its bridge.
 
-## Migrating an existing controller
-
-Check the executable in `controller.command` and the readiness command in Manager’s **Local tools**. Replace `codex-bridge-client` with `codex-controller` where selected. Preserve deliberate custom paths. Update the default config and log basenames to `codex-controller.conf` and `codex-controller.log` if you use them. A named file such as `controller.conf` can keep its name.
-
-Change `[codex-client]` to `[codex-controller]`, dotted `codex-client.*` options to `codex-controller.*` and named instances from `codex-bridge-client-*` to `codex-controller-*`. Preserve transport suffixes. Old keys can be silently ignored. Inspect the values printed by `codex-controller --config-file controller.conf -S`, particularly the endpoint and selected instances. In Manager use **Check installed transports** and inspect the launch instructions. The comparative study retains the names of its historical revision.
+Inspect `codex-controller --config-file controller.conf -S` for the endpoint and selected instances. In Manager use **Check installed transports** and inspect the launch instructions.
 
 ## CodexUI command line
 
@@ -113,21 +117,39 @@ Codex Manager translates the selected bridge endpoint into a named SNode.C clien
 The existing instances use the `remote` section for the address and the `tls` section for trust settings. The WebSocket path belongs to the `codex-ui` application subcommand. Closing the frontend leaves the listening bridge running.
 
 ```bash
-codex-ui --config-file /dev/null \
-  codex-ui-unix remote --sun-path /run/user/1000/codex-bridge.sock
+codex-ui \
+    --config-file /dev/null \
+    codex-ui-unix \
+        remote \
+            --sun-path /run/user/1000/codex-bridge.sock
 
-codex-ui --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-tls-ipv4 --disabled=false \
-    tls --ca-cert "$tls_dir/bridge.crt" --sni localhost \
-    remote --host 127.0.0.1 --port 4600
+codex-ui \
+    --config-file /dev/null \
+    codex-ui-unix \
+        --disabled=true \
+    codex-ui-tls-ipv4 \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 4600 \
+        tls \
+            --ca-cert "$tls_dir/bridge.crt" \
+            --sni localhost
 
-codex-ui --config-file /dev/null \
-  codex-ui --bridge-websocket-endpoint /codex \
-  codex-ui-unix --disabled=true \
-  codex-ui-wss-ipv6 --disabled=false \
-    tls --ca-cert-dir-use-default=true --sni bridge.example.org \
-    remote --host bridge.example.org --port 4600
+codex-ui \
+    --config-file /dev/null \
+    codex-ui \
+        --bridge-websocket-endpoint /codex \
+    codex-ui-unix \
+        --disabled=true \
+    codex-ui-wss-ipv6 \
+        --disabled=false \
+        remote \
+            --host bridge.example.org \
+            --port 4600 \
+        tls \
+            --ca-cert-dir-use-default=true \
+            --sni bridge.example.org
 ```
 
 For plain TCP use `codex-ui-ipv4` or `codex-ui-ipv6`. Plain WebSocket uses `codex-ui-websocket-ipv4` or `codex-ui-websocket-ipv6`. Bluetooth builds provide `codex-ui-rfcomm` and `codex-ui-rfcomm-tls` with `remote --host ADDRESS --channel NUMBER`. Select only transports available in the build.
@@ -137,10 +159,14 @@ For plain TCP use `codex-ui-ipv4` or `codex-ui-ipv6`. Plain WebSocket uses `code
 The `codex-ui-stdio` client and `codex-bridge-stdio` server use SNode.C stdio. Both instances are disabled by default.
 
 ```bash
-codex-ui --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-stdio --disabled=false \
-    remote --exec 'codex-bridge --config-file /dev/null --daemonize=false codex-bridge --disabled=true codex-bridge-stdio --disabled=false'
+codex-ui \
+    --config-file /dev/null \
+    codex-ui-unix \
+        --disabled=true \
+    codex-ui-stdio \
+        --disabled=false \
+        remote \
+            --exec 'codex-bridge --config-file /dev/null --daemonize=false codex-bridge --disabled=true codex-bridge-stdio --disabled=false'
 ```
 
 The inner `codex-bridge --disabled=true` disables the bridge's default Unix listener. The bridge's connection to its app-server remains independently configurable through `codex --app-server-transport`. A managed deployment can supply a native bridge configuration file in the child command.

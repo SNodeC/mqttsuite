@@ -1,0 +1,143 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MQTT and AI Agent Integration</title><style>@page{size:A4;margin:0}
+*{box-sizing:border-box}
+:root{--ink:#172e47;--sea:#006c71;--muted:#415e7e;--line:#b6c8d6}
+body{margin:0;color:var(--ink);font:11.5pt/1.35 Arimo,Arial,sans-serif;background:#e6edf2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{margin:6mm auto;position:relative;background:white;width:210mm;height:296.6mm;padding:8mm 22mm 0;break-after:page;scroll-margin:52px;box-shadow:0 3px 14px #15345115}
+.page:last-of-type{break-after:auto}
+header,footer{font-size:9.6pt;line-height:1.2;color:var(--muted)}
+header{border-bottom:.9pt solid var(--line);padding-bottom:3.3mm;margin-bottom:4mm}
+header b{color:var(--ink)}header a,footer a{font-weight:bold;text-decoration:none}
+header span,footer a{float:right}footer{position:absolute;bottom:12mm;left:22mm;right:22mm}
+main{display:flow-root;line-height:1.36}
+h1,h2,h3{line-height:1.16;margin:0 0 .58em}
+h1{font-size:24pt}h2{font-size:18pt}h3{margin:1em 0 .36em;font-size:1.19em;color:var(--sea)}
+p{margin:0 0 .72em}li{margin:0 0 .48em}ol{padding-left:1.5em;margin:.6em 0 1em}li::marker{font-weight:bold;color:var(--sea)}
+a{color:var(--sea);text-decoration-color:#93bcbc;text-underline-offset:2px}
+a:hover,button:hover{color:#093d7a;background:#d9edf4}
+#p1 main{font-size:12.3pt;line-height:1.43}
+#p1 h1{margin-top:7mm;margin-bottom:2mm}
+#p1 h1+p{font-size:13.6pt;color:var(--muted);max-width:95%;margin-bottom:15mm}
+#p1 h2{margin-bottom:4mm}
+#p1 h3{margin-top:10mm}
+#p1 main p:last-child{border-top:1px solid var(--line);margin-top:11mm;padding-top:4mm;font-size:10pt;color:var(--muted)}
+pre,code{font: .89em/1.32 'Liberation Mono',monospace;color:#075766}
+code{background:#edf5f6;padding:0 .13em;overflow-wrap:anywhere}pre{padding:.75em 1em;background:#edf5f6;white-space:pre-wrap}pre code{font:inherit}
+figure{margin:2.8mm 0 4mm}
+figure img{display:block;width:143mm;max-width:100%;margin:0 auto 2mm;cursor:zoom-in}
+figcaption,.markers{font-size:9.9pt;color:var(--muted);line-height:1.25}
+figcaption strong,.markers a{color:var(--sea);font-weight:bold}
+.markers{font-size:9pt;margin:1.3mm 0 0}
+.markers a{margin-left:1.5mm}
+table{width:100%;border-collapse:collapse;font-size:.92em;line-height:1.26;margin:.8em 0 1.15em}
+th,td{text-align:left;padding:.49em .6em;border-bottom:.6pt solid #d5e0e9;vertical-align:top}
+th{background:#deeeef;color:#075c63}
+tr:nth-child(even){background:#f3f7fa}
+table td:first-child{font-weight:bold}
+#p3 table,#p15 table,#p38 table{font-size:.875em}
+#p3 td,#p3 th{padding:.41em .55em}
+#p3 td:first-child{width:28%}
+#p3 td:last-child,#p3 th:last-child{text-align:right}
+#p3 td a{text-decoration:none}
+#p5 td:first-child{width:34%}
+#p33 td:first-child,#p37 td:first-child{width:29%}
+#p38 .rubric td:first-child,#p15 .rubric td:first-child{width:15%}
+.rubric td:nth-child(2){width:43%}
+.matrix th,.matrix td,.weighted td,.weighted th{text-align:center;vertical-align:middle}
+.matrix td,.matrix th{padding:.65em .23em}
+.matrix td:first-child,.matrix th:first-child,.weighted td:first-child,.weighted th:first-child{text-align:left;padding-left:.5em}
+#p39 .matrix{font-size:8.55pt}
+#p39 .matrix td:first-child{width:18%}
+.matrix td:last-child{font-size:1.15em;color:var(--sea)}
+.s2{background:#d9f0ed}.s1{background:#edf3fa}.s0{color:#516780;background:#fafbfc}
+[data-note]{cursor:pointer}[data-note]:hover,[data-note]:focus{background:#bbdaea}
+.weighted{font-size:.885em}
+.weighted td:first-child{width:27%}
+.weighted tr:first-child td{background:#f5f2fb;color:#514774;font-size:.93em;font-weight:bold}
+.weighted strong{color:var(--sea)}
+#p47 main p,#p48 main p{margin-bottom:1em}
+nav,dialog .bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:center;gap:18px;background:var(--ink);font-size:14px;padding:8px;color:white}
+nav a{color:white;text-decoration:none}button,select,input{font:inherit;border:1px solid #9db8c3;border-radius:4px;padding:.3em .6em;color:var(--ink);background:white;cursor:pointer}
+dialog{padding:0;border:0;width:min(980px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{background:#13283ccb}
+dialog .bar{justify-content:flex-start}#view{padding:20px;overflow-wrap:anywhere}
+#view img{width:100%;max-width:760px;display:block;margin:auto}
+#view h3{margin:.5em 0}#view a{font-size:.94em}
+#view select{margin:0 5px 8px 0;max-width:100%}#view table{min-width:650px}
+.weights{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.weights label{font-size:14px;color:var(--sea);font-weight:bold}.weights input{display:block;width:68px}
+.scroll{overflow:auto}
+@media screen and (max-width:810px){.page{height:auto;min-height:0;width:100%;margin:10px auto;padding:16px 5vw}header span{display:none}footer{position:static;margin:16px 0 0}nav{gap:10px;font-size:12px;flex-wrap:wrap}table{display:block;overflow:auto}#p39 table{font-size:10pt}#p39 td,#p39 th{padding:.6em}#p1 h1{font-size:22pt}#p1 h1+p{margin-bottom:8mm}main{font-size:11.6pt!important}figure img{width:100%!important}}
+@media print{body{background:white}nav,dialog,dialog[open]{display:none!important}.page{margin:0;box-shadow:none}a{text-decoration:none}}
+</style></head>
+<body><nav><a href="#p3">Contents</a><a href="#p8">Servers</a><a href="#p16">Agents</a><a href="#p39">Ranking</a><button type="button" id="work">Scoring worksheet</button></nav>
+<!-- PAGES --><dialog><div class="bar"><button id="close">Close</button><b id="heading"></b></div><div id="view"></div></dialog><script>/* STUDY DATA */;
+const $=s=>document.querySelector(s),box=$('dialog'),view=$('#view');
+function openPanel(heading,markup){
+ $('#heading').textContent=heading;
+ view.innerHTML=markup;
+ if(!box.open){box.showModal();}
+ box.scrollTop=0;
+}
+$('#close').onclick=()=>box.close();
+function anchors(refs){
+ return refs.map(([l,u])=>'<a target="_blank" rel="noopener" href="'+u+'">'+l+'</a>').join(' &nbsp; · &nbsp; ');
+}
+function figure(image){
+ const id=image.dataset.figure;
+ const notes=Object.entries(sources[id]).map(([letter,[label,refs]])=>'<p><b>'+letter+' · '+label+'</b><br>'+anchors(refs)+'</p>').join('');
+ openPanel('Figure '+id+' · Source register','<img alt="Enlarged architecture figure" src="'+image.src+'"><h3>Implementation evidence</h3>'+notes);
+}
+function evidence(group,name,col){
+ const m=data[group],r=m.rows.find(row=>row[0]===name),[key,q,two,one]=m.cols[col],[note,refs]=r[3][col];
+ $('#explain').innerHTML='<h3>'+name+' · '+key+' · '+r[2][col]+' / 2</h3><p><b>'+q+'</b></p><p>'+note+'</p><p>'+anchors(refs)+'</p><p><b>2 points</b> '+two+' <b>1 point</b> '+one+' <b>0 points</b> Neither behaviour was established.</p>';
+}
+function worksheet(group,name,col){
+ const m=data[group], names=Object.keys(m.weights);
+ openPanel('Scoring worksheet','<select id="group" aria-label="Comparison">'+data.map((d,i)=>'<option value="'+i+'">'+d.title+'</option>').join('')+'</select><select id="profile" aria-label="Weights">'+names.concat('Custom').map(x=>'<option>'+x+'</option>').join('')+'</select><p>Change the weights or select a rating to inspect the evidence. The printed study keeps its original scores.</p><div class="weights">'+m.cols.map(([key])=>'<label>'+key+'<input type="number" min="0" max="99" step="1"></label>').join('')+'</div><div class="scroll" id="results" aria-live="polite"></div><div id="explain"></div>');
+ $('#group').value=group;
+ $('#group').onchange=e=>worksheet(Number(e.target.value));
+ const inputs=[...view.querySelectorAll('input')];
+ function update(){
+  const weights=inputs.map(x=>Math.max(0,Math.min(99,Math.floor(+x.value)))),max=2*weights.reduce((a,b)=>a+b,0);
+  const rows=m.rows.map(r=>[r,weights.reduce((s,w,i)=>s+w*r[2][i],0)]).sort((a,b)=>b[1]-a[1]);
+  $('#results').innerHTML='<table class="matrix"><thead><tr><th>Path</th>'+m.cols.map(c=>'<th>'+c[0]+'</th>').join('')+'<th>Score / '+max+'</th></tr></thead><tbody>'+rows.map(([r,s])=>'<tr><td>'+r[0]+'</td>'+[...r[2]].map((v,i)=>'<td role="button" aria-label="'+r[0]+' '+m.cols[i][0]+' '+v+'" tabindex="0" class="s'+v+'" data-note=\''+JSON.stringify([group,r[0],i])+'\'>'+v+'</td>').join('')+'<td><b>'+s+'</b></td></tr>').join('')+'</tbody></table>';
+ }
+ function preset(){
+  const w=m.weights[$('#profile').value];
+  if(w){inputs.forEach((x,i)=>{x.value=w[i];});update();}
+ }
+ $('#profile').onchange=preset;
+ inputs.forEach(x=>{x.oninput=()=>{$('#profile').value='Custom';update();};x.onchange=()=>{x.value=Math.min(99,Math.max(0,Math.floor(+x.value)));};});
+ preset();
+ evidence(group,name||m.rows[0][0],col??0);
+}
+function activate(e){
+ const x=e.target;
+ if(x.dataset.figure){figure(x);}
+ if(x.dataset.note){
+  const args=JSON.parse(x.dataset.note);
+  if(box.open){evidence(...args);}else{worksheet(...args);}
+ }
+}
+document.addEventListener('click',activate);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&(e.target.dataset.figure||e.target.dataset.note)){e.preventDefault();activate(e);}});
+$('#work').onclick=()=>worksheet(1);
+function layout(){
+ document.querySelectorAll('.page').forEach(p=>{
+ const m=p.querySelector('main'),f=p.querySelector('footer'),img=m.querySelector('img');
+ const gap=()=>f.getBoundingClientRect().top-m.getBoundingClientRect().bottom-21;
+ m.style.fontSize='';
+ if(img){
+  img.style.width='140mm';
+  img.style.width=Math.max(425,Math.min(618,Math.floor(140*96/25.4+gap()/1.08)))+'px';
+ }
+ let sz=parseFloat(getComputedStyle(m).fontSize);
+ while(gap()<0&&sz>12.6){sz-=.2;m.style.fontSize=sz+'px';}
+ if(!img&&p.id!=='p1'){
+  while(gap()>72&&sz<16.45){sz+=.2;m.style.fontSize=sz+'px';}
+  if(gap()<0){m.style.fontSize=(sz-.2)+'px';}
+ }
+ p.dataset.layout=[Math.round(gap()),sz.toFixed(1),img?img.clientWidth:0,m.scrollWidth-m.clientWidth].join('/');
+ });
+}
+window.addEventListener('load',()=>{if(window.innerWidth>=811){layout();}});
+window.addEventListener('beforeprint',layout);
+</script></body></html>

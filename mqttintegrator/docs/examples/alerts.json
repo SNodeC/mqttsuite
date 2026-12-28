@@ -1,0 +1,28 @@
+{
+    "mapping": {
+        "topic_level": {
+            "name": "sensors",
+            "topic_level": {
+                "name": "room1",
+                "subscription": {
+                    "json": [
+                        {
+                            "mapped_topic": "normalized/room1/summary",
+                            "mapping_template": "T={{ message.temperature }};H={{ message.humidity }}",
+                            "qos": 1
+                        },
+                        {
+                            "mapped_topic": "normalized/room1/alert",
+                            "mapping_template": "{% if message.humidity >= 80 %}humid{% else %}normal{% endif %}",
+                            "qos": 1,
+                            "suppressions": [
+                                "normal"
+                            ]
+                        }
+                    ],
+                    "qos": 1
+                }
+            }
+        }
+    }
+}

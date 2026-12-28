@@ -1,1 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 942" role="img" aria-labelledby="mqttsuite-message-flow-mobile-title mqttsuite-message-flow-mobile-desc"><title id="mqttsuite-message-flow-mobile-title">MQTTSuite message paths</title><desc id="mqttsuite-message-flow-mobile-desc">Publishers send to a broker. An integrator subscribes and republishes transformed messages, a bridge exchanges selected messages with another broker, and a store persists messages in MariaDB. These are independent optional roles.</desc><defs><linearGradient id="mqttsuite-message-flow-mobile-bg" x2="1" y2="1"><stop stop-color="#101f35"/><stop offset="1" stop-color="#172f47"/></linearGradient><marker id="mqttsuite-message-flow-mobile-arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" viewBox="0 0 8 8" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#6b7f96" stroke-width="1.5"/></marker></defs><g font-family="DejaVu Sans,Arial,sans-serif"><rect x="0" y="0" width="640" height="942" rx="22" fill="#f5faf8" stroke="none"/><text x="32" y="46" font-size="22" fill="#14243b" font-weight="700">ONE MESSAGE. SEVERAL USEFUL PATHS.</text><rect x="32" y="80" width="576" height="98" rx="14" fill="#eaf0fa" stroke="#ccddd7"/><text x="54" y="118" font-size="26" fill="#14243b" font-weight="700">Devices / MQTTCli</text><text x="54" y="155" font-size="20" fill="#506178" font-weight="400">Publish and subscribe</text><path d="M320 184L320 226" fill="none" stroke="#6b7f96" stroke-width="2.5" marker-end="url(#mqttsuite-message-flow-mobile-arrow)" marker-start="url(#mqttsuite-message-flow-mobile-arrow)"/><rect x="32" y="232" width="576" height="98" rx="14" fill="#daf0e8" stroke="#ccddd7"/><text x="54" y="270" font-size="26" fill="#14243b" font-weight="700">MQTT broker</text><text x="54" y="307" font-size="20" fill="#506178" font-weight="400">MQTTBroker or another MQTT 3.1.1 broker</text><rect x="24" y="374" width="592" height="444" rx="18" fill="none" stroke="#ccddd7" stroke-dasharray="6 6"/><path d="M320 336L320 368" fill="none" stroke="#6b7f96" stroke-width="2.5" marker-end="url(#mqttsuite-message-flow-mobile-arrow)"/><text x="40" y="404" font-size="18" fill="#506178" font-weight="700">OPTIONAL APPLICATIONS</text><rect x="32" y="436" width="576" height="98" rx="14" fill="#edf1fb" stroke="#ccddd7"/><text x="54" y="474" font-size="26" fill="#14243b" font-weight="700">MQTTIntegrator</text><text x="54" y="511" font-size="20" fill="#506178" font-weight="400">Subscribe → transform → republish to broker</text><rect x="32" y="564" width="576" height="98" rx="14" fill="#edf1fb" stroke="#ccddd7"/><text x="54" y="602" font-size="26" fill="#14243b" font-weight="700">MQTTBridge</text><text x="54" y="639" font-size="20" fill="#506178" font-weight="400">Relay selected topics ↔ another broker</text><rect x="32" y="692" width="576" height="116" rx="14" fill="#edf1fb" stroke="#ccddd7"/><text x="54" y="730" font-size="26" fill="#14243b" font-weight="700">MQTTStore</text><text x="54" y="761" font-size="20" fill="#506178" font-weight="400">Raw envelopes + typed projections</text><text x="54" y="790" font-size="20" fill="#506178" font-weight="400">→ MariaDB</text><text x="32" y="863" font-size="23" fill="#14243b" font-weight="700">Choose applications independently.</text><text x="32" y="900" font-size="21" fill="#506178" font-weight="400">Not a mandatory processing chain.</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="970" viewBox="0 0 520 970" role="img" aria-labelledby="title description">
+<title id="title">MQTTSuite in Mara’s greenhouse</title>
+<desc id="description">MQTTCLI and MQTTIntegrator publish and receive through the site broker. MQTTBridge exchanges selected traffic with an office broker. MQTTStore writes deliveries to MariaDB. MQTTMCP connects the broker to MCP tools and optional inference in a conversation shared with CodexUI. Arrows trace data, not process startup.</desc>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;fill:#123248;font-size:19px}
+.paper{fill:#f4f8fc} .card{fill:white;stroke:#bfced9;stroke-width:1.6}
+.title{font-weight:700;font-size:27px} .label{font-size:21px;font-weight:700}
+.broker{fill:#103146}.white{fill:#fff}.mint{fill:#7de3c2}.muted{fill:#435e70}
+.note{font-size:17px;font-weight:700;fill:#066f64}
+.link{fill:none;stroke:#08816e;stroke-width:3} .arrow{fill:#08816e}
+@media(prefers-color-scheme:dark){text{fill:#f2f7fc}.paper{fill:#101923}.card,.broker{fill:#1b3345;stroke:#44627a}.muted{fill:#c4d6e0}.note,.arrow{fill:#7de3c2}.link{stroke:#7de3c2}}
+</style>
+<defs>
+<marker id="head" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="12" refY="6" orient="auto-start-reverse"><path class="arrow" d="M0 0L12 6L0 12Z"/></marker>
+</defs>
+<rect width="520" height="970" rx="22" class="paper"/>
+<text x="26" y="45" text-anchor="start" class="title">Mara’s greenhouse</text>
+<text x="26" y="75" text-anchor="start" class="muted">Arrows show data flow.</text>
+<rect class="broker" x="20" y="105" width="124" height="824" rx="15"/>
+<text x="82" y="473" text-anchor="middle" class="label mint">MQTT</text>
+<text x="82" y="502" text-anchor="middle" class="label white">Broker</text>
+<text x="82" y="545" text-anchor="middle" class="white">Site</text>
+<text x="82" y="574" text-anchor="middle" class="white">3.1.1</text>
+<rect class="card" x="188" y="110" width="314" height="148" rx="15"/>
+<path class="link" d="M149 184H183" marker-start="url(#head)" marker-end="url(#head)"/>
+<text x="345" y="150" text-anchor="middle" class="label">MQTTCLI</text>
+<text x="345" y="184" text-anchor="middle" class="muted">Simulate and observe</text>
+<text x="345" y="219" text-anchor="middle" class="note">Readings and requests</text>
+<rect class="card" x="188" y="276" width="314" height="148" rx="15"/>
+<path class="link" d="M149 350H183" marker-start="url(#head)" marker-end="url(#head)"/>
+<text x="345" y="316" text-anchor="middle" class="label">MQTTIntegrator</text>
+<text x="345" y="350" text-anchor="middle" class="muted">Translate the roof sensor</text>
+<text x="345" y="385" text-anchor="middle" class="note">vendor/roof to measurements</text>
+<rect class="card" x="188" y="442" width="314" height="148" rx="15"/>
+<path class="link" d="M149 516H183" marker-start="url(#head)" marker-end="url(#head)"/>
+<text x="345" y="482" text-anchor="middle" class="label">MQTTBridge</text>
+<text x="345" y="516" text-anchor="middle" class="muted">Route selected topics</text>
+<text x="345" y="551" text-anchor="middle" class="note">Office broker</text>
+<rect class="card" x="188" y="608" width="314" height="148" rx="15"/>
+<path class="link" d="M149 682H183" marker-end="url(#head)"/>
+<text x="345" y="648" text-anchor="middle" class="label">MQTTStore</text>
+<text x="345" y="682" text-anchor="middle" class="muted">Archive deliveries</text>
+<text x="345" y="717" text-anchor="middle" class="note">MariaDB • archive and queries</text>
+<rect class="card" x="188" y="774" width="314" height="148" rx="15"/>
+<path class="link" d="M149 848H183" marker-start="url(#head)" marker-end="url(#head)"/>
+<text x="345" y="814" text-anchor="middle" class="label">MQTTMCP</text>
+<text x="345" y="848" text-anchor="middle" class="muted">Tools and optional agent</text>
+<text x="345" y="883" text-anchor="middle" class="note">AI session • CodexUI via bridge</text>
+</svg>

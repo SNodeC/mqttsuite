@@ -1,0 +1,52 @@
+:root{color-scheme:light dark;--paper:#fff;--ink:#152b42;--soft:#455c73;--accent:#006b70;--link:#105da9;--panel:#f1f6fa;--line:#d3dfe9;--quote:#e1f4ef}
+@media(prefers-color-scheme:dark){:root{--paper:#101720;--ink:#eff5fc;--soft:#b4c6da;--accent:#7fe3dc;--link:#8abeff;--panel:#1a2636;--line:#394c63;--quote:#103e43}}
+*{box-sizing:border-box}
+html{background:var(--paper);color:var(--ink);scroll-padding-top:1.75rem}
+body{margin:0 auto;padding:2.6rem 1.4rem 5rem;max-width:780px;font:17px/1.58 Arimo,Arial,Helvetica,sans-serif;overflow-wrap:anywhere}
+body:before{display:block;content:"@series@";font-size:.89rem;font-weight:600;letter-spacing:.015em;color:var(--accent)}
+h1,h2,h3{line-height:1.2;text-wrap:balance}
+h1{font-size:clamp(1.9rem,4.1vw,2.55rem);letter-spacing:-.035em;margin:.42em 0 .25em}
+h1+p{font-size:1.24rem;color:var(--soft);margin-top:0}
+h1+p em{font-style:normal}
+h1+p+p{font-size:.95rem;color:var(--soft);margin-top:.65rem}
+table{width:100%;border-collapse:collapse;font-size:.94rem;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:.65rem .6rem;border-bottom:1px solid var(--line)}
+th{color:var(--accent);background:var(--panel)}
+@media(max-width:620px){table{font-size:.83rem}table col{width:auto!important}th,td{padding:.5rem .3rem}}
+h2{font-size:1.77rem;letter-spacing:-.025em;margin:2.1em 0 .7em;border-top:1px solid var(--line);padding-top:1.1em}
+#introduction{margin-top:1.2em}
+h3{font-size:1.31rem;color:var(--accent);margin:1.6em 0 .5em;letter-spacing:-.012em}
+h2+h3{margin-top:1em}
+p{margin:.8em 0}
+a{color:var(--link);text-underline-offset:.18em}
+a:focus-visible{outline:2px solid var(--accent)}
+code{font: .91em/1.48 'Liberation Mono',Consolas,monospace;font-variant-ligatures:none}
+p code,figcaption code{background:var(--panel);padding:.08em .19em;border-radius:4px}
+pre{tab-size:2;max-width:100%;margin:1.15em 0;padding:1em 1.1em;background:var(--panel);color:var(--ink);border-left:3px solid var(--accent);border-radius:0 7px 7px 0;overflow:auto;line-height:1.48}
+pre code{font-size:.89rem}
+blockquote{background:var(--quote);margin:1.1em 0;border-radius:7px;padding:.3em 1.2em}
+body{counter-reset:diagram}
+figure{margin:1.8rem auto 1.5rem;max-width:640px;counter-increment:diagram;break-inside:avoid}
+figure img{display:block;max-width:100%;height:auto;margin:auto}
+figcaption{color:var(--soft);font-size:.92rem;line-height:1.5;margin-top:.7rem}
+figcaption:before{color:var(--accent);font-weight:bold;content:"Figure " counter(diagram) ". "}
+#TOC{font-size:.92rem;line-height:1.38;border:1px solid var(--line);padding:.85rem 1rem;margin:1.8rem 0 2.2rem;border-radius:.5rem}
+#TOC:before{content:"Contents";display:block;color:var(--accent);font-weight:700;font-size:1.01rem;margin:.25rem 0 .75rem}
+#TOC ul{list-style:none;padding:0;margin:0}
+#TOC ul ul{margin:.4rem 0}
+#TOC ul ul a{color:var(--soft);padding:.38rem 0;font-weight:400}
+#TOC a{display:block;text-decoration:none;color:var(--ink);font-weight:bold}
+#TOC a:hover,#TOC ul ul a:hover{text-decoration:underline;color:var(--accent)}
+@media(min-width:1120px){body{transform:none;padding-top:3rem;position:relative;left:124px}
+#TOC{position:fixed;left:calc(50vw - 530px);width:248px;top:3rem;padding:0 1.45rem 0 0;margin:0;border:0;border-right:1px solid var(--line);border-radius:0;max-height:88vh;overflow-y:auto}}
+@media(max-width:1119px){#TOC:before{display:none}#TOC ul ul{columns:2;column-gap:1.4em}#TOC li{break-inside:avoid}}
+@media(max-width:640px){body{font-size:16px;padding:1rem 1rem 3rem}#TOC ul ul{columns:1}pre{padding:.75rem}h2{font-size:1.54rem}}
+@media print{body{left:auto;font-size:11pt;padding:0}#TOC{display:none}h1,h2,h3{break-after:avoid}figure,pre,blockquote{break-inside:avoid}pre{white-space:pre-wrap}p{orphans:3;widows:3}}
+
+#TOC ul ul ul{font-size:.865rem;margin:.5rem 0 1rem .7rem}
+#TOC ul ul ul a{color:var(--soft);padding:.25rem .4rem}
+#TOC ul ul>li>a{color:var(--ink);font-weight:bold}
+#TOC ul ul ul>li>a{font-weight:400}
+@media(min-width:1120px){#TOC{scrollbar-width:thin;padding-right:.6rem}}
+@media(max-width:1119px){#TOC ul ul ul{display:none}}
+@media print{figure img{max-height:58vh}a{text-decoration:none}h2{break-before:page}}

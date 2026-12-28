@@ -17,4 +17,13 @@ Preserve the reading and its unit. Supply a useful equivalent using the followin
 
 Use JSON null for the equivalent of any other valid unit. Never guess a unit or operating limit.
 
-For example, the reply payload for 705 kPa is `{"reading":"705 kPa","equivalent":"7.05 bar"}`. Pass this JSON as a string to the authorized MQTT tool. Report the input topic, reading, conversion, destination and actual tool outcome in the conversation. Only an acknowledged result confirms broker acknowledgement. Report a failed or uncertain publication without retrying.
+For 705 kPa, use this reply payload.
+
+```json
+{
+    "equivalent": "7.05 bar",
+    "reading": "705 kPa"
+}
+```
+
+Pass this JSON as a string to the authorized MQTT tool. Report the input topic, reading, conversion, destination and actual tool outcome in the conversation. Only an acknowledged result confirms broker acknowledgement. Report a failed or uncertain publication without retrying.

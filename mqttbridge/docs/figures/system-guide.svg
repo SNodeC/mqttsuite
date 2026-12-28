@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="414" viewBox="0 0 820 414" role="img" aria-labelledby="title description">
+<title id="title">Which peers receive a publication?</title>
+<desc id="description">Definition One bridge contains named clients Each client represents a broker connection.. CONNACK An accepted client joins the bridge It submits its own ingress subscriptions.. PUBLISH Forward to other connected clients Skip the origin and construct each output name.. Disconnect Remove the departing member The remaining peers retain their connections.</desc>
+<style>
+text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
+.paper{fill:#f6f8fb}.ink{fill:#152b42}.teal{fill:#006b70}.edge{stroke:#006b70}.muted{fill:#455c73}
+.tile{fill:#def2f0}.card{fill:white;stroke:#cbd9e4}.badge{fill:#fff;font-weight:bold}
+.head{font-weight:bold;font-size:26px}.lead{font-weight:bold;font-size:20px}
+@media (prefers-color-scheme:dark){text,.ink{fill:#eff5fc}.paper{fill:#151c26}.tile{fill:#103e43}.teal{fill:#7fe3dc}.edge{stroke:#7fe3dc}.muted{fill:#b4c6da}.card{fill:#1a2636;stroke:#405569}.badge{fill:#132337}}
+</style>
+<rect width="820" height="414" rx="18" class="paper"/>
+<text x="32" y="46" class="head">Which peers receive a publication?</text>
+<text x="788" y="45" text-anchor="end" class="teal lead">MQTTBridge</text>
+<g transform="translate(0 72)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">1</text>
+<text class="lead teal" x="86" y="43">Definition</text>
+<text class="lead" x="260" y="29">One bridge contains named clients</text>
+<text class="muted" x="260" y="55">Each client represents a broker connection.</text>
+</g>
+<g transform="translate(0 155)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">2</text>
+<text class="lead teal" x="86" y="43">CONNACK</text>
+<text class="lead" x="260" y="29">An accepted client joins the bridge</text>
+<text class="muted" x="260" y="55">It submits its own ingress subscriptions.</text>
+</g>
+<g transform="translate(0 238)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">3</text>
+<text class="lead teal" x="86" y="43">PUBLISH</text>
+<text class="lead" x="260" y="29">Forward to other connected clients</text>
+<text class="muted" x="260" y="55">Skip the origin and construct each output name.</text>
+</g>
+<g transform="translate(0 321)">
+<rect class="card" x="30" width="760" height="72" rx="10"/>
+<rect class="tile" x="31" y="1" width="205" height="70" rx="9"/>
+<circle class="teal" cx="60" cy="36" r="16"/>
+<text class="badge" x="60" y="43" text-anchor="middle">4</text>
+<text class="lead teal" x="86" y="43">Disconnect</text>
+<text class="lead" x="260" y="29">Remove the departing member</text>
+<text class="muted" x="260" y="55">The remaining peers retain their connections.</text>
+</g>
+</svg>

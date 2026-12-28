@@ -1,0 +1,24 @@
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}

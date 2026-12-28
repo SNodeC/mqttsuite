@@ -1,0 +1,77 @@
+{
+    "bridges": [
+        {
+            "brokers": [
+                {
+                    "disabled": false,
+                    "mqtt": {
+                        "clean_session": true,
+                        "client_id": "readme-bridge-a",
+                        "keep_alive": 60,
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
+                        "will_message": "",
+                        "will_qos": 0,
+                        "will_retain": false,
+                        "will_topic": ""
+                    },
+                    "network": {
+                        "encryption": "legacy",
+                        "in": {
+                            "host": "127.0.0.1",
+                            "port": 18883
+                        },
+                        "instance_name": "demo-a",
+                        "protocol": "in",
+                        "transport": "stream"
+                    },
+                    "prefix": "a/",
+                    "session_store": "",
+                    "topics": [
+                        {
+                            "qos": 0,
+                            "topic": "telemetry/#"
+                        }
+                    ]
+                },
+                {
+                    "disabled": false,
+                    "mqtt": {
+                        "clean_session": true,
+                        "client_id": "readme-bridge-b",
+                        "keep_alive": 60,
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
+                        "will_message": "",
+                        "will_qos": 0,
+                        "will_retain": false,
+                        "will_topic": ""
+                    },
+                    "network": {
+                        "encryption": "legacy",
+                        "in": {
+                            "host": "127.0.0.1",
+                            "port": 18884
+                        },
+                        "instance_name": "demo-b",
+                        "protocol": "in",
+                        "transport": "stream"
+                    },
+                    "prefix": "b/",
+                    "session_store": "",
+                    "topics": [
+                        {
+                            "qos": 0,
+                            "topic": "commands/#"
+                        }
+                    ]
+                }
+            ],
+            "disabled": false,
+            "name": "demo",
+            "prefix": "relay/"
+        }
+    ]
+}

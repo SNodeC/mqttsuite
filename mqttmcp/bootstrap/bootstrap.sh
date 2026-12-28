@@ -4,6 +4,8 @@ set -euo pipefail
 
 bootstrap_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 dry_run=false
+verbose=false
+login=()
 tls_dir=
 
 fail() {
@@ -21,6 +23,10 @@ Roles
   app-server    Start a Unix or WS app-server. The bridge owns stdio app-servers.
   bridge        Start the bridge and its stdio child or connect to an app-server.
   controller    Run the interactive controller.
+  codex-ui      Start the graphical frontend.
+  setup         Prepare a dedicated profile and one conversation.
+  check         Compare the saved binding and inspect a prepared scenario.
+  session       Resume an existing conversation on a Unix app-server.
   certificates  Create short-lived loopback certificates in a new --tls-dir.
 
 Options
@@ -31,6 +37,9 @@ Options
   --ROLE-host HOST         IP address or hostname
   --ROLE-port PORT         TCP port, for example --bridge-port 4601
   --tls-dir DIR            Use local test certificates in DIR
+  --verbose                Inspect native options and trace launches on stderr
+  --device-auth            Use device sign-in during setup
+  --signed-in              Resume setup after sign-in, before thread creation
   --dry-run                Show the launch command without starting services
   -h, --help               Show this help
 
@@ -38,7 +47,8 @@ Replace ROLE with the endpoint name. Defaults: TCP, IPv4, TLS, loopback.
 MQTTMCP and app-server default to stdio. App-server WS requires explicit legacy.
 Use identical overrides on both sides. Default file: deployment.json beside this script.
 Keep credentials in native configuration files or the environment.
-For bridge.transport=stdio, run controller if configured. Otherwise CodexUI owns the private bridge.
+bridge.owner starts the bridge over stdio, optionally alongside a listener.
+Private stdio defaults to controller when configured and otherwise to codex-ui.
 
 Example: ${0##*/} bridge --bridge-family ipv6 --bridge-port 4601 --dry-run
 EOF
@@ -55,10 +65,14 @@ load_deployment() {
 
     while (( $# )); do
         option=${1%%=*}
-        [[ $1 != --dry-run=* && $1 != --help=* && $1 != -h=* ]] || fail "$option takes no value"
+        [[ $1 != --dry-run=* && $1 != --verbose=* && $1 != --help=* && $1 != -h=* ]] || fail "$option takes no value"
         case $option in
             -h|--help) usage; exit 0 ;;
             --dry-run) dry_run=true ;;
+            --verbose) verbose=true ;;
+            --device-auth|--signed-in)
+                [[ $role == setup ]] || fail "Sign-in options require setup."
+                login+=("$1") ;;
             --*)
                 [[ $option == --tls-dir || $option =~ ^--(mqttbroker|mqttmcp|app-server|bridge)-(host|port|transport|family|security)$ ]] ||
                     fail "Unknown option '$option'. See --help."
@@ -108,13 +122,47 @@ application() {
     fi
 }
 
+print_command() {
+    printf '%q' "$1"
+    printf ' %q' "${@:2}"
+    printf '\n'
+}
+
+run() {
+    if [[ $verbose == true ]]; then
+        print_command "$@" >&2
+    fi
+    "$@"
+}
+
+# Inspect only launcher arguments. Native files and extra stdio arguments can contain secrets.
+inspect_native() {
+    local status=0
+    if [[ $verbose == true && $dry_run == false ]]; then
+        print_command "$@" >&2
+        "$1" --config-file /dev/null --command-line=standard "${@:4}" </dev/null >&2 || status=$?
+        [[ $status == 0 || $status == 2 ]] || fail "Cannot inspect $1"
+    fi
+}
+
 launch() {
     if [[ $dry_run == true ]]; then
-        printf '%q' "$1"
-        printf ' %q' "${@:2}"
-        printf '\n'
+        print_command "$@"
     else
-        exec -- "$@"
+        if [[ $2 == --config-file ]]; then
+            inspect_native "$@"
+        elif [[ $verbose == true ]]; then
+            if [[ -n $(setting mqttmcp args) ]]; then
+                print_command "$1" app-server '<private registration omitted>' >&2
+            else
+                print_command "$@" >&2
+            fi
+        fi
+        if [[ -n $prepared ]]; then
+            "$@"
+        else
+            exec -- "$@"
+        fi
     fi
 }
 
@@ -146,7 +194,7 @@ create_certificates() {
 
     for role in "${servers[@]}"; do
         if [[ $dry_run == false ]]; then
-            openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 7 \
+            run openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 7 \
                 -subj "/CN=localhost" \
                 -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1" \
                 -addext "basicConstraints=critical,CA:FALSE" \
@@ -162,7 +210,16 @@ create_certificates() {
 tls_options() {
     local role=$1 direction=$2
     if [[ $(setting "$role" security) == tls ]]; then
-        if [[ -n $tls_dir ]]; then
+        if [[ $role == mqttbroker && $direction == remote && -n $(setting mqttbroker ca) ]]; then
+            command_line+=(tls --ca-cert "$(setting mqttbroker ca)" --sni "$(setting mqttbroker sni)")
+        elif [[ -n $prepared && $role != mqttbroker ]]; then
+            require_loopback "$role"
+            if [[ $direction == local ]]; then
+                command_line+=(tls --cert "$RUNTIME_DIR/server.pem" --cert-key "$RUNTIME_DIR/server-key.pem")
+            else
+                command_line+=(tls --ca-cert "$RUNTIME_DIR/ca.pem" --sni localhost)
+            fi
+        elif [[ -n $tls_dir ]]; then
             require_loopback "$role"
             local certificate="$tls_dir/$role.crt" key="$tls_dir/$role.key"
             [[ $dry_run == true || -r $certificate ]] || fail "Cannot read $certificate"
@@ -196,16 +253,45 @@ mcp_transport() {
     fi
 }
 
+# These are native MQTT options. Connection fields come from the endpoint alone.
+mqtt_options() {
+    local -a options
+    mapfile -d '' -t options < <(jq -jr --arg section "$1" '
+        .mqttmcp[$section] // {} | to_entries[]
+        | .key as $key | .value | if type == "array" then .[] else . end
+        | "--", $key, "=", tostring, "\u0000"' <<< "$deployment")
+    if [[ $1 == session && ${#options[@]} != 0 ]]; then
+        command_line+=(session)
+    fi
+    command_line+=("${options[@]}")
+}
+
 mqttmcp_command() {
-    local transport
+    local transport child= native_config
+    if [[ $owner == mqttmcp ]]; then
+        bridge_child
+        child=$encoded
+    fi
     transport=$(mcp_transport)
     application mqttmcp
+    mqtt_options session
     broker_instance
 
     command_line+=("$broker_name")
     tls_options mqttbroker remote
     command_line+=(remote "${broker_address[@]}"
                    mcp --broker "${broker_name#in-}" --transport "$transport")
+    mqtt_options mcp
+    if [[ -n $prepared && $transport != stdio ]]; then
+        command_line+=(--token-file "$RUNTIME_DIR/ordinary.token")
+        if [[ -n $agent ]]; then
+            command_line+=(--agent-token-file "$RUNTIME_DIR/agent.token")
+        fi
+    fi
+    if [[ -n $agent ]]; then
+        command_line+=(--agent-config "$agent")
+    fi
+
     if [[ $transport == stdio ]]; then
         local -a extra_args
         mapfile -d '' -t extra_args < <(jq -j '.mqttmcp.args[]? | ., "\u0000"' <<< "$deployment")
@@ -218,6 +304,18 @@ mqttmcp_command() {
         command_line+=("mcp-$transport")
         tls_options mqttmcp local
         command_line+=(local --host "$(setting mqttmcp host)" --port "$(setting mqttmcp port)")
+    fi
+
+    if [[ -n $child ]]; then
+        command_line+=(agent-stdio remote --exec "$child")
+    elif [[ -n $agent ]]; then
+        endpoint bridge
+        command_line+=("agent-$agent_transport")
+        if [[ $instance != unix ]]; then
+            command_line+=(--disabled=false)
+        fi
+        tls_options bridge remote
+        command_line+=(remote "${address[@]}")
     fi
 }
 
@@ -257,7 +355,7 @@ endpoint() {
 }
 
 bridge_endpoint() {
-    local direction=$1 prefix default_instance selected_instance path
+    local direction=$1 prefix=$2 default_instance selected_instance path
     endpoint bridge
 
     if [[ $instance == websocket-* || $instance == wss-* ]]; then
@@ -265,11 +363,9 @@ bridge_endpoint() {
         command_line+=(--bridge-websocket-endpoint "${path:-/codex}")
     fi
 
-    prefix=codex-bridge
     default_instance=codex-bridge
     if [[ $direction == remote ]]; then
-        prefix=codex-controller
-        default_instance=codex-controller-unix
+        default_instance=$prefix-unix
     fi
 
     selected_instance=$default_instance
@@ -309,6 +405,9 @@ start_mqttmcp() {
     fi
 
     mqttmcp_command
+    if [[ -n $prepared && -n $agent && $dry_run == false ]]; then
+        exec 3>"$RUNTIME_DIR/ready"
+    fi
     launch "${command_line[@]}"
 }
 
@@ -346,12 +445,12 @@ start_app_server() {
 
     # Override only this invocation's connection fields. Leave config.toml intact.
     transport=$(mcp_transport)
-    if [[ $transport == stdio ]]; then
+    if [[ -z $prepared && $transport == stdio ]]; then
         mqttmcp_command
         executable=$(jq -Rn --arg command "${command_line[0]}" '$command')
         arguments=$(jq -cn --args '$ARGS.positional' -- "${command_line[@]:1}")
         server_args+=(-c "mcp_servers.mqtt.command=$executable" -c "mcp_servers.mqtt.args=$arguments")
-    else
+    elif [[ -z $prepared ]]; then
         url="$transport://$(setting mqttmcp host):$(setting mqttmcp port)/mcp"
         server_args+=(-c "mcp_servers.mqtt.url=$(jq -Rn --arg url "$url" '$url')"
                       -c 'mcp_servers.mqtt.bearer_token_env_var="MCP_BEARER_TOKEN"')
@@ -364,14 +463,20 @@ bridge_command() {
     local -a app_server_address=()
     application bridge
     command_line+=(codex)
+    if [[ -n $agent ]]; then
+        command_line+=(--bridge-shared-control=true --bridge-observer-reads=true)
+    fi
 
-    if [[ $(setting app-server transport) == stdio ]]; then
+    if [[ $(setting app-server transport) == stdio && -n $prepared ]]; then
+        command_line+=(--app-server-transport stdio --app-server-executable "$(setting app-server command)"
+                       --codex-home "$(setting app-server codex-home)")
+    elif [[ $(setting app-server transport) == stdio ]]; then
         # The bridge invokes this script with the app-server role and its Codex arguments.
         command_line+=(--app-server-transport stdio --app-server-executable "$bootstrap_dir/bootstrap.sh")
         if [[ $dry_run == true ]]; then
             start_app_server
         else
-            export MQTTMCP_BRIDGE_DEPLOYMENT="$deployment"
+            export MQTTMCP_BRIDGE_VERBOSE=$verbose MQTTMCP_BRIDGE_DEPLOYMENT="$deployment"
             export MQTTMCP_BRIDGE_TLS_DIR="$tls_dir"
         fi
     else
@@ -380,45 +485,56 @@ bridge_command() {
         app_server_address=("codex-bridge-app-server-$instance" remote "${address[@]}")
     fi
 
-    bridge_endpoint local
+    bridge_endpoint local codex-bridge
+    if [[ -n $owner && $instance != stdio ]]; then
+        command_line+=(codex-bridge-stdio --disabled=false)
+    fi
     command_line+=("${app_server_address[@]}")
 }
 
 start_bridge() {
-    if [[ $(setting bridge transport) == stdio ]]; then
-        local owner=CodexUI
-        if [[ -n $(setting controller command) ]]; then
-            owner=codex-controller
-        fi
-        if [[ $dry_run == true ]]; then
-            printf '%s owns %q over stdio. No standalone bridge or listener.\n' "$owner" "$(setting bridge command)"
-        else
-            fail "$owner owns the stdio bridge. Start the selected frontend."
-        fi
+    if [[ -n $owner ]]; then
+        local parent=$owner
+        case $owner in
+            codex-ui) parent=CodexUI ;;
+            controller) parent=codex-controller ;;
+        esac
+        [[ $dry_run == true ]] || fail "Start $parent to launch the bridge."
+        printf '%s owns %q over stdio. Start the parent.\n' "$parent" "$(setting bridge command)"
     else
         bridge_command
         launch "${command_line[@]}"
     fi
 }
 
-start_controller() {
-    local child=
-    if [[ $(setting bridge transport) == stdio ]]; then
-        [[ -n $(setting controller command) ]] || fail "CodexUI owns the private stdio bridge."
-        bridge_command
-        # ConfigProgram splits double-quoted arguments directly, without a shell.
-        child=$(jq -nr --args '$ARGS.positional | map(@json) | join(" ")' -- "${command_line[@]}")
-    fi
+bridge_child() {
+    local -a command_line
+    local native_config
+    bridge_command
+    inspect_native "${command_line[@]}"
+    # ConfigProgram splits double-quoted arguments directly, without a shell.
+    encoded=$(jq -nr --args '$ARGS.positional | map(@json) | join(" ")' -- "${command_line[@]}")
+}
 
-    application controller
-    command_line+=(codex-controller)
-    bridge_endpoint remote
-    if [[ -n $child ]]; then
-        command_line+=(remote --exec "$child")
+start_frontend() {
+    local prefix=codex-controller
+    if [[ $role == codex-ui ]]; then
+        prefix=codex-ui
+    fi
+    [[ -n $(setting "$role" command) ]] || fail "Missing $role in deployment."
+    application "$role"
+    command_line+=("$prefix")
+    if [[ $owner == "$role" ]]; then
+        bridge_child
+        command_line+=("$prefix-unix" --disabled=true "$prefix-stdio" --disabled=false remote --exec "$encoded")
+    else
+        [[ $(setting bridge transport) != stdio ]] || fail "Private bridge belongs to $owner."
+        bridge_endpoint remote "$prefix"
     fi
     launch "${command_line[@]}"
 }
 
+role=${1-}
 case ${1-} in
     -h|--help) usage; exit 0 ;;
     '') usage >&2; exit 2 ;;
@@ -426,17 +542,40 @@ case ${1-} in
     mqttmcp) launcher=start_mqttmcp ;;
     app-server) launcher=start_app_server ;;
     bridge) launcher=start_bridge ;;
-    controller) launcher=start_controller ;;
+    controller|codex-ui) launcher=start_frontend ;;
+    setup|check|session) launcher=start_scenario ;;
     certificates) launcher=create_certificates ;;
     *) fail "Unknown role '$1'. See --help." ;;
 esac
 
-if [[ $1 == app-server && -n ${MQTTMCP_BRIDGE_DEPLOYMENT-} ]]; then
+if [[ $role == app-server && -n ${MQTTMCP_BRIDGE_DEPLOYMENT-} ]]; then
     deployment=$MQTTMCP_BRIDGE_DEPLOYMENT
     tls_dir=${MQTTMCP_BRIDGE_TLS_DIR-}
     unset MQTTMCP_BRIDGE_TLS_DIR
-    start_app_server "${@:2}"
+    verbose=${MQTTMCP_BRIDGE_VERBOSE:-false}
+    shift
 else
     load_deployment "${@:2}"
-    "$launcher"
+    set --
 fi
+
+owner=$(setting bridge owner)
+agent=$(setting mqttmcp agent)
+prepared=$(setting setup directory)
+if [[ -n $agent ]]; then
+    endpoint bridge
+    agent_transport=${instance/websocket/ws}
+    agent_transport=${agent_transport/-ipv/}
+    agent_transport=${agent_transport/ipv/tcp}
+    if [[ $owner == mqttmcp ]]; then
+        agent_transport=stdio
+    fi
+fi
+
+if [[ -n $prepared && $role != certificates ]]; then
+    source "$bootstrap_dir/scenarios/common/setup.bash"
+    scenario_environment
+elif [[ $launcher == start_scenario ]]; then
+    fail "$role needs a setup section."
+fi
+"$launcher" "$@"

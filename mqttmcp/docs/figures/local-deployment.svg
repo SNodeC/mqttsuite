@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="383" viewBox="0 0 600 359" role="img" aria-labelledby="title description">
-  <title id="title">Connections in scenario 09.1</title>
-  <desc id="description">MQTTMCP connects to the existing MQTT broker. It launches codex-bridge over stdio. The bridge launches the Codex app-server over stdio. CodexUI connects to the bridge over Unix. The app-server calls MQTTMCP tools over HTTP on port 3337.</desc>
+  <title id="title">A local greenhouse installation</title>
+  <desc id="description">MQTTMCP connects to the local MQTT broker. It launches codex-bridge over stdio. The bridge launches the Codex app-server over stdio. CodexUI connects to the bridge over Unix. The app-server calls MQTTMCP tools over HTTP on port 13337.</desc>
   <style>
     .paper{fill:#f6f8fb;color:#f6f8fb} .ink{fill:#152b42;color:#152b42} .soft{fill:#455c73;color:#455c73} .line{fill:none;stroke:#546e88} .rule{fill:none;stroke:#cfdae5} .white{fill:#ffffff;color:#ffffff} .wash{fill:#e7edf4;color:#e7edf4} .blue{fill:#105da9;color:#105da9} .sky{fill:#deedff;color:#deedff} .green{fill:#146944;color:#146944} .mint{fill:#dbf2e7;color:#dbf2e7} .teal{fill:#006b70;color:#006b70} .aqua{fill:#d4f1ef;color:#d4f1ef} .plum{fill:#64509f;color:#64509f} .lilac{fill:#eee9fc;color:#eee9fc} text{fill:#152b42}
     @media (prefers-color-scheme: dark) { .paper{fill:#151c26;color:#151c26} .ink{fill:#eff5fc;color:#eff5fc} .soft{fill:#b4c6da;color:#b4c6da} .line{fill:none;stroke:#a3bad2} .rule{fill:none;stroke:#374b60} .white{fill:#1e2937;color:#1e2937} .wash{fill:#253445;color:#253445} .blue{fill:#82beff;color:#82beff} .sky{fill:#17385b;color:#17385b} .green{fill:#78dcaa;color:#78dcaa} .mint{fill:#163e32;color:#163e32} .teal{fill:#7fe3dc;color:#7fe3dc} .aqua{fill:#103e43;color:#103e43} .plum{fill:#ccbbff;color:#ccbbff} .lilac{fill:#342e4d;color:#342e4d} text{fill:#eff5fc} }
@@ -25,7 +25,7 @@
   <text x="425" y="50" class="plum big">CodexUI</text>
   <path d="M66 141V74" class="line dash" marker-end="url(#arrow-line)"/>
   <text x="85" y="101" class="blue b">Connects</text>
-  <text x="85" y="124" class="soft small">MQTT · 1883</text>
+  <text x="85" y="124" class="soft small">MQTT · 18883</text>
   <path d="M416 74V141" class="line dash" marker-end="url(#arrow-line)"/>
   <text x="435" y="101" class="blue b">Connects</text>
   <text x="435" y="124" class="soft small">Unix socket</text>
@@ -48,5 +48,5 @@
   <text x="414" y="321" class="plum b">Codex app-server</text>
   <path d="M363 315H83Q66 315 66 298V217" class="line dash" marker-end="url(#arrow-line)"/>
   <text x="212" y="303" class="blue b" text-anchor="middle">Connects</text>
-  <text x="212" y="339" class="soft small" text-anchor="middle">MCP over HTTP · 3337</text>
+  <text x="212" y="339" class="soft small" text-anchor="middle">MCP over HTTP · 13337</text>
 </svg>

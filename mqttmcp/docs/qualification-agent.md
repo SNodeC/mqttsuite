@@ -1,93 +1,47 @@
-# MQTTMCP revision 4 qualification
+<!-- snodec:begin page-header -->
+<a id="banner"></a><a id="page-overview"></a>
+<p><picture><source media="(max-width: 640px)" srcset="../../docs/media/nav/banner-mqttmcp-compact.svg"><img src="../../docs/media/nav/banner-mqttmcp.svg" alt="MQTTSuite — MQTTMCP" width="100%"></picture></p>
+<p><a href="README.md#banner" title="Up to Guides"><picture><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/up-guides-dark.svg"><img src="../../docs/media/nav/up-guides-light.svg" alt="Up to Guides" title="Up to Guides" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/account-dark.svg"><img align="right" src="../../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/organization-dark.svg"><img align="right" src="../../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../docs/media/nav/repository-dark.svg"><img align="right" src="../../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
+<!-- snodec:end page-header -->
 
-Local checks on 23 December 2026 used GCC 16.2.0, C++20, Ninja and Codex 0.162.1 with private loopback profiles. The implementation revisions are MQTTSuite `7799daa`, AISuite `1d19433` and CodexUI `34d52a2`. The accompanying qualification changes add test assertions and this record. No release was published.
+# Qualify an MQTTMCP installation
 
-## Scope and dependencies
+Use [separate builds](../../docs/guides/build-from-source.md#native-linux-build) for ordinary and agent-enabled MQTTMCP. Start with disposable loopback endpoints, a synthetic broker peer where you need to delay an acknowledgement, and separate private profiles. Use no personal credentials or actuator connections. Run each check against the intended executable and record the paths and effective flags privately.
 
-The baseline checkouts were MQTTSuite `a5857bb`, AISuite `1d200ac` and CodexUI `16032c2`. The original MQTTMCP tests passed 9/9 and the original controller, frontend SDK and observation tests passed 3/3. Baseline checks used the installed SNode.C 7.0.3. We made no change to SNode.C.
+## Automated checks
 
-The checked-out SNode.C `ff3b033ac` includes the overlapping-filter correction after the investigation pin. With the older installed MQTT server library, the broad ordinary filter and exact commission produced an extra callback. The integrated gate used the MQTT server component from `ff3b033ac` with the otherwise installed 7.x libraries. Use a matching broker. MQTTMCP cannot identify two copies of one publication by comparing payloads without losing legitimate consecutive events.
+From the repository root, with `suite` pointing to the appropriate build tree, inspect test discovery and run the relevant checks. The scenario script exercises launch plans without authentication. The [wire tests](../../tests/mqttmcp_test.py) check the ordinary interface. The [agent fixture](../../tests/mqttmcp_agent.py) exercises independent observation handling.
 
-The installed AISuite 4 SDK supplies a generic push scheduler and the unattended controller. The standalone executable and controller baseline provided transitional comparison. No intermediate pull adapter was shipped or maintained after migration. The old controller reception options and supervisor are gone. CodexUI was rebuilt with the changed by-value bridge layout. [The agent reference](reference/agent.md) covers installation, migration, grants, the agent credential, readiness and failure handling.
-
-## Build and verification record
-
-The working root was `/home/voc/projects/snodec`. The following commands show the configurations used with private stages. The MQTT server component was built from the unmodified checkout. For subsequent local checks the same component is staged under the enabled build. Set the library path for the test process only.
-
-```sh
-root="$PWD/build/codex"
-a="$root/AISuite/agent-v4"
-o="$root/mqttsuite/standalone-v4"
-m="$root/mqttsuite/agent-v4"
-u="$root/CodexUI/agent-v4"
-b=/tmp/codex/build/snode.c/agent-v4
-cmake -S snode.c -B "$b" -G Ninja -DSNODEC_BUILD_APPS=OFF -DCMAKE_CXX_FLAGS="-g0 -O0"
-cmake --build "$b" --target mqtt-server -j12
-cmake --install "$b" --component mqtt-server --prefix "$m/broker-stage"
-export LD_LIBRARY_PATH="$m/broker-stage/lib/snode.c/iot/mqtt"
-cmake -S AISuite -B "$a" -G Ninja -DAISUITE_BUILD_CODEX_TESTS=ON -DCMAKE_INSTALL_PREFIX="$a/sdk" -DCMAKE_CXX_FLAGS="-O0 -g0"
-cmake --build "$a" -j9
-cmake --install "$a"
-cmake -S AISuite/tests/consumer -B "$a/consumer" -G Ninja -DCMAKE_PREFIX_PATH="$a/sdk"
-cmake --build "$a/consumer" -j3
-ctest --test-dir "$a/consumer" --output-on-failure
-ctest --test-dir "$a" -j6 --output-on-failure -R 'Controller|FrontendSdk|Observation|ClientRuntime|ResponsesAdapter|AnthropicProtocol|BridgeStdio|BridgeRouting'
-cmake -S mqttsuite -B "$o" -G Ninja -DBUILD_TESTING=ON -DMQTTMCP_AGENT=OFF -DCMAKE_CXX_FLAGS="-O0 -g0"
-cmake -S mqttsuite -B "$m" -G Ninja -DBUILD_TESTING=ON -DMQTTMCP_AGENT=ON -DCMAKE_CXX_FLAGS="-O0 -g0" -DCMAKE_PREFIX_PATH="$a/sdk" -DAISuite_DIR="$a/sdk/lib/cmake/AISuite" -DMQTTMCP_TEST_BRIDGE="$a/sdk/bin/codex-bridge" -DMQTTMCP_TEST_CODEX="$(command -v codex)"
-for out in "$o" "$m"
-do
-    cmake --build "$out" --target mqttbroker mqttmcp -j4
-    cmake --install "$out" --component mcp --prefix "$out/install"
-    ctest --test-dir "$out" -R mqttmcp -j4 --output-on-failure
-done
-python3 -B mqttsuite/tests/mqttmcp_bootstrap.py
-python3 -B mqttsuite/tests/mqttmcp_aisuite.py "$o/mqttbroker/mqttbroker" "$o/install/bin/mqttmcp" "$a/sdk/bin/codex-bridge" "$(command -v codex)"
-cmake -S CodexUI -B "$u" -G Ninja -DCMAKE_PREFIX_PATH="$a/sdk" -DAISuite_DIR="$a/sdk/lib/cmake/AISuite" -DCODEXUI_INSTALL_WEB=OFF -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS="-O0 -g0"
-cmake --build "$u" -j6
-PATH="$a/sdk/bin:$PATH" QT_QPA_PLATFORM=offscreen xvfb-run -a ctest --test-dir "$u" -j14 --output-on-failure -R 'codexmanager$|codexmanager-web|codexui-(client-runtime-dispatch|protocol-bindings|stdio-|shell-integration)'
+```bash
+ctest --test-dir "$suite" -N -R mqttmcp
+ctest --test-dir "$suite" -R mqttmcp --output-on-failure
+python3 -B tests/mqttmcp_scenarios.py
 ```
 
-Tests ran in private temporary directories with umask 0002. The sanitizer and downstream tests used isolated home and XDG directories. The two GCC AddressSanitizer builds used `-g0 -O0 -fsanitize=address -fno-omit-frame-pointer`, a separate AISuite stage and MQTTMCP Debug with `-DCMAKE_CXX_FLAGS_DEBUG=-g0`. They instrument the changed applications and SDK. System dependencies and the external Codex binary were outside that instrumentation.
+An agent build should include `mqttmcp_agent`. Check the [agent contract](reference/agent.md) alongside the tool results. The following acceptance cases distinguish a tool call, a broker delivery, a submitted observation and a completed model turn.
 
-| Check | Result |
-|---|---|
-| AISuite focused native CTest and installed CMake consumer | 8/8 and 1/1 |
-| AISuite full GCC AddressSanitizer CTest | 37/37, including app-server transports |
-| Standalone MQTTMCP native | 9/9, with no AISuite references in the target compilation or link commands |
-| Agent-enabled MQTTMCP native and GCC AddressSanitizer | 12/12 in each configuration, including runtime-off operation |
-| Bootstrap, staged ordinary interoperability and installed agent | 3/3 bootstrap, ordinary host path passed, Unix and WSS agent paths passed |
-| CodexUI selected Xvfb native and Manager checks | 12/12 |
-| Final additional role, retained resubscription, reconnect and model assertions | Targeted runs passed on native and AddressSanitizer builds |
-| Format checks | Scoped clang-format and cmake-format checks passed. The canonical AISuite .clang-tidy copy has an extra blank line at EOF reported by git diff --check. |
+## Acceptance cases
 
-A Clang sanitizer build stopped on existing weak-vtable diagnostics promoted to errors. GCC’s optimized sanitizer build of MQTTMCP encountered an existing standard-library diagnostic. The successful GCC configurations retained warnings as errors. No hosted CI job, distro package build, OpenWrt build, authenticated external inference, full CodexUI visual matrix or production endpoint was exercised.
+| Exercise | Evidence to collect |
+| --- | --- |
+| Share one input between the two consumers | One ordinary item and one external document carry the same publication. |
+| Cancel a wait or force output substitution | An unaccepted item remains available within inbox limits. |
+| Offer six observations behind a busy turn at capacity one | Check displaced, queued and ordinary inbox counts separately. |
+| Compare binary payloads at capacities 0, 1 and 4 | Ordinary delivery is independent of the selected agent capacity. |
+| Exercise escaping, long topics and byte limits | A refused item cannot replace an admitted latest value. |
+| Remove and recreate a commission during delayed input | Pending work retains the identity of the source that admitted it. |
+| Interrupt the bridge and change the interactive owner | Check ordinary MQTT access, provider readiness and the observation grant separately. |
+| Withhold, lower or reject SUBACK | Compare desired, effective and granted QoS after settlement. |
+| Swap ordinary and agent credentials | Verify denied inbox access and permitted tools in each role. |
+| Overlap two demands, then remove one | Keep coverage until the last owner withdraws. |
+| Try an intersecting output and a root dollar topic | Check the grant boundary and MQTT filter rules. |
+| Change display policy and binding repeatedly | Inspect counts after each settled transition. |
+| Send retained and fresh samples during resubscription | Compare the commission’s retained policy with ordinary delivery. |
+| Cross the age and minimum interval boundaries | Observe expiry and spacing without treating arrival time as sample time. |
+| Run each build with no agent configuration | Confirm the ordinary interface functions independently. |
+| Submit distinct source labels and untrusted text | Verify procedure authority remains in instructions. |
+| Exercise refusal, interruption and rebinding | Check unresolved outcomes before starting new work. |
 
-## Acceptance evidence
+## Observe the complete path
 
-`Pass` describes the observed scenarios. The broker tests use local MQTTBroker or a controlled MQTT wire peer where the test must withhold or reject an acknowledgement. The model tests use a real bridge and app-server with scripted local Responses and Anthropic endpoints. The wire and model fixtures are [distribution](../../tests/mqttmcp_agent.py), [ordinary MCP](../../tests/mqttmcp_test.py), [controllers](../../tests/mqttmcp_controllers.py) and [procedure handover](../../tests/mqttmcp_specialization.py).
-
-| Gate | Result | Observation |
-|---|---|---|
-| T1 | Pass | A single shared input produced one external document and one ordinary message with identical publication data. The ordinary-only, agent-only and broad ordinary filter cases were also exercised. |
-| T2 | Pass | An accepted wait consumed once. A long request ID forced result substitution and the item remained available. Both paths offered once. |
-| T3 | Pass | Six arrivals behind a running turn displaced five pending items and independently dropped five ordinary messages in a one-entry inbox. |
-| T4 | Pass | Twenty binary publications at each of capacities 0, 1 and 4 matched the agent-off ordinary sequence and bytes after removing receive time. |
-| T5 | Pass | Raw limits, JSON escaping, binary expansion, long topics, MCP output budget and retained latest values were checked independently. |
-| T6 | Pass | Wait cancellation and source removal in both orders during a delayed read discarded the old reservation. Immediate re-creation used a fresh identity. |
-| T7 | Pass | A scripted bridge exit, provider replacement and controller transfer preserved MQTT and ordinary calls. A separate private-child exit probe confirmed automatic restart, startup mode −1, one readiness signal and no replay. |
-| T8 | Pass with scope limit | Withheld, late, lower and negative SUBACK, a lost UNSUBACK, retained and fresh sessions, and process restart were exercised. An immediate local rejection of the initial SUBSCRIBE was inspected in code without a separate fault injection. |
-| T9 | Pass | Distinct tokens, duplicate or incomplete settings, denied waits and peeks, list, templates, reads, legacy subscriptions and modern resource filters were tested. The agent got no modern update. Stdio ran separately. |
-| T10 | Pass | Both owner orders, QoS increases and decreases, rejected upgrades preserving ordinary coverage, removal during pending subscribe and dynamic restart were checked. |
-| T11 | Pass | Concrete filter pairs covered root dollar exclusion, empty levels, suffix wildcards, conflicts, exact membership and named startup diagnostics. |
-| T12 | Pass with scope limit | The C++ test ran 90,000 randomized display transitions and 1,000 randomized preflight and turn cases. It checked the two SDK identities. Recipient accounting used deterministic integration cases. The original independent Python reference model was not rerun. |
-| T13 | Pass | Both retained policies were checked on initial subscribe and a QoS resubscription. Pre-SUBACK delivery, including a retained skip, left ordinary processing intact. |
-| T14 | Pass | Injected monotonic instants, extreme wall timestamps, spacing boundaries, busy queues, expiry on a delayed read and displacement were checked. |
-| T15 | Pass | Both compile modes, enabled binary with runtime mode off and on, private component installs and downstream CMake consumption passed. |
-| T16 | Pass | Both model paths received separate labels and exact documents. The procedure stayed in the developer or system input. A permitted Responses tool call reached an independent subscriber. An approval request was refused without output. |
-| T17 | Pass | Stack sentinels, burst coalescing, immediate refusal, typed and raw interruption, rebind, disable, destruction and shutdown were exercised. |
-
-## Boundaries of this result
-
-The direct SDK input path replaces the old consuming pull loop and launcher. MQTTMCP owns the additional commissioning, credential, persistence and QoS logic. AISuite owns the bounded queue and authority transitions. One binding shares the default single pending slot across all sources. A burst can displace an infrequent source. The direct output-intersection check cannot detect an external remapping. The agent reports tool reachability as unknown. The commission store provides orderly restart and asynchronous writeback without an atomic crash-recovery guarantee. Availability still depends on the bridge, provider and operator-granted tool permissions.
-
-The evidence qualifies the exercised local configurations. No end-to-end speedup, live model decision quality, power-loss durability or general release certification is claimed.
+For an authorized live exercise use the [greenhouse](quickstart.md). Check the saved ID against CodexUI, start the independent MQTTCLI subscriber, then send one sample. Record broker coverage, the new observation on the selected conversation, tool results and each of the five publications. The simulated requests establish no physical action. After an uncertain handoff inspect the actual thread and subscriber log before deciding how to proceed. Never automatically repeat a dose.

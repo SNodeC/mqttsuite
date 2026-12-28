@@ -1,18 +1,18 @@
 labels = {
-  [1] = "Getting ready",
-  [4] = "First reading",
-  [7] = "Help and restart",
-  [9] = "Other uses",
+  [1] = "The greenhouse",
+  [3] = "Preparing the site",
+  [7] = "Starting the services",
+  [9] = "A day of readings",
+  [12] = "Returning later",
 }
 
-columnWidth = 0.32
+columnWidth = 0.37
 
 widths = {
-  ["figures/event-driven-inference.svg"] = 88,
-  ["figures/terminals.svg"] = 81,
-  ["figures/local-deployment.svg"] = 77,
-  ["figures/observation.svg"] = 85,
-  ["figures/mqtt-triggered-inference.svg"] = 92,
-  ["figures/startup.svg"] = 85,
-  ["figures/commission-policies.svg"] = 85,
+  ["figures/greenhouse-climate.svg"] = 91,
+  ["figures/greenhouse-rounds.svg"] = 88,
+  ["figures/local-deployment.svg"] = 88,
+  ["figures/observation.svg"] = 74,
+  ["figures/greenhouse-shade-targets.svg"] = 91,
+  ["figures/startup.svg"] = 76,
 }

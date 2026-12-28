@@ -1,0 +1,77 @@
+{
+    "bridges": [
+        {
+            "brokers": [
+                {
+                    "disabled": false,
+                    "mqtt": {
+                        "clean_session": true,
+                        "client_id": "relay-site",
+                        "keep_alive": 60,
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
+                        "will_message": "",
+                        "will_qos": 0,
+                        "will_retain": false,
+                        "will_topic": ""
+                    },
+                    "network": {
+                        "encryption": "legacy",
+                        "in": {
+                            "host": "127.0.0.1",
+                            "port": 18883
+                        },
+                        "instance_name": "site",
+                        "protocol": "in",
+                        "transport": "stream"
+                    },
+                    "prefix": "site/",
+                    "session_store": "",
+                    "topics": [
+                        {
+                            "qos": 1,
+                            "topic": "greenhouse/measurements"
+                        }
+                    ]
+                },
+                {
+                    "disabled": false,
+                    "mqtt": {
+                        "clean_session": true,
+                        "client_id": "relay-office",
+                        "keep_alive": 60,
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
+                        "will_message": "",
+                        "will_qos": 0,
+                        "will_retain": false,
+                        "will_topic": ""
+                    },
+                    "network": {
+                        "encryption": "legacy",
+                        "in": {
+                            "host": "127.0.0.1",
+                            "port": 18884
+                        },
+                        "instance_name": "office",
+                        "protocol": "in",
+                        "transport": "stream"
+                    },
+                    "prefix": "office/",
+                    "session_store": "",
+                    "topics": [
+                        {
+                            "qos": 1,
+                            "topic": "reports/#"
+                        }
+                    ]
+                }
+            ],
+            "disabled": false,
+            "name": "garden",
+            "prefix": "relay/"
+        }
+    ]
+}

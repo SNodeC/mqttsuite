@@ -4,44 +4,51 @@
 
 [Interactive guide and script generator](MQTTMCP-bootstrap.html) · [A4 guide](MQTTMCP-bootstrap.pdf)
 
-Choose a topology and mode. Each .1 section runs the autonomous agent. Each .2 section provides ordinary MCP tools. Transport examples stay with their parent sections. Use the scripts from the checkout or extract the guide ZIP and open scenarios/.
+For the [Greenhouse Quickstart](#quickstart-in-the-tomato-greenhouse), use the dedicated 9.1 example. Its local broker, profile, instructions and grants are included in the ZIP under `greenhouse/`.
 
-- [01.1 · CodexUI starts the chain](#start-01-1)
-- [01.2 · CodexUI starts the chain](#start-01-2)
-- [02.1 · CodexUI starts the bridge, MQTTMCP listens](#start-02-1)
-- [02.2 · CodexUI starts the bridge, MQTTMCP listens](#start-02-2)
-- [02.2-https · CodexUI starts the bridge, MQTTMCP listens](#start-02-2-https)
-- [03.1 · CodexUI starts the bridge, app-server listens](#start-03-1)
-- [03.2 · CodexUI starts the bridge, app-server listens](#start-03-2)
-- [04.1 · CodexUI starts the bridge with two listeners](#start-04-1)
-- [04.2 · CodexUI starts the bridge with two listeners](#start-04-2)
-- [05.1 · The bridge starts the chain](#start-05-1)
-- [05.2 · The bridge starts the chain](#start-05-2)
-- [06.1 · The bridge starts the app-server, MQTTMCP listens](#start-06-1)
-- [06.1-tcp4 · The bridge starts the app-server, MQTTMCP listens](#start-06-1-tcp4)
-- [06.1-tcp6 · The bridge starts the app-server, MQTTMCP listens](#start-06-1-tcp6)
-- [06.1-tls4 · The bridge starts the app-server, MQTTMCP listens](#start-06-1-tls4)
-- [06.1-tls6 · The bridge starts the app-server, MQTTMCP listens](#start-06-1-tls6)
-- [06.1-ws4 · The bridge starts the app-server, MQTTMCP listens](#start-06-1-ws4)
-- [06.1-ws6 · The bridge starts the app-server, MQTTMCP listens](#start-06-1-ws6)
-- [06.1-wss4 · The bridge starts the app-server, MQTTMCP listens](#start-06-1-wss4)
-- [06.1-wss6 · The bridge starts the app-server, MQTTMCP listens](#start-06-1-wss6)
-- [06.1-https · The bridge starts the app-server, MQTTMCP listens](#start-06-1-https)
-- [06.2 · The bridge starts the app-server, MQTTMCP listens](#start-06-2)
-- [07.1 · Separate bridge and app-server with an MCP child](#start-07-1)
-- [07.2 · Separate bridge and app-server with an MCP child](#start-07-2)
-- [08.1 · All four processes start separately](#start-08-1)
-- [08.1-provider4 · All four processes start separately](#start-08-1-provider4)
-- [08.1-provider6 · All four processes start separately](#start-08-1-provider6)
-- [08.2 · All four processes start separately](#start-08-2)
-- [09.1 · MQTTMCP starts the bridge and app-server](#start-09-1)
+Choose a topology, mode, application and transport. Each .1 section runs the autonomous agent. Each .2 section provides ordinary MCP tools. Transport examples stay with their parent sections. Use the scripts from the checkout or extract the guide ZIP and open scenarios/.
+
+- [1.1 · CodexUI starts the chain](#start-01-1)
+- [1.2 · CodexUI starts the chain](#start-01-2)
+- [2.1 · CodexUI starts the bridge, MQTTMCP listens](#start-02-1)
+- [2.2 · CodexUI starts the bridge, MQTTMCP listens](#start-02-2)
+  - [MCP over HTTP](#start-02-2-default)
+  - [MCP over HTTPS](#start-02-2-https)
+- [3.1 · CodexUI starts the bridge, app-server listens](#start-03-1)
+- [3.2 · CodexUI starts the bridge, app-server listens](#start-03-2)
+- [4.1 · CodexUI starts the bridge with two listeners](#start-04-1)
+- [4.2 · CodexUI starts the bridge with two listeners](#start-04-2)
+- [5.1 · The bridge starts the chain](#start-05-1)
+- [5.2 · The bridge starts the chain](#start-05-2)
+- [6.1 · The bridge starts the app-server, MQTTMCP listens](#start-06-1)
+  - [Unix](#start-06-1-default)
+  - [TCP / IPv4](#start-06-1-tcp4)
+  - [TCP / IPv6](#start-06-1-tcp6)
+  - [TLS / IPv4](#start-06-1-tls4)
+  - [TLS / IPv6](#start-06-1-tls6)
+  - [WebSocket / IPv4](#start-06-1-ws4)
+  - [WebSocket / IPv6](#start-06-1-ws6)
+  - [Secure WebSocket / IPv4](#start-06-1-wss4)
+  - [Secure WebSocket / IPv6](#start-06-1-wss6)
+  - [Unix with MCP over HTTPS](#start-06-1-https)
+- [6.2 · The bridge starts the app-server, MQTTMCP listens](#start-06-2)
+- [7.1 · Separate bridge and app-server with an MCP child](#start-07-1)
+- [7.2 · Separate bridge and app-server with an MCP child](#start-07-2)
+- [8.1 · All four processes start separately](#start-08-1)
+  - [App-server over WebSocket / Unix](#start-08-1-default)
+  - [App-server over WebSocket / IPv4](#start-08-1-provider4)
+  - [App-server over WebSocket / IPv6](#start-08-1-provider6)
+- [8.2 · All four processes start separately](#start-08-2)
+- [9.1 · MQTTMCP starts the bridge and app-server](#start-09-1)
+  - [Unit converter](#start-09-1-default)
+  - [Tomato greenhouse](#start-09-1-greenhouse)
 - [10.1 · MQTTMCP starts the bridge, app-server listens](#start-10-1)
 - [11.1 · The app-server starts MQTTMCP and its bridge](#start-11-1)
 - [Reference · Operator reference](#start-Reference)
 
 <a id="start-01-1"></a>
 
-## 01.1 · CodexUI starts the chain
+## 1.1 · CodexUI starts the chain
 
 **Autonomous agent    /    MCP STDIO**
 
@@ -55,7 +62,7 @@ CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server o
 
 #### 3   Command lines   /   01/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -80,106 +87,127 @@ Sign in and wait for the saved ID. Setup creates MQTT 01.1 before registering mq
 
 Claim control and select the saved row to resume. MQTTMCP can keep running.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=01.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/01.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "codex-ui",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/01.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "session": {
+            "keep-alive": 60,
+            "qos": 0
+        }
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/01.1",
+        "instructions": "../../common/agent",
+        "name": "01.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/01.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+#### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$CODEX_BIN" mcp add mqtt -- "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport stdio \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET"
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-codex-ui.sh**
 
 ```bash
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport stdio --app-server-executable $CODEX_BIN --codex-home $CODEX_PROFILE \
-  codex-bridge --disabled=false local --sun-path $BRIDGE_SOCKET \
-  codex-bridge-stdio --disabled=false"
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-01-2"></a>
 
-## 01.2 · CodexUI starts the chain
+## 1.2 · CodexUI starts the chain
 
 **Ordinary MCP tools    /    MCP STDIO**
 
@@ -193,7 +221,7 @@ CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server o
 
 #### 3   Command lines   /   01/tools
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -218,71 +246,87 @@ Sign in and wait for the saved ID. Setup creates MQTT 01.2 before registering mq
 
 Select the saved conversation and keep control.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=01.2
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/01.2
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/tools"
-prepare_profile "$@"
+```json
+{
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "codex-ui",
+        "transport": "stdio"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536,
+            "resource": "test/in",
+            "subscribe": "test/in"
+        },
+        "session": {
+            "client-id": "mm-01.2",
+            "keep-alive": 60,
+            "qos": 0
+        }
+    },
+    "setup": {
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/01.2",
+        "instructions": "../../common/tools",
+        "name": "01.2"
+    }
+}
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/01.2/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### Launch directly with bootstrap.sh
 
-**Private files**
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
-
-### Registration and runtime commands
-
-**setup.sh   /   finish registration**
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt -- "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-01.2 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport stdio \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --subscribe 'test/in' --resource 'test/in'
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-codex-ui.sh**
 
 ```bash
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --app-server-transport stdio --app-server-executable $CODEX_BIN --codex-home $CODEX_PROFILE \
-  codex-bridge --disabled=true \
-  codex-bridge-stdio --disabled=false"
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-02-1"></a>
 
-## 02.1 · CodexUI starts the bridge, MQTTMCP listens
+## 2.1 · CodexUI starts the bridge, MQTTMCP listens
 
 **Autonomous agent    /    MCP HTTP**
 
@@ -296,7 +340,7 @@ CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server o
 
 #### 3   Command lines   /   02/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -329,123 +373,145 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=02.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "codex-ui",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-02.1",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.1",
+        "instructions": "../../common/agent",
+        "name": "02.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/02.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+#### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-02.1 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET" 3>"$RUNTIME_DIR/ready"
+../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-ui.sh**
 
 ```bash
-use_token agent
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport stdio --app-server-executable $CODEX_BIN --codex-home $CODEX_PROFILE \
-  codex-bridge --disabled=false local --sun-path $BRIDGE_SOCKET \
-  codex-bridge-stdio --disabled=false"
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-02-2"></a>
 
-## 02.2 · CodexUI starts the bridge, MQTTMCP listens
+## 2.2 · CodexUI starts the bridge, MQTTMCP listens
+
+<a id="start-02-2-default"></a>
+
+### 2.2 · MCP over HTTP
 
 **Ordinary MCP tools    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/02.2.png)
 
@@ -453,9 +519,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP.
 
-#### 3   Command lines   /   02/tools
+##### 3   Command lines   /   02/tools
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -470,7 +536,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 02.2 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -488,86 +554,100 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 
 Select the saved conversation and keep control.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=02.2
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.2
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/tools"
-prepare_profile "$@"
-create_tokens
+```json
+{
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "codex-ui",
+        "transport": "stdio"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536,
+            "resource": "test/in",
+            "subscribe": "test/in"
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-02.2",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.2",
+        "instructions": "../../common/tools",
+        "name": "02.2"
+    }
+}
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/02.2/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### Launch directly with bootstrap.sh
 
-**Private files**
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
-
-### Registration and runtime commands
-
-**setup.sh   /   finish registration**
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-02.2 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --subscribe 'test/in' --resource 'test/in' \
-  mcp-http local --host 127.0.0.1 --port 3337
+../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-ui.sh**
 
 ```bash
-use_token ordinary
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --app-server-transport stdio --app-server-executable $CODEX_BIN --codex-home $CODEX_PROFILE \
-  codex-bridge --disabled=true \
-  codex-bridge-stdio --disabled=false"
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-02-2-https"></a>
 
-## 02.2-https · CodexUI starts the bridge, MQTTMCP listens
+### 2.2-https · MCP over HTTPS
 
-**Ordinary MCP tools    /    MCP HTTPS    /    HTTPS**
+**Ordinary MCP tools    /    MCP HTTPS**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/02.2-https.png)
 
@@ -575,9 +655,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTPS.
 
-#### 3   Command lines   /   02/tools/https
+##### 3   Command lines   /   02/tools/https
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -592,7 +672,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 02.2-https before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -610,84 +690,96 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 
 Select the saved conversation and keep control.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=02.2-https
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.2-https
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/tools"
-prepare_profile "$@"
-issue_certificate
-create_tokens
+```json
+{
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "codex-ui",
+        "transport": "stdio"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536,
+            "resource": "test/in",
+            "subscribe": "test/in"
+        },
+        "port": 3338,
+        "security": "tls",
+        "session": {
+            "client-id": "mm-02.2-https",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.2-https",
+        "instructions": "../../../common/tools",
+        "name": "02.2-https"
+    }
+}
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/02.2-https/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### Launch directly with bootstrap.sh
 
-**Private files**
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
-
-### Registration and runtime commands
-
-**setup.sh   /   finish registration**
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url https://127.0.0.1:3338/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-02.2-https --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport https \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --subscribe 'test/in' --resource 'test/in' \
-  mcp-https local --host 127.0.0.1 --port 3338 \
-  tls --cert "$RUNTIME_DIR/server.pem" --cert-key "$RUNTIME_DIR/server-key.pem"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-ui.sh**
 
 ```bash
-use_token ordinary
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --app-server-transport stdio --app-server-executable $CODEX_BIN --codex-home $CODEX_PROFILE \
-  codex-bridge --disabled=true \
-  codex-bridge-stdio --disabled=false"
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-03-1"></a>
 
-## 03.1 · CodexUI starts the bridge, app-server listens
+## 3.1 · CodexUI starts the bridge, app-server listens
 
 **Autonomous agent    /    MCP STDIO**
 
@@ -701,7 +793,7 @@ CodexUI starts codex-bridge over stdio. The bridge connects to the independent a
 
 #### 3   Command lines   /   03/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -734,113 +826,135 @@ Keep this terminal open. Wait for the provider listener.
 
 Claim control and select the saved row to resume. MQTTMCP can keep running.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=03.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.1/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "codex-ui",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "session": {
+            "keep-alive": 60,
+            "qos": 0
+        }
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.1",
+        "instructions": "../../common/agent",
+        "name": "03.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/03.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+#### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$CODEX_BIN" mcp add mqtt -- "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport stdio \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET"
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-app-server.sh**
 
 ```bash
-run "$CODEX_BIN" app-server --listen "unix://$PROVIDER_SOCKET"
+../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 2   /   02-codex-ui.sh**
 
 ```bash
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport unix \
-  codex-bridge-app-server-unix remote --sun-path $PROVIDER_SOCKET \
-  codex-bridge --disabled=false local --sun-path $BRIDGE_SOCKET \
-  codex-bridge-stdio --disabled=false"
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-03-2"></a>
 
-## 03.2 · CodexUI starts the bridge, app-server listens
+## 3.2 · CodexUI starts the bridge, app-server listens
 
 **Ordinary MCP tools    /    MCP STDIO**
 
@@ -854,7 +968,7 @@ CodexUI starts codex-bridge over stdio. The bridge connects to the independent a
 
 #### 3   Command lines   /   03/tools
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -887,78 +1001,95 @@ Keep this terminal open. Wait for the provider listener.
 
 Select the saved conversation and keep control.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=03.2
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.2
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/tools"
-prepare_profile "$@"
+```json
+{
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.2/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "codex-ui",
+        "transport": "stdio"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536,
+            "resource": "test/in",
+            "subscribe": "test/in"
+        },
+        "session": {
+            "client-id": "mm-03.2",
+            "keep-alive": 60,
+            "qos": 0
+        }
+    },
+    "setup": {
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.2",
+        "instructions": "../../common/tools",
+        "name": "03.2"
+    }
+}
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/03.2/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### Launch directly with bootstrap.sh
 
-**Private files**
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
-
-### Registration and runtime commands
-
-**setup.sh   /   finish registration**
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt -- "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-03.2 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport stdio \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --subscribe 'test/in' --resource 'test/in'
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-app-server.sh**
 
 ```bash
-run "$CODEX_BIN" app-server --listen "unix://$PROVIDER_SOCKET"
+../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 2   /   02-codex-ui.sh**
 
 ```bash
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --app-server-transport unix \
-  codex-bridge-app-server-unix remote --sun-path $PROVIDER_SOCKET \
-  codex-bridge --disabled=true \
-  codex-bridge-stdio --disabled=false"
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-04-1"></a>
 
-## 04.1 · CodexUI starts the bridge with two listeners
+## 4.1 · CodexUI starts the bridge with two listeners
 
 **Autonomous agent    /    MCP HTTP**
 
@@ -972,7 +1103,7 @@ CodexUI starts codex-bridge over stdio. The bridge connects to the independent a
 
 #### 3   Command lines   /   04/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -1013,126 +1144,145 @@ Keep this terminal open. Wait for the provider listener.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=04.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "codex-ui",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-04.1",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1",
+        "instructions": "../../common/agent",
+        "name": "04.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+#### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-04.1 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET" 3>"$RUNTIME_DIR/ready"
+../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-app-server.sh**
 
 ```bash
-use_token agent
-run "$CODEX_BIN" app-server --listen "unix://$PROVIDER_SOCKET"
+../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport unix \
-  codex-bridge-app-server-unix remote --sun-path $PROVIDER_SOCKET \
-  codex-bridge --disabled=false local --sun-path $BRIDGE_SOCKET \
-  codex-bridge-stdio --disabled=false"
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-04-2"></a>
 
-## 04.2 · CodexUI starts the bridge with two listeners
+## 4.2 · CodexUI starts the bridge with two listeners
 
 **Ordinary MCP tools    /    MCP HTTP**
 
@@ -1146,7 +1296,7 @@ CodexUI starts codex-bridge over stdio. The bridge connects to the independent a
 
 #### 3   Command lines   /   04/tools
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -1187,89 +1337,104 @@ Keep this terminal open. Wait for the provider listener.
 
 Select the saved conversation and keep control.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=04.2
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.2
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/tools"
-prepare_profile "$@"
-create_tokens
+```json
+{
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.2/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "codex-ui",
+        "transport": "stdio"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536,
+            "resource": "test/in",
+            "subscribe": "test/in"
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-04.2",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.2",
+        "instructions": "../../common/tools",
+        "name": "04.2"
+    }
+}
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/04.2/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### Launch directly with bootstrap.sh
 
-**Private files**
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
-
-### Registration and runtime commands
-
-**setup.sh   /   finish registration**
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-04.2 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --subscribe 'test/in' --resource 'test/in' \
-  mcp-http local --host 127.0.0.1 --port 3337
+../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-app-server.sh**
 
 ```bash
-use_token ordinary
-run "$CODEX_BIN" app-server --listen "unix://$PROVIDER_SOCKET"
+../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --app-server-transport unix \
-  codex-bridge-app-server-unix remote --sun-path $PROVIDER_SOCKET \
-  codex-bridge --disabled=true \
-  codex-bridge-stdio --disabled=false"
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-stdio --disabled=false remote --exec "$BRIDGE_COMMAND"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-05-1"></a>
 
-## 05.1 · The bridge starts the chain
+## 5.1 · The bridge starts the chain
 
 **Autonomous agent    /    MCP STDIO**
 
@@ -1283,7 +1448,7 @@ The bridge runs independently. CodexUI joins over Unix. The bridge starts the Co
 
 #### 3   Command lines   /   05/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -1306,7 +1471,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 05.1 before registering mq
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/05/agent/01-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.2   Terminal 2**
 
@@ -1316,109 +1481,132 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Claim control and select the saved row to resume. MQTTMCP can keep running.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=05.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/05.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/05.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "session": {
+            "keep-alive": 60,
+            "qos": 0
+        }
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/05.1",
+        "instructions": "../../common/agent",
+        "name": "05.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/05.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+#### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$CODEX_BIN" mcp add mqtt -- "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport stdio \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET"
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-codex-bridge.sh**
 
 ```bash
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 2   /   02-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-05-2"></a>
 
-## 05.2 · The bridge starts the chain
+## 5.2 · The bridge starts the chain
 
 **Ordinary MCP tools    /    MCP STDIO**
 
@@ -1432,7 +1620,7 @@ The bridge runs independently. CodexUI joins over Unix. The bridge starts the Co
 
 #### 3   Command lines   /   05/tools
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -1455,7 +1643,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 05.2 before registering mq
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/05/tools/01-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.2   Terminal 2**
 
@@ -1465,78 +1653,101 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation and keep control.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=05.2
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/05.2
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/tools"
-prepare_profile "$@"
+```json
+{
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/05.2/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536,
+            "resource": "test/in",
+            "subscribe": "test/in"
+        },
+        "session": {
+            "client-id": "mm-05.2",
+            "keep-alive": 60,
+            "qos": 0
+        }
+    },
+    "setup": {
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/05.2",
+        "instructions": "../../common/tools",
+        "name": "05.2"
+    }
+}
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/05.2/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### Launch directly with bootstrap.sh
 
-**Private files**
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
-
-### Registration and runtime commands
-
-**setup.sh   /   finish registration**
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt -- "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-05.2 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport stdio \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --subscribe 'test/in' --resource 'test/in'
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-codex-bridge.sh**
 
 ```bash
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 2   /   02-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-1"></a>
 
-## 06.1 · The bridge starts the app-server, MQTTMCP listens
+## 6.1 · The bridge starts the app-server, MQTTMCP listens
+
+<a id="start-06-1-default"></a>
+
+### 6.1 · Unix
 
 **Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/06.1.png)
 
@@ -1544,9 +1755,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   06/agent
+##### 3   Command lines   /   06/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -1561,7 +1772,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 06.1 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -1577,7 +1788,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -1587,126 +1798,146 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-06.1",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1",
+        "instructions": "../../common/agent",
+        "name": "06.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.1 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET" 3>"$RUNTIME_DIR/ready"
+../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token agent
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-1-tcp4"></a>
 
-## 06.1-tcp4 · The bridge starts the app-server, MQTTMCP listens
+### 6.1-tcp4 · TCP / IPv4
 
-**Autonomous agent    /    MCP HTTP    /    TCP4**
+**Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/06.1-tcp4.png)
 
@@ -1714,9 +1945,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over TCP / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   06/agent/tcp4
+##### 3   Command lines   /   06/agent/tcp4
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -1731,7 +1962,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 06.1-tcp4 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -1747,7 +1978,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp4/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -1757,130 +1988,148 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.1-tcp4
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tcp4
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "tcp4",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "family": "ipv4",
+        "port": 4600,
+        "security": "legacy",
+        "transport": "tcp"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-06.1-tcp4",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tcp4",
+        "instructions": "../../../common/agent",
+        "name": "06.1-tcp4"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tcp4/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.1-tcp4 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-tcp4 --disabled=false \
-  remote --host 127.0.0.1 --port 4600 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token agent
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=true \
-  codex-bridge-ipv4 --disabled=false \
-  local --host 127.0.0.1 --port 4600
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-ipv4 --disabled=false \
-  remote --host 127.0.0.1 --port 4600
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-1-tcp6"></a>
 
-## 06.1-tcp6 · The bridge starts the app-server, MQTTMCP listens
+### 6.1-tcp6 · TCP / IPv6
 
-**Autonomous agent    /    MCP HTTP    /    TCP6**
+**Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/06.1-tcp6.png)
 
@@ -1888,9 +2137,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over TCP / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   06/agent/tcp6
+##### 3   Command lines   /   06/agent/tcp6
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -1905,7 +2154,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 06.1-tcp6 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -1921,7 +2170,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp6/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -1931,130 +2180,148 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.1-tcp6
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tcp6
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "tcp6",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "family": "ipv6",
+        "port": 4600,
+        "security": "legacy",
+        "transport": "tcp"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-06.1-tcp6",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tcp6",
+        "instructions": "../../../common/agent",
+        "name": "06.1-tcp6"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tcp6/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.1-tcp6 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-tcp6 --disabled=false \
-  remote --host ::1 --port 4600 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token agent
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=true \
-  codex-bridge-ipv6 --disabled=false \
-  local --host ::1 --port 4600
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-ipv6 --disabled=false \
-  remote --host ::1 --port 4600
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-1-tls4"></a>
 
-## 06.1-tls4 · The bridge starts the app-server, MQTTMCP listens
+### 6.1-tls4 · TLS / IPv4
 
-**Autonomous agent    /    MCP HTTP    /    TLS4**
+**Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/06.1-tls4.png)
 
@@ -2062,9 +2329,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over TLS / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   06/agent/tls4
+##### 3   Command lines   /   06/agent/tls4
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -2079,7 +2346,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 06.1-tls4 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -2095,7 +2362,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls4/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -2105,134 +2372,148 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.1-tls4
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tls4
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-issue_certificate
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "tls4",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "family": "ipv4",
+        "port": 4600,
+        "security": "tls",
+        "transport": "tcp"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-06.1-tls4",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tls4",
+        "instructions": "../../../common/agent",
+        "name": "06.1-tls4"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tls4/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.1-tls4 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-tls4 --disabled=false \
-  tls --ca-cert "$RUNTIME_DIR/ca.pem" --sni localhost \
-  remote --host 127.0.0.1 --port 4600 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token agent
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=true \
-  codex-bridge-tls-ipv4 --disabled=false \
-  tls --cert "$RUNTIME_DIR/server.pem" --cert-key "$RUNTIME_DIR/server-key.pem" \
-  local --host 127.0.0.1 --port 4600
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-tls-ipv4 --disabled=false \
-  tls --ca-cert "$RUNTIME_DIR/ca.pem" --sni localhost \
-  remote --host 127.0.0.1 --port 4600
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-1-tls6"></a>
 
-## 06.1-tls6 · The bridge starts the app-server, MQTTMCP listens
+### 6.1-tls6 · TLS / IPv6
 
-**Autonomous agent    /    MCP HTTP    /    TLS6**
+**Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/06.1-tls6.png)
 
@@ -2240,9 +2521,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over TLS / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   06/agent/tls6
+##### 3   Command lines   /   06/agent/tls6
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -2257,7 +2538,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 06.1-tls6 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -2273,7 +2554,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls6/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -2283,134 +2564,148 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.1-tls6
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tls6
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-issue_certificate
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "tls6",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "family": "ipv6",
+        "port": 4600,
+        "security": "tls",
+        "transport": "tcp"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-06.1-tls6",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tls6",
+        "instructions": "../../../common/agent",
+        "name": "06.1-tls6"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tls6/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.1-tls6 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-tls6 --disabled=false \
-  tls --ca-cert "$RUNTIME_DIR/ca.pem" --sni localhost \
-  remote --host ::1 --port 4600 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token agent
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=true \
-  codex-bridge-tls-ipv6 --disabled=false \
-  tls --cert "$RUNTIME_DIR/server.pem" --cert-key "$RUNTIME_DIR/server-key.pem" \
-  local --host ::1 --port 4600
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix --disabled=true \
-  codex-ui-tls-ipv6 --disabled=false \
-  tls --ca-cert "$RUNTIME_DIR/ca.pem" --sni localhost \
-  remote --host ::1 --port 4600
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-1-ws4"></a>
 
-## 06.1-ws4 · The bridge starts the app-server, MQTTMCP listens
+### 6.1-ws4 · WebSocket / IPv4
 
-**Autonomous agent    /    MCP HTTP    /    WS4**
+**Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/06.1-ws4.png)
 
@@ -2418,9 +2713,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over WS / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   06/agent/ws4
+##### 3   Command lines   /   06/agent/ws4
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -2435,7 +2730,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 06.1-ws4 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -2451,7 +2746,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws4/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -2461,132 +2756,149 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.1-ws4
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-ws4
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "ws4",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "endpoint": "/codex",
+        "family": "ipv4",
+        "port": 4600,
+        "security": "legacy",
+        "transport": "ws"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-06.1-ws4",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-ws4",
+        "instructions": "../../../common/agent",
+        "name": "06.1-ws4"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-ws4/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.1-ws4 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-ws4 --disabled=false \
-  remote --host 127.0.0.1 --port 4600 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token agent
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --bridge-websocket-endpoint /codex \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=true \
-  codex-bridge-websocket-ipv4 --disabled=false \
-  local --host 127.0.0.1 --port 4600
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui --bridge-websocket-endpoint /codex \
-  codex-ui-unix --disabled=true \
-  codex-ui-websocket-ipv4 --disabled=false \
-  remote --host 127.0.0.1 --port 4600
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-1-ws6"></a>
 
-## 06.1-ws6 · The bridge starts the app-server, MQTTMCP listens
+### 6.1-ws6 · WebSocket / IPv6
 
-**Autonomous agent    /    MCP HTTP    /    WS6**
+**Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/06.1-ws6.png)
 
@@ -2594,9 +2906,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over WS / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   06/agent/ws6
+##### 3   Command lines   /   06/agent/ws6
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -2611,7 +2923,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 06.1-ws6 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -2627,7 +2939,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws6/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -2637,132 +2949,149 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.1-ws6
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-ws6
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "ws6",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "endpoint": "/codex",
+        "family": "ipv6",
+        "port": 4600,
+        "security": "legacy",
+        "transport": "ws"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-06.1-ws6",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-ws6",
+        "instructions": "../../../common/agent",
+        "name": "06.1-ws6"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-ws6/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.1-ws6 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-ws6 --disabled=false \
-  remote --host ::1 --port 4600 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token agent
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --bridge-websocket-endpoint /codex \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=true \
-  codex-bridge-websocket-ipv6 --disabled=false \
-  local --host ::1 --port 4600
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui --bridge-websocket-endpoint /codex \
-  codex-ui-unix --disabled=true \
-  codex-ui-websocket-ipv6 --disabled=false \
-  remote --host ::1 --port 4600
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-1-wss4"></a>
 
-## 06.1-wss4 · The bridge starts the app-server, MQTTMCP listens
+### 6.1-wss4 · Secure WebSocket / IPv4
 
-**Autonomous agent    /    MCP HTTP    /    WSS4**
+**Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/06.1-wss4.png)
 
@@ -2770,9 +3099,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over WSS / IPv4. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   06/agent/wss4
+##### 3   Command lines   /   06/agent/wss4
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -2787,7 +3116,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 06.1-wss4 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -2803,7 +3132,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss4/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -2813,136 +3142,149 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.1-wss4
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-wss4
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-issue_certificate
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "wss4",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "endpoint": "/codex",
+        "family": "ipv4",
+        "port": 4600,
+        "security": "tls",
+        "transport": "ws"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-06.1-wss4",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-wss4",
+        "instructions": "../../../common/agent",
+        "name": "06.1-wss4"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-wss4/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.1-wss4 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-wss4 --disabled=false \
-  tls --ca-cert "$RUNTIME_DIR/ca.pem" --sni localhost \
-  remote --host 127.0.0.1 --port 4600 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token agent
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --bridge-websocket-endpoint /codex \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=true \
-  codex-bridge-wss-ipv4 --disabled=false \
-  tls --cert "$RUNTIME_DIR/server.pem" --cert-key "$RUNTIME_DIR/server-key.pem" \
-  local --host 127.0.0.1 --port 4600
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui --bridge-websocket-endpoint /codex \
-  codex-ui-unix --disabled=true \
-  codex-ui-wss-ipv4 --disabled=false \
-  tls --ca-cert "$RUNTIME_DIR/ca.pem" --sni localhost \
-  remote --host 127.0.0.1 --port 4600
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-1-wss6"></a>
 
-## 06.1-wss6 · The bridge starts the app-server, MQTTMCP listens
+### 6.1-wss6 · Secure WebSocket / IPv6
 
-**Autonomous agent    /    MCP HTTP    /    WSS6**
+**Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/06.1-wss6.png)
 
@@ -2950,9 +3292,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over WSS / IPv6. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   06/agent/wss6
+##### 3   Command lines   /   06/agent/wss6
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -2967,7 +3309,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 06.1-wss6 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -2983,7 +3325,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss6/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -2993,136 +3335,149 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.1-wss6
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-wss6
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-issue_certificate
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "wss6",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "endpoint": "/codex",
+        "family": "ipv6",
+        "port": 4600,
+        "security": "tls",
+        "transport": "ws"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-06.1-wss6",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-wss6",
+        "instructions": "../../../common/agent",
+        "name": "06.1-wss6"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-wss6/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.1-wss6 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-wss6 --disabled=false \
-  tls --ca-cert "$RUNTIME_DIR/ca.pem" --sni localhost \
-  remote --host ::1 --port 4600 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token agent
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --bridge-websocket-endpoint /codex \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=true \
-  codex-bridge-wss-ipv6 --disabled=false \
-  tls --cert "$RUNTIME_DIR/server.pem" --cert-key "$RUNTIME_DIR/server-key.pem" \
-  local --host ::1 --port 4600
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui --bridge-websocket-endpoint /codex \
-  codex-ui-unix --disabled=true \
-  codex-ui-wss-ipv6 --disabled=false \
-  tls --ca-cert "$RUNTIME_DIR/ca.pem" --sni localhost \
-  remote --host ::1 --port 4600
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-1-https"></a>
 
-## 06.1-https · The bridge starts the app-server, MQTTMCP listens
+### 6.1-https · Unix with MCP over HTTPS
 
-**Autonomous agent    /    MCP HTTPS    /    HTTPS**
+**Autonomous agent    /    MCP HTTPS**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/06.1-https.png)
 
@@ -3130,9 +3485,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTPS. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   06/agent/https
+##### 3   Command lines   /   06/agent/https
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -3147,7 +3502,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 06.1-https before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -3163,7 +3518,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/https/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -3173,124 +3528,142 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.1-https
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-https
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-issue_certificate
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-https/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3338,
+        "security": "tls",
+        "session": {
+            "client-id": "mm-06.1-https",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-https",
+        "instructions": "../../../common/agent",
+        "name": "06.1-https"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-https/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url https://127.0.0.1:3338/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.1-https --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport https \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-https local --host 127.0.0.1 --port 3338 \
-  tls --cert "$RUNTIME_DIR/server.pem" --cert-key "$RUNTIME_DIR/server-key.pem" \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET" 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token agent
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-06-2"></a>
 
-## 06.2 · The bridge starts the app-server, MQTTMCP listens
+## 6.2 · The bridge starts the app-server, MQTTMCP listens
 
 **Ordinary MCP tools    /    MCP HTTP**
 
@@ -3304,7 +3677,7 @@ The bridge runs independently. CodexUI joins over Unix. The bridge starts the Co
 
 #### 3   Command lines   /   06/tools
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -3335,7 +3708,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/tools/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -3345,85 +3718,102 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation and keep control.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=06.2
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.2
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/tools"
-prepare_profile "$@"
-create_tokens
+```json
+{
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.2/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536,
+            "resource": "test/in",
+            "subscribe": "test/in"
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-06.2",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.2",
+        "instructions": "../../common/tools",
+        "name": "06.2"
+    }
+}
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.2/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### Launch directly with bootstrap.sh
 
-**Private files**
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
-
-### Registration and runtime commands
-
-**setup.sh   /   finish registration**
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-06.2 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --subscribe 'test/in' --resource 'test/in' \
-  mcp-http local --host 127.0.0.1 --port 3337
+../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-use_token ordinary
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --app-server-transport stdio --app-server-executable "$CODEX_BIN" --codex-home "$CODEX_PROFILE" \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-07-1"></a>
 
-## 07.1 · Separate bridge and app-server with an MCP child
+## 7.1 · Separate bridge and app-server with an MCP child
 
 **Autonomous agent    /    MCP STDIO**
 
@@ -3437,7 +3827,7 @@ The bridge runs independently. CodexUI joins over Unix. The bridge connects to t
 
 #### 3   Command lines   /   07/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -3468,7 +3858,7 @@ Keep this terminal open. Wait for the provider listener.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/agent/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -3478,116 +3868,140 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Claim control and select the saved row to resume. MQTTMCP can keep running.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=07.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.1/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "session": {
+            "keep-alive": 60,
+            "qos": 0
+        }
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.1",
+        "instructions": "../../common/agent",
+        "name": "07.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/07.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+#### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$CODEX_BIN" mcp add mqtt -- "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport stdio \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET"
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-app-server.sh**
 
 ```bash
-run "$CODEX_BIN" app-server --listen "unix://$PROVIDER_SOCKET"
+../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport unix \
-  codex-bridge-app-server-unix remote --sun-path "$PROVIDER_SOCKET" \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-07-2"></a>
 
-## 07.2 · Separate bridge and app-server with an MCP child
+## 7.2 · Separate bridge and app-server with an MCP child
 
 **Ordinary MCP tools    /    MCP STDIO**
 
@@ -3601,7 +4015,7 @@ The bridge runs independently. CodexUI joins over Unix. The bridge connects to t
 
 #### 3   Command lines   /   07/tools
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -3632,7 +4046,7 @@ Keep this terminal open. Wait for the provider listener.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/tools/02-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.3   Terminal 3**
 
@@ -3642,85 +4056,109 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation and keep control.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=07.2
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.2
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/tools"
-prepare_profile "$@"
+```json
+{
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.2/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.2/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536,
+            "resource": "test/in",
+            "subscribe": "test/in"
+        },
+        "session": {
+            "client-id": "mm-07.2",
+            "keep-alive": 60,
+            "qos": 0
+        }
+    },
+    "setup": {
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.2",
+        "instructions": "../../common/tools",
+        "name": "07.2"
+    }
+}
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/07.2/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### Launch directly with bootstrap.sh
 
-**Private files**
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
-
-### Registration and runtime commands
-
-**setup.sh   /   finish registration**
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt -- "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-07.2 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport stdio \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --subscribe 'test/in' --resource 'test/in'
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-app-server.sh**
 
 ```bash
-run "$CODEX_BIN" app-server --listen "unix://$PROVIDER_SOCKET"
+../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 2   /   02-codex-bridge.sh**
 
 ```bash
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --app-server-transport unix \
-  codex-bridge-app-server-unix remote --sun-path "$PROVIDER_SOCKET" \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-08-1"></a>
 
-## 08.1 · All four processes start separately
+## 8.1 · All four processes start separately
+
+<a id="start-08-1-default"></a>
+
+### 8.1 · App-server over WebSocket / Unix
 
 **Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/08.1.png)
 
@@ -3728,9 +4166,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / Unix. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   08/agent
+##### 3   Command lines   /   08/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -3745,9 +4183,9 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 08.1 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-### Runtime terminals and verification
+#### Runtime terminals and verification
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -3771,7 +4209,7 @@ Keep this terminal open. Wait for the provider listener.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/03-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.4   Terminal 4**
 
@@ -3781,7 +4219,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-#### 5   Confirm the active conversation
+##### 5   Confirm the active conversation
 
 **Back in the setup terminal**
 
@@ -3799,137 +4237,167 @@ Subscribe to test/out/# first. The server grant permits publication for authoriz
 
 Use your publisher to send 705 kPa to test/in/line1/pressure at QoS 1 without retain. Check the selected conversation for a new turn.
 
-With the example instructions, look for {"reading":"705 kPa","equivalent":"7.05 bar"} on test/out/line1/pressure. Confirm the tool result and the subscriber receipt.
+Compare the payload on test/out/line1/pressure with the skill example. Confirm the tool result and the subscriber receipt.
+
+**Expected pressure conversion**
+
+```json
+{
+    "equivalent": "7.05 bar",
+    "reading": "705 kPa"
+}
+```
 
 If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=08.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-08.1",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1",
+        "instructions": "../../common/agent",
+        "name": "08.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-08.1 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET" 3>"$RUNTIME_DIR/ready"
+../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-app-server.sh**
 
 ```bash
-use_token agent
-run "$CODEX_BIN" app-server --listen "unix://$PROVIDER_SOCKET"
+../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 3   /   03-codex-bridge.sh**
 
 ```bash
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport unix \
-  codex-bridge-app-server-unix remote --sun-path "$PROVIDER_SOCKET" \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 4   /   04-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-08-1-provider4"></a>
 
-## 08.1-provider4 · All four processes start separately
+### 8.1-provider4 · App-server over WebSocket / IPv4
 
-**Autonomous agent    /    MCP HTTP    /    PROVIDER4**
+**Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/08.1-provider4.png)
 
@@ -3937,9 +4405,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / IPv4. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   08/agent/provider4
+##### 3   Command lines   /   08/agent/provider4
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -3954,9 +4422,9 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 08.1-provider4 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-### Runtime terminals and verification
+#### Runtime terminals and verification
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -3980,7 +4448,7 @@ Keep this terminal open. Wait for the provider listener.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider4/03-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.4   Terminal 4**
 
@@ -3990,7 +4458,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-#### 5   Confirm the active conversation
+##### 5   Confirm the active conversation
 
 **Back in the setup terminal**
 
@@ -4008,137 +4476,169 @@ Subscribe to test/out/# first. The server grant permits publication for authoriz
 
 Use your publisher to send 705 kPa to test/in/line1/pressure at QoS 1 without retain. Check the selected conversation for a new turn.
 
-With the example instructions, look for {"reading":"705 kPa","equivalent":"7.05 bar"} on test/out/line1/pressure. Confirm the tool result and the subscriber receipt.
+Compare the payload on test/out/line1/pressure with the skill example. Confirm the tool result and the subscriber receipt.
+
+**Expected pressure conversion**
+
+```json
+{
+    "equivalent": "7.05 bar",
+    "reading": "705 kPa"
+}
+```
 
 If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=08.1-provider4
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider4
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "family": "ipv4",
+        "port": 4500,
+        "security": "legacy",
+        "transport": "ws"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider4/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-08.1-provider4",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider4",
+        "instructions": "../../../common/agent",
+        "name": "08.1-provider4"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider4/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-08.1-provider4 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET" 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-app-server.sh**
 
 ```bash
-use_token agent
-run "$CODEX_BIN" app-server --listen 'ws://127.0.0.1:4500'
+../../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 3   /   03-codex-bridge.sh**
 
 ```bash
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport websocket-ipv4 \
-  codex-bridge-app-server-websocket-ipv4 remote --host 127.0.0.1 --port 4500 \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 4   /   04-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-08-1-provider6"></a>
 
-## 08.1-provider6 · All four processes start separately
+### 8.1-provider6 · App-server over WebSocket / IPv6
 
-**Autonomous agent    /    MCP HTTP    /    PROVIDER6**
+**Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/08.1-provider6.png)
 
@@ -4146,9 +4646,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 The bridge runs independently. CodexUI joins over Unix. The bridge connects to the independent app-server over WS / IPv6. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   08/agent/provider6
+##### 3   Command lines   /   08/agent/provider6
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -4163,9 +4663,9 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 08.1-provider6 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-### Runtime terminals and verification
+#### Runtime terminals and verification
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -4189,7 +4689,7 @@ Keep this terminal open. Wait for the provider listener.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider6/03-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.4   Terminal 4**
 
@@ -4199,7 +4699,7 @@ Leave the bridge running. Wait for its listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-#### 5   Confirm the active conversation
+##### 5   Confirm the active conversation
 
 **Back in the setup terminal**
 
@@ -4217,133 +4717,165 @@ Subscribe to test/out/# first. The server grant permits publication for authoriz
 
 Use your publisher to send 705 kPa to test/in/line1/pressure at QoS 1 without retain. Check the selected conversation for a new turn.
 
-With the example instructions, look for {"reading":"705 kPa","equivalent":"7.05 bar"} on test/out/line1/pressure. Confirm the tool result and the subscriber receipt.
+Compare the payload on test/out/line1/pressure with the skill example. Confirm the tool result and the subscriber receipt.
+
+**Expected pressure conversion**
+
+```json
+{
+    "equivalent": "7.05 bar",
+    "reading": "705 kPa"
+}
+```
 
 If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=08.1-provider6
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider6
-source "$(dirname "$0")/../../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "unix",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "family": "ipv6",
+        "port": 4500,
+        "security": "legacy",
+        "transport": "ws"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider6/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-08.1-provider6",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider6",
+        "instructions": "../../../common/agent",
+        "name": "08.1-provider6"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider6/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-08.1-provider6 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-unix \
-  remote --sun-path "$BRIDGE_SOCKET" 3>"$RUNTIME_DIR/ready"
+../../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-app-server.sh**
 
 ```bash
-use_token agent
-run "$CODEX_BIN" app-server --listen 'ws://[::1]:4500'
+../../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 3   /   03-codex-bridge.sh**
 
 ```bash
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport websocket-ipv6 \
-  codex-bridge-app-server-websocket-ipv6 remote --host ::1 --port 4500 \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 4   /   04-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-08-2"></a>
 
-## 08.2 · All four processes start separately
+## 8.2 · All four processes start separately
 
 **Ordinary MCP tools    /    MCP HTTP**
 
@@ -4357,7 +4889,7 @@ The bridge runs independently. CodexUI joins over Unix. The bridge connects to t
 
 #### 3   Command lines   /   08/tools
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -4398,7 +4930,7 @@ Keep this terminal open. Wait for the provider listener.
 /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/tools/03-codex-bridge.sh
 ```
 
-Leave the bridge running. Wait for its listener before opening CodexUI.
+Wait for its listener before opening CodexUI.
 
 **4.4   Terminal 4**
 
@@ -4424,96 +4956,118 @@ Publish 705 kPa to test/in without retain. In CodexUI send “Use mqtt_peek with
 
 If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=08.2
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.2
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/tools"
-prepare_profile "$@"
-create_tokens
+```json
+{
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.2/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.2/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536,
+            "resource": "test/in",
+            "subscribe": "test/in"
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-08.2",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.2",
+        "instructions": "../../common/tools",
+        "name": "08.2"
+    }
+}
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/08.2/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### Launch directly with bootstrap.sh
 
-**Private files**
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
-
-### Registration and runtime commands
-
-**setup.sh   /   finish registration**
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-08.2 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --subscribe 'test/in' --resource 'test/in' \
-  mcp-http local --host 127.0.0.1 --port 3337
+../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-app-server.sh**
 
 ```bash
-use_token ordinary
-run "$CODEX_BIN" app-server --listen "unix://$PROVIDER_SOCKET"
+../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 3   /   03-codex-bridge.sh**
 
 ```bash
-run "$BRIDGE_BIN" --config-file /dev/null --daemonize=false codex \
-  --app-server-transport unix \
-  codex-bridge-app-server-unix remote --sun-path "$PROVIDER_SOCKET" \
-  codex-bridge --disabled=false local --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh bridge deployment.json
 ```
 
 **Terminal 4   /   04-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-09-1"></a>
 
-## 09.1 · MQTTMCP starts the bridge and app-server
+## 9.1 · MQTTMCP starts the bridge and app-server
+
+<a id="start-09-1-default"></a>
+
+### 9.1 · Unit converter
 
 **Autonomous agent    /    MCP HTTP**
 
-### 1   Launch diagram
+#### 1   Launch diagram
 
 ![Launch diagram](diagrams/09.1.png)
 
@@ -4521,9 +5075,9 @@ Every terminal sources common/session.bash and calls use_thread to load the save
 
 MQTTMCP starts codex-bridge over stdio. CodexUI joins over Unix. The bridge starts the Codex app-server over stdio. The app-server calls the MQTTMCP listener over HTTP. MQTTMCP can submit readings while CodexUI handles prompts.
 
-#### 3   Command lines   /   09/agent
+##### 3   Command lines   /   09/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -4538,7 +5092,7 @@ These commands use the canonical checkout. With the guide ZIP, enter scenarios/0
 
 Sign in and wait for the saved ID. Setup creates MQTT 09.1 before registering mqtt. No running CodexUI or prior ID is needed. If interrupted, inspect creation/id before doing anything else. Never repeat an uncertain thread creation.
 
-#### 4   Runtime terminals   /   start in order
+##### 4   Runtime terminals   /   start in order
 
 **4.1   Terminal 1**
 
@@ -4556,113 +5110,310 @@ Wait for the bridge listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+#### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=09.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/09.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "stdio",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "mqttmcp",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/09.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-09.1",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/09.1",
+        "instructions": "../../common/agent",
+        "name": "09.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/09.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+#### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+##### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+#### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport stdio --app-server-executable $CODEX_BIN --codex-home $CODEX_PROFILE \
-  codex-bridge --disabled=false local --sun-path $BRIDGE_SOCKET \
-  codex-bridge-stdio --disabled=false"
-use_token agent
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-09.1 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-stdio remote --exec "$BRIDGE_COMMAND" 3>"$RUNTIME_DIR/ready"
+../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 2   /   02-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
+
+<a id="start-09-1-greenhouse"></a>
+
+### 9.1 · Tomato greenhouse
+
+**Autonomous agent    /    MCP HTTP**
+
+#### Quickstart in the tomato greenhouse
+
+Start here to run the greenhouse on its own. MQTTMCP starts the bridge, which starts the app-server. The greenhouse uses a private profile and a local broker for its five output topics. Keep it isolated from equipment.
+
+Use Linux, Bash, jq, OpenSSL and Python 3.11+. Put mqttbroker, mqttcli, agent-enabled mqttmcp, snodec-mcp-client, codex-bridge, codex and codex-ui on PATH. Start each shell beside bootstrap.sh in mqttmcp/bootstrap or the extracted ZIP root. Use free ports 18883 and 13337 and a fresh private directory.
+
+**Setup   /   once for MQTT Greenhouse**
+
+```bash
+./bootstrap.sh setup greenhouse/deployment.json
+```
+
+Sign in to the private profile. Wait for the opening turn and saved ID. Skip setup on restart. Never repeat an uncertain creation.
+
+**Terminal 1   /   wait for the broker on 18883**
+
+```bash
+./bootstrap.sh mqttbroker greenhouse/deployment.json --verbose
+```
+
+**Terminal 2   /   wait for HTTP on 13337 and the Unix listener**
+
+```bash
+./bootstrap.sh mqttmcp greenhouse/deployment.json --verbose
+```
+
+**Back in setup   /   check the saved ID, binding and subscription**
+
+```bash
+./bootstrap.sh check greenhouse/deployment.json
+```
+
+**Terminal 3   /   select MQTT Greenhouse and compare its ID**
+
+```bash
+./bootstrap.sh codex-ui greenhouse/deployment.json
+```
+
+**Terminal 4   /   wait for the subscription grant**
+
+```bash
+mqttcli \
+    --config-file /dev/null \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        session \
+            --client-id greenhouse-monitor \
+            --qos 1 \
+        sub \
+            --topic 'greenhouse/#'
+```
+
+Compare greenhouse/assessment with greenhouse/shade/east/set and greenhouse/shade/west/set in percent closed, greenhouse/vent/roof/set in percent open and greenhouse/water/pot/set in mL.
+
+Keep the subscriber open. Wait for five replies before the next reading. Never repeat an uncertain dose.
+
+Four zeroes request open shades, a closed vent and no new water. Silence is different. No request proves a physical change.
+
+#### Morning watering and afternoon sun
+
+**1   Setup shell   /   more east shade, vent 80, dose 50 mL at 24% soil**
+
+```bash
+publish_roof() {
+    mqttcli \
+        --config-file /dev/null \
+        in-mqtt \
+            --disabled=false \
+            remote \
+                --host 127.0.0.1 \
+                --port 18883 \
+            socket \
+                --reconnect=false \
+            session \
+                --client-id greenhouse-sensor \
+                --qos 1 \
+            pub \
+                --topic greenhouse/measurements \
+                --message "$1"
+}
+
+morning='{
+    "humidity": 82,
+    "soil_moisture": 24,
+    "solar_east": 820,
+    "solar_west": 180,
+    "temperature": 34.8
+}'
+
+publish_roof "$morning"
+```
+
+**2   Soil at 38%   /   keep east shade higher and vent 80, dose 0**
+
+```bash
+recheck='{
+    "humidity": 82,
+    "soil_moisture": 38,
+    "solar_east": 820,
+    "solar_west": 180,
+    "temperature": 34.8
+}'
+
+publish_roof "$recheck"
+```
+
+**3   Afternoon sun   /   more west shade, vent 80, dose 0**
+
+```bash
+afternoon='{
+    "humidity": 82,
+    "soil_moisture": 38,
+    "solar_east": 180,
+    "solar_west": 820,
+    "temperature": 34.8
+}'
+
+publish_roof "$afternoon"
+```
+
+#### Cloud cover, cooling and lower humidity
+
+**4   Cloud cover   /   both shades 0, vent 80, dose 0**
+
+```bash
+cloud='{
+    "humidity": 82,
+    "soil_moisture": 38,
+    "solar_east": 60,
+    "solar_west": 65,
+    "temperature": 34.8
+}'
+
+publish_roof "$cloud"
+```
+
+**5   Air at 21 °C   /   humidity keeps the vent at 40**
+
+```bash
+cool='{
+    "humidity": 82,
+    "soil_moisture": 38,
+    "solar_east": 60,
+    "solar_west": 65,
+    "temperature": 21
+}'
+
+publish_roof "$cool"
+```
+
+**6   Humidity at 72%   /   four explicit zeroes**
+
+```bash
+drier='{
+    "humidity": 72,
+    "soil_moisture": 38,
+    "solar_east": 60,
+    "solar_west": 65,
+    "temperature": 21
+}'
+
+publish_roof "$drier"
+```
+
+**Finish the shift**
+
+Claim control in CodexUI and ask why the pot received a request for 50 mL despite humid air. Ask for a reply without tools. Release control, then stop the UI, gateway, monitor and broker in that order.
 
 <a id="start-10-1"></a>
 
@@ -4680,7 +5431,7 @@ MQTTMCP starts codex-bridge over stdio. CodexUI joins over Unix. The bridge conn
 
 #### 3   Command lines   /   10/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -4721,120 +5472,141 @@ Wait for the bridge listener before opening CodexUI.
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=10.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/10.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-create_tokens
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "stdio",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "readyFd": 3,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/10.1/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "mqttmcp",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/10.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "port": 3337,
+        "security": "legacy",
+        "session": {
+            "client-id": "mm-10.1",
+            "keep-alive": 60,
+            "qos": 0
+        },
+        "transport": "http"
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/10.1",
+        "instructions": "../../common/agent",
+        "name": "10.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/10.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+#### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-run "$CODEX_BIN" mcp add mqtt --url http://127.0.0.1:3337/mcp \
-  --bearer-token-env-var MCP_BEARER_TOKEN
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-app-server.sh**
 
 ```bash
-use_token agent
-run "$CODEX_BIN" app-server --listen "unix://$PROVIDER_SOCKET"
+../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 2   /   02-mqttmcp.sh**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport unix \
-  codex-bridge-app-server-unix remote --sun-path $PROVIDER_SOCKET \
-  codex-bridge --disabled=false local --sun-path $BRIDGE_SOCKET \
-  codex-bridge-stdio --disabled=false"
-run "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --client-id mm-10.1 --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport http \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --token-file "$RUNTIME_DIR/ordinary.token" \
-  --agent-token-file "$RUNTIME_DIR/agent.token" \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-stdio remote --exec "$BRIDGE_COMMAND" 3>"$RUNTIME_DIR/ready"
+../../../bootstrap.sh mqttmcp deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-11-1"></a>
 
@@ -4852,7 +5624,7 @@ The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP star
 
 #### 3   Command lines   /   11/agent
 
-Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. The session client needs Python websockets with its sync API. Check executable paths in setup.sh. The HTML generator lets you change them.
+Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. The session client needs Python websockets with its sync API. Check executable paths in deployment.json. The HTML generator lets you change them.
 
 **3.1   Setup terminal   /   once for this profile**
 
@@ -4893,115 +5665,137 @@ Use only if the app-server has not already opened this session. Keep it open and
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
 
-### Setup commands and binding
+### How the processes find each other
 
-The following pages show what the scripts run. Use the numbered launch commands for execution. The scripts log expanded arguments and stop on error.
+Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
 
-**setup.sh   /   profile and preparation**
+**deployment.json   /   keep beside the numbered scripts**
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-SCENARIO=11.1
-CASE_DIR=/home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1
-source "$(dirname "$0")/../../common/setup.bash"
-
-CODEX_BIN=/usr/lib/chatgpt/resources/codex
-MQTTMCP_BIN=/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp
-BRIDGE_BIN=/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge
-CODEXUI_BIN=/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui
-EXISTING_THREAD=''
-CODEX_HOME="$CASE_DIR/profile"
-WORKSPACE="$CASE_DIR/work"
-instructions="$common/agent"
-prepare_profile "$@"
-activity='binding the saved thread'
-run jq --arg id "$THREAD_ID" '.conversation=$id' > "$RUNTIME_DIR/agent.json" <<'JSON'
+```json
 {
-  "transport": "stdio",
-  "endpoint": "/codex",
-  "policy": "turn",
-  "startupMs": -1,
-  "capacity": 1,
-  "intervalMs": 1000,
-  "maxAgeMs": 60000,
-  "maxBytes": 8192,
-  "maxBackoffSeconds": 60,
-  "allowSubscribe": [
-    "test/in/#"
-  ],
-  "commissions": [
-    {
-      "source": 7,
-      "namespace": "mqttmcp",
-      "name": "sensor",
-      "filter": "test/in/#",
-      "qos": 1,
-      "retained": false,
-      "rawBytes": 4096,
-      "documentBytes": 8192
+    "app-server": {
+        "command": "/usr/lib/chatgpt/resources/codex",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1/run/provider.sock",
+        "transport": "unix"
+    },
+    "bridge": {
+        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "owner": "mqttmcp",
+        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1/run/bridge.sock",
+        "transport": "unix"
+    },
+    "codex-ui": {
+        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+    },
+    "mqttbroker": {
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "host": "127.0.0.1",
+        "port": 1883,
+        "security": "legacy"
+    },
+    "mqttmcp": {
+        "agent": "agent.json",
+        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "mcp": {
+            "ack-timeout-ms": 10000,
+            "allow-publish": "test/out/#",
+            "max-bytes": 1048576,
+            "max-incoming-payload-bytes": 65536,
+            "max-messages": 256,
+            "max-outgoing-payload-bytes": 65536
+        },
+        "session": {
+            "keep-alive": 60,
+            "qos": 0
+        }
+    },
+    "setup": {
+        "approve": true,
+        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1",
+        "instructions": "../../common/agent",
+        "name": "11.1"
     }
-  ]
 }
-JSON
 ```
 
-prepare_profile loads common/setup.bash and common/thread.py. The app-server returns the thread ID. Setup saves it in /home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1/thread-id.
+Setup writes the profile and runtime data in the private directory above. Relative file names start at the deployment file. Keep this bundle intact when moving it.
 
-For device authorization use ./setup.sh --device-auth. If you have already signed in to this new profile, use ./setup.sh --signed-in before thread creation.
+### How the observation reaches the conversation
 
-**Private files**
+The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
 
-Keep the profile, tokens, keys and runtime files private. Setup refuses a second creation attempt. Preserve the directory for restarts.
+**agent.json   /   input for setup**
 
-### Registration and runtime commands
+```json
+{
+    "allowSubscribe": [
+        "test/in/#"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in/#",
+            "name": "sensor",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBackoffSeconds": 60,
+    "maxBytes": 8192,
+    "policy": "turn",
+    "startupMs": -1
+}
+```
 
-**setup.sh   /   finish registration**
+#### Before sending the first reading
+
+After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+
+Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+
+### Launch directly with bootstrap.sh
+
+Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+
+**Setup**
 
 ```bash
-check_conversation "$RUNTIME_DIR/agent.json"
-BRIDGE_COMMAND="$BRIDGE_BIN --config-file /dev/null --daemonize=false codex \
-  --bridge-shared-control=true --bridge-observer-reads=true \
-  --app-server-transport unix \
-  codex-bridge-app-server-unix remote --sun-path $PROVIDER_SOCKET \
-  codex-bridge --disabled=false local --sun-path $BRIDGE_SOCKET \
-  codex-bridge-stdio --disabled=false"
-run "$CODEX_BIN" mcp add mqtt -- "$MQTTMCP_BIN" --config-file /dev/null --daemonize=false \
-  session --keep-alive 60 --qos 0 \
-  in-mqtt \
-  remote --host 127.0.0.1 --port 1883 \
-  mcp --broker mqtt --transport stdio \
-  --ack-timeout-ms 10000 --max-messages 256 --max-bytes 1048576 \
-  --max-incoming-payload-bytes 65536 --max-outgoing-payload-bytes 65536 \
-  --allow-publish 'test/out/#' \
-  --agent-config "$RUNTIME_DIR/agent.json" \
-  agent-stdio remote --exec "$BRIDGE_COMMAND"
-printf '\n[mcp_servers.mqtt.tools.mqtt_publish]\napproval_mode = "approve"\n' >> "$CODEX_HOME/config.toml"
-run "$CODEX_BIN" mcp get mqtt
+../../../bootstrap.sh setup deployment.json
 ```
 
 **Terminal 1   /   01-app-server.sh**
 
 ```bash
-run "$CODEX_BIN" app-server --listen "unix://$PROVIDER_SOCKET"
+../../../bootstrap.sh app-server deployment.json
 ```
 
 **Terminal 2   /   02-session-client.sh**
 
 ```bash
-export PROVIDER_SOCKET THREAD_ID
-run python3 "$common/resume.py"
+../../../bootstrap.sh session deployment.json
 ```
 
 **Terminal 3   /   03-codex-ui.sh**
 
 ```bash
-test -S "$BRIDGE_SOCKET" || { echo "Bridge socket not ready" >&2; exit 1; }
-run "$CODEXUI_BIN" --config-file /dev/null \
-  codex-ui-unix remote --sun-path "$BRIDGE_SOCKET"
+../../../bootstrap.sh codex-ui deployment.json
 ```
 
-Every terminal sources common/session.bash and calls use_thread to load the saved env.bash before these commands. run logs the expanded command. use_token reads a private file into the app-server environment.
+**Back in setup**
+
+```bash
+../../../bootstrap.sh check deployment.json
+```
+
+Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup.
+
+For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn.
 
 <a id="start-Reference"></a>
 
@@ -5081,7 +5875,18 @@ Preserve the reading and its unit. Supply a useful equivalent using the followin
 
 Use JSON null for the equivalent of any other valid unit. Never guess a unit or operating limit.
 
-For example, the reply payload for 705 kPa is `{"reading":"705 kPa","equivalent":"7.05 bar"}`. Pass this JSON as a string to the authorized MQTT tool. Report the input topic, reading, conversion, destination and actual tool outcome in the conversation. Only an acknowledged result confirms broker acknowledgement. Report a failed or uncertain publication without retrying.
+For 705 kPa, use this reply payload.
+
+**Reply payload**
+
+```json
+{
+    "equivalent": "7.05 bar",
+    "reading": "705 kPa"
+}
+```
+
+Pass this JSON as a string to the authorized MQTT tool. Report the input topic, reading, conversion, destination and actual tool outcome in the conversation. Only an acknowledged result confirms broker acknowledgement. Report a failed or uncertain publication without retrying.
 
 #### What to expect on the broker
 
@@ -5139,34 +5944,33 @@ Broker encryption is a separate choice. In the generator enable MQTT TLS, supply
 
 **Keep credentials private**
 
-For MQTT credentials set the path to a private SNode.C configuration file containing only session credentials. The command log records the path. Do not put secret values in instructions, commands or the ZIP.
+For MQTT credentials set the path to a private SNode.C configuration file containing only session credentials. Verbose output displays the path. Do not put secret values in instructions, commands or the ZIP.
 
 ### Transport and terminal observers
 
 #### Frontend and provider listeners
 
-Choose 06.1 for TCP, TLS, WS and WSS bridge examples on IPv4 or IPv6. In 08.1 the provider examples use WS on port 4500. HTTPS is shown in 02.2 and 06.1. Use Connections and TLS in the HTML edition to combine supported links. Loopback listeners keep these desktop examples local.
+Choose 6.1 for TCP, TLS, WS and WSS bridge examples on IPv4 or IPv6. In 8.1 the provider examples use WS on port 4500. HTTPS is shown in 2.2 and 6.1. Use Connections and TLS in the HTML edition to combine supported links. Loopback listeners keep these desktop examples local.
 
 The bridge listener is shared by the connecting frontends. When a frontend owns the bridge it uses stdio. Other clients still need a separate socket. An independent app-server listens for the bridge over WebSocket. A bridge-owned app-server uses stdio.
 
 #### Observe from a terminal
 
-This example joins the 06.1 Unix bridge after setup. Run the Bash block, then type the commands at the controller prompt. Stay an observer to leave interactive control available.
+To join the 6.1 Unix bridge with a terminal client, add an empty controller object to a copy of the deployment. Set its command if the controller is outside PATH. Start it alongside the UI and stay an observer.
 
-**Bash   /   print the saved ID and connect to the bridge**
+**From scenarios/06/agent   /   keep the copy beside the original**
 
 ```bash
-source /home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1/env.bash
-printf 'threads\nread %s\n' "$THREAD_ID"
-/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-controller \
-  --config-file /dev/null codex-controller-unix remote --sun-path "$BRIDGE_SOCKET"
+set -C
+jq -S --indent 4 '.controller={}' deployment.json > desk.json
+../../../bootstrap.sh controller desk.json
 ```
 
-For IP use the same remote and tls arguments as in the matching CodexUI example. Replace the codex-ui instance prefix with codex-controller and keep the same WebSocket endpoint.
+For a network listener the launcher selects the matching controller transport, trust and WebSocket endpoint. The same bridge can serve several observers.
 
 #### Other launch paths
 
-The separate bootstrap.sh role launcher reads deployment.json. It can start one configured role at a time. The numbered recipes also cover a UI or an MQTTMCP that owns the bridge. Inspect a role without starting it as follows.
+Every numbered terminal uses bootstrap.sh with the deployment file beside the script. To see the native command without starting a second process, preview one role. A child bridge identifies its parent. Preview the parent to see the child command.
 
 **Preview a role**
 

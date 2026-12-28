@@ -1,0 +1,31 @@
+{
+    "projections": [
+        {
+            "columns": {
+                "humidity": {
+                    "json_pointer": "/humidity",
+                    "required": true
+                },
+                "soil_moisture": {
+                    "json_pointer": "/soil_moisture",
+                    "required": true
+                },
+                "solar_east": {
+                    "json_pointer": "/solar_east",
+                    "required": true
+                },
+                "solar_west": {
+                    "json_pointer": "/solar_west",
+                    "required": true
+                },
+                "temperature": {
+                    "json_pointer": "/temperature",
+                    "required": true
+                }
+            },
+            "name": "roof",
+            "table": "climate",
+            "topic": "greenhouse/measurements"
+        }
+    ]
+}

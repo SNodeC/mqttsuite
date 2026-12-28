@@ -14,12 +14,12 @@
   <rect width="600" height="263" rx="12" class="paper"/>
   <rect x="14" y="14" width="273" height="93" rx="8" class="sky"/>
   <text x="150" y="43" class="blue big" text-anchor="middle">First setup</text>
-  <text x="150" y="70" class="ink mono" text-anchor="middle">./setup.sh</text>
+  <text x="150" y="70" class="ink mono" text-anchor="middle">bootstrap.sh setup</text>
   <text x="150" y="92" class="soft small" text-anchor="middle">Create and save the thread</text>
   <rect x="313" y="14" width="273" height="93" rx="8" class="aqua"/>
   <text x="450" y="43" class="teal big" text-anchor="middle">Every launch</text>
-  <text x="450" y="70" class="ink mono" text-anchor="middle">01-mqttmcp.sh</text>
-  <text x="450" y="92" class="soft small" text-anchor="middle">02-codex-ui.sh</text>
+  <text x="450" y="70" class="ink mono" text-anchor="middle">mqttbroker · mqttmcp</text>
+  <text x="450" y="92" class="soft small" text-anchor="middle">check · codex-ui</text>
   <path d="M150 109V166" class="line" marker-end="url(#arrow-line)"/>
   <text x="168" y="144" class="blue b">Writes</text>
   <path d="M450 166V109" class="line" marker-end="url(#arrow-line)"/>

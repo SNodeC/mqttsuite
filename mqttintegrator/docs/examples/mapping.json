@@ -1,0 +1,26 @@
+{
+    "mapping": {
+        "topic_level": {
+            "name": "devices",
+            "topic_level": {
+                "name": "button",
+                "subscription": {
+                    "qos": 0,
+                    "static": {
+                        "mapped_topic": "actuators/light/set",
+                        "message_mapping": [
+                            {
+                                "mapped_message": "on",
+                                "message": "pressed"
+                            },
+                            {
+                                "mapped_message": "off",
+                                "message": "released"
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}

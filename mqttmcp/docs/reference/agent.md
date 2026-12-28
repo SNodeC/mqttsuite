@@ -1,3 +1,9 @@
+<!-- snodec:begin page-header -->
+<a id="banner"></a><a id="page-overview"></a>
+<p><picture><source media="(max-width: 640px)" srcset="../../../docs/media/nav/banner-mqttmcp-compact.svg"><img src="../../../docs/media/nav/banner-mqttmcp.svg" alt="MQTTSuite — MQTTMCP" width="100%"></picture></p>
+<p><a href="../README.md#banner" title="Up to Guides"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/up-guides-dark.svg"><img src="../../../docs/media/nav/up-guides-light.svg" alt="Up to Guides" title="Up to Guides" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/account-dark.svg"><img align="right" src="../../../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/organization-dark.svg"><img align="right" src="../../../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../../../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/repository-dark.svg"><img align="right" src="../../../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
+<!-- snodec:end page-header -->
+
 # MQTTMCP agent configuration reference
 
 [MQTTMCP guides](../README.md) · [Tool reference](tools.md) · [Deployment profiles](../deployment.md)
@@ -8,24 +14,17 @@ Incoming broker publications go directly to the configured observation binding. 
 
 ## Build and stage
 
-Start in the MQTTSuite checkout with a matching SNode.C 7 installation and the dependencies in the [build instructions](tools.md#build-from-the-matching-sources). For MQTTBroker use a build incorporating the overlapping-subscription correction in SNode.C `ff3b033ac`. An older library can deliver two callbacks for a single publication matching broad and exact filters. MQTTMCP treats each callback as an independent event. Equal payloads on the same topic are valid separate events.
+Use the [source installation procedure](../../../docs/guides/build-from-source.md#native-linux-build) with AISuite 4 and `agent=ON`. The optional integration tests need explicit executable paths. In the build shell, enable them only for a dedicated test installation with the intended Codex executable and an isolated profile.
 
-```sh
-root="$PWD/../build/codex"
-ai="$root/AISuite/agent-v4"
-suite="$root/mqttsuite/agent-v4"
-cmake -S ../AISuite -B "$ai" -G Ninja -DAISUITE_BUILD_CODEX_TESTS=ON \
-  -DCMAKE_INSTALL_PREFIX="$ai/sdk"
-cmake --build "$ai" --parallel 4
-cmake --install "$ai" --prefix "$ai/sdk"
-cmake -S . -B "$suite" -G Ninja -DMQTTMCP_AGENT=ON -DBUILD_TESTING=ON \
-  -DCMAKE_PREFIX_PATH="$ai/sdk" -DMQTTMCP_TEST_BRIDGE="$ai/sdk/bin/codex-bridge" \
-  -DMQTTMCP_TEST_CODEX="$(command -v codex)"
-cmake --build "$suite" --target mqttbroker mqttmcp --parallel 4
-ctest --test-dir "$suite" -R mqttmcp --output-on-failure
-cmake --install "$suite" --component mcp --prefix "$suite/install"
-export PATH="$suite/install/bin:$ai/sdk/bin:$PATH"
+```bash
+cmake -S "$workspace/mqttsuite" -B "$suite" \
+    -DMQTTMCP_TEST_BRIDGE="$prefix/bin/codex-bridge" \
+    -DMQTTMCP_TEST_CODEX="$(command -v codex)"
+cmake --build "$suite" --parallel 4
+ctest --test-dir "$suite" -N -R mqttmcp
 ```
+
+Use the [qualification checklist](../qualification-agent.md) to select fixtures. MQTTBroker combines overlapping matches for one client. MQTTMCP treats each callback as an independent event. Equal payloads on the same topic are valid separate events.
 
 `MQTTMCP_AGENT` defaults to `OFF`. The standalone build skips AISuite discovery, headers, sources and linkage. When enabled it links `AISuite::OpenAICodex` privately. WebSocket support follows the installed SDK. Omit both agent options at runtime for ordinary service. Standalone stdio still supports Claude Channels. The optional loopback tests use a private Codex home, real local executables and synthetic model replies. The full model matrix requires the WebSocket and model provider features of AISuite and Codex 0.162.1 compatible protocol behavior.
 
@@ -62,20 +61,30 @@ Save the following as `$profile/agent.json`. Start with `display`, which sends t
 
 ```json
 {
-  "transport": "unix",
-  "conversation": "new",
-  "workspace": "/work/greenhouse",
-  "policy": "display",
-  "capacity": 1,
-  "maxAgeMs": 60000,
-  "intervalMs": 1000,
-  "maxBytes": 8192,
-  "allowSubscribe": ["test/in", "test/pump"],
-  "commissions": [
-    {"source": 7, "namespace": "mqttmcp", "name": "greenhouse",
-     "filter": "test/in", "qos": 1, "retained": false,
-     "rawBytes": 4096, "documentBytes": 8192}
-  ]
+    "allowSubscribe": [
+        "test/in",
+        "test/pump"
+    ],
+    "capacity": 1,
+    "commissions": [
+        {
+            "documentBytes": 8192,
+            "filter": "test/in",
+            "name": "greenhouse",
+            "namespace": "mqttmcp",
+            "qos": 1,
+            "rawBytes": 4096,
+            "retained": false,
+            "source": 7
+        }
+    ],
+    "conversation": "new",
+    "intervalMs": 1000,
+    "maxAgeMs": 60000,
+    "maxBytes": 8192,
+    "policy": "display",
+    "transport": "unix",
+    "workspace": "/work/greenhouse"
 }
 ```
 
@@ -84,24 +93,55 @@ Save the following as `$profile/agent.json`. Start with `display`, which sends t
 Run MQTTMCP and the shared bridge in separate terminals. Use the same socket path. Set `profile` and `PATH` in each terminal. The bridge needs the Codex environment from the profile setup. The first command deliberately requests ordinary interest on the same input so an operator can check both paths.
 
 ```sh
-mqttmcp --config-file /dev/null session --client-id greenhouse-agent \
-  in-mqtt remote --host 127.0.0.1 --port 18883 \
-  mcp --transport http --token-file "$profile/ordinary.token" \
-  --agent-token-file "$profile/agent.token" --agent-config "$profile/agent.json" \
-  --subscribe test/in --resource test/in --allow-publish test/out \
-  mcp-http local --host 127.0.0.1 --port 3337 \
-  agent-unix remote --sun-path "$XDG_RUNTIME_DIR/greenhouse.sock"
+mqttmcp \
+    --config-file /dev/null \
+    mcp \
+        --transport http \
+        --token-file "$profile/ordinary.token" \
+        --agent-config "$profile/agent.json" \
+        --agent-token-file "$profile/agent.token" \
+        --allow-publish test/out \
+        --subscribe test/in \
+        --resource test/in \
+    session \
+        --client-id greenhouse-agent \
+    in-mqtt \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+    mcp-http \
+        local \
+            --host 127.0.0.1 \
+            --port 3337 \
+    agent-unix \
+        remote \
+            --sun-path "$XDG_RUNTIME_DIR/greenhouse.sock"
 ```
 
 ```sh
-codex-bridge --config-file /dev/null --daemonize=false \
-  codex --app-server-transport stdio --app-server-executable codex \
-  codex-bridge local --sun-path "$XDG_RUNTIME_DIR/greenhouse.sock"
+codex-bridge \
+    --config-file /dev/null \
+    --daemonize=false \
+    codex \
+        --app-server-executable codex \
+        --app-server-transport stdio \
+    codex-bridge \
+        local \
+            --sun-path "$XDG_RUNTIME_DIR/greenhouse.sock"
 ```
 
 With the ordinary credential call `mqtt_status`. Check `mcpReady`, `connected`, `agent.controller`, `agent.providerReady` and `agent.bindingReady` independently. Use `mqtt_subscriptions` with each credential to check confirmed coverage. `agent.toolReachability` remains `unknown` until a separate application check is implemented. An optional `readyFd` of 3 or higher receives `ready` followed by a newline once the binding is ready. This signal does not assert broker coverage.
 
-Open an ordinary `mqtt_wait` with `{"filter":"test/in","timeoutMs":10000}`, then send `hihi` once to `test/in`. Expect one ordinary message, an empty inbox and one agent offer. Read `mqtt://latest/topic-test%2Fin` to check the latest value. Stop the bridge and repeat. Ordinary tools continue and agent offers are rejected. Restore the bridge and check that a new publication alone advances inference. For agent-only operation remove `--subscribe` and `--resource`. Ordinary clients then see no history for this filter.
+Open an ordinary `mqtt_wait` with these arguments.
+
+```json
+{
+    "filter": "test/in",
+    "timeoutMs": 10000
+}
+```
+
+Send `hihi` once to `test/in`. Expect one ordinary message, an empty inbox and one agent offer. Read `mqtt://latest/topic-test%2Fin` to check the latest value. Stop the bridge and repeat. Ordinary tools continue and agent offers are rejected. Restore the bridge and check that a new publication alone advances inference. For agent-only operation remove `--subscribe` and `--resource`. Ordinary clients then see no history for this filter.
 
 Save the confirmed `agent.conversation` before restarting. Replace `new` with that ID for a persistent thread. Only new creation accepts `instructionsFile`, a nonempty UTF-8 regular file up to 1 MiB. A thread without persisted history may be unavailable to a fresh provider. Reconcile `creationUnresolved` before attempting another creation. The bridge defaults to exclusive control. To share the conversation, set `codex --bridge-shared-control=true` on a trusted bridge and use a matching AISuite SDK. The agent requests its own thread grant. One interactive frontend can claim control independently and answer prompts, including those triggered by automated input. Without an interactive owner the bridge refuses new prompts. `agent.controller` indicates observation authority in both modes. Supervisors should keep MQTTMCP running across bridge outages.
 
@@ -151,4 +191,4 @@ offered = rejected + displaced + expired + discarded + displayed + inserted
 started = completed + failed + interrupted + unresolved + running
 ```
 
-On suspension, rejected counts new offers and discarded counts unsent work already admitted. Uncertain means a lost handoff result. Unresolved means a confirmed turn whose outcome became unknowable. Neither is permission to replay. Interactive consumers migrating from the previous release should use `mqtt_wait` with `timeoutMs` zero in place of `mqtt_receive`. Remove the old controller event options and supervisor from service definitions.
+On suspension, rejected counts new offers and discarded counts unsent work already admitted. Uncertain means a lost handoff result. Unresolved means a confirmed turn whose outcome became unknowable. Neither is permission to replay.

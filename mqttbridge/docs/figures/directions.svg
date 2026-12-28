@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="538" viewBox="0 0 840 538" role="img" aria-labelledby="title description">
+<title id="title">One logical bridge, two distinct inputs</title>
+<desc id="description">Each broker receives an output scoped by origin and destination. The receiving subscription excludes the relay prefix.</desc>
+<style>
+text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
+.paper{fill:#f6f8fb}.actor{fill:#12354c}.name{fill:white;font-weight:bold}
+.trace{stroke:#a7bacb;stroke-width:2}.signal{stroke:#006b70;stroke-width:3}
+.head{font-size:23px;font-weight:bold;text-anchor:start}.tip{fill:#006b70}
+@media(prefers-color-scheme:dark){text{fill:#eff5fc}.paper{fill:#151c26}.actor{fill:#174353}.trace{stroke:#536679}.signal{stroke:#7fe3dc}.tip{fill:#7fe3dc}}
+</style>
+<defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" class="tip"/></marker></defs>
+<rect class="paper" width="840" height="538" rx="14"/>
+<text class="head" x="30" y="39">One logical bridge, two distinct inputs</text>
+<path class="trace" d="M120 109V515"/>
+<rect class="actor" x="16" y="62" width="208" height="48" rx="8"/>
+<text class="name" x="120" y="93">Site broker</text>
+<path class="trace" d="M420 109V515"/>
+<rect class="actor" x="316" y="62" width="208" height="48" rx="8"/>
+<text class="name" x="420" y="93">MQTTBridge</text>
+<path class="trace" d="M720 109V515"/>
+<rect class="actor" x="616" y="62" width="208" height="48" rx="8"/>
+<text class="name" x="720" y="93">Office broker</text>
+<path class="signal" d="M420 171H120" marker-end="url(#arrow)"/>
+<rect class="paper" x="128" y="134" width="284" height="31"/>
+<text x="270" y="159">Subscribe to measurements</text>
+<path class="signal" d="M420 236H720" marker-end="url(#arrow)"/>
+<rect class="paper" x="428" y="199" width="284" height="31"/>
+<text x="570" y="224">Subscribe to reports/#</text>
+<path class="signal" d="M120 301H420" marker-end="url(#arrow)"/>
+<rect class="paper" x="128" y="264" width="284" height="31"/>
+<text x="270" y="289">Roof measurement</text>
+<path class="signal" d="M420 366H720" marker-end="url(#arrow)"/>
+<rect class="paper" x="428" y="329" width="284" height="31"/>
+<text x="570" y="354">relay/site/office/…</text>
+<path class="signal" d="M720 431H420" marker-end="url(#arrow)"/>
+<rect class="paper" x="428" y="394" width="284" height="31"/>
+<text x="570" y="419">reports/shift</text>
+<path class="signal" d="M420 496H120" marker-end="url(#arrow)"/>
+<rect class="paper" x="128" y="459" width="284" height="31"/>
+<text x="270" y="484">relay/office/site/…</text>
+</svg>

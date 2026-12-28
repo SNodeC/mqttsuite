@@ -27,6 +27,6 @@
   <text x="173" y="141" class="teal mono">turn</text>
   <text x="427" y="141" class="plum small" text-anchor="end">Thread activity</text>
   <rect x="14" y="167" width="572" height="75" rx="8" class="white"/>
-  <text x="300" y="195" class="ink big" text-anchor="middle">MQTT 09.1</text>
+  <text x="300" y="195" class="ink big" text-anchor="middle">MQTT Greenhouse</text>
   <text x="300" y="224" class="soft mono" text-anchor="middle">thread-id  =  agent.conversation  =  Copy thread ID</text>
 </svg>
