@@ -8,7 +8,7 @@ Mara’s greenhouse asks for 50 mL of water on a morning when the air is already
 
 That question is the starting point for deployment. We will follow each connection, describe one installation in JSON and see how `bootstrap.sh` turns it into ordinary commands. Then we will start the same installation by hand. The later exercises build on these choices.
 
-> **Choose your starting point.** For a first working greenhouse follow [Quickstart](quickstart.md). To learn the deployment choices, begin here. For a test with no model or login, go to chapter 13. If someone already operates the service for you, chapter 19 explains where to join.
+> **Where would you like to begin?** To run the greenhouse, open [A day in the tomato greenhouse](quickstart.md). To follow a reading with no model or login, turn to [chapter 13](#13-making-information-accessible). If a colleague already runs the service, [chapter 19](#19-operating-in-a-distributed-world) helps you identify the connection you were given.
 
 ## 1. Who should keep the greenhouse running?
 
@@ -22,7 +22,9 @@ The greenhouse sends a report while Mara is away. Later she asks about it from t
 
 ### What changes during the day?
 
-The [Quickstart](quickstart.md) exercise lets you play the day forward in six messages. This is the **Greenhouse** example of [Bootstrap scenario 9.1](bootstrap/MQTTMCP-bootstrap.md#start-09-1). The default 9.1 agent example converts units on a shared test broker. The greenhouse brings its own local broker and a different job for the agent. Choose one set of instructions and one saved conversation.
+To see what changes, open the [Quickstart](quickstart.md) alongside this guide. Its six readings describe one day under the glass roof. Read the diagram below from top to bottom. At each step ask which part of the greenhouse has changed since the preceding report.
+
+You can also explore the startup drawing in your browser. Open `mqttmcp/docs/bootstrap/MQTTMCP-bootstrap.html` from the checkout or extract the complete Bootstrap ZIP and open the HTML file beside `bootstrap.sh`. Choose **9** in **Startup topology**. In **Application example** change **Unit converter** to **Tomato greenhouse**. The heading should include **9.1** and **Tomato greenhouse**. Both jobs start the programs in the same order, but only the greenhouse brings its own broker and Mara’s instructions.
 
 ![Each row shows the four numeric requests for one observation. The grower also receives an explanation. The two shade percentages in sunlight illustrate one possible choice.](figures/greenhouse-rounds.svg)
 
@@ -142,7 +144,7 @@ The word *controller* has two uses here. In a deployment, `controller` names thi
 
 Put yourself in charge of the greenhouse. Start by writing down who should keep running after the grower goes home. Then give each independent connection a destination. Finally choose a private location for the conversation and its credentials.
 
-Quickstart uses the following file, `greenhouse/deployment.json`. Use the supplied file so the native configuration and instructions remain beside it.
+Follow [Prepare the desktop](quickstart.md#3-prepare-the-desktop) to put the Bootstrap files in a private `mqtt-work` folder. Open `greenhouse/deployment.json` there in your editor. Keep the folder open too. When you see `agent.json` or `mqttbroker.conf` in the listing, look beside the deployment file for the corresponding settings. Moving the JSON file alone would leave those neighbours behind.
 
 ```json
 {
@@ -151,7 +153,7 @@ Quickstart uses the following file, `greenhouse/deployment.json`. Use the suppli
     },
     "bridge": {
         "owner": "mqttmcp",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse/run/bridge.sock",
+        "path": "case/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {},
@@ -181,7 +183,7 @@ Quickstart uses the following file, `greenhouse/deployment.json`. Use the suppli
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse",
+        "directory": "case",
         "instructions": ".",
         "name": "Greenhouse"
     }
@@ -206,11 +208,11 @@ To see how a single setting becomes an argument, follow `mqttmcp.session.client-
 
 A bridge address works differently. The launcher passes `local --sun-path` to the bridge, which creates the socket. It passes `remote --sun-path` to CodexUI, which connects there. The bridge’s parent receives a single `--exec` argument containing the whole child command. You can inspect each command in chapter 11.
 
-The launcher resolves a relative `config` path from the deployment file’s directory. A bare executable name uses PATH. An executable containing a slash resolves from the file’s directory unless already absolute. Sockets use absolute paths. For another account choose a new `setup.directory` and update the bridge path before preparing anything.
+For a program name such as `mqttbroker` the launcher searches PATH. When the executable name contains a slash, the launcher resolves a relative name beside the deployment. The same rule applies to configuration files and Unix sockets. Both clients and listeners therefore find `greenhouse/case/run/bridge.sock` even when you start them from different directories.
 
 ### One address, two commands
 
-A changed port only works if both ends use it. Try the following previews from `mqttmcp/bootstrap`. They create no files and open no listeners.
+A changed port only works if both ends use it. Try the following previews from `mqtt-work`. They create no files and open no listeners.
 
 ```bash
 ./bootstrap.sh mqttbroker greenhouse/deployment.json \
@@ -223,12 +225,29 @@ Find `local` in the first command and `remote` in the second. They now agree on 
 
 ![This second example changes a TLS port. Read the arrows from one resolved value to the listener and its client.](figures/bootstrap-resolution.svg)
 
+### Decide which copy to open
+
+Mara changes the wording of the watering rule and restarts the gateway. The next answer still uses the original rule. Did she save the file? She may well have done so. The important question is where the current conversation reads its instructions.
+
+Open `greenhouse/deployment.json`. Find `setup.directory` and open `case` inside `greenhouse` if you have already run setup. If you have yet to create it, use this table to predict what you will find there after chapter 9.
+
+| What Mara wants to change | Which file to inspect |
+|---|---|
+| The port where the gateway meets the broker | `mqttbroker.port` in the input deployment. Restart both ends with matching values and point MQTTCLI there too. |
+| The socket settings used at startup | `mqttbroker.conf` and `mqttmcp.conf` next to the deployment. Chapter 4 of the Quickstart prints both files. |
+| The reading that may begin a turn | Compare the input `agent.json` with `run/agent.json` inside the prepared directory. Only the latter contains the saved conversation ID for this launch. |
+| The calculation for water | Compare the supplied `SKILL.md` with `work/.agents/skills/mqtt-reading/SKILL.md` in the prepared directory. |
+| Whether the agent may send the dose | Compare the publication topics in the deployment with the tool approval in `profile/config.toml` and the instructions in the conversation. |
+
+Keep a working case intact while trying a new task. Give the new setup its own directory, socket and conversation. Stop the first gateway before reusing its ports or client ID. For the complete files and the checks between them, read [Take over Mara’s installation](operator-guide.md#take-over-maras-installation) in chapter 4 of the Operator’s Guide.
+
 ## 9. See what bootstrap.sh does
 
-One invocation chooses one role. The launcher reads the file, applies your overrides and fills in defaults. It resolves file paths, selects native instances and assembles an argument list. A role owned by another program starts when its parent launches it.
+Open Bash beside `bootstrap.sh` in `mqtt-work`. The next three previews answer a practical question. If Mara only starts MQTTMCP, where do the bridge and the conversation service come from?
+
+Each time you run `bootstrap.sh` you give it one job, called a **role**. It reads the deployment, applies any changes on the command line and uses the defaults for settings you left out. It can then show you the command it would run. These previews start no programs and require no sign-in.
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap
 ./bootstrap.sh --help
 ./bootstrap.sh setup greenhouse/deployment.json --dry-run
 ./bootstrap.sh bridge greenhouse/deployment.json --dry-run
@@ -241,7 +260,9 @@ The first preview shows how Codex will reach `mqtt`. The next identifies the bri
 
 ### Prepare once, run many times
 
-For a working example choose either the following launcher procedure or the manual procedure in the next chapter. Both use the Quickstart executable paths and private directory. Use a fresh private directory and matching socket path if your previous profile handled shades alone. Keep the old instructions with their original conversation. The opening turn may incur a charge.
+Choose how you would like to start the greenhouse. This chapter uses the launcher to do the preparation for you. Chapters 10 and 11 show how to do the same work by hand. You can read both and run just one.
+
+Before running setup, open [Prepare the desktop](quickstart.md#3-prepare-the-desktop) in the Quickstart. Check the program paths and choose a new private directory with its own socket. If you already prepared this greenhouse, skip the next command and keep its existing profile. Creating another conversation can incur a charge.
 
 ```bash
 ./bootstrap.sh setup greenhouse/deployment.json
@@ -249,11 +270,13 @@ For a working example choose either the following launcher procedure or the manu
 
 The setup role signs in, opens a conversation and records its ID. It registers the MQTT server afterwards. It can do this before the broker starts because the opening prompt requests no tool calls. If the conversation was already prepared, skip this command.
 
-Start the next two roles in separate terminals in the same directory. Wait for the broker listener before starting the second.
+**Broker terminal.** Open a second terminal in `mqtt-work`. Start the broker and leave it running. Wait until it listens on `127.0.0.1:18883`.
 
 ```bash
 ./bootstrap.sh mqttbroker greenhouse/deployment.json --verbose
 ```
+
+**Gateway terminal.** Open a third terminal in the same folder and start MQTTMCP. Keep the broker terminal open.
 
 ```bash
 ./bootstrap.sh mqttmcp greenhouse/deployment.json --verbose
@@ -265,23 +288,24 @@ Look for `codex-bridge-stdio` and the additional Unix listener. The bridge start
 ./bootstrap.sh check greenhouse/deployment.json
 ```
 
-Wait for broker connection, provider readiness and the saved binding. In another terminal open the window, compare its thread ID and follow the first sensor report as in [Quickstart](quickstart.md).
+In the result, look for `connected` and expand the `agent` object. Wait until `providerReady` and `bindingReady` are true. Copy the value of `conversation` so you can recognise the same conversation in the window.
+
+**CodexUI terminal.** Start the graphical client in another terminal from `mqtt-work`. In the sidebar, right-click **MQTT Greenhouse**, choose **Copy thread ID** and compare it with the ID from the check. Open the matching row.
 
 ```bash
 ./bootstrap.sh codex-ui greenhouse/deployment.json --verbose
 ```
 
-The remaining chapters show the commands in detail. If you have just run this installation, read the manual preparation as an explanation. Stop the running roles before launching an equivalent set on the same addresses.
+Ready to try a reading? Open [Send a sunny morning](quickstart.md#9-send-a-sunny-morning) in chapter 9 of the Quickstart. Start the subscriber in a new terminal and publish from the setup terminal. If you want to explore the equivalent manual launch next, shut down the running services first so both installations never compete for the same addresses.
 
 ## 10. Prepare the conversation by hand
 
 We will now start the same greenhouse using application commands. This is a complete alternative to the launch in chapter 9. Use the same binaries as Quickstart and a clean, private demonstration directory. Keep an existing profile intact. If you have already run setup, skip the creation steps and use the saved files in chapter 11.
 
-**Prepare a private home.** Open a preparation terminal at `mqttmcp/bootstrap`. The next block creates the workspace, installs the skill and writes the profile. The launcher normally obtains these locations from `setup.directory` and `setup.instructions`.
+**Prepare a private profile.** Open a preparation terminal at `mqtt-work`. The next block creates the workspace, installs the skill and writes the profile. The launcher normally obtains these locations from `setup.directory` and `setup.instructions`.
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap
-private=/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse
+private="$PWD/greenhouse/case"
 (
   set -euC
   umask 077
@@ -364,12 +388,11 @@ No service has to be listening while you save its address. Check the URL and cre
 
 ## 11. Launch the greenhouse by hand
 
-Use the same PATH as Quickstart in each terminal. Run these commands from `mqttmcp/bootstrap`. Keep the private directory and both socket addresses consistent. The native route uses the prepared profile, agent file and registration directly. It does not need the launcher or its saved environment script.
+Use the same PATH as Quickstart in each terminal. Run these commands from `mqtt-work`. Keep the private directory and both socket addresses consistent. The native route uses the prepared profile, agent file and registration directly. It does not need the launcher or its saved environment script.
 
 **Broker and subscriber.** The `mqttbroker` section selected plain MQTT on IPv4 loopback port 18883. The broker normally offers several listeners. To keep this demonstration private, enable just the one we need. This is the command behind the broker role in chapter 9.
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap
 mqttbroker \
     --config-file "$PWD/greenhouse/mqttbroker.conf" \
     --daemonize=false \
@@ -406,7 +429,7 @@ Wait for the listener, then open a separate subscriber terminal. An MQTT client 
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -425,15 +448,15 @@ Leave the subscriber running. Its job is to confirm what left the gateway. The b
 
 Read the `bridge` and `app-server` sections together. The gateway needs a private control pipe and the window needs a socket. The bridge therefore enables both. The bridge starts Codex directly using the prepared profile, where the `mqtt` registration already lives.
 
-In the gateway terminal build the child command first. Keep it as a single argument for `--exec`. These particular paths contain no spaces. The child receives the profile, socket and control settings shown in the verbose preview.
+In the gateway terminal build the child command first. Keep it as a single argument for `--exec`. Use a location without spaces. The empty `bridge.conf` keeps personal settings out of this exercise. The child receives the profile, socket and control settings shown in the verbose preview.
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap
-private=/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse
+private="$PWD/greenhouse/case"
 export CODEX_HOME="$private/profile"
 export MCP_BEARER_TOKEN="$(cat "$private/run/agent.token")"
 test -n "$MCP_BEARER_TOKEN"
-bridge_command="codex-bridge --config-file /dev/null --daemonize=false codex \
+touch "$private/run/bridge.conf"
+bridge_command="codex-bridge --config-file $private/run/bridge.conf --daemonize=false codex \
   --bridge-shared-control=true --bridge-observer-reads=true \
   --app-server-transport stdio --app-server-executable codex \
   --codex-home $CODEX_HOME codex-bridge --disabled=false \
@@ -489,7 +512,7 @@ Return to the preparation terminal. Use a subshell to keep the agent credential 
   export MCP_BEARER_TOKEN
   for tool in mqtt_status mqtt_subscriptions; do
     snodec-mcp-client \
-        --config-file /dev/null \
+        --config-file "" \
         --log-console stderr \
         client \
             --command call \
@@ -509,12 +532,12 @@ Check that the broker is connected, `greenhouse/measurements` is active and the 
 The `codex-ui` role uses the same socket the bridge opened above. A separate settings directory keeps the demonstration window independent of the operator’s usual desktop preferences.
 
 ```bash
-private=/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse
+private="$PWD/greenhouse/case"
 export CODEX_HOME="$private/profile"
 export CODEXUI_SETTINGS_DIRECTORY="$private/ui"
 unset CODEXUI_MANAGER_SOCKET CODEXUI_PROFILE_NAME CODEXUI_PROFILE_ID
 codex-ui \
-    --config-file /dev/null \
+    --config-file "" \
     --daemonize=false \
     codex-ui-unix \
         --disabled=false \
@@ -525,9 +548,9 @@ codex-ui \
 Select **MQTT Greenhouse** and compare **Copy thread ID** with the saved ID. If you want a terminal instead, run the following command. This is the native equivalent of `./bootstrap.sh controller greenhouse/deployment.json` after adding the optional `controller` object. The socket belongs to the bridge in both cases.
 
 ```bash
-private=/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse
+private="$PWD/greenhouse/case"
 codex-controller \
-    --config-file /dev/null \
+    --config-file "" \
     --daemonize=false \
     codex-controller-unix \
         --disabled=false \
@@ -546,7 +569,7 @@ With the monitor listening and the agent ready, use the preparation terminal to 
 ```bash
 report_conditions() {
     mqttcli \
-        --config-file /dev/null \
+        --config-file "" \
         in-mqtt \
             --disabled=false \
             remote \
@@ -615,11 +638,11 @@ When the last turn settles, close the frontend, stop the gateway, subscriber and
 
 ## 13. Making information accessible
 
-A technician has come to inspect the two shades. Mara needs to test the two shades in isolation. She sets up a separate exercise on a private broker. The new job has no authority over the vent or dripper. This time she wants to see exactly what happens when she removes one destination.
+A technician has come to inspect Mara’s shades. Before trusting the next assessment, she wants to find out which measurements actually reached the application. You can answer that question with ordinary MQTTMCP tools. Leave the greenhouse and its model session stopped. We will use a separate broker and let MQTTCLI stand in for the devices.
 
 [Look back at the roof](#1-who-should-keep-the-greenhouse-running) and compare the two shade targets. So far we have used the whole application. The following exercises let you examine each step separately.
 
-An hour later, a technician takes the west shade out of service. The sensor still reports bright sunshine on that side. What should the subscriber receive now?
+We will start with four devices in a network rack. One reports a fault. Can you find its report without losing it, let a colleague take it from the inbox and still read its latest status? The same three operations will help you trace a missing message at the roof. In chapter 17 you will take the west shade out of service and check which commands the agent can still send.
 
 With MQTTMCP, a large language model can interpret the readings using the grower’s instructions and send decisions back through MQTT. The same questions arise at a network rack, a solar installation, a home and a pumping station. Which messages matter? When should the model act? Who needs the result?
 
@@ -655,7 +678,9 @@ An agent can request a commission only for an explicitly allowed filter. For exa
 
 ### Prepare a private test bench
 
-Use a private Linux test account with Bash. Work from `mqttmcp/bootstrap` in the checkout in each terminal. Keep the same shells open. Use current SNode.C and MQTTSuite tools. Chapter 14 adds an agent-enabled MQTTMCP, a matching AISuite 4 build with shared control and a private Codex profile. Check the [Operator’s Guide](operator-guide.md) for builds and dependencies.
+Open five Bash terminals under a private Linux test account. In each, change to the private `mqtt-work` folder. Leave the shells open as you go. When the guide asks you to call `publish_sample` later, for example, it means the function you define in terminal 5 here.
+
+You need MQTTBroker, MQTTCLI, MQTTMCP, `snodec-mcp-client`, jq and OpenSSL for the ordinary tools. Leave terminal 3 idle until chapter 14. That chapter adds an agent-enabled MQTTMCP, the AISuite 4 bridge with shared control and a private Codex profile. The [Operator’s Guide](operator-guide.md) explains how to check the installation.
 
 | Terminal | Job |
 |---|---|
@@ -667,27 +692,20 @@ Use a private Linux test account with Bash. Work from `mqttmcp/bootstrap` in the
 | 6 · Conversation | From chapter 14, observe or ask a question. |
 | 7 · Operator | For the [energy report](#read-the-report-at-the-operator-desk), subscribe to the assessment topic alone. |
 
-**Each terminal.** Check your executable paths. From `mqttmcp/bootstrap`, these settings select the local builds when available.
+**Each terminal.** Start in the private `mqtt-work` folder from [Prepare the desktop](quickstart.md#3-prepare-the-desktop). Check that `bootstrap.sh` and `deployment.controller.json` are present. Keep the same PATH in every terminal.
 
-```bash
-build_root="$(cd ../../.. && pwd)/build/codex"
-export PATH="$build_root/mqttsuite/agent-v4/mqttmcp:$PATH"
-export PATH="$build_root/AISuite/agent-v4/sdk/bin:$PATH"
-export PATH="$build_root/CodexUI/agent-v4:$PATH"
-```
-
-**Terminal 1.** Check that the runtime directory belongs to you with mode 700 and that neither port has a listener. Stop here if another service owns a port. Use a test host isolated from real devices, production routes and other publishers.
+**Terminal 1.** Check that `mqtt-work` belongs to you with mode 700 and that neither port has a listener. Stop here if another service owns a port. Use a test host isolated from real devices, production routes and other publishers.
 
 ```bash
 command -v mqttbroker mqttcli mqttmcp snodec-mcp-client jq openssl
-stat -c '%U %a %n' "${XDG_RUNTIME_DIR:?}"
+stat -c '%U %a %n' .
 ss -H -ltn 'sport = :8883 or sport = :3337'
 ```
 
 Prepare one private directory. If it already exists, pause and identify the earlier run before proceeding. The launcher creates the local certificate and key. Keep the key and both bearer tokens private.
 
 ```bash
-run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-user"
+run_dir="$PWD/mqttmcp-user"
 (
   set -eu
   umask 077
@@ -715,9 +733,9 @@ deployment="$PWD/deployment.controller.json"
 **Terminal 4.** Start the independent subscriber before any publisher. Wait for confirmation that the broker accepted the filter. Only use this broad filter on the isolated broker.
 
 ```bash
-run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-user"
+run_dir="$PWD/mqttmcp-user"
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtts \
         --disabled=false \
         remote \
@@ -736,10 +754,10 @@ mqttcli \
 **Terminal 5.** Define the publisher once. Send a marker. The monitor should show `guide/check` and `online` even with MQTTMCP stopped.
 
 ```bash
-run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-user"
+run_dir="$PWD/mqttmcp-user"
 publish_sample() {
     mqttcli \
-        --config-file /dev/null \
+        --config-file "" \
         in-mqtts \
             --disabled=false \
             remote \
@@ -767,7 +785,7 @@ If the marker is missing, check the broker, certificate and subscription first. 
 **Terminal 2.** Run the ordinary tool server. It subscribes to device status at startup. It also permits a client to request the thermometer filter later. A resource will keep the latest eligible temperature. No publication is authorized.
 
 ```bash
-run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-user"
+run_dir="$PWD/mqttmcp-user"
 jq -Sn --indent 4 --arg run "$run_dir" '{
     mqttbroker: {},
     mqttmcp: {
@@ -799,7 +817,7 @@ inspect_gateway() {
   shift
   MCP_BEARER_TOKEN="$(cat "$run_dir/$role.token")" \
     snodec-mcp-client \
-        --config-file /dev/null \
+        --config-file "" \
         --log-console stderr \
         client \
             --command call \
@@ -911,16 +929,16 @@ The exercises use the [private test bench](#prepare-a-private-test-bench), the b
 
 ```bash
 command -v mqttmcp codex codex-bridge codex-controller
-mqttmcp --config-file /dev/null --help=expanded | grep -F -- --agent-config
-codex-bridge --config-file /dev/null --help=expanded | grep shared-control
+mqttmcp --config-file "" --help=expanded | grep -F -- --agent-config
+codex-bridge --config-file "" --help=expanded | grep shared-control
 ```
 
 **Terminal 3.** Run once. Stop if a step fails. Complete login before starting the bridge. Keep this terminal open. The token value stays out of the command line.
 
 ```bash
 umask 077
-run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-user"
-profile=$(mktemp -d "$HOME/mqtt-user.XXXXXXXX")
+run_dir="$PWD/mqttmcp-user"
+profile=$(mktemp -d "$PWD/mqtt-user.XXXXXXXX")
 mkdir -m 700 "$profile/codex" "$profile/jobs"
 printf '%s\n' "$profile" > "$run_dir/profile-path"
 export CODEX_HOME="${profile:?}/codex"
@@ -963,7 +981,7 @@ jq -Sn --indent 4 --arg run "$run_dir" --arg home "$CODEX_HOME" '{
     },
     bridge: {
         transport: "unix",
-        path: ($run+"/bridge.sock")
+        path: "bridge.sock"
     },
     controller: {},
     "codex-ui": {}
@@ -971,7 +989,7 @@ jq -Sn --indent 4 --arg run "$run_dir" --arg home "$CODEX_HOME" '{
 ./bootstrap.sh bridge "$run_dir/desk.json"
 ```
 
-This desk serves several jobs. The `agent` entry enables shared observation control on the bridge. Only the gateway reads an agent file. Each job below supplies its own absolute path before starting that gateway. The provider inherits the agent token from terminal 3.
+This desk serves several jobs. The `agent` entry enables shared observation control on the bridge. Only the gateway reads an agent file. Each job below gives the gateway the location of its own agent file. The provider inherits the agent token from terminal 3.
 
 ### Prepare the meter’s conversation
 
@@ -979,7 +997,7 @@ This desk serves several jobs. The `agent` entry enables shared observation cont
 
 ```bash
 umask 077
-run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-user"
+run_dir="$PWD/mqttmcp-user"
 profile=$(cat "$run_dir/profile-path")
 ss -H -lx | grep -F "$run_dir/bridge.sock"
 prepare_binding() (
@@ -1075,7 +1093,7 @@ inspect_gateway ordinary mqtt_subscriptions
 **Terminal 6 · optional desktop.** Join the same listener. Observer reads are enabled. Choose **Claim control** to type or answer prompts. MQTTMCP keeps its own thread grant.
 
 ```bash
-run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-user"
+run_dir="$PWD/mqttmcp-user"
 ./bootstrap.sh codex-ui "$run_dir/desk.json"
 ```
 
@@ -1143,7 +1161,7 @@ Pause the publisher. Save the ID and check the final outcome. Once all work has 
 **Terminal alternative.** If interactive control is free, open this client in terminal 6. On the shared bridge MQTTMCP can stay connected. On an exclusive bridge use the preceding handover. Use this method for the explicit skill exercise in chapter 18.
 
 ```bash
-run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-user"
+run_dir="$PWD/mqttmcp-user"
 ./bootstrap.sh controller "$run_dir/desk.json"
 ```
 
@@ -1213,12 +1231,12 @@ For unattended publication use the [private profile’s tool approval](#give-the
 
 ### Read the report at the operator desk
 
-Open **terminal 7** in `mqttmcp/bootstrap` under the same test account. Leave terminal 4 watching all test topics. A dedicated MQTTCLI subscriber now represents the operator’s display.
+Open **terminal 7** in `mqtt-work` under the same test account. Leave terminal 4 watching all test topics. A dedicated MQTTCLI subscriber now represents the operator’s display.
 
 ```bash
-run_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-user"
+run_dir="$PWD/mqttmcp-user"
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtts \
         --disabled=false \
         remote \
@@ -1308,7 +1326,9 @@ The Philips Hue lamp stays paired with its Hue Bridge. A gateway such as [hue2mq
 
 ### Give the household one trigger
 
-Use the chapter 14 bridge, monitor and shell functions. **Terminal 2.** Stop any running meter gateway after work settles. The ordinary client will see the four status reports and the button press. Only the button is commissioned. We simulate a button that includes a fresh snapshot in its payload. The agent cannot fetch the ordinary reports with `mqtt_peek` or `mqtt_wait`.
+If you are opening the guide here, first [prepare the five terminals](#prepare-a-private-test-bench) and [start the shared bridge](#start-a-bridge-that-stays-available). In chapter 14, define [prepare_binding](#prepare-the-meters-conversation) and [start_agent](#compare-generation-and-demand) in terminal 2. Keep the broker, bridge and monitor running.
+
+**Terminal 2.** Once any meter work has finished, stop that gateway. For this job an ordinary reader can see four status reports and the button press. Only the button should start a turn. We therefore include the latest values in the button message itself. The agent cannot fetch them from the ordinary inbox with `mqtt_peek` or `mqtt_wait`.
 
 ```bash
 topic=home/leave
@@ -1444,7 +1464,9 @@ The equipment monitor already detected the alarm. The application’s job is to 
 
 ### Publish a handover note
 
-**Terminal 2.** Use the [agent launcher](#compare-generation-and-demand) and the approved publication setting in the private profile. Give the technician a separate conversation. The only output is a note.
+Use the [private broker and monitor](#prepare-a-private-test-bench) from chapter 13. Keep the [shared bridge](#start-a-bridge-that-stays-available) running in terminal 3. The [private profile](#give-the-app-server-a-private-profile) must permit the publication tool if you want the agent to send the note unattended.
+
+**Terminal 2.** Return to the shell where you defined [prepare_binding](#prepare-the-meters-conversation) and [start_agent](#compare-generation-and-demand). Let the preceding job finish and stop its gateway. Give the technician a new conversation and permission to send a note to just one destination.
 
 ```bash
 job=$(mktemp -d "${profile:?}/jobs/pump.XXXXXXXX")
@@ -1525,7 +1547,7 @@ Try ordinary MCP tools first. The alarm waits in MQTTMCP until the technician as
 Keep the local broker, monitor and publisher from [chapter 13](#start-the-broker-and-monitor). The Codex bridge can stay idle. In **terminal 2**, create a separate project. Check that `command -v mqttmcp` resolves to the intended executable. The [Claude CLI](https://code.claude.com/docs/en/cli-reference) loads this MCP configuration for one session. It gives the local MQTTMCP process one startup subscription and no publication grant.
 
 ```bash
-shift_dir=$(mktemp -d "$HOME/pump-shift.XXXXXXXX")
+shift_dir=$(mktemp -d "$PWD/pump-shift.XXXXXXXX")
 cd "$shift_dir"
 jq -Sn --indent 4 --arg exe "$(command -v mqttmcp)" \
   --arg ca "$run_dir/tls/mqttbroker.crt" '
@@ -1536,7 +1558,7 @@ jq -Sn --indent 4 --arg exe "$(command -v mqttmcp)" \
                 command: $exe,
                 args: [
                     "--config-file",
-                    "/dev/null",
+                    "",
                     "--daemonize=false",
                     "session",
                     "--client-id",
@@ -1619,7 +1641,7 @@ Look for the new event in Claude Code. If inference completes, the expected answ
 
 A session can receive the event and attempt inference even if a quota limit prevents an answer. Count receipt, an inference attempt and a completed answer separately. If the tools work but no event appears, check the channel notice and negotiated protocol in `/mcp`. A healthy MQTT connection alone cannot establish that the current Claude session accepts channel events.
 
-Exit with `/exit`. The private server ends with the session. Use `cd -` in terminal 2 to return to `mqttmcp/bootstrap`. A later launch with `tools.json` restores the ordinary tool workflow.
+Exit with `/exit`. The private server ends with the session. Use `cd -` in terminal 2 to return to `mqtt-work`. A later launch with `tools.json` restores the ordinary tool workflow.
 
 ## 17. Turning interpretation into action
 
@@ -1796,22 +1818,28 @@ A **workspace** supplies the working directory for a thread. In these examples C
 
 ### Check a temperature conversion
 
-The ready-made [Bootstrap scenario 9.1](bootstrap/MQTTMCP-bootstrap.md#start-09-1) shows how a complete application gets its first instructions. Run this exercise **separately**. It needs an isolated plain MQTT broker at `127.0.0.1:1883`, free port 3337, a private profile and the executable paths listed in its `deployment.json`. Its gateway launches the bridge. Leave the guide’s TLS setup separate.
+Open [Unit converter in Bootstrap 9.1](bootstrap/MQTTMCP-bootstrap.md#start-09-1-default). In the interactive creator, select **9** under **Startup topology** and **Unit converter** under **Application example**. If the heading says **Tomato greenhouse**, change it before you continue.
 
-**Setup shell.** From `mqttmcp/bootstrap` run this once. Sign in to the new profile. Setup sends a billable opening turn, saves its real ID and registers `mqtt`. If interrupted, inspect the saved creation attempt before doing anything else.
+Run this exercise separately from the TLS test. Let any work finish and stop the gateway using port 3337. Use a private profile and an isolated plain MQTT broker at `127.0.0.1:1883`. Open `mqtt-work/scenarios/09/agent/deployment.json` and check the executable paths. This gateway starts its own bridge.
+
+**Setup shell.** From `mqtt-work` run this once. Sign in to the new profile. Setup sends a billable opening turn, saves its real ID and registers `mqtt`. If interrupted, inspect the saved creation attempt before doing anything else.
 
 ```bash
 cd scenarios/09/agent
 ../../../bootstrap.sh setup deployment.json
 ```
 
-In two more terminals in that directory start `../../../bootstrap.sh mqttmcp deployment.json`, then `../../../bootstrap.sh codex-ui deployment.json` once the bridge is listening. In the setup shell run `../../../bootstrap.sh check deployment.json`. Verify the commission and select **MQTT 09.1** in CodexUI. Right-click **Copy thread ID** and compare it with the saved ID. You may **Claim control** to respond to prompts while MQTTMCP runs.
+**Gateway terminal.** In `mqtt-work/scenarios/09/agent`, run `../../../bootstrap.sh mqttmcp deployment.json`. Leave it running and wait until the bridge is listening.
 
-**Monitor shell.** Wait for the output subscription to become active.
+**CodexUI terminal.** From the same directory run `../../../bootstrap.sh codex-ui deployment.json`. Return to the setup shell and run `../../../bootstrap.sh check deployment.json`. Confirm that the agent is listening for `test/in/#`. In the sidebar, right-click **MQTT 09.1**, choose **Copy thread ID** and compare it with the saved ID. Open that conversation. Use **Claim control** if you need to respond to a prompt.
+
+### Listen for the converted temperature
+
+**Monitor shell.** Open a fourth terminal with the same programs on your search path. The unit converter answers under `test/out/`. Subscribe before sending the temperature so you can see a reply even if the agent answers immediately. Wait for the broker to accept the subscription.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -1823,11 +1851,13 @@ mqttcli \
             --topic 'test/out/#'
 ```
 
-**Setup shell.** Send one reading and look on `test/out/freezer/temperature` for a single JSON payload equivalent to the one below.
+**Setup shell.** Send one temperature to `test/in/freezer/temperature`. Watch the conversation in CodexUI. When the agent calls the publication tool, look in the monitor terminal for `test/out/freezer/temperature`. The middle of the name has changed from `in` to `out`. The rest still tells you which instrument the reading belongs to.
+
+Expect a single JSON message with the two values shown below. The order of the fields and the spacing can vary.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -1849,9 +1879,11 @@ mqttcli \
 }
 ```
 
+If the answer appears only in the conversation, inspect the tool result and the topic before sending another reading. A correct conversion on screen and a reply that reaches the subscriber are two separate things to check.
+
 ### Which instructions did the agent receive?
 
-In scenario 9.1, the setup script draws on five files under `mqttmcp/bootstrap/scenarios/common/agent`. They answer different questions. Inspect the copies used by the selected profile before diagnosing a surprising answer.
+In scenario 9.1, the setup script draws on five files under `mqtt-work/scenarios/common/agent`. They answer different questions. Inspect the copies used by the selected profile before diagnosing a surprising answer.
 
 | Source | Job in the temperature example |
 |---|---|
@@ -2000,7 +2032,7 @@ A facilities team wants to compare solar generation and demand. The meter is alr
 
 The facilities team has provided a meter feed on an existing MQTT broker. Ask for a read-only account on `building/energy/measurements`, approval to use the intended provider and a private native configuration for the IPv4 `in-mqtts` client. The site assigns a unique MQTT client ID and supplies authentication and TLS trust.
 
-This example assumes the operator gave you `$HOME/energy-trial/mqttmcp.conf` with the broker endpoint, ordinary tool credentials and the following settings. Compare them with your actual configuration. Keep secrets in the supplied private files. Do not copy the loopback test certificate to a remote host.
+Open a terminal in `mqtt-work`. This example assumes the operator gave you `energy-trial/mqttmcp.conf` with the broker endpoint, ordinary tool credentials and the following settings. Compare them with your actual configuration. Keep secrets in the supplied private files. Do not copy the loopback test certificate to a remote host.
 
 ```ini
 [mcp]
@@ -2017,11 +2049,11 @@ port=3337
 On your workstation, ensure port 3337 is free. Preview the supplied configuration. Check the broker hostname, TLS verification, listener and token file. This is a separate, ordinary service. The site’s broker and meter remain under their current ownership.
 
 ```bash
-site="$HOME/energy-trial"
+site="$PWD/energy-trial"
 mqttmcp --config-file "$site/mqttmcp.conf" --show-config
 ```
 
-Ask the operator for the matching `deployment.json` in the same directory. Check its broker endpoint, HTTP listener and `mqttmcp.config` path against the native file. From `mqttmcp/bootstrap` preview the role, then start the gateway in the foreground if they agree.
+Ask the operator for the matching `deployment.json` in the same directory. Check its broker endpoint, HTTP listener and `mqttmcp.config` path against the native file. From `mqtt-work` preview the role, then start the gateway in the foreground if they agree.
 
 ```bash
 ./bootstrap.sh mqttmcp "$site/deployment.json" --dry-run
@@ -2066,7 +2098,7 @@ On a shared bridge, agree who will hold interactive control. On an exclusive bri
 
 ### Check the supplied connection
 
-Suppose the operator supplied `$HOME/energy-trial/deployment.json` and `controller.conf` on your workstation. Review them before starting anything. Compare the roles with this example. Use the actual host names and trust settings supplied by the site.
+Suppose the operator supplied `energy-trial/deployment.json` and `controller.conf` on your workstation. Review them before starting anything. Compare the roles with this example. Use the actual host names and trust settings supplied by the site.
 
 ```json
 {
@@ -2098,11 +2130,10 @@ Suppose the operator supplied `$HOME/energy-trial/deployment.json` and `controll
 
 The controller joins the bridge at `ai.example.org` by secure WebSocket. The HTTPS address at `gateway.example.org` would reach the MQTT tools. It cannot select the analyst’s conversation. Keep the site’s native trust settings. The input filter, policy and target conversation are configured at the gateway.
 
-From the checkout root preview the client command. Use only a trusted deployment description. It can name an executable as well as endpoints.
+From `mqtt-work` preview the client command. Use only a trusted deployment description. It can name an executable as well as endpoints.
 
 ```bash
-cd mqttmcp/bootstrap
-site="$HOME/energy-trial"
+site="$PWD/energy-trial"
 ./bootstrap.sh controller "$site/deployment.json" --dry-run
 ```
 
@@ -2172,9 +2203,9 @@ ss -H -ltn 'sport = :8883 or sport = :3337'
 ss -H -lx | grep -F -- "$run_dir/"
 ```
 
-The runtime directory contains private tokens and a test key. The profile under your home directory can hold authentication, conversation history and the job files. Protect them, sign out of a disposable profile when finished and retire them under your site policy. Never publish a profile or bearer value with a diagnostic report.
+The runtime directory contains private tokens and a test key. The private profile in `mqtt-work` can hold authentication, conversation history and the job files. Protect them, sign out of a disposable profile when finished and retire them under your site policy. Never publish a profile or bearer value with a diagnostic report.
 
-**Returning later?** Select the saved profile and confirmed thread. A runtime directory can disappear at logout. Verify the listener, credentials and app-server registration before starting the agent. A conversation without persisted history may no longer be available. The [restart procedure](#return-to-the-same-conversation) assumes the original bridge is still running.
+**Returning later?** Select the saved profile and confirmed thread. The files in `mqtt-work` survive logout. A socket file alone cannot tell you whether the bridge is listening. Verify the listener, credentials and app-server registration before starting the agent. A conversation without persisted history may no longer be available. The [restart procedure](#return-to-the-same-conversation) assumes the original bridge is still running.
 
 ## 20. Keeping useful evidence
 
