@@ -6,21 +6,27 @@
 
 # A day in Mara’s tomato greenhouse
 
-Mara wants to see whether the west bed needs shade and whether the test pot needs water. The roof sensor speaks a manufacturer-specific format. The office needs measurements, the database needs numbers, and Mara wants to discuss requests before trusting them. Each application has a separate job.
+Mara can see sunlight on one bed of tomatoes and shade on the other. From the packing room she wants to know which side of the roof needs shade, why one pot needs water and what the office can see. Follow a single morning report from the sensor to each of those places. You can try the journey with the broker and command-line tools first, then add a database or ask an agent to interpret the readings.
 
 ![Mara’s two beds, shade rollers, roof vent, soil probe and simulated dripper](../../mqttmcp/docs/figures/greenhouse-climate.svg)
 
-Use a private Linux host with free loopback ports 18883 and 18884. Keep this exercise disconnected from all equipment. Start from the repository root in each terminal. Follow the [package](packages.md#banner) or [source](build-from-source.md#banner) instructions for the applications you select. Install `jq` for the publisher. Use one site broker throughout.
+Open the MQTTSuite folder that contains `mqttbroker/`, `mqttcli/` and `mqttintegrator/`. Start each numbered terminal in that folder on a private Linux host. Keep this exercise disconnected from all equipment. Check that ports 18883 and 18884 are free. Use the [package](packages.md#banner) or [source](build-from-source.md#banner) instructions for the programs you need and install `jq` for the publisher.
+
+**Where to watch.** Terminals 1 and 2 run the site broker and the translator. Terminal 3 is Mara’s view of the greenhouse. Terminals 4 to 6 add the office. Terminal 7 records measurements if you choose to use MQTTStore. Keep terminal 8 for sending the sensor report. Wait until your readers are listening before you send it.
 
 ## Decide who starts the site
 
-For a transport and storage exercise, start [MQTTBroker](../../mqttbroker/README.md#banner) in terminal 1. This is the site broker.
+Decide whether you want the agent to respond today. Both routes use the same local port, so choose one before you start.
+
+**To observe the messages yourself**, run [MQTTBroker](../../mqttbroker/README.md#banner) in terminal 1. Leave it running while you open terminal 2.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-For an **agent exercise**, use the [MQTTMCP greenhouse Quickstart](../../mqttmcp/docs/quickstart.md) through chapter 8 instead of running the command above. Complete its profile setup, use its broker as terminal 1 and keep the agent and CodexUI terminals open separately. Use the dedicated test conversation. Wait for live coverage of `greenhouse/measurements` before sending anything. Keep the two exercises separate. Two processes cannot own the same listening address.
+**To include the agent**, open [A day in the tomato greenhouse](../../mqttmcp/docs/quickstart.md#3-prepare-the-desktop). In the checkout open `mqttmcp/bootstrap/greenhouse/deployment.json`. Follow chapters 3 to 8, including setup and the broker launch. Its broker terminal is terminal 1 here. Skip the broker command above.
+
+In CodexUI open **MQTT Greenhouse**. Compare its thread ID with the result from the setup terminal and check that `greenhouse/measurements` is active. Leave the setup, gateway and CodexUI terminals open. Return here before sending the first reading. This time the manufacturer’s sensor will supply it through MQTTIntegrator.
 
 ## Translate the sensor at the site
 
@@ -28,7 +34,7 @@ In terminal 2 run [MQTTIntegrator](../../mqttintegrator/README.md#banner). Its [
 
 ```bash
 mqttintegrator \
-    --config-file /dev/null \
+    --config-file "" \
     integrator \
         --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
     in-http \
@@ -42,11 +48,11 @@ mqttintegrator \
             --port 18883
 ```
 
-In terminal 3 use [MQTTCLI](../../mqttcli/README.md#banner) to monitor site measurements and decisions. Wait for the grant. For agent mode this monitor can take the place of the Quickstart monitor.
+**Terminal 3.** Start [MQTTCLI](../../mqttcli/README.md#banner) as Mara’s independent observer. When the broker accepts the subscription you will be able to see both the measurement and any replies. If you followed the agent route, use this window in place of the subscriber terminal in chapter 9 of the Quickstart.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -70,7 +76,7 @@ In terminal 5 start [MQTTBridge](../../mqttbridge/README.md#banner) with [two br
 
 ```bash
 mqttbridge \
-    --config-file /dev/null \
+    --config-file "" \
     bridge \
         --definition mqttbridge/docs/examples/greenhouse.json \
     admin-legacy \
@@ -83,7 +89,7 @@ In terminal 6 subscribe at the office.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -97,11 +103,11 @@ mqttcli \
 
 ## Record measurements and decisions
 
-To include the archive, prepare the MariaDB account, private configuration file and [climate table](../../mqttstore/docs/examples/climate.sql) in the [MQTTStore Quickstart](../../mqttstore/docs/quickstart.md). Use the running site broker. In terminal 7 run only the writer.
+If you want a record of the morning, open [Prepare the database](../../mqttstore/docs/quickstart.md#1-prepare-the-database) in the MQTTStore Quickstart. Create the [climate table](../../mqttstore/docs/examples/climate.sql) and follow chapter 2 through the login check. Leave the database session open. The site broker is already running. Return here and start only the writer in terminal 7.
 
 ```bash
 mqttstore \
-    --config-file "$HOME/.config/mara/store.conf" \
+    --config-file "../mqtt-work/store.conf" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -129,7 +135,7 @@ In terminal 8 send the [manufacturer sample](../../mqttintegrator/docs/examples/
 reading=$(jq -c . mqttintegrator/docs/examples/roof.json)
 
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -165,7 +171,9 @@ With the agent enabled, compare all five publications against [Mara’s procedur
 
 ![Six rounds from the warm morning to the cooler, drier air](../../mqttmcp/docs/figures/greenhouse-rounds.svg)
 
-The manufacturer sample supplies the morning reading. To continue without issuing it twice, define only the `publish_roof` function from [chapter 9](../../mqttmcp/docs/quickstart.md#9-send-a-sunny-morning) in terminal 8. Send the remaining five samples there and in chapter 10 one at a time. These samples go directly to the normalised topic. Wait for each result before continuing. A busy agent can combine or expire pending work.
+If you included the agent, keep the same conversation open. You have already sent the morning measurement through the translator. To avoid a second watering request, open [Send a sunny morning](../../mqttmcp/docs/quickstart.md#9-send-a-sunny-morning) and copy only the function from `publish_roof() {` through its closing brace into terminal 8. Skip the morning assignment and call.
+
+Continue at [Did the water reach the pot?](../../mqttmcp/docs/quickstart.md#did-the-water-reach-the-pot). Send the `recheck` reading from terminal 8, then try the four readings in [Follow the moving shadow](../../mqttmcp/docs/quickstart.md#10-follow-the-moving-shadow). These five reports already use the field names Mara’s software expects. They go directly to `greenhouse/measurements`. Wait for each turn and all five replies before sending another reading.
 
 Check that the soil reading rises, sunlight moves west and cloud cover clears both shade targets. Cooling while humidity stays high leaves ventilation at 40 percent. Once humidity falls too, expect four explicit zero requests. Silence has a different meaning. Never replay a dose merely because an answer is uncertain.
 

@@ -89,11 +89,11 @@ You need `mqttbroker` and `mqttcli` on your PATH. Open three terminals in the re
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**Terminal 2** subscribes to one topic. Wait for the subscription acknowledgement before publishing. The topic is a routing name, and a live subscriber can miss a message sent before it subscribes.
+**Terminal 2** subscribes to one topic. Keep the two quotes after `--config-file`. The empty filename prevents saved client settings from changing the example. Wait for the subscription acknowledgement before publishing. The topic is a routing name, and a live subscriber can miss a message sent before it subscribes.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -109,7 +109,7 @@ mqttcli \
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
