@@ -6,7 +6,9 @@
 
 # MQTTMCP documentation
 
-In **Quickstart**, follow a day in a local tomato greenhouse. Move the shadow across the roof, change the air and soil readings and verify the two shade requests, ventilation and watering on MQTT. This is the worked example for [Bootstrap 9.1](bootstrap/MQTTMCP-bootstrap.md#start-09-1). To select a process layout or generate launch scripts, open **Bootstrap**. **System** explains what happens between an MQTT publication, a conversation turn and a reply.
+**For a first visit, open [A day in the tomato greenhouse](quickstart.md).** Mara wants to know why the agent has asked for water on a humid morning. You will send the measurements, follow the agent’s reasoning in CodexUI and watch the answer reach a separate MQTT subscriber.
+
+To try the tools without signing in to a model provider, go straight to [the private test bench](user-guide.md#prepare-a-private-test-bench) in chapter 13 of the User’s Guide. If you are preparing an installation for someone else, begin with [Selecting a deployment](operator-guide.md#2-selecting-a-deployment).
 
 | Guide | What it covers | Read | Figures |
 | --- | --- | --- | --- |
@@ -16,9 +18,17 @@ In **Quickstart**, follow a day in a local tomato greenhouse. Move the shadow ac
 | System | Trace ownership, message flow, permissions and recovery | [Markdown](system-guide.md) · [PDF](system-guide.pdf) | [Gallery](system-guide-figures.md) |
 | Bootstrap | Choose a topology, configure the conversation and start processes in order | [Markdown](bootstrap/MQTTMCP-bootstrap.md) · [PDF](bootstrap/MQTTMCP-bootstrap.pdf) | [Interactive edition](bootstrap/MQTTMCP-bootstrap.html) |
 
-Download [Bootstrap with scripts](bootstrap/MQTTMCP-bootstrap.zip) or save the [HTML file](bootstrap/MQTTMCP-bootstrap.html) and open it locally. Choose topology, operating mode, application example and transport. In 9.1 select [Tomato greenhouse](bootstrap/MQTTMCP-bootstrap.html#09.1-greenhouse) or Unit converter. Choose **Generate scripts** to edit the paths, transports, permissions, instructions and first turn. The editor works offline. The [command lines](bootstrap/MQTTMCP-command-lines.md) and [ready-made scripts](bootstrap/README.md#terminal-order) follow the same scenario numbers.
+If someone handed you a `deployment.json` file, open [Reading a deployment description](operator-guide.md#reading-a-deployment-description) with the file beside you. Use the [field tables](operator-guide.md#which-settings-belong-together) to make a change, then follow [the greenhouse installation](operator-guide.md#take-over-maras-installation) to see which files setup writes. The [complete schema](operator-guide.md#complete-deploymentschemajson) closes the Operator’s Guide. For a reading that never produced a reply, [follow the implementation](system-guide.md#17-following-the-implementation) through MQTTMCP and AISuite.
 
-Start in [mqttmcp/bootstrap](../bootstrap/) with the [greenhouse deployment](../bootstrap/greenhouse/deployment.json). Quickstart walks through the one-time setup, local broker, gateway, independent subscriber and window. The User’s Guide gives the equivalent application commands. Every numbered preset also uses this [launcher](../bootstrap/bootstrap.sh).
+## Open the interactive guide
+
+On GitHub, open [MQTTMCP-bootstrap.html](bootstrap/MQTTMCP-bootstrap.html), choose **Download raw file** and open the saved file in a browser. Or extract the [complete ZIP](bootstrap/MQTTMCP-bootstrap.zip) and open `MQTTMCP-bootstrap.html` beside `bootstrap.sh`. The creator works offline.
+
+For Mara’s example, select **9** in **Startup topology** and **Tomato greenhouse** in **Application example**. Check that the diagram says **9.1** and **Tomato greenhouse**. Under **Startup scripts**, choose **Checks** to see the readings. The [illustrated walkthrough](../README.md#open-the-greenhouse-in-the-scenario-creator) explains how to change the program paths and get your own scripts.
+
+For the other arrangements, the [command lines](bootstrap/MQTTMCP-command-lines.md) and [ready-made scripts](bootstrap/README.md#terminal-order) follow the numbers in the guide.
+
+To run the example, follow [Prepare the desktop](quickstart.md#3-prepare-the-desktop). Copy the contents of [mqttmcp/bootstrap](../bootstrap/) or extract the complete ZIP into a private `mqtt-work` folder. Open the [greenhouse deployment](../bootstrap/greenhouse/deployment.json) in that working copy. Start each terminal beside `bootstrap.sh`. The [User’s Guide](user-guide.md#9-see-what-bootstrapsh-does) shows which commands the [launcher](../bootstrap/bootstrap.sh) prepares for each program.
 
 Compare [reading a meter in CodexUI](user-guide.md#ask-the-evening-question) with [publishing a report for an operator](user-guide.md#report-a-power-shortfall-to-an-operator). The second exercise uses an independent MQTTCLI subscriber and checks that the gateway refuses a simulated equipment command.
 
@@ -33,7 +43,8 @@ Compare [reading a meter in CodexUI](user-guide.md#ask-the-evening-question) wit
 Run the following from the MQTTSuite root. The build creates a new directory outside the checkout. Choose a fresh name for each build. It renders documentation and checks shell syntax without starting a broker, signing in or running a scenario.
 
 ```bash
-build_parent=/tmp/codex/build/mqttsuite
+umask 077
+build_parent="$PWD/../mqtt-work"
 mkdir -p "$build_parent"
 guide_output="$build_parent/guides"
 ./mqttmcp/docs/build.sh "$guide_output"
@@ -52,6 +63,17 @@ The reference Linux toolchain uses Pandoc 3.14, TeX Live 2026, Inkscape 1.4.3, N
 Format standalone JSON, configuration files and substantial readings with `nlohmann::json::dump(4)`. Sort object keys, keep array order and indent each level with four spaces. Use `jq -S --indent 4` when writing a configuration file.
 
 In shell examples, keep short arguments such as `--arguments '{"timeoutMs":0}'` inline. Use `jq -c` to read a payload from a file and `jq -cn` to construct one from shell values. When readers need to compare individual fields, put the expanded object in a single-quoted assignment and pass it as one argument, as in `publish_roof "$cool"`.
+
+### Keep the deployment examples current
+
+The MQTTMCP build wrapper runs [the example check](src/check_examples.py) with Python 3 and `jsonschema` supporting Draft 2020-12. It compares the field tables with the launcher schema, validates the complete embedded deployments and checks the marked examples against the files under `mqttmcp/bootstrap/`. It also checks the greenhouse listings in the Quickstart and User’s Guide. Review those listings in place if the inputs change. The Markdown contains one complete schema listing. The Operator’s Guide layout divides that listing into numbered panels only for print.
+
+When an input changes, update the explanations and table entries, then refresh the marked listings from the repository root. Read the resulting diff before rebuilding. Run without the switch for a read-only check.
+
+```bash
+python3 -B mqttmcp/docs/src/check_examples.py --refresh
+git diff -- mqttmcp/docs/operator-guide.md
+```
 
 ### What to check
 
