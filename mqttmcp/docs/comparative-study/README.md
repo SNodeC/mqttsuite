@@ -20,7 +20,8 @@ Run the following from the MQTTSuite root with Python 3, `markdown-it-py`, `pypd
 ```bash
 study=mqttmcp/docs/comparative-study
 edition=MQTT-and-AI-Agent-Integration
-output=/tmp/codex/build/mqttsuite/study
+umask 077
+output="$PWD/../mqtt-work/study"
 mkdir -p "$(dirname "$output")"
 python3 -B "$study/src/build.py" "$output"
 cmp "$output/$edition.html" "$study/$edition.html"
