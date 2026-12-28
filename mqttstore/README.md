@@ -22,15 +22,17 @@
 
 ## Introduction
 
-MQTTStore subscribes to MQTT publications and records them in MariaDB. Keep the payload bytes and MQTT delivery metadata together. Extract selected JSON values into ordinary relational tables for analysis.
+MQTTStore records MQTT messages in MariaDB. You can look up the original message exactly as it arrived or select values from a JSON report and store them in columns that you can query with SQL.
 
 ## Motivation
 
-The last value on a topic tells Mara how hot the greenhouse is now. To decide whether afternoon shade makes a difference she needs a time series and a record of what she requested.
+The thermometer in Mara’s greenhouse reads 21 °C now. How hot was it just before the west shade came down? How long did the air stay warm afterwards? The latest reading cannot answer those questions. Mara needs a sequence of measurements and a record of what the agent requested.
 
 ## Practical example
 
-The [climate projection](docs/examples/greenhouse.json) writes five sensor readings into a single row. A shade request on another topic remains available in the raw table. A request alone cannot establish that the shade moved.
+In the [Quickstart](docs/quickstart.md) you will send [one morning report](../mqttcli/docs/examples/morning.json) and look for it in two tables. The archive keeps the original message. A **projection** tells MQTTStore which fields to copy into separate columns. Open [greenhouse.json](docs/examples/greenhouse.json) and follow `temperature` to its column in [the climate table](docs/examples/climate.sql).
+
+Now consider the number `80` sent to a shade controller. It belongs in the archive alongside the time of the request. It has no temperature or soil reading, so the climate table should stay unchanged. Mara would need a separate measurement to tell when the shade actually moved.
 
 ## Architecture
 
@@ -77,10 +79,20 @@ CREATE TABLE mqttsuite_demo.climate (
 );
 ```
 
-Create `$HOME/.config/mara/store.conf` outside the checkout. Use `umask 077`, create the parent with `mkdir -p "$HOME/.config/mara"` and edit a new file with the following content. Replace the socket with the server’s `socket` value and the password with the one you selected. Limit the file to mode 0600.
+From the MQTTSuite root, give the database socket a local name. At the prompt paste the full socket name reported by `@@socket` on your test server. The link leaves the server in place. If the link exists, check its destination before reusing it.
+
+```bash
+umask 077
+mkdir -p ../mqtt-work
+read -r -p 'Test server socket: ' database_socket
+test -S "$database_socket" &&
+    ln -s -- "$database_socket" ../mqtt-work/mariadb.sock
+```
+
+Create `../mqtt-work/store.conf` with mode 0600. Insert the password you chose and keep this file private.
 
 ```ini
-in-mqtt.db.socket="/run/mysqld/mysqld.sock"
+in-mqtt.db.socket="../mqtt-work/mariadb.sock"
 in-mqtt.db.password="REPLACE-WITH-A-UNIQUE-PASSWORD"
 ```
 
@@ -94,7 +106,7 @@ Run the writer in terminal 2. Wait for the subscription acknowledgement and the 
 
 ```bash
 mqttstore \
-    --config-file "$HOME/.config/mara/store.conf" \
+    --config-file "../mqtt-work/store.conf" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -118,7 +130,7 @@ Send one reading in terminal 3.
 reading=$(jq -c . mqttcli/docs/examples/morning.json)
 
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -166,7 +178,9 @@ Separate the archive writer and reporting accounts. Limit access to raw payloads
 
 ## Troubleshooting
 
-If both tables are empty, check the broker with MQTTCLI and the MariaDB login with the client. If only typed rows are absent, compare the topic and payload with the mapping. Check the log for the projection name and SQL error.
+If both tables stay empty, open a second terminal and [listen with MQTTCLI](docs/user-guide.md#1-choose-the-subscription). When the messages are visible there, check the writer’s subscription and repeat the [MariaDB login check](docs/quickstart.md#2-connect-the-writer).
+
+If only the archive grows, open the last raw message beside the projection file. Does its topic match? Are all five numbers present? Look in the writer log for the projection name and SQL error. The [incomplete sample](docs/quickstart.md#4-test-an-incomplete-sample) lets you reproduce this situation on the test database.
 
 ## Detailed documentation and downloads
 
