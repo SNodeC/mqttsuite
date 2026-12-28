@@ -4,7 +4,7 @@
     },
     "bridge": {
         "owner": "mqttmcp",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse/run/bridge.sock",
+        "path": "case/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {},
@@ -34,7 +34,7 @@
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse",
+        "directory": "case",
         "instructions": ".",
         "name": "Greenhouse"
     }

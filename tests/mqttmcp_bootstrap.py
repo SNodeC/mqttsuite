@@ -143,6 +143,24 @@ printf 'service %s\n' "$2"
             self.assertNotIn("private-test-value", result.stderr)
         self.assertNotIn("service ", self.preview("mqttmcp"))
 
+    def test_socket_paths_follow_the_deployment(self):
+        plan = {"mqttbroker": {}, "mqttmcp": {}, "controller": {},
+                "bridge": {"transport": "unix", "path": "case/run/bridge.sock"},
+                "app-server": {"transport": "unix", "path": "case/run/provider.sock"}}
+        resolved = self.normalize(plan)
+        for role in ("bridge", "app-server"):
+            expected = str(self.root / plan[role]["path"])
+            self.assertEqual(resolved[role]["path"], expected)
+            for caller in (role, "controller" if role == "bridge" else "bridge"):
+                command = subprocess.check_output([BOOTSTRAP / "bootstrap.sh", caller, self.path, "--dry-run"],
+                                                  cwd=self.root.parent, text=True)
+                self.assertIn(expected, command)
+
+        for path in ("", None):
+            plan["bridge"]["path"] = path
+            self.normalize(plan, False)
+            self.preview("controller", False)
+
     def test_invalid_ownership_and_endpoint(self):
         for endpoint in ({"transport": "unix", "path": "/tmp/bridge.sock"},
                          {"transport": "stdio", "port": 4510}):

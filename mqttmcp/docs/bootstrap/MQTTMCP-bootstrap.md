@@ -2,9 +2,11 @@
 
 [Interactive guide and script generator](MQTTMCP-bootstrap.html) · [A4 guide](MQTTMCP-bootstrap.pdf)
 
-For the [Greenhouse Quickstart](#quickstart-in-the-tomato-greenhouse), use the dedicated 9.1 example. Its local broker, profile, instructions and grants are included in the ZIP under `greenhouse/`.
+For your first agent, open [Quickstart in the tomato greenhouse](#quickstart-in-the-tomato-greenhouse). You will send a sensor reading and see why a pot can need water even when the air is humid. The other application under 9.1 is a unit converter with its own conversation and broker settings.
 
-Choose a topology, mode, application and transport. Each .1 section runs the autonomous agent. Each .2 section provides ordinary MCP tools. Transport examples stay with their parent sections. Use the scripts from the checkout or extract the guide ZIP and open scenarios/.
+To explore the drawings offline, open `MQTTMCP-bootstrap.html` beside this file in a browser. On GitHub, choose **Download raw file** first. Select **9** under **Startup topology**, then **Tomato greenhouse** under **Application example**. The heading should show **9.1** and the name of the greenhouse. Open **Checks** below the diagram to find the readings.
+
+For a different arrangement, first decide which program should keep running when you close the window. Choose that startup arrangement below. Use a number ending in `.1` to let an agent respond to incoming readings. Choose `.2` where available to ask for a reading yourself. The transport choices under each entry describe how the programs connect.
 
 [Command reference](MQTTMCP-command-lines.md)
 
@@ -64,14 +66,14 @@ CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server o
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/01/agent
+cd ./scenarios/01/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/01/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -82,7 +84,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 01.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/01/agent/01-codex-ui.sh
+./scenarios/01/agent/01-codex-ui.sh
 ```
 
 Claim control and select the saved row to resume. MQTTMCP can keep running.
@@ -97,11 +99,11 @@ Claim control and select the saved row to resume. MQTTMCP can keep running.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Let the app-server launch its child. Each child has its own subscriptions. Several sessions on the same filter can each handle a publication.
 
@@ -120,7 +122,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ### Review the instructions and first turn
 
@@ -185,33 +187,33 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "codex-ui",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/01.1/run/bridge.sock",
+        "path": "case-01.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -227,7 +229,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/01.1",
+        "directory": "case-01.1",
         "instructions": "../../common/agent",
         "name": "01.1"
     }
@@ -238,7 +240,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -271,13 +273,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 #### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -319,14 +321,14 @@ CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server o
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/01/tools
+cd ./scenarios/01/tools
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/01/tools inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -337,7 +339,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 01.2 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/01/tools/01-codex-ui.sh
+./scenarios/01/tools/01-codex-ui.sh
 ```
 
 Select the saved conversation and keep control.
@@ -352,13 +354,13 @@ Select the saved conversation and keep control.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in is active.
 
 Publish 705 kPa to test/in without retain. In CodexUI send “Use mqtt_peek with filter test/in. Report the topic, value and unit.” A publication alone starts no ordinary turn.
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### 6   Instructions for this profile
 
@@ -391,31 +393,31 @@ Report later readings with units. For now say only Ready.
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "codex-ui",
         "transport": "stdio"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "max-bytes": 1048576,
@@ -432,7 +434,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         }
     },
     "setup": {
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/01.2",
+        "directory": "case-01.2",
         "instructions": "../../common/tools",
         "name": "01.2"
     }
@@ -443,7 +445,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -485,14 +487,14 @@ CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server o
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/02/agent
+cd ./scenarios/02/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/02/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -503,7 +505,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 02.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/02/agent/01-mqttmcp.sh
+./scenarios/02/agent/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -511,7 +513,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/02/agent/02-codex-ui.sh
+./scenarios/02/agent/02-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -526,11 +528,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -547,7 +549,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ### Review the instructions and first turn
 
@@ -612,33 +614,33 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "codex-ui",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.1/run/bridge.sock",
+        "path": "case-02.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -658,7 +660,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.1",
+        "directory": "case-02.1",
         "instructions": "../../common/agent",
         "name": "02.1"
     }
@@ -669,7 +671,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -702,13 +704,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 #### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -760,14 +762,14 @@ CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server o
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/02/tools
+cd ./scenarios/02/tools
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/02/tools inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -778,7 +780,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 02.2 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/02/tools/01-mqttmcp.sh
+./scenarios/02/tools/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -786,7 +788,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/02/tools/02-codex-ui.sh
+./scenarios/02/tools/02-codex-ui.sh
 ```
 
 Select the saved conversation and keep control.
@@ -801,13 +803,13 @@ Select the saved conversation and keep control.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in is active.
 
 Publish 705 kPa to test/in without retain. In CodexUI send “Use mqtt_peek with filter test/in. Report the topic, value and unit.” A publication alone starts no ordinary turn.
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ##### 6   Instructions for this profile
 
@@ -840,31 +842,31 @@ Report later readings with units. For now say only Ready.
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "codex-ui",
         "transport": "stdio"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "max-bytes": 1048576,
@@ -884,7 +886,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         "transport": "http"
     },
     "setup": {
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.2",
+        "directory": "case-02.2",
         "instructions": "../../common/tools",
         "name": "02.2"
     }
@@ -895,7 +897,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -943,14 +945,14 @@ CodexUI starts codex-bridge over stdio. The bridge starts the Codex app-server o
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/02/tools/https
+cd ./scenarios/02/tools/https
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/02/tools/https inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -961,7 +963,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 02.2-https before register
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/02/tools/https/01-mqttmcp.sh
+./scenarios/02/tools/https/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -969,7 +971,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/02/tools/https/02-codex-ui.sh
+./scenarios/02/tools/https/02-codex-ui.sh
 ```
 
 Select the saved conversation and keep control.
@@ -984,13 +986,13 @@ Select the saved conversation and keep control.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in is active.
 
 Publish 705 kPa to test/in without retain. In CodexUI send “Use mqtt_peek with filter test/in. Report the topic, value and unit.” A publication alone starts no ordinary turn.
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ##### 6   Instructions for this profile
 
@@ -1023,31 +1025,31 @@ Report later readings with units. For now say only Ready.
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "codex-ui",
         "transport": "stdio"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "max-bytes": 1048576,
@@ -1067,7 +1069,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         "transport": "http"
     },
     "setup": {
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/02.2-https",
+        "directory": "case-02.2-https",
         "instructions": "../../../common/tools",
         "name": "02.2-https"
     }
@@ -1078,7 +1080,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -1126,14 +1128,14 @@ CodexUI starts codex-bridge over stdio. The bridge connects to the independent a
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/03/agent
+cd ./scenarios/03/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/03/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -1144,7 +1146,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 03.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/03/agent/01-app-server.sh
+./scenarios/03/agent/01-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -1152,7 +1154,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/03/agent/02-codex-ui.sh
+./scenarios/03/agent/02-codex-ui.sh
 ```
 
 Claim control and select the saved row to resume. MQTTMCP can keep running.
@@ -1167,11 +1169,11 @@ Claim control and select the saved row to resume. MQTTMCP can keep running.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Let the app-server launch its child. Each child has its own subscriptions. Several sessions on the same filter can each handle a publication.
 
@@ -1190,7 +1192,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ### Review the instructions and first turn
 
@@ -1255,35 +1257,35 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.1/run/provider.sock",
+        "command": "codex",
+        "path": "case-03.1/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "codex-ui",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.1/run/bridge.sock",
+        "path": "case-03.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -1299,7 +1301,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.1",
+        "directory": "case-03.1",
         "instructions": "../../common/agent",
         "name": "03.1"
     }
@@ -1310,7 +1312,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -1343,13 +1345,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 #### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -1397,14 +1399,14 @@ CodexUI starts codex-bridge over stdio. The bridge connects to the independent a
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/03/tools
+cd ./scenarios/03/tools
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/03/tools inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -1415,7 +1417,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 03.2 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/03/tools/01-app-server.sh
+./scenarios/03/tools/01-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -1423,7 +1425,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/03/tools/02-codex-ui.sh
+./scenarios/03/tools/02-codex-ui.sh
 ```
 
 Select the saved conversation and keep control.
@@ -1438,13 +1440,13 @@ Select the saved conversation and keep control.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in is active.
 
 Publish 705 kPa to test/in without retain. In CodexUI send “Use mqtt_peek with filter test/in. Report the topic, value and unit.” A publication alone starts no ordinary turn.
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### 6   Instructions for this profile
 
@@ -1477,33 +1479,33 @@ Report later readings with units. For now say only Ready.
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.2/run/provider.sock",
+        "command": "codex",
+        "path": "case-03.2/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "codex-ui",
         "transport": "stdio"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "max-bytes": 1048576,
@@ -1520,7 +1522,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         }
     },
     "setup": {
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/03.2",
+        "directory": "case-03.2",
         "instructions": "../../common/tools",
         "name": "03.2"
     }
@@ -1531,7 +1533,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -1579,14 +1581,14 @@ CodexUI starts codex-bridge over stdio. The bridge connects to the independent a
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/04/agent
+cd ./scenarios/04/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/04/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -1597,7 +1599,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 04.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/04/agent/01-mqttmcp.sh
+./scenarios/04/agent/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -1605,7 +1607,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/04/agent/02-app-server.sh
+./scenarios/04/agent/02-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -1613,7 +1615,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/04/agent/03-codex-ui.sh
+./scenarios/04/agent/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -1628,11 +1630,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -1649,7 +1651,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ### Review the instructions and first turn
 
@@ -1714,35 +1716,35 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1/run/provider.sock",
+        "command": "codex",
+        "path": "case-04.1/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "codex-ui",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1/run/bridge.sock",
+        "path": "case-04.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -1762,7 +1764,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1",
+        "directory": "case-04.1",
         "instructions": "../../common/agent",
         "name": "04.1"
     }
@@ -1773,7 +1775,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -1806,13 +1808,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 #### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -1866,14 +1868,14 @@ CodexUI starts codex-bridge over stdio. The bridge connects to the independent a
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/04/tools
+cd ./scenarios/04/tools
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/04/tools inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -1884,7 +1886,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 04.2 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/04/tools/01-mqttmcp.sh
+./scenarios/04/tools/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -1892,7 +1894,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/04/tools/02-app-server.sh
+./scenarios/04/tools/02-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -1900,7 +1902,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/04/tools/03-codex-ui.sh
+./scenarios/04/tools/03-codex-ui.sh
 ```
 
 Select the saved conversation and keep control.
@@ -1915,13 +1917,13 @@ Select the saved conversation and keep control.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in is active.
 
 Publish 705 kPa to test/in without retain. In CodexUI send “Use mqtt_peek with filter test/in. Report the topic, value and unit.” A publication alone starts no ordinary turn.
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### 6   Instructions for this profile
 
@@ -1954,33 +1956,33 @@ Report later readings with units. For now say only Ready.
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.2/run/provider.sock",
+        "command": "codex",
+        "path": "case-04.2/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "codex-ui",
         "transport": "stdio"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "max-bytes": 1048576,
@@ -2000,7 +2002,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         "transport": "http"
     },
     "setup": {
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.2",
+        "directory": "case-04.2",
         "instructions": "../../common/tools",
         "name": "04.2"
     }
@@ -2011,7 +2013,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -2065,14 +2067,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge starts the Co
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/05/agent
+cd ./scenarios/05/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/05/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -2083,7 +2085,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 05.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/05/agent/01-codex-bridge.sh
+./scenarios/05/agent/01-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -2091,7 +2093,7 @@ Wait for its listener before opening CodexUI.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/05/agent/02-codex-ui.sh
+./scenarios/05/agent/02-codex-ui.sh
 ```
 
 Claim control and select the saved row to resume. MQTTMCP can keep running.
@@ -2106,11 +2108,11 @@ Claim control and select the saved row to resume. MQTTMCP can keep running.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Let the app-server launch its child. Each child has its own subscriptions. Several sessions on the same filter can each handle a publication.
 
@@ -2129,7 +2131,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ### Review the instructions and first turn
 
@@ -2194,32 +2196,32 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/05.1/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-05.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -2235,7 +2237,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/05.1",
+        "directory": "case-05.1",
         "instructions": "../../common/agent",
         "name": "05.1"
     }
@@ -2246,7 +2248,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -2279,13 +2281,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 #### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -2333,14 +2335,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge starts the Co
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/05/tools
+cd ./scenarios/05/tools
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/05/tools inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -2351,7 +2353,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 05.2 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/05/tools/01-codex-bridge.sh
+./scenarios/05/tools/01-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -2359,7 +2361,7 @@ Wait for its listener before opening CodexUI.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/05/tools/02-codex-ui.sh
+./scenarios/05/tools/02-codex-ui.sh
 ```
 
 Select the saved conversation and keep control.
@@ -2374,13 +2376,13 @@ Select the saved conversation and keep control.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in is active.
 
 Publish 705 kPa to test/in without retain. In CodexUI send “Use mqtt_peek with filter test/in. Report the topic, value and unit.” A publication alone starts no ordinary turn.
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### 6   Instructions for this profile
 
@@ -2413,31 +2415,31 @@ Report later readings with units. For now say only Ready.
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/05.2/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-05.2/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "max-bytes": 1048576,
@@ -2454,7 +2456,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         }
     },
     "setup": {
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/05.2",
+        "directory": "case-05.2",
         "instructions": "../../common/tools",
         "name": "05.2"
     }
@@ -2465,7 +2467,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -2517,14 +2519,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge starts the Co
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent
+cd ./scenarios/06/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -2535,7 +2537,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/01-mqttmcp.sh
+./scenarios/06/agent/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -2543,7 +2545,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/02-codex-bridge.sh
+./scenarios/06/agent/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -2551,7 +2553,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/03-codex-ui.sh
+./scenarios/06/agent/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -2566,11 +2568,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -2587,7 +2589,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -2652,32 +2654,32 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-06.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -2697,7 +2699,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1",
+        "directory": "case-06.1",
         "instructions": "../../common/agent",
         "name": "06.1"
     }
@@ -2708,7 +2710,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -2741,13 +2743,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -2801,14 +2803,14 @@ The bridge runs independently. CodexUI joins over TCP / IPv4. The bridge starts 
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp4
+cd ./scenarios/06/agent/tcp4
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/agent/tcp4 inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -2819,7 +2821,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.1-tcp4 before registeri
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp4/01-mqttmcp.sh
+./scenarios/06/agent/tcp4/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -2827,7 +2829,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp4/02-codex-bridge.sh
+./scenarios/06/agent/tcp4/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -2835,7 +2837,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp4/03-codex-ui.sh
+./scenarios/06/agent/tcp4/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -2850,11 +2852,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -2871,7 +2873,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -2936,34 +2938,34 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "family": "ipv4",
         "port": 4600,
         "security": "legacy",
         "transport": "tcp"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -2983,7 +2985,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tcp4",
+        "directory": "case-06.1-tcp4",
         "instructions": "../../../common/agent",
         "name": "06.1-tcp4"
     }
@@ -2994,7 +2996,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -3027,13 +3029,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -3087,14 +3089,14 @@ The bridge runs independently. CodexUI joins over TCP / IPv6. The bridge starts 
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp6
+cd ./scenarios/06/agent/tcp6
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/agent/tcp6 inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -3105,7 +3107,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.1-tcp6 before registeri
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp6/01-mqttmcp.sh
+./scenarios/06/agent/tcp6/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -3113,7 +3115,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp6/02-codex-bridge.sh
+./scenarios/06/agent/tcp6/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -3121,7 +3123,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tcp6/03-codex-ui.sh
+./scenarios/06/agent/tcp6/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -3136,11 +3138,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -3157,7 +3159,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -3222,34 +3224,34 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "family": "ipv6",
         "port": 4600,
         "security": "legacy",
         "transport": "tcp"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -3269,7 +3271,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tcp6",
+        "directory": "case-06.1-tcp6",
         "instructions": "../../../common/agent",
         "name": "06.1-tcp6"
     }
@@ -3280,7 +3282,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -3313,13 +3315,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -3373,14 +3375,14 @@ The bridge runs independently. CodexUI joins over TLS / IPv4. The bridge starts 
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls4
+cd ./scenarios/06/agent/tls4
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/agent/tls4 inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -3391,7 +3393,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.1-tls4 before registeri
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls4/01-mqttmcp.sh
+./scenarios/06/agent/tls4/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -3399,7 +3401,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls4/02-codex-bridge.sh
+./scenarios/06/agent/tls4/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -3407,7 +3409,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls4/03-codex-ui.sh
+./scenarios/06/agent/tls4/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -3422,11 +3424,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -3443,7 +3445,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -3508,34 +3510,34 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "family": "ipv4",
         "port": 4600,
         "security": "tls",
         "transport": "tcp"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -3555,7 +3557,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tls4",
+        "directory": "case-06.1-tls4",
         "instructions": "../../../common/agent",
         "name": "06.1-tls4"
     }
@@ -3566,7 +3568,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -3599,13 +3601,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -3659,14 +3661,14 @@ The bridge runs independently. CodexUI joins over TLS / IPv6. The bridge starts 
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls6
+cd ./scenarios/06/agent/tls6
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/agent/tls6 inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -3677,7 +3679,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.1-tls6 before registeri
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls6/01-mqttmcp.sh
+./scenarios/06/agent/tls6/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -3685,7 +3687,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls6/02-codex-bridge.sh
+./scenarios/06/agent/tls6/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -3693,7 +3695,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/tls6/03-codex-ui.sh
+./scenarios/06/agent/tls6/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -3708,11 +3710,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -3729,7 +3731,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -3794,34 +3796,34 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "family": "ipv6",
         "port": 4600,
         "security": "tls",
         "transport": "tcp"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -3841,7 +3843,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-tls6",
+        "directory": "case-06.1-tls6",
         "instructions": "../../../common/agent",
         "name": "06.1-tls6"
     }
@@ -3852,7 +3854,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -3885,13 +3887,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -3945,14 +3947,14 @@ The bridge runs independently. CodexUI joins over WS / IPv4. The bridge starts t
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws4
+cd ./scenarios/06/agent/ws4
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/agent/ws4 inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -3963,7 +3965,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.1-ws4 before registerin
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws4/01-mqttmcp.sh
+./scenarios/06/agent/ws4/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -3971,7 +3973,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws4/02-codex-bridge.sh
+./scenarios/06/agent/ws4/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -3979,7 +3981,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws4/03-codex-ui.sh
+./scenarios/06/agent/ws4/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -3994,11 +3996,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -4015,7 +4017,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -4080,17 +4082,17 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "endpoint": "/codex",
         "family": "ipv4",
         "port": 4600,
@@ -4098,17 +4100,17 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         "transport": "ws"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -4128,7 +4130,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-ws4",
+        "directory": "case-06.1-ws4",
         "instructions": "../../../common/agent",
         "name": "06.1-ws4"
     }
@@ -4139,7 +4141,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -4172,13 +4174,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -4232,14 +4234,14 @@ The bridge runs independently. CodexUI joins over WS / IPv6. The bridge starts t
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws6
+cd ./scenarios/06/agent/ws6
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/agent/ws6 inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -4250,7 +4252,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.1-ws6 before registerin
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws6/01-mqttmcp.sh
+./scenarios/06/agent/ws6/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -4258,7 +4260,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws6/02-codex-bridge.sh
+./scenarios/06/agent/ws6/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -4266,7 +4268,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/ws6/03-codex-ui.sh
+./scenarios/06/agent/ws6/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -4281,11 +4283,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -4302,7 +4304,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -4367,17 +4369,17 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "endpoint": "/codex",
         "family": "ipv6",
         "port": 4600,
@@ -4385,17 +4387,17 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         "transport": "ws"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -4415,7 +4417,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-ws6",
+        "directory": "case-06.1-ws6",
         "instructions": "../../../common/agent",
         "name": "06.1-ws6"
     }
@@ -4426,7 +4428,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -4459,13 +4461,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -4519,14 +4521,14 @@ The bridge runs independently. CodexUI joins over WSS / IPv4. The bridge starts 
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss4
+cd ./scenarios/06/agent/wss4
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/agent/wss4 inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -4537,7 +4539,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.1-wss4 before registeri
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss4/01-mqttmcp.sh
+./scenarios/06/agent/wss4/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -4545,7 +4547,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss4/02-codex-bridge.sh
+./scenarios/06/agent/wss4/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -4553,7 +4555,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss4/03-codex-ui.sh
+./scenarios/06/agent/wss4/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -4568,11 +4570,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -4589,7 +4591,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -4654,17 +4656,17 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "endpoint": "/codex",
         "family": "ipv4",
         "port": 4600,
@@ -4672,17 +4674,17 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         "transport": "ws"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -4702,7 +4704,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-wss4",
+        "directory": "case-06.1-wss4",
         "instructions": "../../../common/agent",
         "name": "06.1-wss4"
     }
@@ -4713,7 +4715,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -4746,13 +4748,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -4806,14 +4808,14 @@ The bridge runs independently. CodexUI joins over WSS / IPv6. The bridge starts 
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss6
+cd ./scenarios/06/agent/wss6
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/agent/wss6 inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -4824,7 +4826,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.1-wss6 before registeri
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss6/01-mqttmcp.sh
+./scenarios/06/agent/wss6/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -4832,7 +4834,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss6/02-codex-bridge.sh
+./scenarios/06/agent/wss6/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -4840,7 +4842,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/wss6/03-codex-ui.sh
+./scenarios/06/agent/wss6/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -4855,11 +4857,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -4876,7 +4878,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -4941,17 +4943,17 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "endpoint": "/codex",
         "family": "ipv6",
         "port": 4600,
@@ -4959,17 +4961,17 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         "transport": "ws"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -4989,7 +4991,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-wss6",
+        "directory": "case-06.1-wss6",
         "instructions": "../../../common/agent",
         "name": "06.1-wss6"
     }
@@ -5000,7 +5002,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -5033,13 +5035,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -5093,14 +5095,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge starts the Co
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/https
+cd ./scenarios/06/agent/https
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/agent/https inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -5111,7 +5113,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.1-https before register
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/https/01-mqttmcp.sh
+./scenarios/06/agent/https/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -5119,7 +5121,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/https/02-codex-bridge.sh
+./scenarios/06/agent/https/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -5127,7 +5129,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/agent/https/03-codex-ui.sh
+./scenarios/06/agent/https/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -5142,11 +5144,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -5163,7 +5165,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -5228,32 +5230,32 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-https/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-06.1-https/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -5273,7 +5275,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-https",
+        "directory": "case-06.1-https",
         "instructions": "../../../common/agent",
         "name": "06.1-https"
     }
@@ -5284,7 +5286,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -5317,13 +5319,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -5377,14 +5379,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge starts the Co
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/tools
+cd ./scenarios/06/tools
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/06/tools inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -5395,7 +5397,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 06.2 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/tools/01-mqttmcp.sh
+./scenarios/06/tools/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -5403,7 +5405,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/tools/02-codex-bridge.sh
+./scenarios/06/tools/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -5411,7 +5413,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/06/tools/03-codex-ui.sh
+./scenarios/06/tools/03-codex-ui.sh
 ```
 
 Select the saved conversation and keep control.
@@ -5426,13 +5428,13 @@ Select the saved conversation and keep control.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in is active.
 
 Publish 705 kPa to test/in without retain. In CodexUI send “Use mqtt_peek with filter test/in. Report the topic, value and unit.” A publication alone starts no ordinary turn.
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### 6   Instructions for this profile
 
@@ -5465,31 +5467,31 @@ Report later readings with units. For now say only Ready.
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.2/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-06.2/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "max-bytes": 1048576,
@@ -5509,7 +5511,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         "transport": "http"
     },
     "setup": {
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.2",
+        "directory": "case-06.2",
         "instructions": "../../common/tools",
         "name": "06.2"
     }
@@ -5520,7 +5522,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -5574,14 +5576,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge connects to t
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/agent
+cd ./scenarios/07/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/07/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -5592,7 +5594,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 07.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/agent/01-app-server.sh
+./scenarios/07/agent/01-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -5600,7 +5602,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/agent/02-codex-bridge.sh
+./scenarios/07/agent/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -5608,7 +5610,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/agent/03-codex-ui.sh
+./scenarios/07/agent/03-codex-ui.sh
 ```
 
 Claim control and select the saved row to resume. MQTTMCP can keep running.
@@ -5623,11 +5625,11 @@ Claim control and select the saved row to resume. MQTTMCP can keep running.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Let the app-server launch its child. Each child has its own subscriptions. Several sessions on the same filter can each handle a publication.
 
@@ -5646,7 +5648,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ### Review the instructions and first turn
 
@@ -5711,34 +5713,34 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.1/run/provider.sock",
+        "command": "codex",
+        "path": "case-07.1/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.1/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-07.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -5754,7 +5756,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.1",
+        "directory": "case-07.1",
         "instructions": "../../common/agent",
         "name": "07.1"
     }
@@ -5765,7 +5767,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -5798,13 +5800,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 #### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -5858,14 +5860,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge connects to t
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/tools
+cd ./scenarios/07/tools
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/07/tools inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -5876,7 +5878,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 07.2 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/tools/01-app-server.sh
+./scenarios/07/tools/01-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -5884,7 +5886,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/tools/02-codex-bridge.sh
+./scenarios/07/tools/02-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -5892,7 +5894,7 @@ Wait for its listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/07/tools/03-codex-ui.sh
+./scenarios/07/tools/03-codex-ui.sh
 ```
 
 Select the saved conversation and keep control.
@@ -5907,13 +5909,13 @@ Select the saved conversation and keep control.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in is active.
 
 Publish 705 kPa to test/in without retain. In CodexUI send “Use mqtt_peek with filter test/in. Report the topic, value and unit.” A publication alone starts no ordinary turn.
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### 6   Instructions for this profile
 
@@ -5946,33 +5948,33 @@ Report later readings with units. For now say only Ready.
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.2/run/provider.sock",
+        "command": "codex",
+        "path": "case-07.2/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.2/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-07.2/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "max-bytes": 1048576,
@@ -5989,7 +5991,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         }
     },
     "setup": {
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/07.2",
+        "directory": "case-07.2",
         "instructions": "../../common/tools",
         "name": "07.2"
     }
@@ -6000,7 +6002,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -6058,14 +6060,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge connects to t
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent
+cd ./scenarios/08/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/08/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -6078,7 +6080,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 08.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/01-mqttmcp.sh
+./scenarios/08/agent/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -6086,7 +6088,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/02-app-server.sh
+./scenarios/08/agent/02-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -6094,7 +6096,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/03-codex-bridge.sh
+./scenarios/08/agent/03-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -6102,7 +6104,7 @@ Wait for its listener before opening CodexUI.
 **4.4   Terminal 4**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/04-codex-ui.sh
+./scenarios/08/agent/04-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -6115,11 +6117,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -6136,7 +6138,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -6201,34 +6203,34 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1/run/provider.sock",
+        "command": "codex",
+        "path": "case-08.1/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-08.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -6248,7 +6250,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1",
+        "directory": "case-08.1",
         "instructions": "../../common/agent",
         "name": "08.1"
     }
@@ -6259,7 +6261,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -6292,13 +6294,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -6358,14 +6360,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge connects to t
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider4
+cd ./scenarios/08/agent/provider4
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/08/agent/provider4 inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -6378,7 +6380,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 08.1-provider4 before regi
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider4/01-mqttmcp.sh
+./scenarios/08/agent/provider4/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -6386,7 +6388,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider4/02-app-server.sh
+./scenarios/08/agent/provider4/02-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -6394,7 +6396,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider4/03-codex-bridge.sh
+./scenarios/08/agent/provider4/03-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -6402,7 +6404,7 @@ Wait for its listener before opening CodexUI.
 **4.4   Terminal 4**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider4/04-codex-ui.sh
+./scenarios/08/agent/provider4/04-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -6415,11 +6417,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -6436,7 +6438,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -6501,36 +6503,36 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
+        "command": "codex",
         "family": "ipv4",
         "port": 4500,
         "security": "legacy",
         "transport": "ws"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider4/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-08.1-provider4/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -6550,7 +6552,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider4",
+        "directory": "case-08.1-provider4",
         "instructions": "../../../common/agent",
         "name": "08.1-provider4"
     }
@@ -6561,7 +6563,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -6594,13 +6596,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -6660,14 +6662,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge connects to t
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider6
+cd ./scenarios/08/agent/provider6
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/08/agent/provider6 inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -6680,7 +6682,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 08.1-provider6 before regi
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider6/01-mqttmcp.sh
+./scenarios/08/agent/provider6/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -6688,7 +6690,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider6/02-app-server.sh
+./scenarios/08/agent/provider6/02-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -6696,7 +6698,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider6/03-codex-bridge.sh
+./scenarios/08/agent/provider6/03-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -6704,7 +6706,7 @@ Wait for its listener before opening CodexUI.
 **4.4   Terminal 4**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/agent/provider6/04-codex-ui.sh
+./scenarios/08/agent/provider6/04-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -6717,11 +6719,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -6738,7 +6740,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -6803,36 +6805,36 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
+        "command": "codex",
         "family": "ipv6",
         "port": 4500,
         "security": "legacy",
         "transport": "ws"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider6/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-08.1-provider6/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -6852,7 +6854,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.1-provider6",
+        "directory": "case-08.1-provider6",
         "instructions": "../../../common/agent",
         "name": "08.1-provider6"
     }
@@ -6863,7 +6865,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -6896,13 +6898,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -6962,14 +6964,14 @@ The bridge runs independently. CodexUI joins over Unix. The bridge connects to t
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/tools
+cd ./scenarios/08/tools
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/08/tools inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -6982,7 +6984,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 08.2 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/tools/01-mqttmcp.sh
+./scenarios/08/tools/01-mqttmcp.sh
 ```
 
 Wait for the MCP listener. Agent readiness may require the next terminal.
@@ -6990,7 +6992,7 @@ Wait for the MCP listener. Agent readiness may require the next terminal.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/tools/02-app-server.sh
+./scenarios/08/tools/02-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -6998,7 +7000,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/tools/03-codex-bridge.sh
+./scenarios/08/tools/03-codex-bridge.sh
 ```
 
 Wait for its listener before opening CodexUI.
@@ -7006,7 +7008,7 @@ Wait for its listener before opening CodexUI.
 **4.4   Terminal 4**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/08/tools/04-codex-ui.sh
+./scenarios/08/tools/04-codex-ui.sh
 ```
 
 Select the saved conversation and keep control.
@@ -7019,13 +7021,13 @@ Select the saved conversation and keep control.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in is active.
 
 Publish 705 kPa to test/in without retain. In CodexUI send “Use mqtt_peek with filter test/in. Report the topic, value and unit.” A publication alone starts no ordinary turn.
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ### Verify the result and review the first turn
 
@@ -7060,33 +7062,33 @@ Report later readings with units. For now say only Ready.
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.2/run/provider.sock",
+        "command": "codex",
+        "path": "case-08.2/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.2/run/bridge.sock",
+        "command": "codex-bridge",
+        "path": "case-08.2/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "max-bytes": 1048576,
@@ -7106,7 +7108,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
         "transport": "http"
     },
     "setup": {
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/08.2",
+        "directory": "case-08.2",
         "instructions": "../../common/tools",
         "name": "08.2"
     }
@@ -7117,7 +7119,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -7181,14 +7183,14 @@ MQTTMCP starts codex-bridge over stdio. CodexUI joins over Unix. The bridge star
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/09/agent
+cd ./scenarios/09/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/09/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -7199,7 +7201,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 09.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/09/agent/01-mqttmcp.sh
+./scenarios/09/agent/01-mqttmcp.sh
 ```
 
 Wait for the bridge listener before opening CodexUI.
@@ -7207,7 +7209,7 @@ Wait for the bridge listener before opening CodexUI.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/09/agent/02-codex-ui.sh
+./scenarios/09/agent/02-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -7222,11 +7224,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -7243,7 +7245,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 #### Review the instructions and first turn
 
@@ -7308,33 +7310,33 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 #### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "mqttmcp",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/09.1/run/bridge.sock",
+        "path": "case-09.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -7354,7 +7356,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/09.1",
+        "directory": "case-09.1",
         "instructions": "../../common/agent",
         "name": "09.1"
     }
@@ -7365,7 +7367,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 #### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -7398,13 +7400,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 ##### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 #### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -7442,17 +7444,41 @@ For device sign-in add --device-auth to setup. After a successful login but befo
 
 #### Quickstart in the tomato greenhouse
 
-Start here to run the greenhouse on its own. MQTTMCP starts the bridge, which starts the app-server. The greenhouse uses a private profile and a local broker for its five output topics. Keep it isolated from equipment.
+Mara gets a request for 50 mL of water while the air in her greenhouse is already humid. You will send the measurements, follow the decision in CodexUI and listen for the messages that reach her screen and four simulated controllers. Keep the broker isolated from equipment.
 
-Use Linux, Bash, jq, OpenSSL and Python 3.11+. Put mqttbroker, mqttcli, agent-enabled mqttmcp, snodec-mcp-client, codex-bridge, codex and codex-ui on PATH. Start each shell beside bootstrap.sh in mqttmcp/bootstrap or the extracted ZIP root. Use free ports 18883 and 13337 and a fresh private directory.
+##### Which files do I open?
 
-**Setup   /   once for MQTT Greenhouse**
+Create a private folder named mqtt-work. Extract the complete ZIP there or copy the contents of mqttmcp/bootstrap/ into it. Find bootstrap.sh and greenhouse/. Open greenhouse/deployment.json in an editor. The unit converter in scenarios/09/agent uses the same startup order for the AI programs but has a different job.
+
+If you used Download ZIP in the browser editor, open START.txt in that download instead. It gives the commands for the private paths and ports you selected. Use Checks in the browser for the matching sensor commands.
+
+Open agent.json beside the deployment. The sensor commission selects greenhouse/measurements. Read SKILL.md for the watering rule. The two .conf files let the listeners reuse their addresses on restart.
+
+##### Prepare the greenhouse
+
+For the supplied files use a Linux desktop with Bash, jq, OpenSSL and Python 3.11 or later. Check that the shell can find mqttbroker, mqttcli, an agent-enabled mqttmcp, snodec-mcp-client, codex-bridge, codex and codex-ui. Reserve local ports 18883 and 13337.
+
+Setup creates greenhouse/case beside the deployment. The bridge and CodexUI use case/run/bridge.sock there. Open five Bash terminals in mqtt-work. Keep the first one for setup and sensor readings.
+
+**Setup terminal   /   create MQTT Greenhouse once**
 
 ```bash
 ./bootstrap.sh setup greenhouse/deployment.json
 ```
 
-Sign in to the private profile. Wait for the opening turn and saved ID. Skip setup on restart. Never repeat an uncertain creation.
+Sign in to the dedicated profile. Setup sends one real model request and saves the conversation ID. On restart use the saved profile and skip setup. If setup stops unexpectedly, inspect creation/id before doing anything else.
+
+##### Which copy should I check?
+
+In your private directory, compare thread-id with the conversation in run/agent.json. Both should name the new thread. The agent reads this prepared copy on restart. A change to the original agent.json alone will leave the prepared copy intact.
+
+Setup copies SKILL.md to work/.agents/skills/mqtt-reading/SKILL.md. Check the soil threshold there. The dose depends on the probe in one test pot. The air humidity controls a different decision.
+
+#### Bring the greenhouse online
+
+##### Start the services in order
+
+Use the five terminals you opened beside bootstrap.sh. Leave the setup terminal free for status checks and for the sensor. Start each numbered terminal only after the previous step has reached its stated condition.
 
 **Terminal 1   /   wait for the broker on 18883**
 
@@ -7466,23 +7492,35 @@ Sign in to the private profile. Wait for the opening turn and saved ID. Skip set
 ./bootstrap.sh mqttmcp greenhouse/deployment.json --verbose
 ```
 
-**Back in setup   /   check the saved ID, binding and subscription**
+Leave both commands running. MQTTMCP starts the bridge, which starts the app-server. Closing the graphical window later will leave those programs available for the next measurement.
+
+If the gateway exits, read its last diagnostic first. A missing env.bash points to the chosen setup directory. A missing socket can mean the bridge never started. Confirm the saved paths and program names before repeating any setup step.
+
+**Back in setup   /   find the saved conversation**
 
 ```bash
 ./bootstrap.sh check greenhouse/deployment.json
 ```
 
-**Terminal 3   /   select MQTT Greenhouse and compare its ID**
+Look for connected, controller, providerReady and bindingReady to be true. Find greenhouse/measurements in the active subscriptions. Keep the conversation ID for the next step.
+
+**Terminal 3   /   join the conversation in CodexUI**
 
 ```bash
 ./bootstrap.sh codex-ui greenhouse/deployment.json
 ```
 
-**Terminal 4   /   wait for the subscription grant**
+Right-click MQTT Greenhouse in the sidebar and choose Copy thread ID. Compare it with the check result. Open that row and leave the message box empty. The next turn should come from the greenhouse.
+
+#### Listen for the five replies
+
+Mara can read the advice in CodexUI. How will she know what a controller actually received? Use a second MQTT client to listen to the broker. It will play the part of all five recipients.
+
+**Terminal 4   /   start the independent MQTTCLI subscriber**
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -7495,20 +7533,26 @@ mqttcli \
             --topic 'greenhouse/#'
 ```
 
-Compare greenhouse/assessment with greenhouse/shade/east/set and greenhouse/shade/west/set in percent closed, greenhouse/vent/roof/set in percent open and greenhouse/water/pot/set in mL.
+Wait for the broker to accept the subscription. Leave this terminal open. Use the setup terminal for the readings that follow. You should see your report on greenhouse/measurements here before the replies arrive.
 
-Keep the subscriber open. Wait for five replies before the next reading. Never repeat an uncertain dose.
+##### Read the topic beside each value
 
-Four zeroes request open shades, a closed vent and no new water. Silence is different. No request proves a physical change.
+On greenhouse/assessment, look for a short explanation for Mara. The other four messages carry numbers. Each shade receives the percentage to close on greenhouse/shade/east/set or greenhouse/shade/west/set. The roof vent reads greenhouse/vent/roof/set as the percentage to open.
 
-#### Morning watering and afternoon sun
+The test pot receives a dose in millilitres on greenhouse/water/pot/set. A value of 50 tells you that the subscriber saw a request for 50 mL. Only a separate measurement could tell Mara how much water reached the roots.
 
-**1   Setup shell   /   more east shade, vent 80, dose 50 mL at 24% soil**
+##### If a message is missing
+
+Wait for the turn to finish and compare all five replies with the current reading. Look for each mqtt_publish result in CodexUI. A missing message and a zero request mean different things. Never repeat an uncertain dose.
+
+#### Why water a plant in humid air?
+
+**1   Setup terminal   /   send the morning report**
 
 ```bash
 publish_roof() {
     mqttcli \
-        --config-file /dev/null \
+        --config-file "" \
         in-mqtt \
             --disabled=false \
             remote \
@@ -7535,7 +7579,9 @@ morning='{
 publish_roof "$morning"
 ```
 
-**2   Soil at 38%   /   keep east shade higher and vent 80, dose 0**
+The east bed gets the stronger sunlight. Look for more shade in the east, a vent request of 80 and a dose of 50 mL. The probe reads 24%, below Mara’s threshold of 30%.
+
+**2   Change only the soil reading**
 
 ```bash
 recheck='{
@@ -7549,7 +7595,11 @@ recheck='{
 publish_roof "$recheck"
 ```
 
-**3   Afternoon sun   /   more west shade, vent 80, dose 0**
+At 38% soil moisture, expect a dose of 0. The air is still hot and humid, so the vent request should stay at 80.
+
+#### Follow the moving shadow
+
+**3   Move the sunlight to the west bed**
 
 ```bash
 afternoon='{
@@ -7563,9 +7613,9 @@ afternoon='{
 publish_roof "$afternoon"
 ```
 
-#### Cloud cover, cooling and lower humidity
+The west shade should now receive the larger number. The air and soil readings have stayed the same.
 
-**4   Cloud cover   /   both shades 0, vent 80, dose 0**
+**4   Bring a cloud over both beds**
 
 ```bash
 cloud='{
@@ -7579,7 +7629,9 @@ cloud='{
 publish_roof "$cloud"
 ```
 
-**5   Air at 21 °C   /   humidity keeps the vent at 40**
+Both shades should receive 0. Look for 80 on the vent topic. The air under the glass is still hot and humid.
+
+**5   Let the air cool to 21 °C**
 
 ```bash
 cool='{
@@ -7593,7 +7645,9 @@ cool='{
 publish_roof "$cool"
 ```
 
-**6   Humidity at 72%   /   four explicit zeroes**
+The humidity is still high. Mara expects the vent to stay partly open at 40%.
+
+**6   Lower the humidity to 72%**
 
 ```bash
 drier='{
@@ -7607,9 +7661,11 @@ drier='{
 publish_roof "$drier"
 ```
 
+Look for four explicit zeroes. They ask for open shades, a closed vent and no new water.
+
 **Finish the shift**
 
-Claim control in CodexUI and ask why the pot received a request for 50 mL despite humid air. Ask for a reply without tools. Release control, then stop the UI, gateway, monitor and broker in that order.
+In CodexUI choose Claim control. Ask why the agent requested water on a humid morning and ask it to answer without tools. Release control, then close the window. Stop the gateway, subscriber and broker in that order.
 
 <a id="start-10-1"></a>
 
@@ -7629,14 +7685,14 @@ MQTTMCP starts codex-bridge over stdio. CodexUI joins over Unix. The bridge conn
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. Install snodec-mcp-client for the HTTP check. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/10/agent
+cd ./scenarios/10/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/10/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -7647,7 +7703,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 10.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/10/agent/01-app-server.sh
+./scenarios/10/agent/01-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -7655,7 +7711,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/10/agent/02-mqttmcp.sh
+./scenarios/10/agent/02-mqttmcp.sh
 ```
 
 Wait for the bridge listener before opening CodexUI.
@@ -7663,7 +7719,7 @@ Wait for the bridge listener before opening CodexUI.
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/10/agent/03-codex-ui.sh
+./scenarios/10/agent/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -7678,11 +7734,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Subscribe to test/out/# first. The server grant permits publication for authorized callers. A model turn alone does not confirm delivery.
 
@@ -7699,7 +7755,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ### Review the instructions and first turn
 
@@ -7764,35 +7820,35 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/10.1/run/provider.sock",
+        "command": "codex",
+        "path": "case-10.1/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "mqttmcp",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/10.1/run/bridge.sock",
+        "path": "case-10.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -7812,7 +7868,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/10.1",
+        "directory": "case-10.1",
         "instructions": "../../common/agent",
         "name": "10.1"
     }
@@ -7823,7 +7879,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -7856,13 +7912,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 #### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -7916,14 +7972,14 @@ The app-server starts MQTTMCP over stdio when it needs the session. MQTTMCP star
 
 Use Linux desktop Bash, Python 3.11+, jq, OpenSSL, Codex, CodexUI, codex-bridge and agent-enabled MQTTMCP. Start with a broker on 127.0.0.1 port 1883. The session client needs Python websockets with its sync API. Check executable paths in deployment.json. The HTML generator lets you change them.
 
+Extract the complete ZIP into a private mqtt-work folder first. Start every new terminal there, beside bootstrap.sh. Keep the setup terminal in the scenario folder for the checks.
+
 **3.1   Setup terminal   /   once for this profile**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/11/agent
+cd ./scenarios/11/agent
 ./setup.sh
 ```
-
-These commands use the canonical checkout. With the guide ZIP, enter scenarios/11/agent inside the extracted folder. Keep common/ alongside the numbered directories.
 
 **One real opening turn**
 
@@ -7934,7 +7990,7 @@ Sign in and wait for the saved ID. Setup creates MQTT 11.1 before registering mq
 **4.1   Terminal 1**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/11/agent/01-app-server.sh
+./scenarios/11/agent/01-app-server.sh
 ```
 
 Keep this terminal open. Wait for the provider listener.
@@ -7942,7 +7998,7 @@ Keep this terminal open. Wait for the provider listener.
 **4.2   Terminal 2**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/11/agent/02-session-client.sh
+./scenarios/11/agent/02-session-client.sh
 ```
 
 Use only if the app-server has not already opened this session. Keep it open and wait for the bridge listener before starting CodexUI.
@@ -7950,7 +8006,7 @@ Use only if the app-server has not already opened this session. Keep it open and
 **4.3   Terminal 3**
 
 ```bash
-/home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap/scenarios/11/agent/03-codex-ui.sh
+./scenarios/11/agent/03-codex-ui.sh
 ```
 
 Select the saved conversation. Claim control to respond while MQTTMCP runs.
@@ -7965,11 +8021,11 @@ Select the saved conversation. Claim control to respond while MQTTMCP runs.
 ./check.sh
 ```
 
-In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.
+In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.
 
-Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and test/in/# has active coverage.
+On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that test/in/# is active.
 
-Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.
+In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.
 
 Let the app-server launch its child. Each child has its own subscriptions. Several sessions on the same filter can each handle a publication.
 
@@ -7988,7 +8044,7 @@ Compare the payload on test/out/line1/pressure with the skill example. Confirm t
 }
 ```
 
-If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.
+If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.
 
 ### Review the instructions and first turn
 
@@ -8053,35 +8109,35 @@ The setup client sends this once, before registering mqtt. No tool call is neede
 
 ### How the processes find each other
 
-Start with the bridge. Its owner starts a child over stdio. A separate address gives other clients a way in. When owner is absent, start the bridge independently. Omitted app-server and MCP transports use stdio.
+Find bridge in the file below. Its owner starts it through private pipes (stdio). Other clients use the listening address. If there is no owner, start the bridge separately. The app-server and MCP connections default to stdio.
 
 **deployment.json   /   keep beside the numbered scripts**
 
 ```json
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1/run/provider.sock",
+        "command": "codex",
+        "path": "case-11.1/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "mqttmcp",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1/run/bridge.sock",
+        "path": "case-11.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -8097,7 +8153,7 @@ Start with the bridge. Its owner starts a child over stdio. A separate address g
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/11.1",
+        "directory": "case-11.1",
         "instructions": "../../common/agent",
         "name": "11.1"
     }
@@ -8108,7 +8164,7 @@ Setup writes the profile and runtime data in the private directory above. Relati
 
 ### How the observation reaches the conversation
 
-The agent needs permission to subscribe and a commission that selects actual messages. Setup combines these rules with the saved thread ID and the bridge transport in run/agent.json.
+Open agent.json beside setup.sh. The list under allowSubscribe says what the agent may watch. The filter under commissions says what it will watch. Setup adds the saved conversation ID and the bridge connection to the private copy in run/agent.json.
 
 **agent.json   /   input for setup**
 
@@ -8141,13 +8197,13 @@ The agent needs permission to subscribe and a commission that selects actual mes
 
 #### Before sending the first reading
 
-After setup the private directory contains thread-id. Compare it with the conversation in run/agent.json and the row in CodexUI. This keeps a test publication from being attributed to another open conversation.
+In the private directory, open thread-id and run/agent.json. The value of conversation should match the saved ID. In CodexUI, right-click the conversation title and choose Copy thread ID. Open the matching row.
 
-Wait for active broker coverage and a ready provider. Keep a subscriber open before asking for a reply. Give one observation time to finish before publishing another. A new reading can displace an older waiting one.
+Check that the broker has accepted the input filter and the provider is ready. Start the subscriber before you send a reading. Wait for the reply before sending another. A new reading can replace one that is still waiting.
 
 ### Launch directly with bootstrap.sh
 
-Each numbered file calls the same launcher. These commands are equivalent. Choose one route. From the scenario directory use one terminal per running role. Setup runs only once.
+If you already ran the numbered scripts, use this page to see what they did. To run the launcher by hand instead, open the scenario folder in each terminal. Run setup only for a new conversation.
 
 **Setup**
 
@@ -8290,15 +8346,11 @@ The tool accepts a JSON string containing reading and equivalent. The grant belo
 
 ### Certificates and private credentials
 
-Use an HTTPS preset for the MCP listener or TLS / WSS for the bridge. The following function in common/setup.bash runs once per secure setup. Only the local client processes receive the combined trust bundle.
+For HTTPS, TLS or WSS, setup creates a local issuer. This excerpt from common/setup.bash shows the checks inside the private run directory. Setup then combines the system CA bundle with ca.pem in trust.pem for the local clients.
 
 **Issue and verify the loopback credentials**
 
 ```bash
-issue_certificate() {
-    activity='issuing and verifying the loopback certificate'
-    (
-        cd "$RUNTIME_DIR"
         run mkdir issuer
         cd issuer
         run openssl req -x509 -newkey rsa:2048 -nodes -days 30 -sha256 \
@@ -8318,10 +8370,6 @@ EXT
         run openssl verify -purpose sslserver -CAfile ca.pem -verify_hostname localhost server.pem
         run openssl verify -purpose sslserver -CAfile ca.pem -verify_ip 127.0.0.1 server.pem
         run openssl verify -purpose sslserver -CAfile ca.pem -verify_ip ::1 server.pem
-        run cat /etc/ssl/certs/ca-certificates.crt ca.pem > trust.pem
-    )
-    export SSL_CERT_FILE="$RUNTIME_DIR/trust.pem"
-}
 ```
 
 #### MQTT broker TLS
@@ -8361,7 +8409,6 @@ Every numbered terminal uses bootstrap.sh with the deployment file beside the sc
 **Preview a role**
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap
 ./bootstrap.sh bridge deployment.json --dry-run
 ```
 

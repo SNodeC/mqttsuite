@@ -501,8 +501,8 @@
         "unixEndpoint": {
             "properties": {
                 "path": {
-                    "pattern": "^/",
-                    "type": "string"
+                    "$ref": "#/$defs/nonEmptyString",
+                    "description": "Relative socket names start beside the deployment file."
                 },
                 "transport": {
                     "const": "unix"
