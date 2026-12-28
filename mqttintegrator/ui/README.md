@@ -6,13 +6,19 @@
 
 # MQTTIntegrator mapping editor
 
-Use the [private editor exercise](../docs/operator-guide.md) to start the management listener with a writable copy. Open the HTTP address on the same host and authenticate. A browser session and an MQTT connection have different lifetimes.
+Mara wants to send the next roof report to a test display. Can she prepare the change while the greenhouse still receives its readings? Start the [private editor exercise](../docs/operator-guide.md#1-protect-the-administration-port) with its copy of the greenhouse mapping. On that computer, open [the editor](http://127.0.0.1:18085/ui/index.html) and enter `admin` for both fields at the sign-in prompt. Use this example only on a private host.
 
 ## Change one output
 
-Open a draft of the active mapping. Follow `vendor` to `roof` and inspect the JSON subscription. Keep the input filter fixed, change the mapped topic to `audit/roof` and validate. Preview the [sample payload](../docs/examples/roof.json) against the rule and compare the extracted keys with the [mapping reference](../docs/reference/mapping.md#banner).
+In the toolbar choose **Topic tree**. Under **Topics**, expand `vendor` with the arrow beside it and select `roof`. Find **Mapped Topic** in the JSON rule. The input is still `vendor/roof`. The field you are editing tells the translator where to publish the result.
 
-Deploy only after checking that no other client needs the original output. Subscribe to `audit/#` and publish a fresh sample. A successful validation checks the configuration, while the subscriber verifies routing and rendering. Reload after a conflict and reconcile the edits against the active draft revision. Use the configuration history to restore the saved mapping and check delivery again.
+Replace `greenhouse/measurements` with `audit/roof` and choose **Save changes**. The notice **Changes saved.** refers to your work in the browser. Open [the active configuration](http://127.0.0.1:18085/config) in a second tab and search for `mapped_topic`. It should still say `greenhouse/measurements`. Keep the editor tab open.
+
+When the test installation is ready, choose **Upload to server** in the toolbar. This action writes the default draft, requests validation and proceeds to deployment on success. Look for **Deployed successfully**. Refresh the configuration tab and find `audit/roof`. If a step fails, read the reported stage and check the active document before trying again.
+
+Follow [Deploy and measure](../docs/operator-guide.md#3-deploy-and-measure) from the MQTT check onwards. Watch for the five numbers on the new topic. To return to the original destination, change **Mapped Topic** back, save, upload and send another sample.
+
+For a separate review before deployment, use [a named draft](../docs/operator-guide.md#2-inspect-without-changing-traffic) on a fresh copy. The toolbar works with the default draft. Uploading from the editor will not deploy a draft called `trial`.
 
 ## Build the editor
 

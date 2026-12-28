@@ -22,15 +22,17 @@
 
 ## Introduction
 
-MQTTIntegrator subscribes to MQTT topics, selects mapping rules and publishes derived messages. Use it when the sender’s topic or payload differs from the contract a consumer needs.
+MQTTIntegrator translates messages between MQTT applications. It listens for a report on one topic, applies a rule you supply and publishes the result where the receiving application expects it.
 
 ## Motivation
 
-A new roof sensor calls humidity `rh`. Changing every display, query and agent would make each one depend on that device. Normalize at the boundary and keep the application contract stable.
+Mara’s replacement roof sensor calls relative humidity `rh`. The greenhouse display, reporting database and agent all look for `humidity`. She could change each reader every time she replaces a sensor. With one mapping in MQTTIntegrator she can keep the names those readers already understand.
 
 ## Practical example
 
-The [roof mapping](docs/examples/greenhouse.json) turns one `vendor/roof` report into one `greenhouse/measurements` document with five named numbers. The [button example](docs/examples/mapping.json) uses a lookup instead of a JSON template.
+Open [the sensor report](docs/examples/roof.json) beside [the roof mapping](docs/examples/greenhouse.json). Find `rh` in the report and `message.rh` in the template. The [Quickstart](docs/quickstart.md) lets you follow the number `82` from `vendor/roof` to the `humidity` field on `greenhouse/measurements`.
+
+Sometimes there are only two possible messages. In the [button exercise](docs/user-guide.md#1-make-a-lookup-visible), a switch sends `pressed` or `released` and a lamp expects `on` or `off`. Open the [lookup table](docs/examples/mapping.json) to see how to write that simpler rule.
 
 ## Architecture
 
@@ -52,7 +54,7 @@ Select `mqttsuite-integrator` with `mqttsuite-broker` and `mqttsuite-cli` or bui
 
 ## Quickstart
 
-Terminal 1 owns the isolated broker.
+**Terminal 1.** Start the private broker on port 18883. Keep it running while you open the translator and the two MQTTCLI terminals.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
@@ -62,7 +64,7 @@ Terminal 2 loads the mapping and disables administration.
 
 ```bash
 mqttintegrator \
-    --config-file /dev/null \
+    --config-file "" \
     integrator \
         --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
     in-http \
@@ -80,7 +82,7 @@ Terminal 3 observes the result. Wait for the grant and the integrator’s subscr
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -104,7 +106,7 @@ reading='{
 }'
 
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -123,7 +125,7 @@ Expect `temperature` 34.8 and `humidity` 82 in the output, along with soil 24 an
 
 ## Operating modes
 
-Use file-based rules for a fixed installation. For managed changes use the [mapping editor](ui/README.md#banner) to create and validate a draft, deploy it, then test on MQTT.
+For a fixed installation, edit the mapping file before you start the service. To try a change while it runs, open the [mapping editor](ui/README.md#banner). **Save changes** keeps your edit in the browser. **Upload to server** asks MQTTIntegrator to validate and deploy it. If you want another person to review a named draft before deployment, follow [the API exercise](docs/operator-guide.md#2-inspect-without-changing-traffic).
 
 ## Configuration
 
@@ -143,7 +145,7 @@ The management router uses fixed HTTP Basic credentials `admin` and `admin`. Res
 
 ## Troubleshooting
 
-When input arrives without output, check the selected branch, literal spelling, JSON parsing, template variables, suppression strings and delay. A valid input subscription does not imply a matching transformation.
+If the reader sees nothing, first listen on `vendor/roof` with a separate MQTTCLI client. Once you can see the input, follow the matching branch of the mapping. Check the spelling and case of each field and look for parsing or template errors in the translator’s log. If the rule ran, check whether it deliberately suppresses that result or schedules it for later. The [threshold exercise](docs/user-guide.md#5-exercise-a-threshold) shows how a valid input can produce silence on one output.
 
 ## Detailed documentation and downloads
 

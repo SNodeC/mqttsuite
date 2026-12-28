@@ -4,13 +4,17 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-The manufacturer supplies five short field names. Mara’s software expects descriptive names. Use MQTTBroker, MQTTCLI, MQTTIntegrator and the supplied JSON files to exercise a complete transformation without a database or model.
+Mara replaces the sensor on the roof. Her display expects a field named `temperature`, but the new instrument sends `t`. The numbers are right and the screen is blank. How can she keep the display, the archive and the greenhouse agent working without changing all three?
+
+You will use MQTTCLI to imitate the new instrument. MQTTIntegrator will read its five measurements and publish them under the names the other programs expect. A second MQTTCLI window will show you exactly what they would receive.
 
 ![One report across two topic names](figures/quickstart.svg)
 
 ## 1. Inspect the input
 
-From the repository root open [the payload](examples/roof.json) and [mapping](examples/greenhouse.json). The field names are short, but their meaning matters. Temperature is in °C, the two moisture values are percentages and irradiance is in W/m². The mapping assumes those units. A sensor reporting Fahrenheit needs a conversion before joining this contract.
+Open four terminals in the top-level MQTTSuite folder. You need MQTTBroker, MQTTIntegrator, MQTTCLI, jq and a free local port 18883. Keep this broker separate from equipment. You can try the translation without a database or model.
+
+In your editor open [roof.json](examples/roof.json) and [greenhouse.json](examples/greenhouse.json) from `mqttintegrator/docs/examples/` side by side. The first is a sensor report. In the second, find `message.t` inside `mapping_template`. That expression supplies the number beside `temperature` in the outgoing message.
 
 ```json
 {
@@ -22,21 +26,23 @@ From the repository root open [the payload](examples/roof.json) and [mapping](ex
 }
 ```
 
-In terminal 1 run the full broker on loopback. Keep this exercise separate from actuators.
+Here `t` already means degrees Celsius. The two moisture readings are percentages, and the light readings are in W/m². Renaming a field leaves the units unchanged. If a replacement sensor sent Fahrenheit, you would have to convert the number as well.
+
+**Terminal 1.** Start the full broker on the local computer and leave it running.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-Use `jq empty mqttintegrator/docs/examples/greenhouse.json` to catch JSON syntax errors. It cannot verify spelling inside a template. The live test does that.
+In terminal 4 run `jq empty mqttintegrator/docs/examples/greenhouse.json`. A valid document produces no output. The `connection` section makes the session settings visible to the graphical editor. The actual broker address comes from the command in chapter 2. A syntax check cannot catch a misspelled field in the template. You will test that with a real report.
 
 ## 2. Start the translator and observer
 
-In terminal 2 select the independent client. It makes one connection to the broker on 18883. Both administration listeners are disabled. The standalone service subscribes from the mapping tree.
+**Terminal 2.** Start the translator as a separate MQTT client. It reads the names `vendor` and `roof` from the mapping file and subscribes to `vendor/roof` on the broker you started. Leave the two web administration listeners disabled. You will make this test entirely through MQTT.
 
 ```bash
 mqttintegrator \
-    --config-file /dev/null \
+    --config-file "" \
     integrator \
         --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
     in-http \
@@ -50,11 +56,11 @@ mqttintegrator \
             --port 18883
 ```
 
-In terminal 3 observe the destination. Wait for the grant. If necessary use a second reader on `vendor/#` to confirm the incoming document separately.
+**Terminal 3.** Start a reader on the greenhouse side. Wait for the broker to accept the subscription. If you also want to see the manufacturer’s original message, open another terminal and repeat this command with `vendor/#` as the filter.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -76,7 +82,7 @@ In terminal 4 use `jq -c` to read the five fields from [the sensor file](example
 reading=$(jq -c . mqttintegrator/docs/examples/roof.json)
 
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -91,7 +97,7 @@ mqttcli \
             --message "$reading"
 ```
 
-Look for `greenhouse/measurements` and compare the five values below. The mapped payload must parse as JSON with numeric fields. A string such as `"82"` looks similar in a terminal and can behave differently in a comparison.
+Return to terminal 3. Look for `greenhouse/measurements` and compare the five values below with the original report. Follow `rh` in the input to `humidity` in the output. The result should contain the number `82`. A value in quotes would be a string, which can change how a later program evaluates a threshold.
 
 ```json
 {
