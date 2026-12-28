@@ -22,15 +22,17 @@
 
 ## Introduction
 
-MQTTBridge connects independent MQTT brokers. Each connection subscribes to selected traffic. A logical bridge republishes an incoming message to the other connected members with a destination-specific topic.
+MQTTBridge lets independent MQTT installations exchange selected messages. It connects to each broker as a client. When a message matches one of its subscriptions, the bridge can publish it to the other connected brokers under a name that tells readers where it came from.
 
 ## Motivation
 
-Mara wants a central office to see measurements without moving the local sensor network. The site should continue to operate while the office link is unavailable.
+Mara’s greenhouse has its own broker. The roof sensors and local display need to keep working when the office link goes down. The office wants a copy of each measurement and a way to send back a shift report. Neither side needs every message from the other site.
 
 ## Practical example
 
-Two loopback brokers stand in for two installations. The [example topology](docs/examples/greenhouse.json) exports measurements and admits office reports on a different path. Neither direction selects the other’s output.
+Start with the [two-broker Quickstart](docs/quickstart.md). Two terminals on your computer will stand in for the two sites. Send a measurement to the greenhouse on port 18883 and watch it arrive at the office on 18884. Then send `checked` from the office and see which topic Mara must follow to read it.
+
+Open [greenhouse.json](docs/examples/greenhouse.json) beside the terminals. The site connection listens for measurements, while the office connection listens for reports. Each forwarded topic starts with `relay/`, so neither of these subscriptions picks up the bridge’s own output.
 
 ## Architecture
 
@@ -52,11 +54,13 @@ Use `mqttsuite-bridge` with `mqttsuite-broker` and `mqttsuite-cli` or build from
 
 ## Quickstart
 
-Start the site in terminal 1 and office in terminal 2.
+**Terminal 1.** Start the greenhouse broker on port 18883. Leave it open while you start the office broker.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
+
+**Terminal 2.** Start the office broker on port 18884. Both processes must stay running.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
@@ -66,7 +70,7 @@ Start the bridge in terminal 3. Wait for both MQTT connections.
 
 ```bash
 mqttbridge \
-    --config-file /dev/null \
+    --config-file "" \
     bridge \
         --definition mqttbridge/docs/examples/greenhouse.json \
     admin-legacy \
@@ -75,11 +79,11 @@ mqttbridge \
         --disabled=true
 ```
 
-Terminal 4 watches the office broker. Wait for SUBACK.
+**Terminal 4.** Listen on the office broker. Wait for the subscription acknowledgement (SUBACK) before sending the measurement from the greenhouse. Check the port and the three parts of the prefix in this filter.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -97,7 +101,7 @@ Send the sample from terminal 5 to the site.
 reading=$(jq -c . mqttcli/docs/examples/morning.json)
 
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -142,7 +146,9 @@ The topology API has no built-in authentication. Disable both admin listeners wh
 
 ## Troubleshooting
 
-For a missing value check the origin filter, both connections and the exact concatenated prefixes. For a growing topic name stop the feedback route and review every subscriber, including other bridges.
+**The office sees no reading.** Check that the site filter matches the original topic. Confirm that both connections were up when you sent the sample. Then build the destination name from the bridge, origin and destination prefixes and compare it with the office reader’s filter.
+
+**The topic grows longer with each delivery.** Stop the bridge and trace the return route. If a subscription accepts a forwarded topic, each trip can add another prefix. Include any other bridges in that check before you reconnect.
 
 ## Detailed documentation and downloads
 

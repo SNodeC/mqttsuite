@@ -6,13 +6,19 @@
 
 # MQTTBridge topology editor
 
-Start the [private administration example](../docs/operator-guide.md) and open the HTTP address on the same host. The server owns the topology. Editing a shared live definition can disconnect clients, so practise with the working copy.
+Mara wants to hear from the office when a shift report is ready. Does that subscription belong on the office side or the greenhouse side? Use the [private administration example](../docs/operator-guide.md#1-establish-a-maintenance-window) to start both brokers and a bridge with a writable copy of the definition. Then open [MQTT Bridge Configuration](http://127.0.0.1:18081/config/index.html) on the same computer.
+
+Work on the copy. The page can save changes as soon as you leave a field. An edit can interrupt both connections, even when you change only one subscription.
 
 ## Trace a direction
 
-Select the greenhouse bridge and identify the site and office brokers by address and client ID. Inspect the subscription at the site, then follow the path to the office. Predict the output on paper by concatenating the three prefixes and the input. Check that the office subscription excludes the result.
+Under **Bridges**, find `garden`. Expand **Broker 1** and **Broker 2**. The first connects to port 18883 at the greenhouse and the second to 18884 at the office. Scroll to **Topics** in each panel. The greenhouse supplies `greenhouse/measurements`. The shift report originates at the office, so that is where the bridge subscribes to `reports/#`.
 
-Change the bridge prefix from `relay/` to `audit/`, apply the edit and reload. Read the [configuration endpoint](../docs/reference/README.md#banner) to check the stored value. Send a fresh measurement and look for `audit/site/office/greenhouse/measurements` on the second broker. Restore `relay/` and test both directions. If the editor shows an error, fetch the live definition before retrying. Keep this unauthenticated service private.
+Try admitting just the shift reports. In **Broker 2**, replace `reports/#` with `reports/shift` and press Tab. Open [the active configuration](http://127.0.0.1:18081/api/bridge/config) in a second tab. Search for `reports/shift` and wait for both connections to return. If the editor reports a save error, read the active value before trying again.
+
+Follow [Return a shift report](../docs/quickstart.md#3-return-a-shift-report). The message `checked` should still arrive at the greenhouse. Repeat the publication with `--topic reports/stock`. The reader should stay quiet. Restore `reports/#` in the office panel, press Tab and wait for reconnection. Send the stock report again. Now you should see `relay/office/site/reports/stock`.
+
+Changing a subscription decides which messages cross. To change the name at the destination, follow the [prefix exercise](../docs/operator-guide.md#2-apply-one-change) in the Operator’s Guide. It uses the configuration API. Reload the editor after a change made outside the browser.
 
 ## Build the editor
 
