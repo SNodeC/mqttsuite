@@ -1,27 +1,27 @@
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1/run/provider.sock",
+        "command": "codex",
+        "path": "case-04.1/run/provider.sock",
         "transport": "unix"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "owner": "codex-ui",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1/run/bridge.sock",
+        "path": "case-04.1/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -41,7 +41,7 @@
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/04.1",
+        "directory": "case-04.1",
         "instructions": "../../common/agent",
         "name": "04.1"
     }

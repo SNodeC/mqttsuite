@@ -83,7 +83,7 @@ function fields() {
     const open = Array.from(container.children, node => node.open);
     container.replaceChildren();
     const profile = section("Conversation and paths", open[0] ?? true);
-    field(profile, "root", "Private directory", "Setup creates this directory once. It contains run/, ui/ and, for new threads, profile/ and work/. Choose a fresh path for a different configuration.");
+    field(profile, "root", "Private directory", "Setup creates this directory beside deployment.json. Keep the full socket name within 107 bytes, including the location of mqtt-work. It contains run/, ui/ and, for new threads, profile/ and work/. Choose a fresh path for a different configuration.");
     field(profile, "existing", "Use an existing conversation", "Leave off to sign in to a new isolated profile. Setup sends one real model turn, then saves its ID.");
     if (c.existing) {
         field(profile, "thread", "Saved thread ID", "Right-click the row in CodexUI and choose Copy thread ID.");
@@ -143,16 +143,16 @@ function fields() {
     field(mqtt, "mqtts", "Use TLS for MQTT", "Independent of HTTPS and bridge encryption.");
     if (c.mqtts) {
         if (c.greenhouse) {
-            field(mqtt, "brokerConfig", "Private broker TLS configuration", "Absolute path. Set in-mqtts.tls.cert and in-mqtts.tls.cert-key for your test identity.");
+            field(mqtt, "brokerConfig", "Private broker TLS configuration", "Choose a file beside deployment.json. Set in-mqtts.tls.cert and in-mqtts.tls.cert-key for your test identity.");
         }
-        field(mqtt, "brokerCA", "Trusted broker CA file");
+        field(mqtt, "brokerCA", "Trusted broker CA file", "Put this file beside deployment.json. Run the MQTTCLI checks from mqtt-work.");
         field(mqtt, "sni", "Broker TLS server name");
     }
     field(mqtt, "credentials", "Private MQTTMCP config file (optional)", "Path only. Use a protected SNode.C file with session username and password. Keep credentials out of the generator.");
     field(mqtt, "client", "Client ID", "Keep unique per concurrent client. Leave empty for automatic selection.");
     field(mqtt, "keepAlive", "Keepalive (s)", "", [0, 65535]);
     field(mqtt, "qos", "Session QoS", "Default subscription QoS.", [0, 2]);
-    field(mqtt, "persistent", "Retain the MQTT session", "Requires a stable ID. Keep protocol and its .commissions companion together.");
+    field(mqtt, "persistent", "Retain the MQTT session", "Choose a stable client ID. New profiles store protocol beside work/. For an existing conversation with a relative setup directory, look for protocol- followed by the scenario key in its private workspace. Back up the file with its .commissions companion.");
     const topics = section(c.agent ? "Inputs and publication rights" : "Ordinary tools", open[3]);
     if (c.agent && !c.greenhouse) {
         for (const [index, source] of c.commissions.entries()) {
@@ -305,7 +305,7 @@ function showOutput() {
         byId(id).setAttribute("aria-pressed", String(tab === id));
     }
     if (recipe && tab === "order") {
-        el(target, "p", "Extract the ZIP. In each Bash terminal, start in the extracted folder containing bootstrap.sh and scenarios/" + c.number + "/. Run setup once.", "hint");
+        el(target, "p", "Choose Download ZIP. Extract the archive into a fresh private mqtt-work directory. Open START.txt beside bootstrap.sh. Start each Bash terminal in that folder. The scripts for this selection are under scenarios/" + c.number + "/. Run setup only when preparing the profile.", "hint");
         const action = (name, file, help) => {
             const item = el(target, "div", "", "action");
             const heading = el(item, "header");
@@ -315,7 +315,7 @@ function showOutput() {
             el(item, "pre", text);
             el(item, "p", help, "small");
         };
-        action("Setup terminal", "setup.sh", c.existing ? "Verify the existing ID and register mqtt in the chosen profile." : "Complete sign-in. Wait for the saved thread ID. Setup uses one real model turn.");
+        action("Setup terminal", "setup.sh", c.existing ? "Verify the existing ID and register mqtt in the chosen profile." : "Sign in to the private profile. Setup sends one request to the model. Wait until it saves the conversation ID.");
         for (const step of recipe.order) {
             action(step.terminal ? "Terminal " + step.terminal : "Back in setup", step.file, step.action + " " + step.wait);
         }
@@ -336,7 +336,7 @@ function showOutput() {
         };
         button(target, "Copy file", event => copy(event.currentTarget, code.textContent));
     } else if (recipe) {
-        el(target, "p", "Configuration checks passed. Verify the following on your machine after launch.", "hint");
+        el(target, "p", "The settings are consistent. Once the programs are running, follow these steps to check that a reading reaches the right conversation.", "hint");
         showChecks(target);
     }
 }
@@ -357,19 +357,27 @@ function showGuide() {
     target.replaceChildren();
     el(target, "div", "Bootstrap guide", "kicker");
     el(target, "h2", "Before you start");
-    el(target, "p", "Use a Linux desktop with Bash, Python 3.11+, jq and OpenSSL. Confirm the executable paths in Configuration. Agent mode needs an agent-enabled MQTTMCP. WebSocket links need matching frontend support.");
-    el(target, "p", c.greenhouse ? "Use MQTTCLI on PATH and start the private broker with terminal 1. Keep this simulation separate from real equipment." : "Connect to an existing MQTT broker.");
+    el(target, "p", "You can explore this page offline. To run the example, use a Linux desktop with Bash, Python 3.11 or later, jq and OpenSSL. Choose Generate scripts and open Conversation and paths. Check the program locations and choose a private directory. Return to Guide when you are ready.");
+    el(target, "p", c.greenhouse ? "For the greenhouse, check that your shell can find MQTTCLI. Terminal 1 starts a private broker. Keep it separate from real equipment." : "Have a test broker running at the address under Generate scripts before starting the programs.");
+    el(target, "p", "Under Generate scripts, choose Files. Open " + c.directory + "/deployment.json in the file selector. Read the bridge entry to find who starts it. Look under setup for the private directory that will hold the conversation ID.");
+    if (c.agent) {
+        el(target, "p", "Open " + c.directory + "/agent.json next. Compare the incoming filters with the publication grants in the deployment. After setup, open run/agent.json in the private directory to check the conversation ID against thread-id.");
+    }
     if (c.number === "11") {
         el(target, "p", "The session client needs the Python websockets package with its sync API. It resumes the saved thread without a new prompt.");
     }
     if (c.http && !c.https) {
         el(target, "p", "Install snodec-mcp-client for the HTTP status check.");
     }
+    if (c.agent) {
+        el(target, "p", "Use an agent-enabled MQTTMCP. Check that mqttmcp mcp --help lists --agent-config.");
+    }
+    el(target, "p", "If you choose a WebSocket connection, check that the programs at both ends support it.");
     el(target, "h3", "1 · Prepare the conversation");
-    el(target, "p", c.existing ? "Use the dedicated signed-in profile. The script checks the saved conversation and workspace, then adds mqtt. Existing instructions are preserved." : "Download and extract the scripts. The launcher reads deployment.json. Add --verbose to a terminal script to inspect its launch, or --dry-run to preview without starting it. Setup creates a private profile, signs in, saves the new conversation ID and registers mqtt. The first turn runs before the registration. You can use --device-auth for device login.");
-    el(target, "p", "Never repeat an uncertain thread creation. Inspect creation/id and the saved thread before continuing.", "hint warn");
+    el(target, "p", c.existing ? "Use the dedicated signed-in profile. The script checks the saved conversation and workspace, then adds mqtt. Existing instructions are preserved." : "In Startup scripts, choose Download ZIP. Extract it and open START.txt. Run the setup command from the folder containing that file. Setup creates a private profile, asks you to sign in and sends the opening message. It saves the conversation ID before registering the MQTT tools. For device login, add --device-auth to the setup command.");
+    el(target, "p", "If setup stops partway through, look for creation/id in your private directory. Check whether the conversation already exists before trying again.", "hint warn");
     el(target, "h3", "2 · Start the terminals");
-    el(target, "p", "Use the startup order alongside this guide. Keep each terminal open. " + recipe.selection);
+    el(target, "p", "Open Startup order under Startup scripts. For each numbered step, open another terminal in the extracted folder. Leave it running while you start the next program. Add --dry-run for a preview or --verbose to see the launch details. " + recipe.selection);
     el(target, "h3", "3 · Verify and use the thread");
     showChecks(target);
     for (const [file, text] of Object.entries(recipe.texts)) {
@@ -388,7 +396,7 @@ function refresh() {
     byId("title").textContent = c.title + " · " + byId("application").selectedOptions[0].textContent;
     byId("terminals").textContent = recipe.steps.length + (recipe.steps.length === 1 ? " runtime terminal" : " runtime terminals");
     byId("description").textContent = describe(recipe);
-    byId("modeNote").textContent = c.owner === "mqtt" ? "Agent only. MQTTMCP needs its agent to launch the bridge." : c.agent ? "MQTTMCP submits readings. Claim control in CodexUI to answer prompts." : "You control the conversation. Codex uses MQTT tools on request.";
+    byId("modeNote").textContent = c.owner === "mqtt" ? "In this arrangement MQTTMCP starts the bridge. Leave MQTTMCP running when you close CodexUI." : c.agent ? "MQTTMCP can send readings to the conversation. To answer a prompt, choose Claim control in CodexUI." : "Open the conversation in CodexUI and ask Codex to read a message with the MQTT tools.";
     const errors = problems(c);
     byId("preset").options[0].textContent = variant ? "Default · local" : (c.frontend !== "unix" || c.provider !== "unix" || c.https || c.mqtts ? "Custom links" : "Default · local");
     for (const field of container.querySelectorAll("input:invalid")) {
@@ -462,7 +470,7 @@ function choose(id, preset = "", application = "") {
 }
 byId("download").onclick = () => {
     if (recipe) {
-        const start = ["MQTTMCP " + c.key.replace(/^0/, ""), describe(recipe), "", "Run from the extracted directory in separate Bash terminals.", "bash scenarios/" + c.directory + "/setup.sh"];
+        const start = ["MQTTMCP " + c.key.replace(/^0/, ""), describe(recipe), "", "Extract into a private mqtt-work directory. Run from there in separate Bash terminals.", "bash scenarios/" + c.directory + "/setup.sh"];
         for (const step of recipe.order) {
             start.push("bash scenarios/" + c.directory + "/" + step.file, step.wait);
         }

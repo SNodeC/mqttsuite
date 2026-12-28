@@ -24,7 +24,6 @@ const presets = {
     "06.1": [...frontends.slice(1), "https"],
     "08.1": ["provider4", "provider6"]
 };
-const build = "/home/voc/projects/snodec/build/codex";
 const defaultSource = {
     source: 7,
     namespace: "mqttmcp",
@@ -57,12 +56,12 @@ function defaults(id, variant = "", application = "") {
         id,
         key,
         directory,
-        root: build + "/mqttsuite/operator/" + key,
-        codex: "/usr/lib/chatgpt/resources/codex",
-        broker: build + "/mqttsuite/agent-v4/mqttbroker/mqttbroker",
-        mqttmcp: build + "/mqttsuite/agent-v4/mqttmcp/mqttmcp",
-        bridge: build + "/AISuite/agent-v4/sdk/bin/codex-bridge",
-        ui: build + "/CodexUI/agent-v4/codex-ui",
+        root: "case-" + key,
+        codex: "codex",
+        broker: "mqttbroker",
+        mqttmcp: "mqttmcp",
+        bridge: "codex-bridge",
+        ui: "codex-ui",
         existing: false,
         thread: "",
         profile: "",
@@ -77,7 +76,7 @@ function defaults(id, variant = "", application = "") {
         host: "127.0.0.1",
         port: 1883,
         mqtts: false,
-        brokerCA: "/etc/ssl/certs/ca-certificates.crt",
+        brokerCA: "broker-ca.pem",
         sni: "localhost",
         credentials: "",
         client: agent && !topology.http ? "" : "mm-" + key,
@@ -186,12 +185,12 @@ function problems(c) {
     }
     if (c.existing) {
         paths.push(c.profile, c.work);
-        if (!/^[a-zA-Z0-9_-]+$/.test(c.thread) || c.thread === "new" || /\/\.codex\/?$/.test(c.profile)) {
+        if (!/^[a-zA-Z0-9_-]+$/.test(c.thread) || c.thread === "new" || /(^|\/)\.codex\/?$/.test(c.profile)) {
             errors.push("Supply a saved thread ID and a dedicated Codex profile.");
         }
     }
-    if (paths.some(p => !/^\/[a-zA-Z0-9_.\/-]+$/.test(p) || p.split("/").includes(".."))) {
-        errors.push("Use absolute paths with letters, digits, dot, slash, underscore or hyphen. Nested --exec commands need single-word paths.");
+    if (paths.some(p => !/^(?!-)[a-zA-Z0-9_.\/-]+$/.test(p) || p.split("/").includes(".."))) {
+        errors.push("Use paths relative to deployment.json or full paths with letters, digits, dot, slash, underscore or hyphen. Nested --exec commands need single-word paths.");
     }
     if (size(c.root + "/run/provider.sock") > 107 && (c.provider === "unix" && c.external || c.frontend === "unix" && (c.agent || c.owner !== "ui"))) {
         errors.push("Shorten the private directory to fit the 107-byte Unix socket limit.");
@@ -338,7 +337,9 @@ function makeRecipe(c) {
     }
     if (c.persistent) {
         session["retain-session"] = true;
-        session["session-store"] = c.root + "/protocol";
+        // Native session files resolve in the workspace selected by env.bash.
+        const store = c.existing ? "protocol-" + c.key : "../protocol";
+        session["session-store"] = c.root.startsWith("/") ? c.root + "/protocol" : store;
     }
     const mcp = {
         "ack-timeout-ms": c.ackTimeout, "max-messages": c.maxMessages, "max-bytes": c.inboxBytes,
@@ -512,18 +513,19 @@ function figure({
 
 function checkGuide(c) {
     const input = c.agent ? c.commissions[0].filter : c.topic;
-    const rows = ["In CodexUI, right-click the conversation and choose Copy thread ID. Compare it with check.sh before sending input.", "Check mqtt_status and mqtt_subscriptions on the same server. Confirm the broker is connected and " + input + " has active coverage."];
+    const rows = ["In the CodexUI sidebar, right-click the conversation and choose Copy thread ID. Compare it with the ID from check.sh. Open the matching row.", "On that server, use mqtt_status to check the broker connection. In mqtt_subscriptions, check that " + input + " is active."];
     if (c.agent) {
-        rows.push("Confirm agent.conversation matches the saved ID and controller, providerReady and bindingReady are true. A ready file alone covers only the binding.");
+        rows.push("In the agent section, match conversation to the saved ID. Look for controller, providerReady and bindingReady to be true. The ready file alone cannot confirm the subscription.");
         if (!c.http) {
             rows.push("Let the app-server launch its child. Each child has its own subscriptions. Several sessions on the same filter can each handle a publication.");
         }
         if (c.greenhouse) {
-            rows.push("Keep the demo disconnected from equipment. Existing conversations keep their own instructions. Verify them before publishing. Start the monitor in terminal 4. In the setup shell run one reading at a time, waiting for each turn and checking all five requests.");
+            rows.push("Keep equipment disconnected. If you reused a conversation, review its instructions first. In the setup terminal, send one reading at a time. Wait for an explanation and four requests before continuing.");
             for (const step of garden.checks) {
                 let text = step.replaceAll("--port 18883", "--port " + c.port);
                 if (c.mqtts) {
-const trust = "tls \\\n    --ca-cert " + c.brokerCA + " \\\n    --sni " + c.sni + " \\\n";
+                    const ca = c.brokerCA.startsWith("/") ? c.brokerCA : "scenarios/" + c.directory + "/" + c.brokerCA;
+                    const trust = "tls \\\n    --ca-cert " + ca + " \\\n    --sni " + c.sni + " \\\n";
                     text = text.replace("in-mqtt ", "in-mqtts ").replace(/^( +)session /m, (line, indent) => indent + trust.replaceAll("\n", "\n" + indent) + "session ");
                 }
                 rows.push(text);
@@ -543,6 +545,6 @@ const trust = "tls \\\n    --ca-cert " + c.brokerCA + " \\\n    --sni " + c.sni 
     } else {
         rows.push("Publish 705 kPa to " + input + " without retain. In CodexUI send “Use mqtt_peek with filter " + input + ". Report the topic, value and unit.” A publication alone starts no ordinary turn.");
     }
-    rows.push("If needed, choose Reload on the same row. Stop terminals in reverse order. To restart, keep the profile and run only the numbered scripts in order.");
+    rows.push("If the conversation does not update, choose Reload on its row. Stop the programs in reverse order. Keep the profile. Next time, skip setup and run the numbered scripts in order.");
     return rows;
 }

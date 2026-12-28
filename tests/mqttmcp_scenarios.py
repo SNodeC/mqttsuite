@@ -51,7 +51,9 @@ class StartupScripts(unittest.TestCase):
                         self.assertEqual(bundle.read(name), file.read_bytes())
                         if file.suffix == ".sh":
                             self.assertTrue(bundle.getinfo(name).external_attr >> 16 & 0o111)
-            for name in ("bootstrap.sh", "deployment.jq", "deployment.schema.json"):
+            for name in ("bootstrap.sh", "deployment.jq", "deployment.schema.json", "deployment.json",
+                         "deployment.controller.json", "deployment.codexui.json", "deployment.local.json",
+                         "deployment.distributed.json"):
                 self.assertEqual(bundle.read(name), (SCENARIOS.parent / name).read_bytes())
 
     def test_greenhouse_quickstart(self):
@@ -81,7 +83,16 @@ const unit = defaults("09.1");
 const tomato = defaults("09.1", "", "greenhouse");
 assert.notEqual(unit.key, tomato.key);
 assert.notEqual(unit.root, tomato.root);
+assert.equal(tomato.root, "case");
+assert.ok(!unit.root.startsWith("/"));
+assert.ok(problems({...tomato,root:"../escape"}).length);
+assert.ok(problems({...tomato,root:""}).length);
 assert.equal(unit.output, "test/out/#");
+const persistent = {...tomato, persistent: true};
+const saved = config => JSON.parse(makeRecipe(config).files[config.directory + "/deployment.json"]).mqttmcp.session;
+assert.equal(saved(persistent)["session-store"], "../protocol");
+assert.equal(saved({...persistent,existing:true})["session-store"], "protocol-" + tomato.key);
+assert.equal(saved({...persistent,root:"/case"})["session-store"], "/case/protocol");
 assert.deepEqual(problems(tomato), []);
 const simulation = makeRecipe(tomato);
 assert.deepEqual(simulation.order.map(step => step.file),
@@ -95,6 +106,7 @@ tomato.brokerConfig = "/private/broker.conf";
 assert.deepEqual(problems(tomato), []);
 const tls = checkGuide(tomato).filter(row => row.includes("mqttcli "));
 assert.equal(tls.length, 2);
+assert.ok(tls.every(command => command.includes("scenarios/" + tomato.directory + "/broker-ca.pem")));
 console.log(JSON.stringify({files:simulation.files, tls}));
 """
         result = json.loads(subprocess.check_output(["node"], input=program + checks, text=True))

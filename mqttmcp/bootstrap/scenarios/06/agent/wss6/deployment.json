@@ -1,9 +1,9 @@
 {
     "app-server": {
-        "command": "/usr/lib/chatgpt/resources/codex"
+        "command": "codex"
     },
     "bridge": {
-        "command": "/home/voc/projects/snodec/build/codex/AISuite/agent-v4/sdk/bin/codex-bridge",
+        "command": "codex-bridge",
         "endpoint": "/codex",
         "family": "ipv6",
         "port": 4600,
@@ -11,17 +11,17 @@
         "transport": "ws"
     },
     "codex-ui": {
-        "command": "/home/voc/projects/snodec/build/codex/CodexUI/agent-v4/codex-ui"
+        "command": "codex-ui"
     },
     "mqttbroker": {
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttbroker/mqttbroker",
+        "command": "mqttbroker",
         "host": "127.0.0.1",
         "port": 1883,
         "security": "legacy"
     },
     "mqttmcp": {
         "agent": "agent.json",
-        "command": "/home/voc/projects/snodec/build/codex/mqttsuite/agent-v4/mqttmcp/mqttmcp",
+        "command": "mqttmcp",
         "mcp": {
             "ack-timeout-ms": 10000,
             "allow-publish": "test/out/#",
@@ -41,7 +41,7 @@
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/06.1-wss6",
+        "directory": "case-06.1-wss6",
         "instructions": "../../../common/agent",
         "name": "06.1-wss6"
     }

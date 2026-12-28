@@ -150,14 +150,14 @@ def paper(sections, output):
     line(
         margin,
         91,
-        "Choose who starts the bridge and the app-server, then select a mode to open its instructions.",
+        "For a first visit, select Tomato greenhouse under 9.1 applications below the table.",
         10.8,
         muted,
     )
     line(
         margin,
         108,
-        "Each section includes setup, runtime terminals, the exact commands and how to verify the result.",
+        "To try another arrangement, find who starts the programs and choose Agent or Tools.",
         10.4,
         muted,
     )
@@ -219,8 +219,8 @@ def paper(sections, output):
         [
             "The number after the slash is the page. Select Index in any footer to return here.",
             "In .1 the agent handles observations. In .2 you request a tool call in CodexUI.",
-            "Only the agent can launch a bridge, so chapters 9 to 11 have one mode.",
-            "Extract the guide ZIP or use the canonical checkout. Run one setup and keep the saved thread.",
+            "In chapters 9 to 11 MQTTMCP needs its agent to start the bridge.",
+            "Open the extracted guide ZIP or mqttmcp/bootstrap in the checkout. Keep the saved conversation.",
             "Setup signs in to an isolated Codex profile and sends one real model turn.",
         ]
     ):

@@ -24,8 +24,7 @@ def connection($role; $definitions):
         if has("security") or has("host") or has("port") or has("family") or has("channel") then
             error("\($role) uses \(.transport) and has no network settings")
         elif .transport == "unix" then
-            .path |= required_string("Unix socket path")
-            | if .path | startswith("/") then . else error("Expected an absolute Unix socket path") end
+            .path |= (required_string("Unix socket path") | local_path)
         else . end
     else
         {security: $definitions.security.default} + .
