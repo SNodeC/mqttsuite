@@ -1301,7 +1301,6 @@ CLANG_OPTIONS          = -std=c++20
 # generated with the -Duse_libclang=ON option for CMake.
 
 CLANG_DATABASE_PATH    =
-#/home/voc/projects/snodec/build/Desktop_CLANG_default-Debug/compile_commands.json
 
 #---------------------------------------------------------------------------
 # Configuration options related to the alphabetical class index
