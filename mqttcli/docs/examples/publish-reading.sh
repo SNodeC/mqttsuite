@@ -18,7 +18,7 @@ reading=$(jq -ces '
 ' "$sample")
 
 timeout 10s mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
