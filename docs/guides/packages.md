@@ -42,10 +42,12 @@ The two OpenWrt target sets include `aarch64_cortex-a53`, `aarch64_generic`, `ar
 
 ## Verify the key on native Linux
 
-Read `/etc/os-release`. Install `curl`, CA certificates and GnuPG from the OS first, for example `sudo apt-get install curl ca-certificates gnupg` or `sudo dnf install curl ca-certificates gnupg2`. Use Bash in an empty working directory. Compare the fingerprint with the one approved for your deployment through a trusted channel. Stop on mismatch, even when the file downloads successfully. These commands apply to both APT and RPM.
+Read `os-release` in the system configuration directory (`etc`). At the prompt below enter that directory’s full name on this host. Check that it belongs to the system before using it with administrator privileges. Install `curl`, CA certificates and GnuPG from the OS first, for example `sudo apt-get install curl ca-certificates gnupg` or `sudo dnf install curl ca-certificates gnupg2`. Use Bash in a private `mqtt-work` folder. Compare the fingerprint with the one approved for your deployment through a trusted channel. Stop on mismatch, even when the file downloads successfully. These commands apply to both APT and RPM.
 
 ```bash
 set -e
+read -r -p 'System configuration directory: ' sysconf
+test -f "$sysconf/os-release"
 base=https://raw.githubusercontent.com/SNodeC/Packages/feed
 curl -fsSL "$base/keys/packages-gpg.asc" -o snodec.asc
 gpg --show-keys --with-fingerprint snodec.asc
@@ -64,10 +66,10 @@ Set both variables from the table. On Raspberry Pi OS use `raspberrypios` even i
 distribution=debian
 codename=trixie
 dpkg --print-architecture
-sudo install -Dm644 snodec.asc /etc/apt/keyrings/snodec.asc
-printf 'deb [signed-by=/etc/apt/keyrings/snodec.asc] %s/apt/%s %s main\n' \
-    "$base" "$distribution" "$codename" |
-    sudo tee /etc/apt/sources.list.d/snodec.list
+sudo install -Dm644 snodec.asc "$sysconf/apt/keyrings/snodec.asc"
+printf 'deb [signed-by=%s/apt/keyrings/snodec.asc] %s/apt/%s %s main\n' \
+    "$sysconf" "$base" "$distribution" "$codename" |
+    sudo tee "$sysconf/apt/sources.list.d/snodec.list"
 sudo apt-get update
 apt-cache policy mqttsuite-broker mqttsuite-cli snodec
 sudo apt-get -s install mqttsuite-broker mqttsuite-cli
@@ -85,16 +87,16 @@ Select the major release directory explicitly. Check both the repository signatu
 distribution=fedora
 release=44
 arch=$(rpm --eval '%{_arch}')
-sudo install -Dm644 snodec.asc /etc/pki/rpm-gpg/RPM-GPG-KEY-snodec
-sudo rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-snodec
-sudo tee /etc/yum.repos.d/snodec.repo <<EOF
+sudo install -Dm644 snodec.asc "$sysconf/pki/rpm-gpg/RPM-GPG-KEY-snodec"
+sudo rpm --import "$sysconf/pki/rpm-gpg/RPM-GPG-KEY-snodec"
+sudo tee "$sysconf/yum.repos.d/snodec.repo" <<EOF
 [snodec]
 name=SNode.C
 baseurl=$base/rpm/$distribution/$release/$arch
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1
-gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-snodec
+gpgkey=file://$sysconf/pki/rpm-gpg/RPM-GPG-KEY-snodec
 EOF
 sudo dnf --refresh info mqttsuite-broker mqttsuite-cli
 sudo dnf install mqttsuite-broker mqttsuite-cli
@@ -103,9 +105,17 @@ rpm -q mqttsuite-broker mqttsuite-cli
 
 ## OpenWrt
 
-Use a device administration shell, with working HTTPS, a correct clock, free overlay space and a configuration backup. Check `ubus call system board` and `df -h /overlay`. Use only one block. The example architecture for opkg must appear in its output with the appropriate priority. Verify the approved public key checksum before trusting its contents. Add each feed once. Inspect existing entries before repeating registration.
+Use a device administration shell, with working HTTPS, a correct clock, free overlay space and a configuration backup. Check `ubus call system board` and `df -h` to inspect available overlay space. Use only one block. The example architecture for opkg must appear in its output with the appropriate priority. Verify the approved public key checksum before trusting its contents. Add each feed once. Inspect existing entries before repeating registration.
 
 Obtain the SHA-256 digest of the correct public key through an independent trusted channel. Enter it as 64 lower-case hexadecimal digits. Run each step interactively. Stop if the comparison fails. Use the usign key for opkg and the apk key for apk.
+
+Start in a private `mqtt-work` folder on the test device. Set `sysconf` to the system configuration directory (`etc`) on this device. Check the directory before proceeding. Run only the section for your package manager.
+
+```sh
+printf 'System configuration directory: '
+read -r sysconf
+test -f "$sysconf/openwrt_release"
+```
 
 ### 24.10 with opkg
 
@@ -114,15 +124,15 @@ set -e
 opkg print-architecture
 arch=aarch64_cortex-a53
 base=https://raw.githubusercontent.com/SNodeC/Packages/feed
-wget -O /tmp/snodec.pub "$base/keys/openwrt-usign.pub"
+wget -O snodec.pub "$base/keys/openwrt-usign.pub"
 printf 'Approved SHA-256 for this public key: '
 read -r trusted
 test "${#trusted}" -eq 64
-test "$(sha256sum /tmp/snodec.pub | cut -d ' ' -f 1)" = "$trusted"
-keyid=$(usign -F -p /tmp/snodec.pub)
+test "$(sha256sum snodec.pub | cut -d ' ' -f 1)" = "$trusted"
+keyid=$(usign -F -p snodec.pub)
 test -n "$keyid"
-cp /tmp/snodec.pub "/etc/opkg/keys/$keyid"
-printf 'src snodec %s/openwrt/24.10/%s\n' "$base" "$arch" >> /etc/opkg/customfeeds.conf
+cp snodec.pub "$sysconf/opkg/keys/$keyid"
+printf 'src snodec %s/openwrt/24.10/%s\n' "$base" "$arch" >> "$sysconf/opkg/customfeeds.conf"
 opkg update
 opkg info mqttsuite-cli
 opkg install mqttsuite-broker mqttsuite-cli
@@ -135,13 +145,13 @@ opkg list-installed | grep mqttsuite
 set -e
 arch=$(apk --print-arch)
 base=https://raw.githubusercontent.com/SNodeC/Packages/feed
-wget -O /tmp/snodec.pub "$base/keys/openwrt-apk.pub"
+wget -O snodec.pub "$base/keys/openwrt-apk.pub"
 printf 'Approved SHA-256 for this public key: '
 read -r trusted
 test "${#trusted}" -eq 64
-test "$(sha256sum /tmp/snodec.pub | cut -d ' ' -f 1)" = "$trusted"
-cp /tmp/snodec.pub /etc/apk/keys/snodec.pub
-printf '%s/openwrt/25.12/%s/packages.adb\n' "$base" "$arch" > /etc/apk/repositories.d/snodec.list
+test "$(sha256sum snodec.pub | cut -d ' ' -f 1)" = "$trusted"
+cp snodec.pub "$sysconf/apk/keys/snodec.pub"
+printf '%s/openwrt/25.12/%s/packages.adb\n' "$base" "$arch" > "$sysconf/apk/repositories.d/snodec.list"
 apk update
 apk policy mqttsuite-cli
 apk add mqttsuite-broker mqttsuite-cli

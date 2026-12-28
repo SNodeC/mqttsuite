@@ -32,7 +32,9 @@ Each application owns its four Markdown manuscripts, examples and original SVGs.
 
 ```bash
 set -e
-output=$(mktemp -d)
+umask 077
+mkdir -p ../mqtt-work
+output=$(mktemp -d "$PWD/../mqtt-work/guides.XXXXXXXX")
 for application in mqttbroker mqttcli mqttintegrator mqttbridge mqttstore mqttmcp; do
     ./docs/build.sh "$application" "$output/$application"
     for guide in quickstart user-guide operator-guide system-guide; do

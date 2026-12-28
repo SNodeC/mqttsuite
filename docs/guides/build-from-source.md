@@ -33,8 +33,9 @@ The dependency range in [the package definition](../../ci/packages.json) is SNod
 
 ```bash
 set -e
-workspace=$HOME/projects/mqtt-lab
-mkdir -p "$workspace"
+umask 077
+workspace="$PWD/mqtt-work"
+mkdir "$workspace"
 cd "$workspace"
 git clone --recurse-submodules https://github.com/SNodeC/snode.c.git
 git clone --recurse-submodules https://github.com/SNodeC/mqttsuite.git
@@ -126,7 +127,7 @@ Build MQTTSuite packages with an official OpenWrt SDK matching the device's rele
 
 ### Prepare the SDK
 
-Use the [OpenWrt release directory](https://downloads.openwrt.org/releases/) for the firmware release and the target/subtarget from `ubus call system board`. Under `targets/<target>/<subtarget>/` download the matching Linux SDK tarball, `sha256sums` and `sha256sums.asc`. With the trusted OpenWrt release key already imported, run `gpg --verify sha256sums.asc sha256sums` and `sha256sum --ignore-missing -c sha256sums`. Require an OK result for the SDK itself. Install host tools including make, GCC, g++, file, patch, rsync, gawk, gettext, zstd, unzip, patchelf, Python 3 and ncurses development headers. Extract the verified archive with `tar -xf` followed by its filename and enter the extracted directory as a regular user.
+Use the [OpenWrt release directory](https://downloads.openwrt.org/releases/) for the firmware release and the target/subtarget from `ubus call system board`. Under `targets/<target>/<subtarget>/` download the matching Linux SDK tarball, `sha256sums` and `sha256sums.asc`. With the trusted OpenWrt release key already imported, run `gpg --verify sha256sums.asc sha256sums` and `sha256sum --ignore-missing -c sha256sums`. Require an OK result for the SDK itself. Install host tools including make, GCC, g++, file, patch, rsync, gawk, gettext, zstd, unzip, patchelf, Python 3 and ncurses development headers. As a regular user, work in `mqtt-work`. Extract the verified archive there with `tar -xf` followed by its filename.
 
 The recipes are included in the upstream checkouts. Clone whichever checkout you do not already have:
 
@@ -137,14 +138,14 @@ git clone --recurse-submodules https://github.com/SNodeC/mqttsuite.git
 
 ### Link the recipes into the SDK
 
-Run the following inside the extracted SDK. Replace `/path/to/snode.c` and `/path/to/mqttsuite` with the absolute paths of your checkouts:
+Enter the extracted SDK directory containing `scripts/feeds` alongside `snode.c` and `mqttsuite`. The following commands locate the sibling checkouts.
 
 ```text
 ./scripts/feeds update base packages
 ./scripts/feeds install nlohmannjson libopenssl libmagic bluez-libs libmariadb c-ares pcre2
 mkdir -p package/local
-export SNODEC_SOURCE_DIR=/path/to/snode.c
-export MQTTSUITE_SOURCE_DIR=/path/to/mqttsuite
+export SNODEC_SOURCE_DIR="$(realpath ../snode.c)"
+export MQTTSUITE_SOURCE_DIR="$(realpath ../mqttsuite)"
 export SNODEC_PACKAGE_VERSION=$(cat "$SNODEC_SOURCE_DIR/VERSION")
 export MQTTSUITE_PACKAGE_VERSION=$(cat "$MQTTSUITE_SOURCE_DIR/VERSION")
 ln -s "$SNODEC_SOURCE_DIR/ci/openwrt" package/local/snode.c
@@ -153,7 +154,7 @@ ln -s "$MQTTSUITE_SOURCE_DIR/ci/openwrt" package/local/mqttsuite
 
 The symlinks use the recipes from your current checkouts and reflect recipe changes automatically. Keep the checkouts at those locations while using the SDK.
 
-The recipes build from local source checkouts. Check out compatible release tags with their submodules, then export `SNODEC_SOURCE_DIR=/path/to/snode.c` and `MQTTSUITE_SOURCE_DIR=/path/to/mqttsuite`. Set `SNODEC_PACKAGE_VERSION` and `MQTTSUITE_PACKAGE_VERSION` from the respective `VERSION` files, and pass numeric package releases as needed. Record the source commits, recipe commits and versions to reproduce the build; no source archive is downloaded.
+Choose compatible source revisions with their submodules. Record their commit IDs, the package versions read above and any numeric package releases you supply so that you can reproduce the build.
 
 ### Select and compile MQTTSuite
 
@@ -242,7 +243,7 @@ For plugin layout, ABI naming and RPATH handling, see [OpenWrt packaging interna
 
 On the matching router firmware, install the desired APKs with their dependencies (`apk add --allow-untrusted ./<package>.apk` for these unsigned local builds). Supply all referenced local SNode.C packages or a local feed; installing a single meta-package alone cannot discover unpublished packages.
 
-The three existing services (`mqttbroker`, `mqttintegrator`, `mqttbridge`) run in the foreground under procd and send logs to logd. They load SNode.C's existing `/etc/snode.c/<application>.conf` configuration files. The recipe preserves `/etc/snode.c/` across upgrades. The bridge service starts only once `/etc/snode.c/mqttbridge.conf` exists; configure its `bridge.definition` with a valid bridge JSON file. Its packaged web assets are supplied through `bridge --html-dir /usr/var/www/mqttsuite/mqttbridge`. No site-specific remote brokers are built into the service.
+On the target, procd runs `mqttbroker`, `mqttintegrator` and `mqttbridge` in the foreground and sends their logs to logd. In the system configuration directory, each service reads `snode.c/<application>.conf`. The recipe preserves `snode.c` across upgrades. The bridge starts only when `snode.c/mqttbridge.conf` exists. Set `bridge.definition` to a valid bridge JSON file. The init script points `bridge --html-dir` at `usr/var/www/mqttsuite/mqttbridge` relative to the target filesystem root. You supply the remote brokers in the definition.
 
 MQTTStore and the CLI are independent executable packages. Configure database credentials/storage projections and MQTT endpoints before running MQTTStore. TLS endpoints need suitable certificates, keys and trust settings.
 
