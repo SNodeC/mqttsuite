@@ -54,20 +54,25 @@ You will leave a second MQTT client listening throughout the exercise. Its outpu
 
 ## 3. Prepare the desktop
 
-Use five Bash terminals. One is for setup, checks and sensor input. The others keep the broker, gateway, CodexUI and independent subscriber in the foreground. Start in the MQTTSuite checkout. The following example uses the desktop builds on the development machine.
+**Where to begin.** Give this exercise a private folder called `mqtt-work`. Keep it outside the checkout because setup will put credentials and a saved conversation there. If you have the complete Bootstrap ZIP, extract it into a new private `mqtt-work` folder. With a checkout, open Bash in the top-level MQTTSuite directory and run this block once.
 
 ```bash
-cd /home/voc/projects/snodec/mqttsuite/mqttmcp/bootstrap
-build=/home/voc/projects/snodec/build/codex
-export PATH="$build/mqttsuite/agent-v4/mqttbroker:$PATH"
-export PATH="$build/mqttsuite/agent-v4/mqttmcp:$PATH"
-export PATH="$build/AISuite/agent-v4/sdk/bin:$PATH"
-export PATH="$build/CodexUI/agent-v4:/usr/lib/chatgpt/resources:$PATH"
+umask 077
+mkdir -m 700 ../mqtt-work &&
+    cp -R mqttmcp/bootstrap/. ../mqtt-work/
 ```
 
-Open the other four terminals from this environment, or give them the same working directory and PATH. If you have matching installed programs, use their locations. You need an agent-enabled MQTTMCP, the AISuite 4 bridge with shared control, Codex and a graphical desktop. The [Operator’s Guide](operator-guide.md) covers building them.
+Open `mqtt-work` in your file manager. You should see `bootstrap.sh`, `greenhouse` and `scenarios` together. If the name is taken by another exercise, choose a fresh folder and use that name throughout. On a restart, reopen your working copy and leave the saved files in place.
 
-**Setup terminal.** Check the selected programs and local endpoints. Use Python 3.11 or later. A different MQTTMCP earlier on your PATH may have ordinary tools only.
+The interactive creator is optional. To explore the arrangement, open `MQTTMCP-bootstrap.html` beside `bootstrap.sh` in the complete ZIP or in `mqttmcp/docs/bootstrap/` in the checkout. Choose **9** under **Startup topology**, then **Tomato greenhouse** under **Application example**. If you generate your own ZIP there, use its `START.txt` for the commands that match your settings. Return to chapter 9 here for the story behind the readings.
+
+Open a Bash terminal in the folder containing `bootstrap.sh`. Call this the **setup terminal**. You will come back to this same shell to send each reading. Four other terminals will stay open so you can watch the broker, the gateway, the graphical client and an independent MQTT subscriber at the same time.
+
+On a Linux desktop, give the other four terminals the same working directory and PATH. Use an agent-enabled MQTTMCP and the AISuite 4 bridge with shared control. The [Operator’s Guide](operator-guide.md) explains how to install the programs. The test below also checks for Codex CLI, CodexUI and the tools you need to watch the messages.
+
+### Check the programs and private directory
+
+**Setup terminal.** Open `greenhouse/deployment.json`. Find `setup.directory` and `bridge.path`. The first names `case` beside this file. The second names `case/run/bridge.sock` from the same starting point. Leave both entries as supplied. The following checks locate the programs and tell you whether another process is already using either port or the socket.
 
 ```bash
 command -v mqttbroker mqttcli mqttmcp codex codex-bridge codex-ui
@@ -76,18 +81,24 @@ python3 --version
 mqttmcp mcp --help | grep -F -- --agent-config
 codex-bridge --help=expanded | grep shared-control
 site=greenhouse/deployment.json
-private=$(jq -r .setup.directory "$site")
+private="$PWD/greenhouse/case"
 printf 'Private files in %s\n' "$private"
 test ! -e "$private" || echo 'Inspect the existing setup first'
 ss -H -ltn 'sport = :18883 or sport = :13337'
 ss -H -lx | grep -F -- "$private/run/bridge.sock"
 ```
 
-For a fresh run expect no listeners or private directory. The socket search will then print nothing. Resolve any unknown listener first. If you have a saved profile, read chapter 12 first. You can leave a broker on the usual port 1883 alone.
+On Linux the full socket name, including the location of `mqtt-work`, must fit in 107 bytes. Check with `printf %s "$private/run/bridge.sock" | wc -c`. If necessary, choose a shorter location before setup.
+
+Each program should have a path. Check for Python 3.11 or later, the `--agent-config` option and support for shared control. If a program is missing or comes from an unexpected directory, correct PATH before opening the other terminals.
+
+For a new installation, the last two searches should print nothing. Any match means a program may already be using a port or the socket. Find out which one before continuing. Port 1883 belongs to a different installation and can stay in use. If the private directory already exists, read chapter 12 before you run setup.
 
 ## 4. Read the deployment file
 
-This is the **Greenhouse** example of Bootstrap scenario **9.1**. The launcher reads `greenhouse/deployment.json`. Use the supplied file beside its instructions and native settings.
+Keep `greenhouse/deployment.json` open. Find `greenhouse-agent` and port `18883`. These identify **Tomato greenhouse** in Bootstrap 9.1. Leave the file beside its instructions and configuration files.
+
+`setup.instructions` is a dot because the launcher looks for the instructions in this folder.
 
 ```json
 {
@@ -96,7 +107,7 @@ This is the **Greenhouse** example of Bootstrap scenario **9.1**. The launcher r
     },
     "bridge": {
         "owner": "mqttmcp",
-        "path": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse/run/bridge.sock",
+        "path": "case/run/bridge.sock",
         "transport": "unix"
     },
     "codex-ui": {},
@@ -126,18 +137,43 @@ This is the **Greenhouse** example of Bootstrap scenario **9.1**. The launcher r
     },
     "setup": {
         "approve": true,
-        "directory": "/home/voc/projects/snodec/build/codex/mqttsuite/operator/greenhouse",
+        "directory": "case",
         "instructions": ".",
         "name": "Greenhouse"
     }
 }
 ```
 
-`setup` names the conversation and the private directory. The dot means that instructions live beside this file. On a different machine choose a writable private location and change `bridge.path` to match. Keep the Unix socket path below 108 bytes on Linux.
+On this desktop MQTTMCP joins the broker on port 18883 and serves tools on 13337. Both use plain loopback connections. The `.conf` files allow address reuse on restart.
 
-Both listeners use plain loopback connections. MQTTMCP joins the broker on port 18883 and serves tools on 13337. The `.conf` files allow address reuse on restart.
+Look at `owner` in the `bridge` section. MQTTMCP starts the bridge, which starts Codex through standard input and output (stdio). CodexUI uses `case/run/bridge.sock` to reach it. The empty `codex-ui` object tells the launcher to use the default program and settings.
 
-The bridge’s owner is MQTTMCP. The bridge starts Codex through standard input and output (stdio). CodexUI uses the Unix listener. Empty braces select the default executable and settings.
+### Find the settings behind the two ports
+
+Leave `greenhouse/deployment.json` open and find `config` in each of the two MQTT sections. Both names refer to files in the same folder as the deployment. Open them in a text editor. If a file looks surprisingly short, compare it with these complete listings.
+
+**`greenhouse/mqttbroker.conf`**
+
+```ini
+in-mqtt.socket.reuse-address=true
+```
+
+**`greenhouse/mqttmcp.conf`**
+
+```ini
+mcp-http.socket.reuse-address=true
+```
+
+Imagine that you have just stopped the demonstration and want to run it again. The broker needs to listen on 18883, and the gateway needs to listen on 13337. These two settings help each program reuse its own address when it restarts. If another program is still listening, go back to the port checks in chapter 3.
+
+Where does the gateway learn about the broker’s port? The launcher reads the same `mqttbroker` entry when starting both programs. It gives the broker a local address and the gateway a remote one. Use the following previews from the setup terminal to see both sides.
+
+```bash
+./bootstrap.sh mqttbroker greenhouse/deployment.json --dry-run
+./bootstrap.sh mqttmcp greenhouse/deployment.json --dry-run
+```
+
+Find 18883 in both results. In the second, look for 13337 too. That is where the AI application will ask the gateway to publish a message. The two ports tell us how a request can travel. To see which reading can start that request, open `greenhouse/agent.json` next.
 
 ## 5. Give the agent a job
 
@@ -164,7 +200,9 @@ A broker can carry many messages. Only a fresh measurement should start this job
 }
 ```
 
-The allowed subscription and actual commission name the same topic. The commission requests MQTT delivery at quality of service (QoS) 1 and ignores deliveries marked retained. The source number identifies the commission. The `turn` policy asks the model to work without a typed question.
+Read `allowSubscribe` as the list of topics the agent may watch. Now look at `commissions` to see which of them it will actually watch. Here both name `greenhouse/measurements`. The number `7` is a label for this source. You will see it again when you check the running agent.
+
+The commission asks the broker for quality of service (QoS) 1. It skips deliveries marked as retained so an old reading sent on subscription cannot prompt a new dose. The `turn` policy lets a fresh observation start work in the conversation even when Mara has typed nothing.
 
 The startup setting of `-1` makes the first broker connection wait for a ready binding. Setup fills in the thread ID and transport in the private copy. No one needs to guess an ID before the conversation exists.
 
@@ -218,14 +256,19 @@ The distinction matters when you watch the next few hours. Mara leaves the model
 
 ## 7. Prepare one conversation and start the broker
 
-**Setup terminal.** First preview the registration. The launcher can show the selected server address without running any applications. Check that the URL ends in `127.0.0.1:13337/mcp`. Then run setup once.
+**Setup terminal.** First ask the launcher to show you the address it intends to give Codex. This preview leaves the profile untouched.
 
 ```bash
 ./bootstrap.sh setup greenhouse/deployment.json --dry-run
+```
+
+Find the URL ending in `127.0.0.1:13337/mcp`. If it points somewhere else, check that you opened the greenhouse deployment. Once the address is right, run the next command once to create Mara’s conversation. This is the first step that uses the model.
+
+```bash
 ./bootstrap.sh setup greenhouse/deployment.json
 ```
 
-Sign in to the dedicated profile when prompted. For device sign-in add `--device-auth` to the setup command. Never use your personal `~/.codex` as the deployment profile.
+Sign in to the dedicated profile when prompted. For device sign-in add `--device-auth` to the setup command. Keep your personal Codex profile separate.
 
 A temporary app-server creates **MQTT Greenhouse** in the new workspace and sends the opening prompt. When the turn completes, setup saves its ID, binds the agent and registers the MQTT tool server in that profile. The temporary server then has no further work. Keep the directory private because it holds credentials.
 
@@ -261,15 +304,17 @@ The output shows the bridge options and then the gateway that will launch it. Lo
 ./bootstrap.sh check greenhouse/deployment.json
 ```
 
-Wait for `connected` and `mcpReady`. Inside `agent` check `controller`, `providerReady` and `bindingReady`. All should be true. The `conversation` must match the saved ID. Look for active coverage of `greenhouse/measurements` with source 7. Record `started` and `completed` for comparison.
+Read the result in two passes. First look for `mcpReady` and `connected`. Both should be true. One tells you the server is available to its clients, the other that it has reached the broker. Find `greenhouse/measurements` in the subscription list. Source 7 should be active.
 
-**UI terminal.** Open the observer after the bridge listener is ready.
+Now look inside `agent`. The fields `controller`, `providerReady` and `bindingReady` should all be true. Compare `conversation` with the ID you saved in chapter 7. Write down `started` and `completed`. A change in those two counts will tell you whether the next report started a turn and whether that turn finished.
+
+**UI terminal.** The bridge is now waiting for Mara’s window to connect. Start CodexUI from this terminal.
 
 ```bash
 ./bootstrap.sh codex-ui greenhouse/deployment.json
 ```
 
-In the sidebar, right-click **MQTT Greenhouse** and choose **Copy thread ID**. Compare it with the check output, then select that same row.
+In the CodexUI sidebar, find **MQTT Greenhouse**. Right-click that row and choose **Copy thread ID**. Compare the copied value with `conversation` in the setup terminal. If they match, select the row to open it. If they differ, leave the sensor idle and check the private directory and bridge socket. Two conversations can share a title.
 
 ![The agent submits to the saved thread. CodexUI follows it and can claim interactive control while the agent keeps its observation grant.](figures/observation.svg)
 
@@ -281,7 +326,7 @@ Leave the message box empty. The next turn should come from the greenhouse.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -303,7 +348,7 @@ Wait for the broker to grant the subscription. MQTTCLI reports `r: 1` for a QoS 
 ```bash
 publish_roof() {
     mqttcli \
-        --config-file /dev/null \
+        --config-file "" \
         in-mqtt \
             --disabled=false \
             remote \
@@ -466,7 +511,9 @@ Use the topic names to read the monitor. Each row below starts with a new `green
 
 **Next time**, repeat the path and listener checks. Skip setup. Start the broker, gateway and UI in that order. Check the saved ID, restart the monitor and define the publisher again. Send a fresh measurement only when the agent is ready.
 
-**If a reply is missing**, start with the earliest evidence in chapter 11. No input suggests a broker, subscriber or publisher problem. Input without a turn calls for a check of the filter, binding, provider and counters. A completed turn without output calls for inspection of the data, tool request, permission and destination. Check `displaced` and `expired` after a burst.
+**If a reply is missing**, return to the subscriber terminal. Was the original report on `greenhouse/measurements`? If you cannot find it, compare the broker address and port in the subscriber and publisher terminals. Check whether the subscription succeeded before you sent the report.
+
+If the report is there, rerun the check in chapter 8. When `started` stays the same, inspect the topic filter and the three readiness fields under `agent`. After a burst, check whether a newer reading replaced this one (`displaced`) or the reading waited too long (`expired`). When `completed` increases, open the corresponding turn in CodexUI. Look for the tool call, its result and the exact destination.
 
 If a connection broke during submission, the outcome may be uncertain. Inspect the conversation and subscriber before taking further action. The agent will not replay a possibly submitted observation.
 
