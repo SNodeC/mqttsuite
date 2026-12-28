@@ -4,11 +4,13 @@ labels = {
   [7] = "Integrating AI",
   [12] = "Distributed deployment",
   [15] = "The complete system",
+  [17] = "Implementation",
 }
 
 columnWidth = 0.32
 
 widths = {
+  ["figures/dispatch-paths.svg"] = 73,
   ["figures/greenhouse-monitoring.svg"] = 74.1,
   ["figures/mqttmcp-peers.svg"] = 61.5,
   ["figures/mqttmcp-overview.svg"] = 91,

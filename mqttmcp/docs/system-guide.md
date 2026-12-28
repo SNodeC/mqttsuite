@@ -10,7 +10,7 @@ To explain this outcome we need to follow two journeys. On the way in, a publica
 
 This guide follows the state that connects them. It begins at the broker, looks inside MQTTMCP and then follows an observation through the AI application. The same account explains what changes when the processes move to different machines, a person takes control or a connection fails.
 
-The [MQTTMCP bootstrap guide](bootstrap/MQTTMCP-bootstrap.md) gives the launch arrangements. Here we follow one greenhouse through each exchange and ask what the participants can establish from it.
+Keep the [Quickstart](quickstart.md) alongside this guide if you want to follow a real exchange. Chapter 9 there shows where to send the measurement and where to listen. Here we follow the two roof shades in detail. The [Bootstrap Guide](bootstrap/MQTTMCP-bootstrap.md) shows how the same programs can start in different arrangements.
 
 ## 1. Why connect MQTT and AI?
 
@@ -92,7 +92,7 @@ A technician asks for a stored report. The grower wants a new assessment wheneve
 
 ![Seven tools share one MQTT connection. Only ordinary callers can read the inbox. Either role can request a publication within the configured grants.](figures/mqtt-tool-families.svg)
 
-The ordinary role can peek, consume and read mapped resources. An agent call to `mqtt_wait` or `mqtt_peek` fails. The automatic input arrives directly. A tool request from the agent can instead change which future arrivals are offered.
+Suppose the technician reads the morning report with `mqtt_peek`. The report stays in the ordinary inbox until a client takes it with `mqtt_wait` or the server discards it. Meanwhile the agent can already be assessing that same report. It received its own copy directly. An agent call to either inbox tool fails. Through the subscription tools the agent can change which future reports it receives.
 
 The distinction is visible in `mqtt_status`. Ordinary callers see the inbox and the number of pending reads in `waits`. The `pending` count concerns MQTT sender transactions. When the agent is enabled, both roles can inspect the separate `agent` report.
 
@@ -250,7 +250,9 @@ Control belongs to a frontend connection. A change of provider behind the same b
 
 ### When is the greenhouse ready?
 
-The MCP connection is open and the agent has verified the grower’s thread. The broker has yet to acknowledge the subscription. A tool query can succeed at this instant. Whether the next reading will arrive is still an open question.
+Open the check output from chapter 8 of the [Quickstart](quickstart.md) beside the CodexUI conversation. Imagine that the window already shows Mara’s opening exchange, and the server has just answered a status request. Can you send the first measurement yet?
+
+Look for `greenhouse/measurements` in the subscription list. Until the broker acknowledges that subscription, even a conversation that is ready to receive work can miss the morning report. Read the status fields below as answers to separate questions.
 
 | Observation | What it establishes |
 |:---|:---|
@@ -485,7 +487,7 @@ How does the private terminal installation obtain the broker address? The launch
 
 The shell collects explicit overrides. The jq filter applies them before deriving defaults from the selected transport, security and address family. This order matters. Changing a TLS broker to plain TCP changes the default port only if the description did not already specify one.
 
-The filter uses definitions from the deployment schema, resolves local paths and checks combinations. A private stdio role has no IP address. A Unix endpoint requires an absolute socket path. Relative configuration paths are interpreted from the deployment file’s directory.
+The filter uses definitions from the deployment schema, resolves local paths and checks combinations. A private stdio role has no IP address. The launcher resolves a relative Unix socket name from the directory containing the deployment, just as it does for a native configuration file. Both the listener and its client receive the same resolved address, even when their shells start elsewhere.
 
 Each independent launch performs this work for itself. An override supplied to the broker process never changes another host’s file. A mismatch can leave both commands individually valid while the client connects to the wrong service. The description provides a common convention for deriving endpoints. It performs no service discovery or distribution of configuration.
 
@@ -505,7 +507,7 @@ Now consider the [local greenhouse](quickstart.md). Its `deployment.json` adds a
 
 The `setup` role stores the conversation ID and the MCP registration in the dedicated installation. The app-server can now read the registration from its profile. When the bridge owns this app-server, it launches Codex directly. There is no need to pass the registration down again. A new gateway address in a command-line preview cannot change the URL already stored in that profile.
 
-The [bootstrap guide](bootstrap/MQTTMCP-bootstrap.md) groups the launch arrangements by who starts each process. The suffix `.1` denotes an agent. Where present, `.2` denotes ordinary tools. The same connection drawing can explain part of both installations. The distinction appears as soon as the first measurement arrives.
+To see where this happens, open the first page of the Bootstrap PDF and select **Tomato greenhouse** under **9.1 applications**. You can also open [9.1 · Tomato greenhouse](bootstrap/MQTTMCP-bootstrap.md#start-09-1-greenhouse) directly in the Bootstrap Guide. The neighbouring unit converter shares the same startup order. Opening its deployment would give you different instructions, a different conversation and a different set of topics.
 
 Consider a grower who has yet to open CodexUI. There is no thread ID to copy. The bootstrap can prepare the workspace, create a conversation in advance and send its first prompt. When the initial exchange completes, the returned ID names the conversation the agent should use. CodexUI can join later. The order follows the creation of the thread, independently of when a window first appears.
 
@@ -602,7 +604,7 @@ Return to the incident at the beginning of this guide. A measurement was visible
 | A publish call returned | Its result describes one attempted output. | Whether the broker outcome is known and the intended subscriber received it. |
 | A subscriber saw a target | That subscriber received a command value. | Whether equipment accepted or reached the target. |
 
-An answer in the right thread with no publication request calls for a check of the brief and the tools Codex could see. If Codex requested publication, identify who refused it. If the broker acknowledged it, check delivery to the subscriber.
+Suppose Mara can read the assessment in CodexUI, yet the west shade subscriber has received nothing. Open that turn and look for a call to `mqtt_publish` on `greenhouse/shade/west/set`. If there is no call, read the instructions for that conversation and check which tools Codex could see. If the call failed, its result tells you where to investigate next. If the broker acknowledged the publication, find out when the subscriber began listening and which filter it used.
 
 **If Codex asks for approval.** The unattended agent will decline. When `setup.approve` is enabled for `mqtt`, the setup role sets `approval_mode = "approve"` under `[mcp_servers.mqtt.tools.mqtt_publish]` in `config.toml`. This permits unattended calls to the tool. Keep the MQTTMCP publication grants limited to the intended topics.
 
@@ -641,3 +643,194 @@ The grower finds `80` on the west shade command topic. The original demonstratio
 A position of 62% could describe a moving shade, a local limit or a reading taken before the command. Even an accurate position report needs a time and a relationship to the request before it can establish the outcome. A report of the intended target from the controller would answer a different question from an independent measurement of position.
 
 The same reasoning applies to the whole journey. The broker can establish delivery on a connection. MQTTMCP can account for an observation and a publication request. Codex can account for a turn. A subscriber can establish which command it received. Only evidence from the greenhouse can tell the grower how far the shade actually moved.
+
+## 17. Following the implementation
+
+Mara sees an assessment in the conversation but the monitor is silent. Where would you put a breakpoint? A useful answer depends on which process still has evidence of the missing event. This chapter follows a single reading down to the functions that own that evidence.
+
+Open `mqttmcp/` in the MQTTSuite checkout. The paths in this table start there. Open the C++ headers and sources below the main program in `lib/`. For the conversation side, open `src/ai/openai/codex/frontend/` in the AISuite checkout. You can follow the same path without a debugger using the monitor and status checks in chapter 4 of the [Operator’s Guide](operator-guide.md#take-over-maras-installation).
+
+| Start in | Question to follow |
+|---|---|
+| `bootstrap/bootstrap.sh` and `bootstrap/deployment.jq` | How did the values on disk become this process and its arguments? |
+| `mqttmcp.cpp` and `lib/ConfigSections.cpp` | Which objects live for the lifetime of the gateway? Which connections can they make? |
+| `lib/Mqtt.cpp` | Where does the MQTT protocol deliver an event to the application? |
+| `SubscriptionRegistry.h` | How can two consumers share one filter without taking it away from one another? |
+| `lib/MqttMcp.cpp` | Where are ordinary messages, outstanding calls and broker acknowledgements kept? |
+| `lib/AgentObserver.cpp` | Which MQTT publications qualify as observations and which commissions survive a restart? |
+| AISuite’s `AutonomousController.cpp` and `Observations.cpp` | Who can use the conversation, and when can a new turn begin? |
+
+### From a file to a running process
+
+Open `bootstrap/scenarios/09/agent/01-mqttmcp.sh`. Its body after the Bash interpreter line explains why the numbered script can be invoked from another directory.
+
+```bash
+set -eu
+directory=$(dirname -- "$0")
+exec "$directory/../../../bootstrap.sh" mqttmcp "$directory/deployment.json" "$@"
+```
+
+`exec` replaces the script with the launcher. The first argument selects the gateway. The second names the deployment beside the script. Extra switches arrive as separate arguments. The deployment has one path to an agent template and another to a directory created by setup. Which one supplies the conversation?
+
+Follow `bootstrap.sh` into `deployment.jq`. The launcher combines overrides and file values, resolves paths and checks relationships such as bridge ownership. The schema describes the input file. It cannot decide whether a saved thread still belongs to the selected workspace. The launcher also constructs native arguments for the requested role, so a change in one deployment field can affect several processes.
+
+For a prepared case, `scenario_environment` in `scenarios/common/setup.bash` keeps the template path and selects `run/agent.json` for launch. `use_thread` in `session.bash` loads the case environment. `check_conversation` compares the saved ID with the binding. A mismatch stops the launch here, before any MQTT packet could explain the failure.
+
+Follow setup separately into `thread.py`. A new thread leaves a creation record before the opening turn. An existing thread is read and its working directory compared. Both paths save the verified ID. Setup writes the binding, then registers the MCP server. A crash between those steps explains how a valid ID and a missing tool registration can coexist.
+
+### Find the long-lived objects
+
+Open `mqttmcp.cpp`. Follow the local object named `mqttMcp` through the construction of the MQTT clients. Each connection receives a reference to the same gateway and session configuration. The gateway holds the inbox and subscription records. A socket disappearing does not destroy that state. Ending the gateway process does.
+
+The MCP registry holds the callable tools. In `MqttMcp::configure`, `allow-subscribe` sets ordinary permission, while `subscribe` also sets the desired subscription. The gateway validates filter syntax and bounds, assigns the default QoS and registers tools and observations. Registering a tool makes it discoverable. Permission to perform a particular operation is checked on the call.
+
+An agent-enabled executable also constructs the autonomous controller and `AgentObserver`. Find `observer.configure` in the startup path. Supplying the agent configuration activates the observer. The selected bridge transport connects the controller to the conversation service. It has a different lifetime and purpose from the socket used for MQTT.
+
+**How does a call acquire an identity?** For HTTP and HTTPS the router compares the Authorization header with the credentials loaded at startup. It supplies the principal `mqttmcp` or `agent`. Equal agent and ordinary credentials would make the choice ambiguous, so startup rejects them. In `MqttMcp::role` a local stdio connection gets the agent role when the observer is present and the ordinary role otherwise.
+
+This explains a useful diagnostic. A caller can use the correct URL and even authenticate successfully yet receive an error when it asks to consume an ordinary message. Inspect the principal before investigating the queue.
+
+### Why readiness and connection are separate
+
+Open `AgentObserver::start`. The gateway passes in the work that will connect to MQTT. The observer retains it while AISuite establishes control. A readiness event and a timer can both arrive. The following function explains why they can initiate that connection only once.
+
+```cpp
+void AgentObserver::connect() {
+    deadline.cancel();
+    if (auto start = std::exchange(connectBroker, {})) {
+        start();
+    }
+}
+```
+
+`std::exchange` moves the saved callable into `start` and clears its old location before invoking it. Even if another event arrives during the call, the old location is already empty. The network client handles subsequent reconnections.
+
+With `startupMs` set to zero the initial call happens immediately. A positive value schedules a deadline. An earlier ready notification wins. With −1 there is no timer. A suspension with a reason while the connect action is still pending can fail startup. Inspect the bridge and thread before assuming the broker is unreachable.
+
+Look next at `AutonomousController::notifyReady` in AISuite. The controller writes `ready` and a newline once to the configured descriptor. The launcher can redirect that descriptor to a file. At this point no CONNACK or SUBACK is implied. In `lib/Mqtt.cpp`, `onConnected` still has to send CONNECT and `onConnack` has to report acceptance. That is why the operator checks both the saved thread and the active subscription.
+
+### Resolve two requests for the same filter
+
+Suppose an ordinary caller wants the same measurement at QoS 0 that the greenhouse agent has commissioned at QoS 1. Open `SubscriptionRegistry.h`. The map key is the exact filter text. In that record `target` computes the requested broker subscription.
+
+```cpp
+std::optional<std::uint8_t> target() const {
+    std::optional<std::uint8_t> request;
+    if (desired) {
+        request = qoS;
+    }
+    if (commission) {
+        request = std::max(request.value_or(0), commission->qos);
+    }
+
+    return request;
+}
+```
+
+Read an empty optional as “no request”. Zero is a real QoS. With both interests present the result is 1. Remove the ordinary interest and it remains 1. Remove only the commission instead and it becomes 0. Remove both and the gateway can unsubscribe.
+
+In `MqttMcp::reconcile` compare that target with `confirmed`. A matching confirmed request can be reused. A pending operation must finish before another change is sent. When a packet is submitted the operation records the target and the record’s revision. If the desired state changes while the broker is answering, `acknowledged` sees the changed revision and runs reconciliation again.
+
+The broker can grant a lower QoS than requested. The record keeps `granted` separately. This avoids an endless attempt to “correct” a valid lower grant. A rejection takes a different path and marks the record rejected. Check which of these occurred before changing the requested QoS.
+
+### Follow one publication into two independent paths
+
+Open `Mqtt::onPublish`. It passes the received packet to `MqttMcp::published`. The gateway gives the publication a sequence number, a wall-clock timestamp for reporting and a steady-clock time for measuring age.
+
+![Solid arrows follow one publication. The two paths apply independent tests. The dashed arrow follows a later tool request, which needs its own publication grant.](figures/dispatch-paths.svg)
+
+The greenhouse example commissions the measurement without asking for an ordinary copy. Add an ordinary startup subscription to the same filter in a private experiment and both paths can accept it. Consuming the ordinary copy does not cancel the assessment.
+
+### What gets into the ordinary inbox?
+
+The ordinary test in `published` looks for a desired matching filter that is active, pending or already confirmed. Overlapping matches still produce one ordinary decision for this packet. A matching permission by itself is insufficient.
+
+The gateway tests the incoming payload limit. `Publication::document` then represents valid UTF-8 as text and other bytes in Base64. Topic, metadata and escaping all count toward the output. The gateway estimates the space needed for the MCP result including a 512-byte reserve. A payload that fits on the wire can still fail here. Compare the incoming and output limits before increasing inbox capacity.
+
+A configured exact topic resource receives the accepted document before `enqueue` tries to deliver it. A reader can consequently find the latest value after a waiting client has consumed the message. The resource is one current value. It has no history to replay.
+
+If no waiting caller accepts the entry, `enqueue` compares its serialized size with the byte budget. An individually oversized entry is dropped. Otherwise the oldest entries leave until the new one fits both the count and byte limits. Each removal contributes to the drop count.
+
+For a configured Claude channel, a further branch considers fresh messages on the exact channel topic. `offerClaude` checks the interval and a size ceiling of 8,192 bytes before and after escaping less-than signs. A failed offer increments the channel rejection count. It cannot undo ordinary delivery or withdraw an observation already offered to AISuite.
+
+### How can a waiting caller disappear?
+
+Open `MqttMcp::receive`. The caller must be ordinary. If it supplies a filter, the registry must contain that exact ordinary grant. The gateway searches the inbox for the first matching entry. A peek leaves the entry in place. A consuming read removes it only after successful delivery.
+
+When the inbox has no match, a zero timeout returns `empty`. A positive wait reserves one of 64 pending places. The record holds the filter, reply, deadline and timer. It also registers a cancellation callback. Now consider three possible endings.
+
+| Event | What happens to the pending wait? |
+|---|---|
+| A matching message arrives | `enqueue` checks the deadline again, removes the waiter and cancels its timer before trying to deliver. If delivery fails it looks for another eligible waiter. |
+| Time runs out | `endWait` removes the record, cancels the timer and replies with `timeout` and the drop count. |
+| The client cancels | The same function removes the record without sending a timeout result. The HTTP router has replay disabled. |
+
+Why remove the record before replying? Completing a reply can synchronously close a transport or expire another request. A fresh search after unsuccessful delivery avoids using a waiter that disappeared during that callback.
+
+To see the consequence, leave a wait pending in one client, cancel it and send a fresh sample. With no other consumers, enough buffer space and an active subscription, an ordinary peek can still find the new sample.
+
+### Where a measurement becomes an observation
+
+In `AgentObserver::commission` the filter needs an exact agent grant. Other commissions must not intersect it. An intersecting output grant is also rejected. Otherwise a shade request could arrive back as a fresh reason to issue another request. A unique source ID binds the filter to its namespace and name in AISuite.
+
+Follow `AgentObserver::offer` for a measurement. It finds a matching commission and tests the retained flag and raw payload length. It then serializes the MQTT document and tests its length again. The two limits answer different questions. Base64, quoting and a long topic can make a short binary reading expensive to present to a model.
+
+The accepted offer carries the source ID, publication sequence, two timestamps and the serialized document. AISuite owns admission from this point. The ordinary inbox ID is assigned along a different path. Correlate by topic, sample value and time rather than assuming these two numbers must match.
+
+**A useful failure experiment.** Imagine the retained reading at startup is yesterday’s report of dry soil. The ordinary reader can still inspect it. The greenhouse commission excludes retained deliveries. Look for an increase in `retainedSkipped` before checking the provider. No new request for water should follow from that delivery.
+
+### A hot afternoon and a busy conversation
+
+Open `Observations::submit` and `drain` in AISuite. The clock used here measures elapsed time. The observation must belong to a known source and a ready binding with current authority over the provider connection. An offer that is already stale, in the future or too large is rejected at admission.
+
+Imagine three reports named A, B and C, spaced a second apart. Mara has chosen one waiting place. A starts a turn that lasts thirty seconds. B arrives while that turn is active. C arrives before it ends.
+
+| Moment | What the scheduler keeps |
+|---|---|
+| A can begin immediately | A occupies the dispatch slot while the thread is checked. Submitting the turn frees the slot. The live turn still makes the conversation busy. |
+| B arrives | B waits in the queue. With capacity zero it would have been displaced immediately. |
+| C arrives | The single waiting place is full. The oldest waiting report, B, is displaced and C takes its place. |
+| A finishes | `drain` checks age, authority, pending requests, activity and the minimum interval before moving C into the slot. |
+
+A timer wakes the scheduler for expiry or for the next permitted dispatch. Suppose the turn took longer than C’s entire lifetime. The queue could become empty through expiry even if no fourth message arrived. A count of displaced or expired observations explains missing turns that an MQTT trace alone cannot explain.
+
+### The last check before the model sees the reading
+
+In `Observations::drain` the `display` policy hands the reading to the local receiver. It bypasses the remote insertion and inference paths. For the other two policies AISuite reads the thread first. A reply can arrive after a person has started typing a new turn. An activity revision distinguishes a fresh answer about the thread from one overtaken by a later event.
+
+In `dispatch` the scheduler takes the reserved observation, checks its age again and advances the next permitted dispatch time. The namespace and source name label the output. The observation text remains data. The policy determines which operation receives it.
+
+| Policy | Operation and evidence |
+|---|---|
+| `context` | A `ThreadInjectItems` request inserts a `function_call_output` item into the bound thread. A successful insertion leaves it available for a future question. |
+| `turn` | A `TurnStart` request carries the output with an empty user input array. A returned turn ID lets the controller follow its lifecycle. |
+
+The turn may finish before the reply identifying it arrives. `Observations::submitted` looks for an early terminal event with that ID before recording a live turn. Missing identity or ambiguous event ordering can leave the outcome uncertain. Losing a known active turn on disconnect can instead leave it unresolved.
+
+A submitted turn still owes us an explanation for the silent monitor. Look for a call to `mqtt_publish` on the correct server. If there was none, the broker has no outgoing request to acknowledge.
+
+### Follow a shade request back to the broker
+
+When the model calls the publication tool, the app-server becomes an MCP client. The gateway checks the topic against its publication grants and checks payload and retention policy. The incoming observation never grants a right to publish by itself.
+
+Open `MqttMcp::submitted`. A QoS 0 submission can return `submitted` immediately. For a pending operation the gateway stores the MQTT packet identifier, connection generation, reply and deadline timer. In `Mqtt.cpp` both `onPuback` and `onPubcomp` pass the identifier to `acknowledged`. The latter checks the current client and generation, extracts the operation and cancels its timer.
+
+Three failures have different consequences.
+
+| Event | What survives? |
+|---|---|
+| The tool request is cancelled | Its reply can be detached while the MQTT operation continues. The broker may still deliver the request. |
+| The acknowledgement deadline expires | A publication loses its pending entry and the caller can receive `timeout_unknown`. A subscription stays pending with state `pending-timeout` so that a late acknowledgement can settle the filter. |
+| The MQTT connection disappears | `disconnected` detaches the pending operations before completing remaining replies with `disconnected_unknown`. A new connection gets a new generation. |
+
+Return to Mara’s shade. A completed turn, an acknowledged publication, a monitor reading and a measured shade position each answer a different question. Look for the last one actually observed. An uncertain reply is a reason to check downstream evidence before issuing another command.
+
+### Reconstruct state after an interruption
+
+First ask which process stopped. On a network reconnect, `MqttMcp::connected` uses the broker’s session-present bit. If the session is absent, it clears the confirmed requests before reconciling desired interests. If the process itself stopped, the in-memory inbox, outstanding waits and latest resource copies ended with it.
+
+For a retained session, `AgentObserver::configure` loads configured commissions from the agent file and opens a companion file with `.commissions` appended to the session store path. It checks the file type, link count and size before mapping the file. `save` writes the dynamic commissions with filter, QoS, source ID, namespace and name. The remainder is padded with spaces and the mapping is flushed asynchronously. The store contains subscription intent. It cannot answer whether yesterday’s pump ran.
+
+Finally open the event callback in AISuite’s `AutonomousController.cpp`. A recoverable binding can claim control when the bridge permits it and enable observations when the provider is ready. A resolved thread ID replaces the request to create a conversation. An unresolved creation blocks automatic recovery. A newly connected provider must establish authority for its own generation.
+
+For a real incident, preserve these identities together. Record the broker session, effective commission, selected profile, thread ID and any known turn or packet ID. Then use the recovery checks in chapter 14 of the Operator’s Guide. This is how two shifts can agree on what happened without replaying a potentially consequential request.
