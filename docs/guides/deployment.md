@@ -10,6 +10,8 @@ The example clients connect through loopback, with disposable IDs and small topi
 
 ## Configuration
 
+Run the exercises from the top of the MQTTSuite checkout. Keep private files in a directory called `mqtt-work` beside it. Use `umask 077` before creating the directory. If you already have one, check that only your account can access it. Each exercise uses its own subdirectory. A client with `--config-file ""` starts without reading saved options. The quotes pass an empty filename to the program.
+
 Each application exposes SNode.C’s configuration system. Application-wide sections, connection instances and protocol sections have different scopes:
 
 ```text
@@ -31,11 +33,11 @@ These keys describe a client connection. Use the application's `-w` output when 
 
 ## Inspect a command before running it
 
-Start with the command below, inserting `--command-line=standard` immediately after `mqttcli`. Place inspection at application scope. A request inside `pub` can leave out the adjacent remote endpoint. A pipe to `cat` gives uncolored stdout. Keep stderr separate. The framework prints a legend followed by the command. Here the nonpersistent `--config-file /dev/null` has been restored to prevent loading a saved user configuration.
+Start with the command below, inserting `--command-line=standard` immediately after `mqttcli`. Place inspection at application scope. A request inside `pub` can leave out the adjacent remote endpoint. A pipe to `cat` gives uncolored stdout. Keep stderr separate. The framework prints a legend followed by the command. Here the nonpersistent `--config-file ""` has been restored to prevent loading a saved user configuration.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -57,21 +59,22 @@ mqttcli \
 | `--command-line=complete` | What other sections and disabled instances exist in this build? |
 | `--command-line=required` | Which values and instance selections do I have to supply? |
 
-Compare `mqttbridge --config-file /dev/null --command-line=required` before and after adding `bridge --definition mqttbridge/docs/examples/bridge.json` from the repository root. Expect an unresolved definition and diagnostic on the first attempt. Only the second describes a configured topology. Never paste the legend, unresolved `<REQUIRED>` or automatic `<OMIT>` markers into a shell. Inspection can return 2 for both success and errors. Check diagnostics, preserve quoting and continuations, restore one-shot options and repeat inspection on the reconstructed arguments. Then verify delivery. A valid command cannot prove the peer is listening.
+Compare `mqttbridge --config-file "" --command-line=required` before and after adding `bridge --definition mqttbridge/docs/examples/bridge.json` from the repository root. Expect an unresolved definition and diagnostic on the first attempt. Only the second describes a configured topology. Never paste the legend, unresolved `<REQUIRED>` or automatic `<OMIT>` markers into a shell. Inspection can return 2 for both success and errors. Check diagnostics, preserve quoting and continuations, restore one-shot options and repeat inspection on the reconstructed arguments. Then verify delivery. A valid command cannot prove the peer is listening.
 
-Try `mqttcli --config-file /dev/null --command-line=active in-mqtt --disabled=false remote --host 127.0.0.1`. Look for the default port 1883 and compare it with `mqttcli --config-file /dev/null --command-line=complete`. The latter also shows inactive connections. Use `--show-config` to inspect native settings and `--help=expanded` for allowed values. Treat these outputs like the original credentials.
+Try `mqttcli --config-file "" --command-line=active in-mqtt --disabled=false remote --host 127.0.0.1`. Look for the default port 1883 and compare it with `mqttcli --config-file "" --command-line=complete`. The latter also shows inactive connections. Use `--show-config` to inspect native settings and `--help=expanded` for allowed values. Treat these outputs like the original credentials.
 
 For multiple publication grants, repeat `--allow-publish` once per filter as in the [manual greenhouse launch](../../mqttmcp/docs/user-guide.md). The native inspection can list several values after one option. Pasting that list as a single occurrence produces unexpected arguments. Check that the reloaded settings contain all five topics. Leave inspection output containing private paths, identity or tokens out of reports.
 
 ## Save and reload a reader
 
-A service should start with the same broker, client ID and filter after a reboot. Work in a fresh directory, create a private file and inspect it before running anything. This exercise uses the [first exchange](../../README.md#first-success) broker. Stop its reader first. Use an ordinary interactive Bash shell so the configuration writer’s inspection status does not end the shell.
+A service should start with the same broker, client ID and filter after a reboot. From the repository root, create a private file and inspect it before running anything. This exercise uses the [first exchange](../../README.md#first-success) broker. Stop its reader first. Use an ordinary interactive Bash shell so the configuration writer’s inspection status does not end the shell.
 
 ```bash
 umask 077
-profile_dir=$(mktemp -d)
+mkdir -p ../mqtt-work
+profile_dir=$(mktemp -d "$PWD/../mqtt-work/reader.XXXXXXXX")
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     --write-config "$profile_dir/reader.conf" \
     --log-level 4 \
     --log-format json \
@@ -157,7 +160,8 @@ In **terminal 1**, make a fresh directory outside the checkout. Save the printed
 
 ```bash
 umask 077
-tls_dir=$(mktemp -d) &&
+mkdir -p ../mqtt-work
+tls_dir=$(mktemp -d "$PWD/../mqtt-work/tls.XXXXXXXX") &&
     cp mqttbroker/docs/examples/private.conf "$tls_dir/private.conf" &&
     cd "$tls_dir" &&
     pwd
@@ -235,7 +239,7 @@ In **terminal 2**, change to the directory printed by terminal 1. Check the cert
 
 ```bash
 openssl s_client -connect 127.0.0.1:18884 -servername localhost \
-    -verify_hostname localhost -verify_return_error -CAfile ca.pem </dev/null
+    -verify_hostname localhost -verify_return_error -CAfile ca.pem < <(:)
 ```
 
 Require a successful command exit and look for `Verification: OK` or `Verify return code: 0 (ok)`. A TLS alert can abort a handshake even when the output includes `Verification: OK`. The probe closes without sending an MQTT CONNECT. A broker log reporting that disconnect is expected.
@@ -245,14 +249,14 @@ Run the next two probes separately. **Both must fail.** First omit the test CA a
 ```bash
 openssl s_client -connect 127.0.0.1:18884 -servername localhost \
     -verify_hostname localhost -verify_return_error \
-    -no-CAfile -no-CApath -no-CAstore </dev/null
+    -no-CAfile -no-CApath -no-CAstore < <(:)
 ```
 
 Restore trust and change only the expected name. Expect a hostname mismatch. A connection refusal would mean the probe never reached certificate verification.
 
 ```bash
 openssl s_client -connect 127.0.0.1:18884 -servername localhost \
-    -verify_hostname wrong.invalid -verify_return_error -CAfile ca.pem </dev/null
+    -verify_hostname wrong.invalid -verify_return_error -CAfile ca.pem < <(:)
 ```
 
 ### Choose the server name independently
@@ -271,7 +275,7 @@ In **terminal 2**, change the requested virtual host while keeping the expected 
 
 ```bash
 openssl s_client -connect 127.0.0.1:18884 -servername greenhouse.example \
-    -verify_hostname localhost -verify_return_error -CAfile ca.pem </dev/null
+    -verify_hostname localhost -verify_return_error -CAfile ca.pem < <(:)
 ```
 
 Expect a warning about the unknown SNI name in terminal 1 and successful verification in terminal 2. OpenSSL checks the default certificate against `localhost`. To establish the identity of `greenhouse.example` itself, the certificate would need to cover that name and the client would need to verify it.
@@ -284,7 +288,7 @@ In **terminal 2**, start the subscriber.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtts \
         --disabled=false \
         remote \
@@ -301,7 +305,7 @@ Wait for `r: 0` after the subscription to `demo/#`. This grants QoS 0. In **term
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtts \
         --disabled=false \
         remote \
@@ -407,7 +411,7 @@ In **terminal 2**, use the sensor credentials and the trusted broker CA together
 ```bash
 openssl s_client -brief -connect 127.0.0.1:18885 -servername localhost \
     -verify_hostname localhost -verify_return_error -CAfile ca.pem \
-    -cert sensor.pem -key sensor.key </dev/null
+    -cert sensor.pem -key sensor.key < <(:)
 ```
 
 Expect a successful exit, `Verification: OK` and a verified peer name of `localhost`. This is a TLS probe. The MQTT exchange below confirms that the broker also admitted the client.
@@ -419,7 +423,7 @@ Run these three negative checks separately. Keep the listener and SNI name uncha
 ```bash
 timeout 5s openssl s_client -brief -ign_eof \
     -connect 127.0.0.1:18885 -servername localhost \
-    -verify_hostname localhost -verify_return_error -CAfile ca.pem </dev/null
+    -verify_hostname localhost -verify_return_error -CAfile ca.pem < <(:)
 ```
 
 Look for `certificate required` on the client or `peer did not return a certificate` on the broker.
@@ -430,7 +434,7 @@ Look for `certificate required` on the client or `peer did not return a certific
 timeout 5s openssl s_client -brief -ign_eof \
     -connect 127.0.0.1:18885 -servername localhost \
     -verify_hostname localhost -verify_return_error -CAfile ca.pem \
-    -cert other-issuer.pem -key sensor.key </dev/null
+    -cert other-issuer.pem -key sensor.key < <(:)
 ```
 
 Expect an `unknown ca` alert at the client and a certificate verification failure at the broker. The sensor’s certificate passes verification under its issuer, but that issuer is outside the broker’s client trust configuration.
@@ -440,7 +444,7 @@ Expect an `unknown ca` alert at the client and a certificate verification failur
 ```bash
 openssl s_client -brief -connect 127.0.0.1:18885 -servername localhost \
     -verify_hostname localhost -verify_return_error -CAfile client-ca.pem \
-    -cert sensor.pem -key sensor.key </dev/null
+    -cert sensor.pem -key sensor.key < <(:)
 ```
 
 Expect `unable to get local issuer certificate` on the client. This time the client rejects the broker. An `unknown ca` alert in the broker log comes from its peer. The side reporting the local verification failure tells you which trust file to inspect.
@@ -451,7 +455,7 @@ In **terminal 2**, start the observer. Disabling retry and reconnect keeps a fai
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtts \
         --disabled=false \
         remote \
@@ -475,7 +479,7 @@ Wait for the subscription grant `r: 0`. In **terminal 3**, use the sensor’s cr
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtts \
         --disabled=false \
         remote \
@@ -515,27 +519,27 @@ The broker verifies client certificates at connection time. It does not bind the
 
 Under systemd or a container supervisor, run the process in the foreground with an explicit configuration path and a dedicated account. Do not combine daemon mode with a supervisor expecting a foreground process. For a native service, supply a systemd unit for the application and configuration you intend to run. OpenWrt packages include procd scripts for MQTTBroker, MQTTBridge and MQTTIntegrator.
 
-On OpenWrt, after configuring `/etc/snode.c/mqttbroker.conf`, the packaged init script can be used:
+On OpenWrt, open the system configuration directory (`etc`), configure `snode.c/mqttbroker.conf` and run the packaged init script from that directory.
 
 ```text
-/etc/init.d/mqttbroker enable
-/etc/init.d/mqttbroker start
+./init.d/mqttbroker enable
+./init.d/mqttbroker start
 ```
 
 Confirm the intended listeners and logs before opening firewall access. See [Packages](packages.md#banner) for platform-specific setup and updates.
 
 ### A supervised broker
 
-Install the [loopback configuration](../../mqttbroker/docs/examples/private.conf) as `/etc/mqttsuite/broker.conf` with read access for a dedicated `mqttlab` account. Check the binary path with `command -v mqttbroker`. In a systemd unit named `mqttlab.service` use the following service and install sections.
+Install the [loopback configuration](../../mqttbroker/docs/examples/private.conf) as `mqttsuite/broker.conf` under the system configuration directory with read access for a dedicated `mqttlab` account. Check that `mqttbroker` is installed in systemd’s executable search path. The unit uses systemd’s `%S`, `%t` and `%E` for the state, runtime and configuration directories. In a systemd unit named `mqttlab.service` use the following service and install sections.
 
 ```ini
 [Service]
 User=mqttlab
 StateDirectory=mqttlab
 RuntimeDirectory=mqttlab
-WorkingDirectory=/var/lib/mqttlab
-Environment=TMPDIR=/run/mqttlab
-ExecStart=/usr/bin/mqttbroker --config-file /etc/mqttsuite/broker.conf
+WorkingDirectory=%S/mqttlab
+Environment=TMPDIR=%t/mqttlab
+ExecStart=mqttbroker --config-file %E/mqttsuite/broker.conf
 Restart=on-failure
 
 [Install]
