@@ -6,20 +6,28 @@
 
 # Who starts the Codex bridge?
 
-The `bridge.transport` field in the [deployment description](../bootstrap/deployment.schema.json) describes the frontend endpoint. The optional `bridge.owner` names the parent process. The transport between the bridge and the app-server is a separate choice.
+Imagine closing CodexUI to take your laptop home. Should the next greenhouse reading still reach the agent? The answer depends on which program started the bridge. A bridge that belongs to the window goes away with it. In Mara’s installation, MQTTMCP stays in the nursery and keeps the bridge running.
+
+Open `mqttmcp/bootstrap/greenhouse/deployment.json` in the checkout. In the `bridge` object, `owner` tells you who starts the bridge. The `transport` and `path` fields tell a second program, such as CodexUI, how to join it. Now look at `app-server`. Its transport describes a different connection, between the bridge and Codex. The [deployment schema](../bootstrap/deployment.schema.json) lists the available settings.
+
+The examples below are alternatives. For a first greenhouse installation follow [A day in the tomato greenhouse](quickstart.md). To try another arrangement, open the corresponding deployment file in the first column and keep it beside its configuration files.
 
 | Deployment | Bridge lifetime | Controller use |
 |---|---|---|
 | [Listening bridge](../bootstrap/deployment.json) | Its launcher or service manager starts and stops it. CodexUI can connect and disconnect. | A separate `codex-controller` can acquire control for interactive use. In shared mode MQTTMCP may also submit observations to its assigned thread. |
 | [Controller-owned private bridge](../bootstrap/deployment.controller.json) | The terminal starts one bridge on private pipes. | Run the controller role for an interactive terminal. |
 | [CodexUI-owned private bridge](../bootstrap/deployment.codexui.json) | CodexUI starts the bridge and owns the pipes and child process. | There is no listener for a separate controller. Use this profile for interactive work. |
+| [Local TCP and TLS](../bootstrap/deployment.local.json) | A listening bridge starts its app-server. | The [four local files](operator-guide.md#prepare-the-four-local-files) connect the terminal to the bridge and the gateway to the broker. |
+| [Distributed hosts](../bootstrap/deployment.distributed.json) | Each service starts separately. | [Place the files](operator-guide.md#place-the-distributed-files) on the hosts that use them. |
 | [Greenhouse](../bootstrap/greenhouse/deployment.json) | MQTTMCP owns the bridge and the bridge starts the app-server. | CodexUI uses the Unix listener while the agent uses private pipes. |
 
 By default a private deployment with a `controller` object gives that terminal process ownership of the bridge. Omitting the object selects CodexUI. A listener requires `controller` or `codex-ui`. Give the bridge an explicit owner to add a private pipe alongside the listener. Without an owner the listener runs independently.
 
+For a complete example open [Reading a deployment description](operator-guide.md#reading-a-deployment-description). Chapter 3 of the Operator’s Guide walks through the controller file and the schema together, then explains [each available field](operator-guide.md#which-settings-belong-together). Chapter 4 follows the [nine greenhouse files](operator-guide.md#take-over-maras-installation) through setup. To check a field in the formal definition, open the [complete schema](operator-guide.md#complete-deploymentschemajson).
+
 ## Select a role
 
-Run `./bootstrap.sh ROLE [deployment.json] [options]` from `mqttmcp/bootstrap/`. Use the same role names as in the deployment description. The application roles are `mqttbroker`, `mqttmcp`, `app-server`, `bridge`, `codex-ui` and `controller`. The [Operator’s Guide](operator-guide.md) describes `setup`, `check`, `session` and `certificates`. Omit the filename to use the script's adjacent `deployment.json`.
+Prepare the [private working copy](quickstart.md#3-prepare-the-desktop) and open a Bash terminal in `mqtt-work`. A relative `path` on a Unix bridge or app-server starts in the folder containing its deployment. A `bridge.path` of `case/run/bridge.sock` in `greenhouse/deployment.json` therefore points to `greenhouse/case/run/bridge.sock` from this terminal. A **role** is the part of the installation you want the launcher to start. Use `./bootstrap.sh ROLE [deployment.json] [options]` with `mqttbroker`, `mqttmcp`, `app-server`, `bridge`, `codex-ui` or `controller` in place of `ROLE`. If you leave out the file, the launcher reads `deployment.json` beside the script. The [Operator’s Guide](operator-guide.md#4-bootstrap-reference) also describes `setup`, `check`, `session` and `certificates`.
 
 The default `deployment.json` selects a listening bridge and three independently started roles. The private terminal example uses `deployment.controller.json` and starts two roles. The [numbered scenarios](bootstrap/MQTTMCP-bootstrap.md) use short scripts that invoke this launcher with their own deployment files. Use `--verbose` during startup to inspect native options. Preview the default deployment with the same broker port override on the listener and its client.
 
@@ -56,7 +64,7 @@ Use the same overrides on both sides of a connection. For example, these command
 For a loopback test, choose a new directory outside the checkout. Its parent must already exist. The first command below creates a separate seven-day self-signed certificate and private key for each TLS listener using [OpenSSL req](https://docs.openssl.org/3.6/man1/openssl-req/). The remaining commands preview how the default deployment uses them.
 
 ```bash
-tls_dir="${XDG_RUNTIME_DIR:?}/mqttmcp-test-tls"
+tls_dir="$PWD/mqttmcp-test-tls"
 ./bootstrap.sh certificates --tls-dir "$tls_dir"
 ./bootstrap.sh mqttbroker --tls-dir "$tls_dir" --dry-run
 ./bootstrap.sh bridge --tls-dir "$tls_dir" --dry-run
@@ -82,7 +90,7 @@ CodexUI
 
 The broker runs separately. If the app-server uses WebSocket instead, the bridge connects to the existing app-server. Closing CodexUI then stops its bridge and leaves that independent app-server running. The same ownership rule applies to MQTTMCP over HTTP or HTTPS.
 
-Omit `controller` and all listener settings from a CodexUI-owned private bridge deployment. The following check runs from `mqttmcp/bootstrap/` and starts no processes from the deployment.
+Omit `controller` and all listener settings from a CodexUI-owned private bridge deployment. The following check runs from `mqtt-work` and starts no processes from the deployment.
 
 ```bash
 ./bootstrap.sh bridge deployment.codexui.json --dry-run
@@ -97,12 +105,21 @@ For a listening profile, Manager runs the selected `codex-controller` executable
 
 Use [deployment.controller.json](../bootstrap/deployment.controller.json) with an authorized native `controller.conf` beside it. Configure the broker, MQTTMCP topic grant, provider and workspace for your installation. The controller role includes the entire child command. Do not start a separate bridge or attach a UI to those pipes.
 
+For a terminal that displays JSON replies, save these two lines as `controller.conf` in the same folder as the deployment. Leave the bridge endpoint to the launcher.
+
+```ini
+[codex-controller]
+json=true
+```
+
+In `mqtt-work` create a private `probes` directory for this trial. Run `realpath probes` and keep the result to paste in place of `WORKSPACE` at the controller prompt. Preview the controller. Check that it starts the bridge over private pipes. Run the second command only when the profile and broker are ready.
+
 ```bash
 ./bootstrap.sh controller deployment.controller.json --dry-run
 ./bootstrap.sh controller deployment.controller.json
 ```
 
-The terminal supports interactive commands and exits on EOF. For a private session use `start --cwd /work/probes` or `resume <id>`. Use `turn <id> Check the reading` or select an installed skill with `turn <id> --skill review-probe -- Check the reading`. For a shared bridge launch `bridge` and `controller` separately, then use `release` for handover and `quit` to close the terminal.
+The terminal supports interactive commands and exits on EOF. For a private session use `start --cwd WORKSPACE` or `resume <id>`. Use `turn <id> Check the reading` or select an installed skill with `turn <id> --skill review-probe -- Check the reading`. For a shared bridge launch `bridge` and `controller` separately, then use `release` for handover and `quit` to close the terminal.
 
 For unattended observation follow [MQTTMCP agent setup](reference/agent.md). For the greenhouse, launch the HTTP gateway with its own agent credential. Its registration belongs to the prepared profile. An agent over MCP stdio instead runs when the host starts a child. Give that agent a separate path to its bridge.
 
@@ -110,21 +127,21 @@ Inspect `codex-controller --config-file controller.conf -S` for the endpoint and
 
 ## CodexUI command line
 
-Codex Manager translates the selected bridge endpoint into a named SNode.C client instance. CodexUI already requires exactly one enabled outgoing instance. Its default is `codex-ui-unix`. The examples use `--config-file /dev/null` to isolate the command from saved settings.
+Codex Manager translates the selected bridge endpoint into a named SNode.C client instance. CodexUI already requires exactly one enabled outgoing instance. Its default is `codex-ui-unix`. The examples use `--config-file ""` to isolate the command from saved settings.
 
 ### Connect to a listening bridge
 
-The existing instances use the `remote` section for the address and the `tls` section for trust settings. The WebSocket path belongs to the `codex-ui` application subcommand. Closing the frontend leaves the listening bridge running.
+The Unix command assumes the greenhouse bridge is listening. Start in `mqtt-work`. The existing instances use the `remote` section for the address and the `tls` section for trust settings. The WebSocket path belongs to the `codex-ui` application subcommand. Closing the frontend leaves the listening bridge running.
 
 ```bash
 codex-ui \
-    --config-file /dev/null \
+    --config-file "" \
     codex-ui-unix \
         remote \
-            --sun-path /run/user/1000/codex-bridge.sock
+            --sun-path "$PWD/greenhouse/case/run/bridge.sock"
 
 codex-ui \
-    --config-file /dev/null \
+    --config-file "" \
     codex-ui-unix \
         --disabled=true \
     codex-ui-tls-ipv4 \
@@ -137,7 +154,7 @@ codex-ui \
             --sni localhost
 
 codex-ui \
-    --config-file /dev/null \
+    --config-file "" \
     codex-ui \
         --bridge-websocket-endpoint /codex \
     codex-ui-unix \
@@ -156,17 +173,19 @@ For plain TCP use `codex-ui-ipv4` or `codex-ui-ipv6`. Plain WebSocket uses `code
 
 ### Launch a private bridge over stdio
 
+From `mqtt-work` create an empty `bridge.conf` with `touch bridge.conf` for this example. If the file exists, inspect its contents before launching the child.
+
 The `codex-ui-stdio` client and `codex-bridge-stdio` server use SNode.C stdio. Both instances are disabled by default.
 
 ```bash
 codex-ui \
-    --config-file /dev/null \
+    --config-file "" \
     codex-ui-unix \
         --disabled=true \
     codex-ui-stdio \
         --disabled=false \
         remote \
-            --exec 'codex-bridge --config-file /dev/null --daemonize=false codex-bridge --disabled=true codex-bridge-stdio --disabled=false'
+            --exec 'codex-bridge --config-file bridge.conf --daemonize=false codex-bridge --disabled=true codex-bridge-stdio --disabled=false'
 ```
 
 The inner `codex-bridge --disabled=true` disables the bridge's default Unix listener. The bridge's connection to its app-server remains independently configurable through `codex --app-server-transport`. A managed deployment can supply a native bridge configuration file in the child command.
