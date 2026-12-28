@@ -26,11 +26,13 @@ MQTTCLI is a terminal client for MQTT 3.1.1. Send a payload from a shell, leave 
 
 ## Motivation
 
-A sensor log proves what software intended to send. A subscriber on a separate connection shows what the broker actually delivered. Put one beside every integration test.
+A sensor’s log says it sent a report. The display is still blank. You can use MQTTCLI to stand in for either participant. Listen on the same topic as the display to see what the broker delivers. Then send a known reading yourself to see how the display handles it.
 
 ## Practical example
 
-Simulate Mara’s roof sensor. Send five numbers in one document so the two light readings belong to the same observation. Watch for exactly one report on the measurement topic.
+In Mara’s greenhouse the two beds share the same warm air, but only the east bed is in full sun. How could a reader tell which bed needs shade? Open [the morning report](docs/examples/morning.json) and compare `solar_east` with `solar_west`. The sensor sends both numbers with the temperature, humidity and soil moisture so the reader knows they were measured together.
+
+In the [Quickstart](docs/quickstart.md) you will send that file from one terminal and read it in another. Change only the soil measurement. Can you spot the difference without opening the sensor file again?
 
 ## Architecture
 
@@ -58,11 +60,11 @@ Start in the repository root in each terminal. In terminal 1 run the private bro
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-In terminal 2 run the observer and wait for `r: 1` or another successful grant.
+**Terminal 2.** Leave this reader running. Wait for `r: 1` or another successful subscription acknowledgement before you send the report. The publisher sends a live measurement, so a reader that joins afterwards may miss it.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -82,7 +84,7 @@ reading=$(jq -c . mqttcli/docs/examples/morning.json)
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -122,7 +124,9 @@ Keep passwords out of command arguments and logs. A subscriber with a broad filt
 
 ## Troubleshooting
 
-For silence, check the selected instance, port, session ID, grant and order. For repeated publications check reconnect behavior. For TLS errors inspect trust and server name before diagnosing MQTT.
+**Nothing arrived.** Compare the selected transport and port in the two terminals. Check whether the broker accepted the reader’s subscription before you sent the sample. Two clients using the same ID can disconnect each other.
+
+**The same report keeps appearing.** Look for reconnects in the publisher’s log. If a TLS connection fails before MQTT begins, [check the certificate chain and server name](../docs/guides/deployment.md#check-the-live-server-and-failure-cases) first.
 
 ## Detailed documentation and downloads
 

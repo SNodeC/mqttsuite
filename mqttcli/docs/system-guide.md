@@ -4,7 +4,9 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-The client chooses its work at connection time. Trace a publish-only process beside a subscriber to see why one normally exits and the other stays open.
+Run the [morning report](quickstart.md#2-send-the-morning-report) and watch the two MQTTCLI windows. The publisher returns to the shell. The reader stays connected. Both ran the same executable and both exchanged MQTT packets with the same broker. Which decision lets one finish while the other waits?
+
+Follow the publisher and the reader through the same connection steps below. They part company after the broker accepts the session.
 
 ![One connection lifecycle](figures/system-guide.svg)
 
@@ -24,7 +26,7 @@ The two server roles belong to the same broker in the dashboard example. An HTTP
 
 The MQTT client sends CONNECT with its identity, clean-session policy, keepalive, Will and optional credentials. A rejected CONNACK leads to disconnect. On acceptance the handler converts the subscription list into topic and QoS pairs. It splits a composite topic at the last double hash and parses the suffix. An invalid override can yield a malformed-topic diagnostic.
 
-When both operations are configured, the client can send a subscription and a publication from the same acceptance handler. It does not wait there for a separate subscription grant. For an independent end-to-end assertion, wait for SUBACK on a different client first.
+A single MQTTCLI process can also subscribe and publish as soon as the broker accepts it. The client sends both requests from the same handler without waiting for the subscription acknowledgement. To check delivery independently, use two terminals. Wait for SUBACK in the reader before you run the publisher.
 
 A publication at level 0 needs no PUBACK. With no subscription the client requests disconnect. At levels 1 and 2, the publish-only handler disconnects on PUBACK or PUBCOMP respectively. An active subscriber keeps the connection. Socket reconnect can start this sequence again.
 
@@ -34,7 +36,7 @@ This is one possible ordering. The broker can forward the publication before the
 
 ## 3. What reaches the terminal
 
-The receive handler builds a header containing topic, QoS, retain and duplicate flags. It attempts to parse JSON and pretty-prints a successful parse. Otherwise it wraps the text into log lines. The displayed bytes need not equal the original payload. Logs are observations of a transfer, not a lossless transport.
+Compare the five lines of the morning report in the reader with the single line the publisher passed to MQTTCLI. The receiver writes a header with the topic, QoS, retain and duplicate flags. It then tries to parse the payload as JSON. When parsing succeeds, it indents the result for the reader. Otherwise it wraps the text into log lines. Use a capture of the original payload when the exact bytes matter.
 
 Compare an observer and a broker-side capture with a payload containing escaped newlines. JSON formatting can change spacing without changing values. To investigate a duplicate, compare connection identities, reconnect times and the sender’s own event ID. The MQTT duplicate flag concerns a packet exchange.
 

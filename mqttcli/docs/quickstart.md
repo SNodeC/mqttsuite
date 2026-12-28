@@ -4,23 +4,27 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-One report tells Mara that the air is humid and the test pot is dry. Preserve that apparent contradiction as one JSON value. Use three shells, MQTTBroker, MQTTCLI, jq and the example files in the repository.
+The air in Mara’s greenhouse is humid, yet the soil in her test pot is dry. Before asking an agent what to do, she wants to check what the sensor actually sent. Did the receiver get both readings in the same message? Did the value for the soil arrive as a number?
+
+Use MQTTCLI twice. One copy listens like the display in Mara’s packing room. The other stands in for the sensor. You will change one reading and watch exactly what reaches the display. You need MQTTBroker, MQTTCLI, jq and the example files in this repository.
 
 ![A controlled exchange](figures/quickstart.svg)
 
 ## 1. Put the observer in place
 
-Start every terminal in the repository root. Terminal 1 owns the isolated broker. Make sure nothing else owns the port. Leave the program in the foreground.
+Open three terminals in the top-level MQTTSuite folder, where you can see both `mqttbroker/` and `mqttcli/`. Use a private machine with port 18883 free and no equipment attached.
+
+**Terminal 1.** Start the broker and leave it running. The [private configuration](../../mqttbroker/docs/examples/private.conf) accepts connections from this computer only.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-In terminal 2 enable just one client connection. Use a wildcard so the same observer can later see the assessment and actuator requests. There is no equipment on this broker.
+**Terminal 2.** Start the display. The filter `greenhouse/#` asks for everything below `greenhouse/`. This lets you see the measurements now and, if you later add an agent, its assessment and requests on neighbouring topics.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -32,7 +36,7 @@ mqttcli \
             --topic 'greenhouse/#'
 ```
 
-The session asks for QoS 1. Wait for the returned code. A value of 0, 1 or 2 is a grant. A refusal is 128. If there is no connection, check the broker log and the selected address. A connecting socket alone cannot receive a sample.
+Wait for the broker to acknowledge the subscription. The client asks for quality of service (QoS) 1. Look for `r: 1` or a lower grant of 0. The number 128 means the broker refused the request. If you see only a connection attempt, check the address and the broker log in terminal 1 before sending the measurement.
 
 ## 2. Send the morning report
 
@@ -54,7 +58,7 @@ reading=$(jq -c . mqttcli/docs/examples/morning.json)
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -80,6 +84,6 @@ Keep terminal 2 running. In terminal 3 update soil moisture while leaving the fo
 reading=$(jq -c '.soil_moisture = 38' mqttcli/docs/examples/morning.json)
 ```
 
-Repeat just the publish command on the preceding page. Compare the two received documents. The client publishes the new value as supplied. It has no greenhouse logic. A separate agent, if deliberately connected to this simulation, decides whether the pot needs water.
+In terminal 3 run the long `mqttcli` command from chapter 2 again. Skip the earlier assignment to `reading`, which would put the original value back. In terminal 2 compare the two reports. Soil moisture should have risen from 24 to 38 while humidity stayed at 82. MQTTCLI delivered those values. Deciding whether to request water is a separate job for the [greenhouse agent](../../mqttmcp/docs/quickstart.md).
 
-Stop the subscriber, publish again, then reconnect. This example uses a clean observer and non-retained input. Expect no catch-up delivery. Publish a fresh sample after the grant as a positive control. Finish with Ctrl+C in terminals 2 and 1.
+What happens while the display is off? Stop terminal 2 with Ctrl+C. Send the reading from terminal 3 and then restart the subscriber. This publisher did not ask the broker to keep a copy, so the display should stay quiet. Wait for the subscription acknowledgement and send one more reading to see the connection working again. Stop terminal 2 and then terminal 1 with Ctrl+C.

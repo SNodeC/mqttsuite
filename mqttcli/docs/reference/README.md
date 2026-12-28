@@ -8,7 +8,7 @@
 
 ## Connection and action fields
 
-Inspect `mqttcli --config-file /dev/null --command-line=complete` and `mqttcli in-mqtt --help=expanded`. Use [the listener matrix](../../../mqttbroker/docs/reference/README.md#listener-matrix) for transport names. The [morning file](../examples/morning.json) contains the five simulated fields.
+Inspect `mqttcli --config-file "" --command-line=complete` and `mqttcli in-mqtt --help=expanded`. Use [the listener matrix](../../../mqttbroker/docs/reference/README.md#listener-matrix) for transport names. The [morning file](../examples/morning.json) contains the five simulated fields.
 
 | Section | Key choices |
 | --- | --- |
