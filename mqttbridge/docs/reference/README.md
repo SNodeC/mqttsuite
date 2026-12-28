@@ -16,4 +16,4 @@ Use `Accept: text/event-stream` for the event stream. Send a JSON Patch array wi
 
 ## Inspect a configured topology
 
-Run `mqttbridge --config-file /dev/null --command-line=complete bridge --definition mqttbridge/docs/examples/greenhouse.json` at the repository root. Inspect `garden+site` and `garden+office`. Always supply the definition for dynamic instance inspection. The management ports default to 8081 and 8082. Keep the definition and session files in private writable storage.
+Run `mqttbridge --config-file "" --command-line=complete bridge --definition mqttbridge/docs/examples/greenhouse.json` at the repository root. Inspect `garden+site` and `garden+office`. Always supply the definition for dynamic instance inspection. The management ports default to 8081 and 8082. Keep the definition and session files in private writable storage.

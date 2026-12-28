@@ -4,7 +4,9 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Topology configuration identifies possible routes. Live membership determines actual destinations. Trace a single connection through both states to understand interruptions and the limits of loop prevention.
+Two reports leave the greenhouse a second apart. The first reaches the office and the second stays at the site. The definition file has not changed. What else determines where the reports can go?
+
+Open [greenhouse.json](examples/greenhouse.json) and follow its two connections through the diagram. The file names the brokers that could take part. Each time a message arrives, the bridge has to decide which of those brokers it can reach at that moment.
 
 ![Which peers receive a publication?](figures/system-guide.svg)
 
@@ -16,7 +18,9 @@ The application selects a compiled client for the network family, encryption and
 
 ## 2. From acceptance to fan-out
 
-After successful CONNACK the [client](../lib/Mqtt.cpp) reports its connection to the store and sends its topic subscriptions. A received publication calls the logical bridge. The [delivery loop](../lib/Bridge.cpp) traverses connected clients, skips the receiving object and constructs a destination for each remaining peer.
+When the office broker accepts the connection, it sends a CONNACK packet. The [client](../lib/Mqtt.cpp) tells the bridge store it is connected and asks the broker for the configured subscriptions.
+
+Now a site reading arrives. The [delivery loop](../lib/Bridge.cpp) visits the clients connected to this logical bridge. It skips the one that received the reading and builds the outgoing topic for every other connected client. If the office connection has gone away, there is no office client to send this reading to.
 
 For N connected members there are at most N minus one immediate destinations per input. The input filter belongs to the origin. A destination’s own subscriptions do not provide a second output filter. Topic construction keeps the original name as a suffix. The payload, received QoS and received retain flag pass to the outgoing publish call.
 

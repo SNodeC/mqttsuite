@@ -50,7 +50,7 @@ The connection is named `demo+demo-b` because the logical bridge name is `demo` 
 
 ```bash
 mqttbridge \
-    --config-file /dev/null \
+    --config-file "" \
     bridge \
         --definition office.json \
     admin-legacy \
@@ -67,7 +67,7 @@ In a second terminal in the same private directory start the office observer. Wa
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtts \
         --disabled=false \
         remote \

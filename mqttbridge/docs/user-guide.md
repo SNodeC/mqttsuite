@@ -4,7 +4,9 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-A subscription controls entry into a bridge. A prefix controls where the publication lands. Work through each direction on paper before starting clients. A design that is safe with two members can change when a third is added.
+The office can see the greenhouse temperature, but Mara cannot see the office’s reply. Is the bridge broken? It may be working exactly as configured. A measurement and a reply travel in opposite directions, and each needs its own subscription.
+
+Open [the greenhouse definition](examples/greenhouse.json) beside the diagram. Follow one message from the broker where it begins to the name it will have when it arrives. Then try the return journey.
 
 ![Build a destination name](figures/user-guide.svg)
 
@@ -12,17 +14,19 @@ A subscription controls entry into a bridge. A prefix controls where the publica
 
 Take the office example. The site’s topic list contains only `greenhouse/measurements`. Publishing a measurement on the office broker does not use this route. The office list selects `reports/#`. Neither list is an outbound permission list.
 
-Prefixes are literal strings. Concatenate bridge prefix, origin prefix, destination prefix and the incoming topic. Include the separators you need. Omitting a slash can produce a valid but unintended topic. No expression strips the sensor’s original levels.
+Read `relay/site/office/greenhouse/measurements` from left to right. The bridge contributes `relay/`, the sending connection adds `site/` and the receiving connection adds `office/`. The rest is the original topic. The slashes come from the prefixes themselves. Leave one out and the destination can still be valid MQTT, but it will have a different name.
 
 A single direction can be useful for monitoring. Keep the receiving side’s subscriptions disjoint from exported traffic. Do not treat a naming convention as access control. Restrict publish and subscribe rights at brokers that support them.
 
 ## 2. Connect a workshop
 
-Use [bridge.json](examples/bridge.json) with the two Quickstart brokers and stop the greenhouse bridge. The workshop publishes telemetry at A and receives commands from B.
+Follow [Start two brokers](quickstart.md#1-start-two-brokers) in terminals 1 and 2. If the greenhouse bridge is still running, stop it in terminal 3. Keep the same brokers for a workshop example. Call port 18883 **A** and port 18884 **B**.
+
+In terminal 3 open [bridge.json](examples/bridge.json) and start the bridge below. The workshop sends measurements from A to B. You will ask it to turn on a light by sending a command from B to A.
 
 ```bash
 mqttbridge \
-    --config-file /dev/null \
+    --config-file "" \
     bridge \
         --definition mqttbridge/docs/examples/bridge.json \
     admin-legacy \
@@ -31,11 +35,11 @@ mqttbridge \
         --disabled=true
 ```
 
-Start a reader at B.
+In terminal 4 start a reader at B. Look at the filter and check that the first two connection names are in the order you expect.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -47,13 +51,15 @@ mqttcli \
             --topic 'relay/a/b/#'
 ```
 
-Send the temperature from terminal 5 on the following page. Verify the destination prefix before connecting an actual data consumer.
+Wait for the reader in terminal 4 to receive its subscription grant. Keep it running for the first command in chapter 3.
 
 ## 3. Check the reverse path
 
+**Terminal 5.** Start by sending a temperature from A. If this succeeds, you know the link to the workshop is up before you test the light switch in the other direction.
+
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -68,11 +74,11 @@ mqttcli \
             --message 21.5
 ```
 
-Expect `relay/a/b/telemetry/temperature` at B. For the reverse test stop the observer and start this command at A.
+In terminal 4 look for `relay/a/b/telemetry/temperature` with the value `21.5`. Stop this reader with Ctrl+C. Start the new reader below in the same terminal. This time it connects to A on 18883.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -84,11 +90,11 @@ mqttcli \
             --topic 'relay/b/a/#'
 ```
 
-Publish on B in a separate terminal.
+**Terminal 5.** When terminal 4 has its grant, send the switch request to B on 18884.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -103,11 +109,13 @@ mqttcli \
             --message on
 ```
 
-Expect `relay/b/a/commands/light` at A. The payload is still `on`. Use an integrator if the destination needs a different payload.
+Terminal 4 should show `relay/b/a/commands/light` carrying `on`. The letters in the prefix changed places when you reversed the journey. The payload travelled unchanged. If a lamp expects `1` instead of `on`, use a [mapping rule](../../mqttintegrator/docs/user-guide.md#1-make-a-lookup-visible) to translate it. Stop the reader and bridge, then both brokers.
 
 ## 4. Choose a topology
 
-With three connected members one accepted input can produce two outbound publications. The third member receives the message even if its own ingress filters describe unrelated data. Use separate logical bridges for different recipient sets. Avoid creating a redundant route between two sites without deliberate duplicate handling.
+Suppose a maintenance office wants a copy of the workshop temperature. You could add it as a third member of this bridge. When A sends its next reading, both B and the office will receive it. Now follow the switch request in the other direction. The office receives that too, even if its own topic list contains only maintenance reports.
+
+A member’s subscriptions determine what comes **from** it. If the office should receive only temperatures, give it a separate logical bridge with its own selection of topics.
 
 A hub can reduce the number of long-distance connections. It also concentrates failures. A direct pair offers simpler failure isolation. For either design draw every imported namespace and test each against every ingress filter. Include wildcard subscriptions and any transformation that changes a label.
 

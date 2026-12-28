@@ -4,27 +4,33 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Simulate a greenhouse and a central installation on one machine. Use MQTTBroker, MQTTBridge and MQTTCLI. Watch the broker port as carefully as the topic. The office and site can use the same names without sharing subscriptions.
+The office needs Mara’s measurements, but a reader in the office should not have to connect to the greenhouse broker. Each site already has a broker of its own. You will connect the two, send one report to the office and return a note from the next shift.
+
+With both sites on one computer, the clearest way to tell them apart is the port number. Write **site · 18883** and **office · 18884** beside your terminals. The port tells you which broker you are talking to. The topic tells you what you are sending or listening for.
 
 ![Two independent routes](figures/quickstart.svg)
 
 ## 1. Start two brokers
 
-Check that 18883 and 18884 are free. Use the full listener build. In separate shells at the repository root run these commands. The first is the site. The second is the office.
+Open five terminals in the top-level MQTTSuite folder. You need the full MQTTBroker build, MQTTBridge, MQTTCLI, jq and the supplied example files. Check that both ports are free and keep the exercise separate from equipment.
+
+**Terminal 1.** Start the site broker using [private.conf](../../mqttbroker/docs/examples/private.conf). Leave it running.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
+**Terminal 2.** Start the office broker using [central.conf](../../mqttbroker/docs/examples/central.conf). It listens on 18884. Leave this terminal open too.
+
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
 ```
 
-Inspect [the definition](examples/greenhouse.json). It assigns fixed MQTT client IDs to the two connections. Run a single bridge process for this exercise. In terminal 3 start it without web administration.
+**Terminal 3.** Open [greenhouse.json](examples/greenhouse.json) from `mqttbridge/docs/examples/` in an editor. Find the two ports and compare the `topics` entries beside each connection. This file gives each client a fixed ID, so run just one copy of the bridge. You can leave web administration off for this exercise.
 
 ```bash
 mqttbridge \
-    --config-file /dev/null \
+    --config-file "" \
     bridge \
         --definition mqttbridge/docs/examples/greenhouse.json \
     admin-legacy \
@@ -37,11 +43,11 @@ Look for the two connection names `garden+site` and `garden+office`. Wait for bo
 
 ## 2. Export a measurement
 
-In terminal 4 observe the office side.
+**Terminal 4.** Listen at the office. The filter starts with `relay/site/office/` because the bridge adds the route to the front of the topic. That makes it possible to tell where a report came from.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -53,13 +59,13 @@ mqttcli \
             --topic 'relay/site/office/#'
 ```
 
-Wait for the grant. In terminal 5 send one complete synthetic reading to the site.
+**Terminal 5.** Once terminal 4 shows that the office broker accepted the subscription, publish the morning report to the site. Check the port in this command. You are sending to 18883 and listening on 18884.
 
 ```bash
 reading=$(jq -c . mqttcli/docs/examples/morning.json)
 
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -78,11 +84,11 @@ Expect the topic `relay/site/office/greenhouse/measurements`. The payload still 
 
 ## 3. Return a shift report
 
-Stop the terminal 4 reader and reconnect it to the site with a reverse filter.
+The office has received the measurements and wants to tell Mara that the shift has checked them. Reverse the roles of the two brokers. In terminal 4 stop the reader with Ctrl+C. Start the next reader on port 18883 so Mara can see what comes back to the site.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
@@ -94,11 +100,11 @@ mqttcli \
             --topic 'relay/office/site/#'
 ```
 
-Use terminal 5 to send a message through the office connection.
+Wait for the new subscription in terminal 4. In terminal 5 send `checked` to the office broker on 18884. The bridge listens for `reports/#` there, so it should carry this note back to the site.
 
 ```bash
 mqttcli \
-    --config-file /dev/null \
+    --config-file "" \
     in-mqtt \
         --disabled=false \
         remote \
