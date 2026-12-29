@@ -141,8 +141,7 @@ define Package/mqttsuite-mcp
     +snodec-http-server-express-legacy-in +snodec-http-server-express-tls-in
 endef
 
-# Install a plugin only when its transport is compiled. Keep ABI symlinks;
-# SNode.C's loader uses .so.2 although MQTTSuite's file version is 1.0.1.
+# Keep each plugin's SNode.C ABI symlink alongside the MQTTSuite release file.
 define Package/mqttsuite/install-app
 	$(INSTALL_DIR) $(1)/usr/bin $(1)/usr/lib
 	$(CP) $(PKG_INSTALL_DIR)/usr/bin/mqtt$(2) $(1)/usr/bin/
