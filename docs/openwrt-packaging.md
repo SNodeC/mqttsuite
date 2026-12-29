@@ -6,6 +6,8 @@
 
 # OpenWrt packaging internals
 
+To build a package, start with [Prepare the SDK](guides/build-from-source.md#prepare-the-sdk). Return here if an installed application can open a plain connection but the WebSocket upgrade fails. The application, the upgrade handler and the MQTT subprotocol each have a separate dependency to check.
+
 The SDK build dependency builds and stages SNode.C first. MQTTSuite uses a separate CMake build directory so its private `lib/Log.h` cannot shadow SNode.C's public `Log.h`. Every recipe configuration option participates in OpenWrt's reconfiguration stamp. The recipes use upstream build systems without source patches.
 
 Both paths below start at the target filesystem root. The HTTP loader opens `usr/lib/snode.c/web/http/upgrade/libsnodec-websocket-{server,client}.so.<ABI>`. The WebSocket subprotocol loader then opens the application-specific `usr/lib/snode.c/web/http/upgrade/websocket/mqtt<app>/libsnodec-websocket-mqtt-{server,client}.so.<ABI>`. MQTTSuite's plugin SONAME follows SNode.C's ABI major, while the real plugin filename follows MQTTSuite's release version. Both the real file and ABI symlink are packaged. Ordinary MQTTSuite libraries use MQTTSuite's ABI major.

@@ -54,8 +54,6 @@
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
-#include "lib/Log.h"
-
 #include <cstdint>
 #include <ctime>
 #include <iomanip>
@@ -241,16 +239,16 @@ namespace mqtt::mqttbroker::lib {
     }
 
     void MqttModel::connectClient(Mqtt* mqtt) {
-        modelMap.emplace(mqtt->getClientId(), mqtt);
+        modelMap.insert_or_assign(mqtt->getClientId(), mqtt);
 
         sendJsonEvent(mqtt, "client-connected", std::to_string(id++));
     }
 
-    void MqttModel::disconnectClient(const std::string& clientId) {
-        if (modelMap.contains(clientId)) {
-            sendJsonEvent(modelMap[clientId], "client-disconnected", std::to_string(id++));
-
-            modelMap.erase(clientId);
+    void MqttModel::disconnectClient(Mqtt* mqtt) {
+        const auto client = modelMap.find(mqtt->getClientId());
+        if (client != modelMap.end() && client->second == mqtt) {
+            sendJsonEvent(mqtt, "client-disconnected", std::to_string(id++));
+            modelMap.erase(client);
         }
     }
 
@@ -327,8 +325,6 @@ namespace mqtt::mqttbroker::lib {
     }
 
     void MqttModel::sendJsonEvent(const nlohmann::json& json, const std::string& event, const std::string& id) const {
-        mqttsuite::log::brokerLog().info() << "Server sent event: " << event << "\n" << json.dump(4);
-
         sendEvent(json.dump(), event, id);
     }
 

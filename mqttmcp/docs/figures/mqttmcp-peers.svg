@@ -61,7 +61,7 @@
   <rect x="218" y="539" width="143" height="72" rx="8" class="lilac"/>
   <text x="289.5" y="570" class="plum b" text-anchor="middle">CodexUI</text>
   <text x="289.5" y="593" class="plum sm" text-anchor="middle">Frontend</text>
-  <text x="196" y="634" class="soft sm" text-anchor="middle">At most one controller per bridge</text>
+  <text x="196" y="634" class="soft sm" text-anchor="middle">One interactive controller at a time</text>
   <path transform="translate(488 417) scale(1.25)" d="M-13 6H13L10 1V-2Q10-11 0-11Q-10-11-10-2V1ZM0-11V-14M-4 10Q0 16 4 10" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="488" y="458" class="plum b" text-anchor="middle">Optional channel</text>
   <text x="488" y="486" class="soft sm" text-anchor="middle">A dedicated stdio</text>

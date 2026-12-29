@@ -46,15 +46,30 @@ Choose an MQTT stream or WebSocket over IPv4, IPv6 or Unix transport, with TLS w
 
 ## Capabilities and limitations
 
-The application can create the raw table. Your database administrator owns the schema, grants and typed tables. Plan for duplicate messages and missing rows across failures. There is no distributed transaction between the broker and MariaDB.
+The application can create the raw table. Your database administrator owns the schema, grants and typed tables. Plan for duplicate messages and missing rows across failures. Even a small message can fail a column constraint. A large message may exceed the server packet limit because its bytes can occur several times in one statement. Check the [archive limits](docs/reference/README.md#raw-storage) before collecting live data. There is no distributed transaction between the broker and MariaDB.
 
 ## Installation
 
-Install `mqttsuite-store`, `mqttsuite-broker` and `mqttsuite-cli` or build the three programs from source. Supply a MariaDB server and client and `jq`. Run shell commands from the repository root.
+Install `mqttsuite-store`, `mqttsuite-broker` and `mqttsuite-cli` or build the three programs from source. You also need a disposable MariaDB instance, its command-line client, Bash, GNU coreutils and `jq`. To get the [examples](docs/examples/) for a packaged installation, open [MQTTSuite](https://github.com/SNodeC/mqttsuite) at the matching tag or commit, choose **Code → Download ZIP** and extract it. Start each shell in the directory containing `mqttstore/`. The [Quickstart](docs/quickstart.md) walks through the same exercise and adds a deliberately incomplete measurement.
 
 ## Quickstart
 
-Use a disposable local MariaDB instance. In its administrator session choose a unique password in the following SQL, then run both blocks.
+In a dedicated Bash terminal at the MQTTSuite root, get the test socket’s absolute path, server ID and data directory from the person or process that provisioned your disposable instance. Use its administrator login in place of `test_admin`. Disable client history in this terminal before entering any private values.
+
+```bash
+read -r -p 'Test server socket: ' database_socket
+[[ $database_socket == /* && -S $database_socket ]] &&
+    MYSQL_HISTFILE='' mariadb --no-defaults --protocol=SOCKET \
+        --socket="$database_socket" -u test_admin -p
+```
+
+At the MariaDB prompt identify the server and account. Stop if the results differ from the expected test instance. This exercise needs a strict SQL mode. Check for either `STRICT_TRANS_TABLES` or `STRICT_ALL_TABLES`. Keep this terminal open for the final queries.
+
+```sql
+SELECT CURRENT_USER(), @@server_id, @@socket, @@datadir, @@sql_mode;
+```
+
+Choose a unique, long random alphanumeric password and replace the marker. Start with a fresh schema and user. Run the following at the database prompt, stopping on any error.
 
 ```sql
 CREATE DATABASE mqttsuite_demo
@@ -63,46 +78,51 @@ CREATE DATABASE mqttsuite_demo
 CREATE USER 'mqttstore_demo'@'localhost'
   IDENTIFIED BY 'REPLACE-WITH-A-UNIQUE-PASSWORD';
 
-GRANT CREATE, INSERT, SELECT, INDEX ON mqttsuite_demo.*
+GRANT CREATE, INSERT ON mqttsuite_demo.*
   TO 'mqttstore_demo'@'localhost';
 ```
 
+Now load [the table definition](docs/examples/climate.sql) in the same client. Its five measurement columns each need a number.
+
 ```sql
-CREATE TABLE mqttsuite_demo.climate (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  received_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  temperature DOUBLE NOT NULL,
-  humidity DOUBLE NOT NULL,
-  soil_moisture DOUBLE NOT NULL,
-  solar_east DOUBLE NOT NULL,
-  solar_west DOUBLE NOT NULL
-);
+source mqttstore/docs/examples/climate.sql
 ```
 
-From the MQTTSuite root, give the database socket a local name. At the prompt paste the full socket name reported by `@@socket` on your test server. The link leaves the server in place. If the link exists, check its destination before reusing it.
+From another Bash terminal at the MQTTSuite root, create a private working directory and give the verified socket a local name. Paste the absolute name from `@@socket`. Stop on any error. An existing link or private file means you should [check the existing setup](docs/user-guide.md#1-choose-the-subscription) before proceeding.
 
 ```bash
 umask 077
 mkdir -p ../mqtt-work
-read -r -p 'Test server socket: ' database_socket
-test -S "$database_socket" &&
-    ln -s -- "$database_socket" ../mqtt-work/mariadb.sock
+read -r -p 'Verified socket: ' database_socket
+[[ $database_socket == /* && -S $database_socket ]] &&
+    ln -sT -- "$database_socket" ../mqtt-work/mariadb.sock
 ```
 
-Create `../mqtt-work/store.conf` with mode 0600. Insert the password you chose and keep this file private.
+In the same shell, open your editor to create `../mqtt-work/store.conf`. Replace the marker with your password. Keep the three lines separate. Check with `ls -l ../mqtt-work/store.conf` that only you can read and write it (`-rw-------`).
 
 ```ini
+in-mqtt.db.host="localhost"
 in-mqtt.db.socket="../mqtt-work/mariadb.sock"
 in-mqtt.db.password="REPLACE-WITH-A-UNIQUE-PASSWORD"
 ```
 
-Run the private broker in terminal 1.
+Verify the writer’s login on that same socket. Enter its password at the prompt.
+
+```bash
+mariadb --no-defaults --protocol=SOCKET \
+    --socket=../mqtt-work/mariadb.sock -u mqttstore_demo -p \
+    mqttsuite_demo -e 'SELECT CURRENT_USER(), @@server_id; SHOW TABLES'
+```
+
+Expect `mqttstore_demo@localhost`, the same server ID and `climate`. If any differs, check the socket destination and grants before starting a writer.
+
+With port 18883 free, run the private broker in terminal 1. Confirm the listener is yours before connecting the writer.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-Run the writer in terminal 2. Wait for the subscription acknowledgement and the log confirming the raw table.
+Run the writer in terminal 2. Wait for `r: 1`, `MariaDB: connected` and `ensured raw MQTT table`. These establish the subscription grant, database connection and a successful table setup statement. Sending a sample checks whether the writer can actually insert a row.
 
 ```bash
 mqttstore \
@@ -166,11 +186,11 @@ Omit `--projection-file` for a raw archive. Include it for typed analysis alongs
 
 ## Integration with other applications
 
-Subscribe downstream of MQTTIntegrator to obtain stable names across device models. Capture MQTTMCP decisions on `greenhouse/#`. For central archiving via MQTTBridge change both the subscription and the projection filter to include the destination prefix.
+Follow [the complete greenhouse](../docs/guides/greenhouse.md#record-measurements-and-decisions) to record a translated vendor measurement and compare it with a later assessment. Subscribe downstream of MQTTIntegrator to obtain stable names across device models. Capture MQTTMCP decisions on `greenhouse/#`. For central archiving via MQTTBridge change both the subscription and the projection filter to include the destination prefix.
 
 ## Operation and maintenance
 
-Monitor row counts, freshness and failed inserts independently. Back up the schema, rows and projection definitions together. Test recovery on an isolated database before relying on those copies.
+Monitor row counts, freshness and failed inserts independently. Back up the schema, rows and projection definitions together. Use the [restore exercise](docs/operator-guide.md#3-preserve-and-restore) to verify both tables on an independent test server. Check a fresh write there before relying on the backup.
 
 ## Security
 
@@ -180,7 +200,7 @@ Separate the archive writer and reporting accounts. Limit access to raw payloads
 
 If both tables stay empty, open a second terminal and [listen with MQTTCLI](docs/user-guide.md#1-choose-the-subscription). When the messages are visible there, check the writer’s subscription and repeat the [MariaDB login check](docs/quickstart.md#2-connect-the-writer).
 
-If only the archive grows, open the last raw message beside the projection file. Does its topic match? Are all five numbers present? Look in the writer log for the projection name and SQL error. The [incomplete sample](docs/quickstart.md#4-test-an-incomplete-sample) lets you reproduce this situation on the test database.
+If only the archive grows, open the last raw message beside the projection file. Does its topic match? Are all five numbers present? Look in the writer log for the projection name and MariaDB error number. The [incomplete sample](docs/quickstart.md#4-test-an-incomplete-sample) lets you reproduce this situation on the test database.
 
 ## Detailed documentation and downloads
 

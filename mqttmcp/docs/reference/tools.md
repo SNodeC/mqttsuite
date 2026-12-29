@@ -325,8 +325,8 @@ The seven names below belong to MQTTMCP. Successful tool results include the sam
 | --- | --- | --- |
 | `mqtt_status` | `{}` | `connected`, last CONNACK `rejection` (0 after acceptance), `pending` active sender transactions (including replay, 0 offline), `mcpReady` and ordinary counters `eligible`, `consumed`, `buffered`, inbox `bytes`, cumulative `dropped` and pending `waits`. Agent mode adds `agent` status. Only when Claude channels are configured, `claudeRejected` counts matching live observations skipped or refused locally. |
 | `mqtt_publish` | Required `topic` and string `payload`. Optional `encoding` (`utf8` or `base64`), integer `qos` (0–2), boolean `retain`. Defaults are UTF-8, 0 and false. | `submitted` at QoS 0 or an acknowledgement outcome below |
-| `mqtt_subscribe` | Required `filter`, optional integer `qos` (0–2, defaults to `session --qos`) | Acknowledgement with packet ID and granted QoS after SUBACK |
-| `mqtt_unsubscribe` | Required `filter` | Acknowledgement with packet ID after UNSUBACK |
+| `mqtt_subscribe` | Required `filter`, optional integer `qos` (0–2, defaults to `session --qos`) | Combined demand can settle locally without a packet ID, return `submitted` while pending or require SUBACK with granted QoS |
+| `mqtt_unsubscribe` | Required `filter` | Local or pending result, SUBACK for changed remaining demand or UNSUBACK for final withdrawal |
 | `mqtt_subscriptions` | `{}` | Subscription list with interest, requested and effective QoS, state and grant |
 | `mqtt_peek` | Optional authorized `filter` | Inspect oldest match without consuming, or return `empty` |
 | `mqtt_wait` | Optional authorized `filter` and integer `timeoutMs` from 0 through `--max-wait-ms` (also the default) | Consume oldest match. A zero deadline with no match returns `empty`. A positive deadline can return `timeout`. |
@@ -370,7 +370,18 @@ Call `mqtt_subscriptions` while the subscription is active. Compare the requeste
 }
 ```
 
-After `mqtt_unsubscribe`, expect a separate acknowledgement.
+### Which acknowledgement should I wait for?
+
+The ordinary inbox and an agent can share the same broker filter. Suppose the ordinary owner asks for QoS 0 and the agent asks for QoS 1. Removing the agent leaves the ordinary subscription in place. MQTTMCP can send a new SUBSCRIBE at QoS 0, even though the tool was `mqtt_unsubscribe`.
+
+| Combined demand | What to check |
+| --- | --- |
+| An earlier change is pending | `submitted` can precede settlement. Read `mqtt_subscriptions` again after the reply |
+| The confirmed target still suffices | A local `acknowledged` needs no packet ID |
+| The effective QoS changes | Inspect the SUBACK grant. A refusal leaves no proof of the requested coverage |
+| The last owner withdraws active coverage | Wait for UNSUBACK. Earlier history can remain |
+
+For that last case a wire acknowledgement looks like this.
 
 ```json
 {
@@ -395,7 +406,7 @@ To send the bytes `00 ff`, supply these parameters to `tools/call`.
 }
 ```
 
-Base64 must be canonical, including necessary padding. Empty payloads are valid. By default each direction permits 65536 decoded payload bytes. Concrete publication topics follow MQTT’s separate 65535-byte UTF-8 limit and must match a grant. A successful reception looks like this.
+Base64 must be canonical, including necessary padding. Empty payloads are valid. By default each direction permits 65536 decoded payload bytes. Concrete publication topics follow MQTT’s separate 65535-byte UTF-8 limit and must match a grant. For a separate incoming sample, subscribe to `demo/in` and have another client send the two bytes `00 ff` there at QoS 1. The preceding QoS 2 publication on `demo/out` does not produce this record. An ordinary subscription can receive a retained replay. An agent commission skips retained deliveries by default.
 
 ```json
 {

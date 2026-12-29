@@ -81,6 +81,7 @@
 #include <algorithm>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 #endif
@@ -94,7 +95,7 @@ namespace mqtt::lib {
 
     MqttMapper::MqttMapper()
         : injaEnvironment(new inja::Environment) {
-        setMapping({});
+        load({});
     }
 
     MqttMapper::~MqttMapper() {
@@ -109,40 +110,33 @@ namespace mqtt::lib {
         return mappingJsonSchemaString;
     }
 
-    bool MqttMapper::setMapping(nlohmann::json mappingJson) { // can throw
-        delete injaEnvironment;
+    bool MqttMapper::setMapping(nlohmann::json mappingJson, const std::function<void()>& beforeActivate) {
+        MqttMapper candidate;
+        candidate.load(mappingJson);
+        const bool mustReconnect = this->mappingJson.at("connection") != candidate.mappingJson.at("connection");
 
-        for (void* handle : pluginHandles) {
-            core::DynamicLoader::dlClose(handle);
+        if (beforeActivate) {
+            beforeActivate();
         }
-        pluginHandles.clear();
 
-        injaEnvironment = new inja::Environment;
+        this->mappingJson.swap(candidate.mappingJson);
+        mappingJsonUnpatched.swap(candidate.mappingJsonUnpatched);
+        pluginHandles.swap(candidate.pluginHandles);
+        std::swap(injaEnvironment, candidate.injaEnvironment);
 
-        nlohmann::json defaultPatch;
+        return mustReconnect;
+    }
+
+    void MqttMapper::load(const nlohmann::json& mappingJson) {
         try {
-            defaultPatch = validator.validate(mappingJson);
-        } catch (const std::exception& e) {
-            throw std::runtime_error("Validating JSON failed: Mapping JSON = " + mappingJson.dump(4) + "\n" + e.what());
+            this->mappingJson = mappingJson.patch(validator.validate(mappingJson));
+            mappingJsonUnpatched = mappingJson.empty() ? this->mappingJson : mappingJson;
+        } catch (const std::exception&) {
+            throw std::invalid_argument("Check the mapping against the schema");
         }
 
-        nlohmann::json oldMappingJson = this->mappingJson;
-        try {
-            this->mappingJson = mappingJson.patch(defaultPatch);
-            if (mappingJson.empty()) {
-                this->mappingJsonUnpatched = this->mappingJson;
-            } else {
-                this->mappingJsonUnpatched = mappingJson;
-            }
-        } catch (const std::exception& e) {
-            throw std::runtime_error("Patching JSON with default patch failed: Default patch = " + defaultPatch.dump(4) + "\n" + e.what());
-        }
-
-        bool mustReconnect = this->mappingJson["connection"] != oldMappingJson["connection"];
-
-        if (mappingJson["mapping"].contains("plugins")) {
-            mqttsuite::log::mappingLog().debug() << "Loading plugins ...";
-            for (const nlohmann::json& pluginJson : mappingJson["mapping"]["plugins"]) {
+        if (this->mappingJson.at("mapping").contains("plugins")) {
+            for (const nlohmann::json& pluginJson : this->mappingJson["mapping"]["plugins"]) {
                 const std::string plugin = pluginJson;
 
                 void* handle = core::DynamicLoader::dlOpen(plugin);
@@ -150,55 +144,38 @@ namespace mqtt::lib {
                 if (handle != nullptr) {
                     pluginHandles.push_back(handle);
 
-                    mqttsuite::log::mappingLog().debug() << "  Loading plugin: " << plugin << " ...";
-
                     const std::vector<mqtt::lib::Function>* loadedFunctions =
                         static_cast<std::vector<mqtt::lib::Function>*>(core::DynamicLoader::dlSym(handle, "functions"));
                     if (loadedFunctions != nullptr) {
-                        mqttsuite::log::mappingLog().debug() << "  Registering inja 'none void callbacks'";
                         for (const mqtt::lib::Function& function : *loadedFunctions) {
-                            mqttsuite::log::mappingLog().debug() << "    " << function.name;
-
                             if (function.numArgs >= 0) {
                                 injaEnvironment->add_callback(function.name, function.numArgs, function.function);
                             } else {
                                 injaEnvironment->add_callback(function.name, function.function);
                             }
                         }
-                        mqttsuite::log::mappingLog().debug() << "  Registering inja 'none void callbacks done'";
-                    } else {
-                        mqttsuite::log::mappingLog().debug() << "  No inja none 'void callbacks found' in plugin " << plugin;
                     }
 
                     const std::vector<mqtt::lib::VoidFunction>* loadedVoidFunctions =
                         static_cast<std::vector<mqtt::lib::VoidFunction>*>(core::DynamicLoader::dlSym(handle, "voidFunctions"));
                     if (loadedVoidFunctions != nullptr) {
-                        mqttsuite::log::mappingLog().debug() << "  Registering inja 'void callbacks'";
                         for (const mqtt::lib::VoidFunction& voidFunction : *loadedVoidFunctions) {
-                            mqttsuite::log::mappingLog().debug() << "    " << voidFunction.name;
-
                             if (voidFunction.numArgs >= 0) {
                                 injaEnvironment->add_void_callback(voidFunction.name, voidFunction.numArgs, voidFunction.function);
                             } else {
                                 injaEnvironment->add_void_callback(voidFunction.name, voidFunction.function);
                             }
                         }
-                        mqttsuite::log::mappingLog().debug() << "  Registering inja 'void callbacks' done";
-                    } else {
-                        mqttsuite::log::mappingLog().debug() << "  No inja 'void callbacks' found in plugin " << plugin;
                     }
 
-                    mqttsuite::log::mappingLog().debug() << "  Loading plugin done: " << plugin;
+                    if (loadedFunctions == nullptr && loadedVoidFunctions == nullptr) {
+                        throw std::runtime_error("Mapping plugin has no callback table");
+                    }
                 } else {
-                    mqttsuite::log::mappingLog().debug() << "  Error loading plugin: " << plugin;
-                    throw std::runtime_error("Error loading plugin '" + plugin + "': " + core::DynamicLoader::dlError());
+                    throw std::runtime_error("Cannot load mapping plugin");
                 }
             }
-
-            mqttsuite::log::mappingLog().debug() << "Loading plugins done";
         }
-
-        return mustReconnect;
     }
 
     const nlohmann::json& MqttMapper::getMapping() const {
@@ -246,24 +223,10 @@ namespace mqtt::lib {
                 const nlohmann::json& subscription = matchingTopicLevel["subscription"];
 
                 if (subscription.contains("static")) {
-                    mqttsuite::log::mappingLog().debug() << "Topic mapping found for:";
-                    mqttsuite::log::mappingLog().debug() << "  Type: static";
-                    mqttsuite::log::mappingLog().debug() << "  Topic: " << publish.getTopic();
-                    mqttsuite::log::mappingLog().debug() << "  Message: " << publish.getMessage();
-                    mqttsuite::log::mappingLog().debug() << "  QoS: " << static_cast<uint16_t>(publish.getQoS());
-                    mqttsuite::log::mappingLog().debug() << "  Retain: " << publish.getRetain();
-
                     getStaticMappings(subscription["static"], publish, mappedPublishes);
                 }
 
                 if (subscription.contains("value")) {
-                    mqttsuite::log::mappingLog().debug() << "Topic mapping found for:";
-                    mqttsuite::log::mappingLog().debug() << "  Type: value";
-                    mqttsuite::log::mappingLog().debug() << "  Topic: " << publish.getTopic();
-                    mqttsuite::log::mappingLog().debug() << "  Message: " << publish.getMessage();
-                    mqttsuite::log::mappingLog().debug() << "  QoS: " << static_cast<uint16_t>(publish.getQoS());
-                    mqttsuite::log::mappingLog().debug() << "  Retain: " << publish.getRetain();
-
                     nlohmann::json json;
                     json["message"] = publish.getMessage();
 
@@ -271,23 +234,13 @@ namespace mqtt::lib {
                 }
 
                 if (subscription.contains("json")) {
-                    mqttsuite::log::mappingLog().debug() << "Topic mapping found for:";
-                    mqttsuite::log::mappingLog().debug() << "  Type: json";
-                    mqttsuite::log::mappingLog().debug() << "  Topic: " << publish.getTopic();
-                    mqttsuite::log::mappingLog().debug() << "  Message: " << publish.getMessage();
-                    mqttsuite::log::mappingLog().debug() << "  QoS: " << static_cast<uint16_t>(publish.getQoS());
-                    mqttsuite::log::mappingLog().debug() << "  Retain: " << publish.getRetain();
-
                     try {
                         nlohmann::json json;
                         json["message"] = nlohmann::json::parse(publish.getMessage());
 
                         getTemplateMappings(subscription["json"], json, publish, mappedPublishes);
                     } catch (const nlohmann::json::parse_error& e) {
-                        mqttsuite::log::mappingLog().debug() << "  Parsing message into json failed: " << publish.getMessage();
-                        mqttsuite::log::mappingLog().debug() << "     What: " << e.what() << '\n'
-                                                             << "     Exception Id: " << e.id << '\n'
-                                                             << "     Byte position of error: " << e.byte;
+                        mqttsuite::log::mappingLog().debug() << "Invalid JSON input at byte " << e.byte;
                     }
                 }
             }
@@ -389,14 +342,9 @@ namespace mqtt::lib {
             const std::string renderedTopic = injaEnvironment->render(mappedTopic, json);
             json["mapped_topic"] = renderedTopic;
 
-            mqttsuite::log::mappingLog().debug() << "  Mapped topic template: " << mappedTopic;
-            mqttsuite::log::mappingLog().debug() << "    -> " << renderedTopic;
-
             try {
                 // Render message
                 const std::string renderedMessage = injaEnvironment->render(mappingTemplate, json);
-                mqttsuite::log::mappingLog().debug() << "  Mapped message template: " << mappingTemplate;
-                mqttsuite::log::mappingLog().debug() << "    -> " << renderedMessage;
 
                 const nlohmann::json& suppressions = templateMapping["suppressions"];
                 const bool retain = templateMapping["retain"];
@@ -407,30 +355,15 @@ namespace mqtt::lib {
                     const double delay = templateMapping["delay"];
 
                     mqttsuite::log::mappingLog().debug() << "  Send mapping:" << (delay > 0 ? " delayed" : "");
-                    mqttsuite::log::mappingLog().debug() << "    Topic: " << renderedTopic;
-                    mqttsuite::log::mappingLog().debug() << "    Message: " << renderedMessage << "";
-                    mqttsuite::log::mappingLog().debug() << "    QoS: " << static_cast<int>(qoS);
-                    mqttsuite::log::mappingLog().debug() << "    retain: " << retain;
-                    mqttsuite::log::mappingLog().debug() << "    Delay: " << delay;
 
                     getMappedMessage(renderedTopic, renderedMessage, qoS, retain, delay, mappedPublishes);
                 } else {
-                    mqttsuite::log::mappingLog().debug() << "    Rendered message: '" << renderedMessage << "' in suppression list:";
-                    for (const nlohmann::json& item : suppressions) {
-                        mqttsuite::log::mappingLog().debug() << "         '" << item.get<std::string>() << "'";
-                    }
                     mqttsuite::log::mappingLog().debug() << "  Send mapping: suppressed";
                 }
             } catch (const inja::InjaError& e) {
-                mqttsuite::log::mappingLog().debug() << "  Message template rendering failed: " << mappingTemplate << " : " << json.dump();
-                mqttsuite::log::mappingLog().debug() << "    What: " << e.what();
-                mqttsuite::log::mappingLog().debug() << "    INJA: " << e.type << ": " << e.message;
                 mqttsuite::log::mappingLog().debug() << "    INJA (line:column):" << e.location.line << ":" << e.location.column;
             }
         } catch (const inja::InjaError& e) {
-            mqttsuite::log::mappingLog().debug() << "  Topic template rendering failed: " << mappingTemplate << " : " << json.dump();
-            mqttsuite::log::mappingLog().debug() << "    What: " << e.what();
-            mqttsuite::log::mappingLog().debug() << "    INJA: " << e.type << ": " << e.message;
             mqttsuite::log::mappingLog().debug() << "    INJA (line:column):" << e.location.line << ":" << e.location.column;
         }
     }
@@ -445,8 +378,6 @@ namespace mqtt::lib {
         json["package_identifier"] = publish.getPacketIdentifier();
 
         try {
-            mqttsuite::log::mappingLog().debug() << "  Render data: " << json.dump();
-
             if (templateMapping.is_object()) {
                 getMappedTemplate(templateMapping, json, mappedPublishes);
             } else {
@@ -454,8 +385,8 @@ namespace mqtt::lib {
                     getMappedTemplate(concreteTemplateMapping, json, mappedPublishes);
                 }
             }
-        } catch (const nlohmann::json::exception& e) {
-            mqttsuite::log::mappingLog().debug() << "JSON Exception during Render data:\n" << e.what();
+        } catch (const nlohmann::json::exception&) {
+            mqttsuite::log::mappingLog().debug() << "Invalid template data";
         }
     }
 
@@ -473,16 +404,7 @@ namespace mqtt::lib {
 
     void MqttMapper::getMappedMessage(
         const std::string& topic, const std::string& message, uint8_t qoS, bool retain, double delay, MappedPublishes& mappedPublishes) {
-        mqttsuite::log::mappingLog().debug() << "  Mapped topic:";
-        mqttsuite::log::mappingLog().debug() << "    -> " << topic;
-        mqttsuite::log::mappingLog().debug() << "  Mapped message:";
-        mqttsuite::log::mappingLog().debug() << "    -> " << message;
         mqttsuite::log::mappingLog().debug() << "  Send mapping:" << (delay > 0 ? " delayed" : "");
-        mqttsuite::log::mappingLog().debug() << "    Topic: " << topic;
-        mqttsuite::log::mappingLog().debug() << "    Message: " << message;
-        mqttsuite::log::mappingLog().debug() << "    QoS: " << static_cast<int>(qoS);
-        mqttsuite::log::mappingLog().debug() << "    retain: " << retain;
-        mqttsuite::log::mappingLog().debug() << "    Delay: " << delay;
 
         if (delay < 0.0) {
             std::get<0>(mappedPublishes).emplace_back(0, topic, message, qoS, false, retain);
@@ -495,8 +417,6 @@ namespace mqtt::lib {
                                       const iot::mqtt::packets::Publish& publish,
                                       MappedPublishes& mappedPublishes) {
         const nlohmann::json& messageMapping = staticMapping["message_mapping"];
-
-        mqttsuite::log::mappingLog().debug() << "  Message mapping: " << messageMapping.dump();
 
         if (messageMapping.is_object()) {
             if (messageMapping["message"] == publish.getMessage()) {

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="473" viewBox="0 0 840 473" role="img" aria-labelledby="title description">
 <title id="title">A retained target has two delivery paths</title>
-<desc id="description">A new subscription receives a retained snapshot. A subsequent live update clears the outgoing retain flag even though it replaces the stored value.</desc>
+<desc id="description">The display subscribes after 80 and receives 80 with RETAIN 1. Its next delivery is the live 40 with RETAIN 0. Another display joining later receives 40 with RETAIN 1.</desc>
 <style>
 text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 .paper{fill:#f6f8fb}.actor{fill:#12354c}.name{fill:white;font-weight:bold}

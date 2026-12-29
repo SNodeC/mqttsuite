@@ -18,6 +18,17 @@ Open the MQTTSuite folder that contains `mqttbroker/`, `mqttcli/` and `mqttinteg
 
 Decide whether you want the agent to respond today. Both routes use the same local port, so choose one before you start.
 
+Keep terminal numbers in this chapter when another book uses the same numbers. Start each numbered shell in the MQTTSuite checkout unless the table says otherwise. Use a private test host with free ports and no connected equipment.
+
+| Job and terminal | Directory and owner | Ready to continue when |
+| --- | --- | --- |
+| Site without agent, 1 | Checkout, you start the broker | The loopback listener on 18883 accepts the subscription in 3 |
+| Site with agent, 1 plus the Quickstart shells | Private `mqtt-work`, the launcher starts the broker on 18883 | The saved conversation ID matches and the gateway has an active subscription |
+| Translator and site reader, 2 and 3 | Checkout, Integrator and CLI use 18883 | The translator covers `vendor/roof` and the reader has its grant |
+| Remote office, 4–6 | Checkout, second broker on 18884 and Bridge between both ports | Both connections are live and 6 has its grant |
+| Optional archive, 7 plus a SQL prompt | Checkout, Store uses 18883 and the database from its Quickstart | The writer connects and subscribes. Leave the SQL session open for the query |
+| Simulated sensor, 8 | Checkout, CLI publishes to 18883 | All selected readers are ready |
+
 **To observe the messages yourself**, run [MQTTBroker](../../mqttbroker/README.md#banner) in terminal 1. Leave it running while you open terminal 2.
 
 ```bash
@@ -35,6 +46,7 @@ In terminal 2 run [MQTTIntegrator](../../mqttintegrator/README.md#banner). Its [
 ```bash
 mqttintegrator \
     --config-file "" \
+    --log-component-level=iot.mqtt.client=5 \
     integrator \
         --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
     in-http \
@@ -47,6 +59,8 @@ mqttintegrator \
             --host 127.0.0.1 \
             --port 18883
 ```
+
+Wait for the request for `vendor/roof` and `Return codes: 0x01` in terminal 2. This broker has accepted the filter at QoS 1. A request alone leaves the outcome open. Stop on `0x80` and check the filter and broker policy.
 
 **Terminal 3.** Start [MQTTCLI](../../mqttcli/README.md#banner) as Mara’s independent observer. When the broker accepts the subscription you will be able to see both the measurement and any replies. If you followed the agent route, use this window in place of the subscriber terminal in chapter 9 of the Quickstart.
 
@@ -75,17 +89,25 @@ mqttbroker --config-file mqttbroker/docs/examples/central.conf
 In terminal 5 start [MQTTBridge](../../mqttbridge/README.md#banner) with [two broker connections](../../mqttbridge/docs/examples/greenhouse.json). Wait for both sessions. The outbound filter covers measurements only. The return filter covers office reports. The prefixes keep both outputs outside their input filters.
 
 ```bash
+umask 077
+mkdir -p ../mqtt-work
+lab=$(mktemp -d ../mqtt-work/bridge.XXXXXXXX)
+cp mqttbridge/docs/examples/greenhouse.json "$lab/lab.json"
+
 mqttbridge \
     --config-file "" \
+    --log-component-level=iot.mqtt.client=5 \
     bridge \
-        --definition mqttbridge/docs/examples/greenhouse.json \
+        --definition "$lab/lab.json" \
     admin-legacy \
         --disabled=true \
     admin-tls \
         --disabled=true
 ```
 
-In terminal 6 subscribe at the office.
+The definition is a private copy. Before continuing, look for `Return codes: 0x01` for **both** `garden+site` and `garden+office`. If only one succeeds, check the other port and filter in `"$lab/lab.json"`. Stop Bridge before correcting the copy and repeat the `mqttbridge` command in that terminal.
+
+In terminal 6 subscribe at the office. Wait for `r: 1` here and in terminal 3. A refusal (`r: 128`) or a lower grant (`r: 0`) means the experiment will not have the requested delivery guarantee.
 
 ```bash
 mqttcli \
@@ -103,7 +125,7 @@ mqttcli \
 
 ## Record measurements and decisions
 
-If you want a record of the morning, open [Prepare the database](../../mqttstore/docs/quickstart.md#1-prepare-the-database) in the MQTTStore Quickstart. Create the [climate table](../../mqttstore/docs/examples/climate.sql) and follow chapter 2 through the login check. Leave the database session open. The site broker is already running. Return here and start only the writer in terminal 7.
+If you want a record of the morning, open [Prepare the database](../../mqttstore/docs/quickstart.md#1-prepare-the-database) in the MQTTStore Quickstart. Complete chapter 1 including the [climate table](../../mqttstore/docs/examples/climate.sql) once and continue through the login check in chapter 2. Leave the database session open. The site broker is already running. Return here and start only the writer in terminal 7.
 
 ```bash
 mqttstore \
@@ -171,9 +193,9 @@ With the agent enabled, compare all five publications against [Mara’s procedur
 
 ![Six rounds from the warm morning to the cooler, drier air](../../mqttmcp/docs/figures/greenhouse-rounds.svg)
 
-If you included the agent, keep the same conversation open. You have already sent the morning measurement through the translator. To avoid a second watering request, open [Send a sunny morning](../../mqttmcp/docs/quickstart.md#9-send-a-sunny-morning) and copy only the function from `publish_roof() {` through its closing brace into terminal 8. Skip the morning assignment and call.
+From here the test starts **after translation**. Terminal 8 will publish directly to `greenhouse/measurements`, so a response no longer tests the vendor mapping. If you included the agent, keep the same conversation open. You have already sent the morning measurement through the translator. To avoid a second watering request, open [Send a sunny morning](../../mqttmcp/docs/quickstart.md#9-send-a-sunny-morning) and copy only the function from `publish_roof() {` through its closing brace into terminal 8. Skip the morning assignment and call.
 
-Continue at [Did the water reach the pot?](../../mqttmcp/docs/quickstart.md#did-the-water-reach-the-pot). Send the `recheck` reading from terminal 8, then try the four readings in [Follow the moving shadow](../../mqttmcp/docs/quickstart.md#10-follow-the-moving-shadow). These five reports already use the field names Mara’s software expects. They go directly to `greenhouse/measurements`. Wait for each turn and all five replies before sending another reading.
+Continue at [Did the water reach the pot?](../../mqttmcp/docs/quickstart.md#did-the-water-reach-the-pot). Send the `recheck` reading from terminal 8, then try the four readings in [Follow the moving shadow](../../mqttmcp/docs/quickstart.md#10-follow-the-moving-shadow). Wait for each turn and all five replies before sending another reading.
 
 Check that the soil reading rises, sunlight moves west and cloud cover clears both shade targets. Cooling while humidity stays high leaves ventilation at 40 percent. Once humidity falls too, expect four explicit zero requests. Silence has a different meaning. Never replay a dose merely because an answer is uncertain.
 

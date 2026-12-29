@@ -22,6 +22,34 @@ class Bootstrap(unittest.TestCase):
         self.path = self.root / "profile with spaces.json"
         self.schema = Draft202012Validator(json.loads(SCHEMA.read_text()))
 
+    def test_shared_desk_in_separate_directories(self):
+        guide = (BOOTSTRAP.parent / "docs/user-guide.md").read_text()
+        desk = self.root / "desk"
+        job = self.root / "devices/meter"
+        desk.mkdir()
+        (desk / "gateway.conf").write_text("mcp-http.socket.reuse-address=true\n")
+        job.mkdir(parents=True)
+        socket = desk / "bridge.sock"
+
+        for role, marker, path, variables in (
+            ("bridge", 'jq -Sn --indent 4 --arg run "$run_dir" --arg home',
+             desk / "desk.json", ["--arg", "run", str(desk), "--arg", "home", str(desk / "profile")]),
+            ("mqttmcp", 'jq -S --indent 4 --arg file "$job/agent.json"',
+             job / "site.json", ["--arg", "file", str(job / "agent.json"), "--arg", "client", job.name,
+                                 "--argjson", "rights", "{}"]),
+        ):
+            snippet = guide[guide.index(marker):].split(" > ", 1)[0]
+            args = shlex.split(snippet.replace("\\\n", ""))
+            program = args[-1] if role == "bridge" else args[-2]
+            inputs = [] if role == "bridge" else [desk / "desk.json"]
+            output = subprocess.run(["jq", *args[1:4], *variables, program, *inputs],
+                                    capture_output=True, check=True, timeout=5)
+            path.write_bytes(output.stdout)
+
+            result = subprocess.run([BOOTSTRAP / "bootstrap.sh", role, path, "--dry-run"], cwd=self.root,
+                                    text=True, capture_output=True, check=True, timeout=5)
+            self.assertIn(str(socket), result.stdout)
+
     def normalize(self, profile, valid=True):
         self.path.write_text(json.dumps(profile))
         self.assertEqual(self.schema.is_valid(profile), valid, list(self.schema.iter_errors(profile)))
@@ -56,6 +84,25 @@ class Bootstrap(unittest.TestCase):
                         if profile["bridge"]["transport"] != "stdio":
                             self.assertNotIn("--exec", args)
                             self.assertIn("codex-bridge", shlex.split(bridge.splitlines()[-1]))
+
+    def test_expanded_socket_limit_before_setup(self):
+        for role in ("bridge", "app-server"):
+            plan = json.loads((BOOTSTRAP / "greenhouse/deployment.json").read_text())
+            prefix = "dépôt/"
+            name = prefix + "x" * (107 - len(os.fsencode(self.root / prefix / "x")) + 1)
+            plan[role].update(transport="unix", path=name)
+            self.normalize(plan)
+            self.preview("setup")
+
+            plan[role]["path"] += "x"
+            self.path.write_text(json.dumps(plan))
+            for options in (["--dry-run"], []):
+                with self.subTest(role=role, options=options):
+                    result = subprocess.run([BOOTSTRAP / "bootstrap.sh", "setup", self.path, *options],
+                                            cwd=self.root, capture_output=True, text=True, timeout=5)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"{role} Unix socket path is 108 bytes", result.stderr)
+                    self.assertEqual(list(self.root.iterdir()), [self.path])
 
     def test_existing_thread_never_falls_back_to_creation(self):
         plan = json.loads((BOOTSTRAP / "greenhouse/deployment.json").read_text())

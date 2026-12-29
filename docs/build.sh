@@ -12,6 +12,9 @@ if [[ "$output/" == "$(realpath "$docs/../..")/"* ]]; then
     echo "Choose a directory outside the checkout." >&2
     exit 1
 fi
+if [[ $1 == mqttmcp ]]; then
+    python3 -B "$docs/src/check_examples.py"
+fi
 mkdir "$output"
 mkdir -p "$output/work/figures"
 cd "$output/work"
@@ -64,4 +67,22 @@ if [[ $1 == mqttmcp ]]; then
     echo "Building Bootstrap and checking its scripts"
     TMPDIR="$output/bootstrap" python3 -B "$docs/bootstrap/src/atlas.py"
 fi
+(
+    cd "$output"
+    printf 'Application %s\nBase revision ' "$1"
+    git -C "$docs" rev-parse HEAD
+    pandoc --version | sed -n 1p
+    xelatex --version | sed -n 1p
+    inkscape --version
+    fc-match Arimo
+    fc-match 'Liberation Mono'
+    if [[ $1 == mqttmcp ]]; then
+        node --version
+        python3 -c 'import cairo, pypdf; print("Pycairo", cairo.version, "pypdf", pypdf.__version__)'
+        sha256sum bootstrap/MQTTMCP-*
+    fi
+    sha256sum *.pdf *.html
+    cd "$docs/../.."
+    sha256sum "$1/docs/"{quickstart,user-guide,operator-guide,system-guide}.md
+) > "$output/edition.txt"
 echo "Guides built in $output"

@@ -30,7 +30,7 @@ widths = {
   ["figures/independent-agents.svg"] = 67,
   ["figures/headless-and-managed.svg"] = 79.7,
   ["figures/bridge-ownership.svg"] = 63.9,
-  ["figures/claude-deployments.svg"] = 63.8,
+  ["figures/claude-deployments.svg"] = 76,
   ["figures/greenhouse-grants.svg"] = 72,
   ["figures/observation-binding.svg"] = 66.8,
   ["figures/queued-reading.svg"] = 77,
@@ -54,12 +54,37 @@ function Blocks(blocks)
         lines:insert(line)
       end
 
-      for start = 1, #lines, 38 do
-        local last = math.min(start + 37, #lines)
-        local title = start == 1 and "" or [[\clearpage]]
-        result:insert(pandoc.RawBlock("latex", title .. string.format(
-          [[\noindent\textbf{deployment.schema.json \enspace · \enspace lines %d–%d}\par\fvset{breaklines=true,breakanywhere=true}]], start, last)))
+      local starts, sections = {}, {}
+      local definitions = false
+      for i, line in ipairs(lines) do
+        if line:match('^    "') then
+          definitions = line:match('^    "%$defs": {') ~= nil
+        end
+        local name = definitions and line:match('^        "([%w]+)": {') or line:match('^    "(properties)": {')
+        local nested = line:match('^                "(mcp)": {') or line:match('^                "(session)": {')
+        if nested then
+          name = "mqttmcp." .. nested
+        end
+        if name then
+          local page = math.floor((i - 1) / 36) + 1
+          starts[page] = starts[page] or {}
+          table.insert(starts[page], name)
+          table.insert(sections, string.format([[\hyperref[schema%d]{%s}\enspace %d\enspace (p.~\pageref*{schema%d})]], page, name, i, page))
+        end
+      end
+
+      result:insert(pandoc.RawBlock("latex", [[\phantomsection\label{schemaIndex}\textbf{Definitions by starting line and page}\par\smallskip{\small ]] .. table.concat(sections, [[\par ]]) .. [[\par}]]))
+      for start = 1, #lines, 36 do
+        local last = math.min(start + 35, #lines)
+        local page = math.floor((start - 1) / 36) + 1
+        local section = starts[page] and "Begins here · " .. table.concat(starts[page], ", ") or ""
+        result:insert(pandoc.RawBlock("latex", string.format(
+          [[\clearpage\phantomsection\label{schema%d}\pdfbookmark[4]{%d–%d · %s}{panel%d}
+          \noindent\textbf{Lines %d–%d}\enspace %s\hfill\hyperref[schemaIndex]{Definitions}\par
+          \begingroup\renewcommand{\GuideCodeSize}{\fontsize{9.5}{12.3}\selectfont}]],
+          page, start, last, section, page, start, last, section)))
         result:insert(pandoc.CodeBlock(table.concat(lines, "\n", start, last)))
+        result:insert(pandoc.RawBlock("latex", [[\endgroup]]))
       end
     else
       result:insert(block)

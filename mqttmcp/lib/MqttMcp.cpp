@@ -623,7 +623,7 @@ namespace mqtt::mqttmcp::lib {
             const auto sent = target ? mqtt->sendSubscribe({{filter, *target}}) : mqtt->sendUnsubscribe({filter});
             record.state = sent.status == Submission::Status::Pending ? "pending" : "unavailable";
             if (sent.status != Submission::Status::Pending && previous) {
-                if (!context->getPrincipal() || context->getPrincipal()->subject != "agent") {
+                if (role(context->getPrincipal()) != "agent") {
                     record = *previous;
                 }
 #ifdef MQTTMCP_AGENT

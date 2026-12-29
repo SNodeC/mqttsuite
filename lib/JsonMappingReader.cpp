@@ -48,7 +48,9 @@
 #include "JsonMappingReader.h"
 
 #include "ConfigApplication.h"
+#include "JsonFile.h"
 #include "MqttMapper.h"
+#include "lib/Log.h"
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
@@ -175,21 +177,6 @@ namespace mqtt::lib {
             return j;
         }
 
-        void writeJson(const fs::path& targetPath, const nlohmann::json& j) {
-            const fs::path parentDir = targetPath.parent_path().empty() ? fs::path(".") : targetPath.parent_path();
-            fs::create_directories(parentDir);
-
-            std::ofstream out(targetPath, std::ios::trunc);
-            if (!out) {
-                throw std::runtime_error("Cannot open JSON file for writing: " + targetPath.string());
-            }
-            out << j.dump(2) << '\n';
-            out.close();
-            if (!out) {
-                throw std::runtime_error("Cannot write JSON file: " + targetPath.string());
-            }
-        }
-
         void setDeployMetadata(nlohmann::json& mapping, std::uint64_t revision) {
             auto& meta = mapping["meta"];
             const std::string timestamp = nowIsoUtc();
@@ -273,7 +260,8 @@ namespace mqtt::lib {
         }
 
         void writeDraftEnvelope(const std::string& adminStorageRoot, const std::string& draftId, const nlohmann::json& envelope) {
-            writeJson(getDraftFile(adminStorageRoot, draftId), envelope);
+            fs::create_directories(getDraftsDir(adminStorageRoot));
+            replaceJsonFile(getDraftFile(adminStorageRoot, draftId), envelope);
         }
 
         void removeDraft(const std::string& adminStorageRoot, const std::string& draftId) {
@@ -283,10 +271,12 @@ namespace mqtt::lib {
         nlohmann::json buildDeployMapping(const std::string& adminStorageRoot,
                                           const std::string& draftId,
                                           std::uint64_t activeRevision,
-                                          const std::optional<std::uint64_t>& expectedActiveRevision) {
+                                          const std::optional<std::uint64_t>& expectedActiveRevision,
+                                          int64_t expectedDraftRevision) {
             ensureExpectedActiveRevision(expectedActiveRevision, activeRevision);
 
             nlohmann::json draft = readDraftEnvelope(adminStorageRoot, draftId);
+            ensureExpectedDraftRevision(expectedDraftRevision, readDraftRevisionValue(draft, getDraftFile(adminStorageRoot, draftId)));
             const std::uint64_t baseRevision = draft.value("base_revision", 0ULL);
             ensureDraftBaseRevision(baseRevision, activeRevision);
 
@@ -346,14 +336,6 @@ namespace mqtt::lib {
             return ActiveState{configApplication->getMqttMapper()->getMapping(), configApplication->getMqttMapper()->getRevision()};
         }
 
-        JsonMappingReader::ApplyResult
-        applyMappingAndPersist(ConfigApplication* configApplication, const nlohmann::json& mapping, const std::string& draftId) {
-            const bool mustReconnect = configApplication->getMqttMapper()->setMapping(mapping);
-            const bool mappingPersisted = configApplication->persistMapping();
-            return JsonMappingReader::ApplyResult{
-                configApplication->getMqttMapper()->getRevision(), draftId, mappingPersisted, mustReconnect};
-        }
-
         void pruneVersions(const std::string& adminStorageRoot) {
             const fs::path versionDir = getVersionDir(adminStorageRoot);
             if (fs::exists(versionDir)) {
@@ -374,15 +356,41 @@ namespace mqtt::lib {
             }
         }
 
-        void saveCurrentAsVersion(const std::string& adminStorageRoot, const nlohmann::json& activeMapping) {
-            const fs::path versionDir = getVersionDir(adminStorageRoot);
-            fs::create_directories(versionDir);
+        JsonMappingReader::ApplyResult applyMappingAndPersist(const std::string& adminStorageRoot,
+                                                              ConfigApplication* configApplication,
+                                                              const nlohmann::json& mapping,
+                                                              const std::string& draftId) {
+            const auto mapper = configApplication->getMqttMapper();
+            const auto filename = configApplication->getMappingFilename();
 
-            const std::string snapshotId = makeUniqueId();
-            const fs::path backupPath = versionDir / (snapshotId + ".json");
+            const bool mustReconnect = mapper->setMapping(mapping, [&] {
+                const auto versionDir = getVersionDir(adminStorageRoot);
+                fs::create_directories(versionDir);
+                const auto backup = versionDir / (makeUniqueId() + ".json");
+                replaceJsonFile(backup, mapper->getMapping());
 
-            writeJson(backupPath, activeMapping);
-            pruneVersions(adminStorageRoot);
+                try {
+                    if (!filename.empty()) {
+                        replaceJsonFile(filename, mapping);
+                    }
+                } catch (...) {
+                    fs::remove(backup);
+                    throw;
+                }
+            });
+
+            // Housekeeping cannot cancel subscription changes after the mapper has switched.
+            try {
+                if (!draftId.empty()) {
+                    removeDraft(adminStorageRoot, draftId);
+                }
+
+                pruneVersions(adminStorageRoot);
+            } catch (const std::exception&) {
+                mqttsuite::log::mappingLog().error() << "Mapping active. Check draft and history cleanup.";
+            }
+
+            return JsonMappingReader::ApplyResult{mapper->getRevision(), draftId, !filename.empty(), mustReconnect};
         }
 
         std::string createDraftFromMapping(const std::string& adminStorageRoot,
@@ -504,10 +512,6 @@ namespace mqtt::lib {
         }
     }
 
-    bool JsonMappingReader::isDraftValid(const std::string& adminStorageRoot, const std::string& draftId) {
-        return isMappingValid(readDraftEnvelope(adminStorageRoot, draftId).at("mapping"));
-    }
-
     void JsonMappingReader::discardDraft(const std::string& adminStorageRoot, const std::string& draftId) {
         removeDraft(adminStorageRoot, draftId);
     }
@@ -563,12 +567,13 @@ namespace mqtt::lib {
     JsonMappingReader::ApplyResult JsonMappingReader::deployAndApplyDraft(const std::string& adminStorageRoot,
                                                                           ConfigApplication* configApplication,
                                                                           const std::string& draftId,
-                                                                          const std::optional<std::uint64_t>& expectedActiveRevision) {
-        const ActiveState activeState = readActiveState(configApplication);
-        nlohmann::json newMapping = buildDeployMapping(adminStorageRoot, draftId, activeState.revision, expectedActiveRevision);
-        saveCurrentAsVersion(adminStorageRoot, activeState.mapping);
-        removeDraft(adminStorageRoot, draftId);
-        return applyMappingAndPersist(configApplication, newMapping, draftId);
+                                                                          const std::optional<std::uint64_t>& expectedActiveRevision,
+                                                                          int64_t expectedDraftRevision) {
+        const auto activeRevision = configApplication->getMqttMapper()->getRevision();
+        const auto newMapping =
+            buildDeployMapping(adminStorageRoot, draftId, activeRevision, expectedActiveRevision, expectedDraftRevision);
+
+        return applyMappingAndPersist(adminStorageRoot, configApplication, newMapping, draftId);
     }
 
     JsonMappingReader::ApplyResult JsonMappingReader::rollbackAndApplyVersion(const std::string& adminStorageRoot,
@@ -576,7 +581,7 @@ namespace mqtt::lib {
                                                                               const std::string& snapshotId,
                                                                               const std::optional<std::uint64_t>& expectedActiveRevision) {
         const ActiveState activeState = readActiveState(configApplication);
-        const fs::path backupPath = getVersionDir(adminStorageRoot) / (snapshotId + ".json");
+        const fs::path backupPath = getVersionDir(adminStorageRoot) / (sanitizeDraftId(snapshotId) + ".json");
         if (!fs::exists(backupPath)) {
             throw EntityNotFoundError("Snapshot not found: " + snapshotId);
         }
@@ -586,12 +591,10 @@ namespace mqtt::lib {
         nlohmann::json rollbackMapping = readJsonFromFile(backupPath);
         validateMapping(rollbackMapping);
 
-        saveCurrentAsVersion(adminStorageRoot, activeState.mapping);
-
         setDeployMetadata(rollbackMapping, activeState.revision + 1);
         rollbackMapping["meta"]["rolled_back_from"] = snapshotId;
 
-        return applyMappingAndPersist(configApplication, rollbackMapping, "");
+        return applyMappingAndPersist(adminStorageRoot, configApplication, rollbackMapping, "");
     }
 
 } // namespace mqtt::lib

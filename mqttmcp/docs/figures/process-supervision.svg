@@ -27,20 +27,20 @@
   <text x="76" y="254" class="plum big" text-anchor="start">Service manager</text>
   <text x="562" y="254" class="plum mid b" text-anchor="end">Independent services</text>
   <text x="300" y="289" class="soft sm" text-anchor="middle">Three service entries start these foreground processes.</text>
-  <path d="M300 306V319H107M300 319H493" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2"/>
-  <path d="M107 319v23" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M300 306V319H107M300 319H493" class="plum" style="fill:none;stroke:currentColor;stroke-width:2"/>
+  <path d="M107 319v23" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <rect x="22" y="344" width="170" height="72" rx="8" class="aqua"/>
   <text x="107" y="375" class="teal b" text-anchor="middle">Monitor</text>
   <text x="107" y="398" class="teal sm" text-anchor="middle">MQTT subscriber</text>
-  <path d="M300 319v23" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M300 319v23" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <rect x="215" y="344" width="170" height="72" rx="8" class="lilac"/>
   <text x="300" y="375" class="plum b" text-anchor="middle">Bridge</text>
   <text x="300" y="398" class="plum sm" text-anchor="middle">Local listener</text>
-  <path d="M493 319v23" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M493 319v23" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <rect x="408" y="344" width="170" height="72" rx="8" class="aqua"/>
   <text x="493" y="375" class="teal b" text-anchor="middle">MQTTMCP</text>
   <text x="493" y="398" class="teal sm" text-anchor="middle">HTTP or HTTPS</text>
-  <path d="M300 418v45" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M300 418v45" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="312" y="445.5" class="plum sm" text-anchor="start">stdio</text>
   <rect x="195" y="466" width="210" height="49" rx="7" class="lilac"/>
   <text x="300" y="496.5" class="plum b" text-anchor="middle">Codex app-server</text>

@@ -12,6 +12,8 @@ With both sites on one computer, the clearest way to tell them apart is the port
 
 ## 1. Start two brokers
 
+If you installed binaries, open the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite), select the tag or revision matching your installation and choose **Code → Download ZIP**. Extract it and open the folder containing both `mqttbroker` and `mqttbridge`. Run the commands from that folder.
+
 Open five terminals in the top-level MQTTSuite folder. You need the full MQTTBroker build, MQTTBridge, MQTTCLI, jq and the supplied example files. Check that both ports are free and keep the exercise separate from equipment.
 
 **Terminal 1.** Start the site broker using [private.conf](../../mqttbroker/docs/examples/private.conf). Leave it running.
@@ -26,20 +28,26 @@ mqttbroker --config-file mqttbroker/docs/examples/private.conf
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
 ```
 
-**Terminal 3.** Open [greenhouse.json](examples/greenhouse.json) from `mqttbridge/docs/examples/` in an editor. Find the two ports and compare the `topics` entries beside each connection. This file gives each client a fixed ID, so run just one copy of the bridge. You can leave web administration off for this exercise.
+**Terminal 3.** Open [greenhouse.json](examples/greenhouse.json) from `mqttbridge/docs/examples/` in an editor. Find the two ports and compare the `topics` entries beside each connection. This file gives each client a fixed ID, so run just one copy of the bridge. The bridge reads this file without saving changes at startup. Work on a private copy so a later editor exercise cannot overwrite the example. Leave administration off here.
 
 ```bash
+umask 077
+mkdir -p ../mqtt-work
+lab=$(mktemp -d ../mqtt-work/bridge.XXXXXXXX)
+cp mqttbridge/docs/examples/greenhouse.json "$lab/lab.json"
+
 mqttbridge \
     --config-file "" \
+    --log-component-level=iot.mqtt.client=5 \
     bridge \
-        --definition mqttbridge/docs/examples/greenhouse.json \
+        --definition "$lab/lab.json" \
     admin-legacy \
         --disabled=true \
     admin-tls \
         --disabled=true
 ```
 
-Look for the two connection names `garden+site` and `garden+office`. Wait for both subscriptions. A broker restart can interrupt delivery even when the bridge itself stays up.
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 3 for `Return codes: 0x01` beside each of `garden+site` and `garden+office`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
 ## 2. Export a measurement
 
@@ -119,6 +127,27 @@ mqttcli \
             --message checked
 ```
 
-Look for `relay/office/site/reports/shift` with `checked`. No rule consumes this result again. As a negative test publish the same report to the site. It should not be exported, because the site client subscribes only to measurements.
+Look for `relay/office/site/reports/shift` with `checked`. No rule consumes this result again. Now check that the site cannot send reports the wrong way. Keep a reader at the receiving end throughout this test. Stop terminal 4’s site reader with Ctrl+C and run the office reader again from chapter 2. Wait for its subscription grant. In terminal 5 repeat the morning measurement command. Confirm it arrives at the office.
+
+In terminal 5 send this report to the **site**.
+
+```bash
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        socket \
+            --reconnect=false \
+        session \
+            --qos 1 \
+        pub \
+            --topic reports/shift \
+            --message site-only
+```
+
+Watch terminal 4 for `relay/site/office/reports/shift`. It should stay absent because the site client selects only measurements. Repeat the morning measurement with a different value. In terminal 5 set `reading=$(jq -c '.humidity = 81' mqttcli/docs/examples/morning.json)`, then repeat just the MQTTCLI publication from chapter 2. Expect the new measurement on 18884. Two successful measurements surrounding the missing report distinguish a selective route from a broken reader.
 
 Stop the subscriber, bridge and both brokers. If you see repeated prefixes, disconnect the bridge first and check for broad filters before testing again.

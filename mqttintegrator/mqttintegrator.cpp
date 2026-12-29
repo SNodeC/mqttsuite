@@ -181,9 +181,7 @@ int main(int argc, char* argv[]) {
     mqtt::lib::ConfigMqttIntegrator* configMqttIntegrator = utils::Config::configRoot.newSubCommand<mqtt::lib::ConfigMqttIntegrator>();
     configMqttIntegrator->setHtmlDir(MQTTSUITE_HTML_DIR);
 
-    configMqttIntegrator->setMappingFile("mapping.json"); // Load mapping from mapping.json. (can throw)
-
-    configMqttIntegrator->setMapping( // Override mapping from mapping.json with a in-code mapping (can throw)
+    configMqttIntegrator->setMapping(
         R"(
               {
                 "discover_prefix": "",
@@ -210,14 +208,6 @@ int main(int argc, char* argv[]) {
                 }
               }
             )");
-    /*
-        if (configMqttIntegrator->persistMapping()) {
-            mqttsuite::log::integratorLog().info() << "Mapping persisted successfully";
-        } else {
-            mqttsuite::log::integratorLog().info() << "Mapping deploy acknowledged but not persisted";
-        }
-    */
-
     core::SNodeC::init(argc, argv);
 
     // Instanciate Admin Router for Mapping Management
@@ -227,12 +217,12 @@ int main(int argc, char* argv[]) {
         });
 
     express::legacy::in::Server("in-http", router, reportState, [](net::in::stream::legacy::config::ConfigSocketServer* config) {
-        config->setPort(8085);
+        config->Local::setHost("127.0.0.1")->setPort(8085);
         config->setRetry();
     });
 
     express::tls::in::Server("in-https", router, reportState, [](net::in::stream::tls::config::ConfigSocketServer* config) {
-        config->setPort(8086);
+        config->Local::setHost("127.0.0.1")->setPort(8086);
         config->setRetry();
     });
 

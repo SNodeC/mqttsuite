@@ -1,4 +1,4 @@
-import { Network, NetIn, NetIn6, NetRc, NetL2, NetUn, Protocol } from "../types/mqtt-bridge";
+import { Network, NetIn, NetIn6, NetUn, Protocol } from "../types/mqtt-bridge";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 
@@ -25,18 +25,6 @@ export function NetworkAddressForm({ network, onChange, onSave }: NetworkAddress
           ...(network.in6 || { host: "", port: 1883 }),
           [field]: value,
         } as NetIn6;
-        break;
-      case "rc":
-        updatedNetwork.rc = {
-          ...(network.rc || { host: "", channel: 1 }),
-          [field]: value,
-        } as NetRc;
-        break;
-      case "l2":
-        updatedNetwork.l2 = {
-          ...(network.l2 || { host: "", psm: 1 }),
-          [field]: value,
-        } as NetL2;
         break;
       case "un":
         updatedNetwork.un = {
@@ -115,74 +103,6 @@ export function NetworkAddressForm({ network, onChange, onSave }: NetworkAddress
                 onKeyDown={(e) => e.key === 'Enter' && onSave()}
                 onBlur={onSave}
                 placeholder="1883"
-              />
-            </div>
-          </div>
-        );
-
-      case "rc":
-        return (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="rc-host">Bluetooth Address</Label>
-              <Input
-              onGreyBg
-                id="rc-host"
-                value={network.rc?.host || ""}
-                onKeyDown={(e) => e.key === 'Enter' && onSave()}
-                onChange={(e) => updateProtocolField("rc", "host", e.target.value)}
-                onBlur={onSave}
-                placeholder="00:1A:7D:DA:71:13"
-              />
-              <p className="text-xs text-muted-foreground">Format: XX:XX:XX:XX:XX:XX</p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="rc-channel">Channel</Label>
-              <Input
-              onGreyBg
-                id="rc-channel"
-                type="number"
-                min="1"
-                max="30"
-                value={network.rc?.channel || 1}
-                onKeyDown={(e) => e.key === 'Enter' && onSave()}
-                onChange={(e) => updateProtocolField("rc", "channel", parseInt(e.target.value) || 1, true)}
-                onBlur={onSave}
-                placeholder="1"
-              />
-            </div>
-          </div>
-        );
-
-      case "l2":
-        return (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="l2-host">Bluetooth Address</Label>
-              <Input
-              onGreyBg
-                id="l2-host"
-                onKeyDown={(e) => e.key === 'Enter' && onSave()}
-                value={network.l2?.host || ""}
-                onChange={(e) => updateProtocolField("l2", "host", e.target.value)}
-                onBlur={onSave}
-                placeholder="AA:BB:CC:DD:EE:FF"
-              />
-              <p className="text-xs text-muted-foreground">Format: XX:XX:XX:XX:XX:XX</p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="l2-psm">PSM</Label>
-              <Input
-              onGreyBg
-                id="l2-psm"
-                type="number"
-                min="1"
-                max="65535"
-                onKeyDown={(e) => e.key === 'Enter' && onSave()}
-                value={network.l2?.psm || 1}
-                onChange={(e) => updateProtocolField("l2", "psm", parseInt(e.target.value) || 1, true)}
-                onBlur={onSave}
-                placeholder="1"
               />
             </div>
           </div>

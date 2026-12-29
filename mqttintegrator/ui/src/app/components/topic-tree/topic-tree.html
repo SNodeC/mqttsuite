@@ -6,8 +6,9 @@
   <div class="list">
     @for (row of rows; track row.node.id) {
     <div class="row" [class.isActive]="row.node.id === (activeTopicId$ | async)">
-      <button mat-icon-button [style.marginLeft.px]="12 + row.depth * 16" [class.hidden]="!row.hasChildren">
-        <mat-icon class="chevron" (click)="$event.stopPropagation(); toggle(row.node.id)"
+      <button mat-icon-button [style.marginLeft.px]="12 + row.depth * 16" [class.hidden]="!row.hasChildren"
+        [attr.aria-label]="(row.expanded ? 'Collapse ' : 'Expand ') + row.node.name" (click)="toggle(row.node.id)">
+        <mat-icon class="chevron"
           [svgIcon]="row.expanded ? 'chevron-down' : 'chevron-right'">
         </mat-icon>
       </button>

@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, catchError, combineLatest, filter, finalize, map, Observable, startWith, switchMap, throwError } from 'rxjs';
+import { BehaviorSubject, combineLatest, filter, finalize, map, Observable, startWith, switchMap } from 'rxjs';
 import { ConnectionUI, IntegratorUI, SubscriptionUI, TopicLevelUI } from '../models/mapping-model';
 import { JsonRootConfig } from '../models/mapping-json.dto';
 import { JsonRootConfigLoose, MappingAdapter } from '../adapter/mapping-adapter';
@@ -7,27 +7,23 @@ import { createTopicId } from '../utils/id.util';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { ApiService } from './api.service';
-import { SidenavService } from './sidenav.service';
 
 @Injectable({ providedIn: 'root' })
 export class MappingService {
   private readonly _router = inject(Router)
   private readonly _route = inject(ActivatedRoute);
   private readonly _apiService = inject(ApiService);
-  private readonly _sideNavService = inject(SidenavService);
   private snackbar = inject(MatSnackBar)
 
   private readonly _integrator$ = new BehaviorSubject<IntegratorUI | null>(null);
   private readonly _integratorLive$ = new BehaviorSubject<JsonRootConfig | null>(null);
   private readonly _jsonPrettyStringExport$ = new BehaviorSubject<string | null>(null);
-  private readonly _jsonExportStrict$ = new BehaviorSubject<JsonRootConfig | null>(null);
   private readonly _activeTopicId$ = new BehaviorSubject<string | null>(null);
   private readonly _dirty$ = new BehaviorSubject<boolean>(false);
   private readonly _isDeploying$ = new BehaviorSubject<boolean>(false);
   readonly integrator$: Observable<IntegratorUI | null> = this._integrator$.asObservable();
   readonly integratorLive$: Observable<JsonRootConfig | null> = this._integratorLive$.asObservable();
   readonly jsonPrettyStringExport$: Observable<string | null> = this._jsonPrettyStringExport$.asObservable();
-  readonly jsonExportStrict$: Observable<JsonRootConfig | null> = this._jsonExportStrict$.asObservable();
   readonly activeTopicId$: Observable<string | null> = this._activeTopicId$.asObservable();
   readonly dirty$: Observable<boolean> = this._dirty$.asObservable();
   readonly isDeploying$: Observable<boolean> = this._isDeploying$.asObservable();
@@ -53,30 +49,18 @@ export class MappingService {
       }
     });
 
-    //load config from server
     this._apiService.getConfig().subscribe({
       next: result => {
-        if (result) {
-          console.log(result)
-          const integratorUI = MappingAdapter.fromJson(
-            result as JsonRootConfig
-          );
-
-          console.log(integratorUI)
-          this.setIntegrator(integratorUI);
-          this._integratorLive$.next(result); // save current live config
-
-          this.snackbar.open('Config loaded', 'OK', { duration: 2000 });
-          //this._sideNavService.close();  <---- not in use right now
+        try {
+          this.setIntegrator(MappingAdapter.fromJson(result));
+          this._integratorLive$.next(result);
+        } catch {
+          this.snackbar.open('This editor cannot preserve every field. Keep the original file and use a named API draft.', 'Close');
         }
       },
-      error: error => {
-        console.log("Error loading config from server: ", error);
-        this.snackbar.open('There was an error loading the config from the server', 'OK', { duration: 2000 });
-      }
-    })
+      error: () => this.snackbar.open('Cannot load the active configuration. Check your connection and sign in again.', 'Close')
+    });
   }
-
 
   setIntegrator(integrator: IntegratorUI): void {
     this._integrator$.next(integrator);
@@ -88,7 +72,9 @@ export class MappingService {
   }
 
   createNewIntegrator(client_id: string): void {
-    this._integrator$.next(this.createNewIntegratorObject(client_id));
+    const integrator = this.createEmptyIntegrator();
+    integrator.connection.clientId = client_id;
+    this.setIntegrator(integrator);
   }
 
   // -------------------------
@@ -129,11 +115,9 @@ export class MappingService {
       connection: { ...curr.connection, ...patch },
     }),
     );
-    // this._apiService.patchConfig([{ value: MappingAdapter.connectionToJson(patch), path: '/connection' }]).subscribe(result => console.log(result));
   }
 
   addRootTopicLevel(name = 'new-level'): TopicLevelUI {
-    console.log("added root topic")
     const node = this.createTopicLevel(name);
 
     this.updateIntegrator(curr => ({
@@ -174,7 +158,6 @@ export class MappingService {
 
   renameTopicLevel(id: string, newName: string): void {
     const name = newName.trim();
-    console.log("rename: ", name, id)
     const rename = (nodes: TopicLevelUI[]): TopicLevelUI[] =>
       nodes.map(node => {
         if (node.id === id) {
@@ -239,35 +222,6 @@ export class MappingService {
     }));
   }
 
-  setTopicSubscription(id: string, subscription: SubscriptionUI | null): void {
-    console.log("sub: ", id, subscription);
-    const setSub = (nodes: TopicLevelUI[]): TopicLevelUI[] =>
-      nodes.map(node => {
-        if (node.id === id) {
-          return { ...node, subscription: subscription };
-        }
-        return { ...node, children: setSub(node.children) };
-      });
-
-    this.updateIntegrator(curr => ({
-      ...curr,
-      mapping: {
-        ...curr.mapping,
-        topicLevels: setSub(curr.mapping.topicLevels),
-      },
-    }));
-  }
-
-  clearTopicSubscription(id: string): void {
-    this.setTopicSubscription(id, null);
-  }
-
-
-  // -------------------------
-  // HELPERS
-  // -------------------------
-
-
   private updateIntegrator(
     updater: (current: IntegratorUI) => IntegratorUI,
     options: { markDirty?: boolean } = { markDirty: true }
@@ -281,11 +235,10 @@ export class MappingService {
     if (next === curr) return;
 
     if (options.markDirty) {
-      if (options.markDirty) this._dirty$.next(true);
+      this._dirty$.next(true);
     }
-    this._integrator$.next(next);
-    this._jsonPrettyStringExport$.next(this.exportAsPrettyJsonString());
-    // this._jsonExportStrict$.next(this.exportAsJsonDto());
+
+    this.setIntegrator(next);
   }
 
   private createTopicLevel(name: string): TopicLevelUI {
@@ -310,24 +263,6 @@ export class MappingService {
     };
   }
 
-  private createNewIntegratorObject(client_id: string): IntegratorUI {
-    return {
-      discoverPrefix: '',
-      connection: {
-        keepAlive: 60,
-        clientId: client_id,
-        cleanSession: true,
-        willTopic: '',
-        willMessage: '',
-        willQos: 0,
-        willRetain: false,
-        username: '',
-        password: '',
-      },
-      mapping: { plugins: [], topicLevels: [] },
-    };
-  }
-
   private exportAsJsonDto(loose?: false): JsonRootConfig | null;
   private exportAsJsonDto(loose?: true): JsonRootConfigLoose | null;
   private exportAsJsonDto(loose = false): JsonRootConfig | JsonRootConfigLoose | null {
@@ -339,96 +274,51 @@ export class MappingService {
   exportAsPrettyJsonString(pretty = true): string | null {
     const dto = this.exportAsJsonDto(true);
     if (!dto) return null;
-    return JSON.stringify(dto, null, pretty ? 2 : 0);
+    return JSON.stringify(dto, null, pretty ? 4 : 0);
   }
 
-  saveConfigToServer() {
-    if (this._integrator$.value) {
-      const strictJsonIntegrator = MappingAdapter.toJsonStrict(this._integrator$.value);
-      this._apiService.patchConfig([{ value: strictJsonIntegrator, path: "" }]).subscribe({
-        next: (result) => {
-          console.log(result);
-          this.snackbar.open('Integrator saved to server', 'OK', {
-            duration: 2000
-          });
-        },
-        error: (error) => {
-          console.error(error);
-          this.snackbar.open(
-            'There was an error trying to sync with server',
-            'OK',
-            { duration: 2000 }
-          );
-        }
-      });
-    }
-  }
-
-  deployIntegrator() {
+  deployIntegrator(): void {
     const integrator = this._integrator$.value;
-    if (!integrator) return;
+    const active = this._integratorLive$.value;
+    if (integrator && active && !this._isDeploying$.value) {
+      try {
+        const candidate = MappingAdapter.toJsonStrict(integrator);
+        const revision = Number(active.meta?.['revision'] ?? 0);
 
-    let strict;
-    try {
-      strict = MappingAdapter.toJsonStrict(integrator);
-    } catch (error: unknown) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Unknown error while creating strict JSON';
+        this._isDeploying$.next(true);
+        this._apiService.deploy(candidate, revision).pipe(
+          switchMap(result => this._apiService.getConfig().pipe(map(current => ({result, current})))),
+          finalize(() => this._isDeploying$.next(false))
+        ).subscribe({
+          next: ({result, current}) => {
+            const saved = result.status === 'persist-ack' ? 'Saved to file.' : 'Memory only. Restart will lose these changes.';
+            this.snackbar.open(
+              `Active revision ${result.revision}. ${saved} ${result.reload_mode} on ${result.instances} clients. ` +
+              `Requested ${result.subscribed} subscriptions and ${result.unsubscribed} removals. Check grants and send a fresh sample.`, 'Close'
+            );
 
-      this.snackbar.open(message, 'Close', {
-        duration: 5000,
-        panelClass: ['snackbar-error']
-      });
-      return;
-    }
-
-    this._isDeploying$.next(true); //set state for deploying
-
-    this._apiService.patchConfig([{ value: strict, path: "" }]).pipe(
-
-      catchError(err =>
-        throwError(() =>
-          new Error(`Patch failed: ${this.extractMessage(err)}`)
-        )
-      ),
-
-      switchMap(() =>
-        this._apiService.validate(strict).pipe(
-          catchError(err =>
-            throwError(() =>
-              new Error(`Validation failed: ${this.extractMessage(err)}`)
-            )
-          )
-        )
-      ),
-
-      switchMap(() =>
-        this._apiService.deploy().pipe(
-          catchError(err =>
-            throwError(() =>
-              new Error(`Deploy failed: ${this.extractMessage(err)}`)
-            )
-          )
-        )
-      ),
-
-      finalize(() => this._isDeploying$.next(false))
-    ).subscribe({
-      next: (deployResult) => {
-        console.log(deployResult);
-        this._dirty$.next(false);
-        this.snackbar.open('Deployed successfully', 'OK', { duration: 2000 });
-      },
-      error: (error: Error) => {
-        this.snackbar.open(error.message, 'Close', {
-          duration: 6000,
-          panelClass: ['snackbar-error']
+            if (current.meta?.['revision'] === result.revision) {
+              this._integratorLive$.next(current);
+              const local = this._integrator$.value;
+              if (local) {
+                this.setIntegrator({...local, meta: current.meta});
+                this._dirty$.next(local !== integrator);
+              }
+            } else {
+              this.snackbar.open('Active rules changed after deployment. Reload before preparing another change.', 'Close');
+            }
+          },
+          error: error => {
+            const reason = error.status === 412
+              ? 'Another writer changed this mapping. Compare the active revision and draft before reapplying your edits.'
+              : 'Deployment could not be confirmed. Check active rules, draft history and file access before retrying.';
+            this.snackbar.open(reason, 'Close');
+          }
         });
-        console.error(error);
+      } catch {
+        this.snackbar.open('Check that each topic has a subscription or a child with a rule.', 'Close');
       }
-    });
+    }
   }
 
   private getDeepestChild(ar: ActivatedRoute): ActivatedRoute {
@@ -436,18 +326,6 @@ export class MappingService {
     while (curr.firstChild) curr = curr.firstChild;
     return curr;
   }
-
-  private extractMessage(err: unknown): string {
-    if (err instanceof Error) return err.message;
-
-    if (typeof err === 'object' && err && 'error' in err) {
-      const e = err as any;
-      return e.error?.message ?? e.message ?? 'Unknown backend error';
-    }
-
-    return 'Unknown error';
-  }
-
 
   private topicIdExists(id: string | null): boolean {
     if (!id) return false;

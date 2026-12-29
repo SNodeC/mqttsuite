@@ -51,7 +51,9 @@
 #include <express/middleware/JsonMiddleware.h>
 #include <express/middleware/StaticMiddleware.h>
 #include <iot/mqtt/MqttContext.h>
+#include <iot/mqtt/Topic.h>
 #include <iot/mqtt/server/broker/Broker.h>
+#include <net/config/ConfigTls.h>
 
 #ifdef CONFIG_MQTTSUITE_BROKER_TCP_IPV4
 #include <express/legacy/in/Server.h>
@@ -107,227 +109,102 @@
 #endif
 
 static void upgrade APPLICATION(req, res) {
-    const std::string connectionName = res->getSocketContext()->getSocketConnection()->getConnectionName();
-
-    mqttsuite::log::brokerLog().trace() << connectionName << " HTTP: Upgrade request:\n"
-                                             << httputils::toString(req->method,
-                                                                    req->url,
-                                                                    "HTTP/" + std::to_string(req->httpMajor) + "." +
-                                                                        std::to_string(req->httpMinor),
-                                                                    req->queries,
-                                                                    req->headers,
-                                                                    req->trailer,
-                                                                    req->cookies,
-                                                                    std::vector<char>());
-
-    const std::string requestedProtocols = req->get("sec-websocket-protocol");
-    if (requestedProtocols.find("mqtt") != std::string::npos) {
-        res->upgrade(req, [connectionName, requestedProtocols, upgrade = req->get("upgrade")](const std::string& name) {
-            if (!name.empty()) {
-                mqttsuite::log::brokerLog().debug() << connectionName << ": Successful upgrade:";
-                mqttsuite::log::brokerLog().debug() << connectionName << ":    Selected: " << name;
-                mqttsuite::log::brokerLog().debug() << connectionName << ":   Requested: " << requestedProtocols;
-            } else {
-                mqttsuite::log::brokerLog().debug() << connectionName << ": Can not upgrade to any of '" << upgrade << "'";
-            }
+    const auto* connection = res->getSocketContext()->getSocketConnection();
+    const bool tls = connection->getConfigInstance()->getSubCommand<net::config::ConfigTls>() != nullptr;
+    const bool enabled = tls ? CONFIG_MQTTSUITE_BROKER_WSS : CONFIG_MQTTSUITE_BROKER_WS;
+    if (enabled && req->get("sec-websocket-protocol").find("mqtt") != std::string::npos) {
+        res->upgrade(req, [connectionName = connection->getConnectionName()](const std::string& name) {
+            mqttsuite::log::brokerLog().debug() << connectionName << ": WebSocket upgrade " << (name.empty() ? "failed" : "accepted");
         });
     } else {
-        mqttsuite::log::brokerLog().debug() << connectionName << ": Unsupported subprotocol(s):";
-        mqttsuite::log::brokerLog().debug() << "    Expected: mqtt";
-        mqttsuite::log::brokerLog().debug() << "   Requested: " << requestedProtocols;
-
         res->sendStatus(404);
     }
 }
 
 static express::Router getRouter(std::shared_ptr<iot::mqtt::server::broker::Broker> broker, const std::string& webRoot) {
-    const express::Router& jsonRouter = express::middleware::JsonMiddleware();
-
-    /*
-     * /api/mqtt/disconnect
-     * JSON.stringify({ clientId })
-     */
-    jsonRouter.use("/api/mqtt", [] MIDDLEWARE(req, res, next) { // cppcheck-suppress unknownMacro
-        res->set({{"Access-Control-Allow-Origin", "*"},
-                  {"Access-Control-Allow-Headers", "Content-Type"},
-                  {"Access-Control-Allow-Methods", "GET, OPTIONS, POST"},
-                  {"Access-Control-Allow-Private-Network", "true"}});
-        next();
-    });
-
-    jsonRouter.post("/api/mqtt/disconnect", [] APPLICATION(req, res) {
-        mqttsuite::log::brokerLog().debug() << "POST /disconnect";
-
-        req->getAttribute<nlohmann::json>(
-            [&res](nlohmann::json& json) {
-                std::string jsonString = json.dump(4);
-
-                mqttsuite::log::brokerLog().debug() << jsonString;
-
-                std::string clientId = json["clientId"].get<std::string>();
-                const mqtt::mqttbroker::lib::Mqtt* mqtt = mqtt::mqttbroker::lib::MqttModel::instance().getMqtt(clientId);
-
-                if (mqtt != nullptr) {
-                    mqtt->getMqttContext()->getSocketConnection()->close();
-                    res->send(R"({"success": true, "message": "Client disconnected successfully"})"_json.dump());
-                } else {
-                    res->status(404).send(R"({"success": false, "error": "Client not found"})"_json.dump());
-                }
-            },
-            [&res](const std::string& key) {
-                mqttsuite::log::brokerLog().debug() << "Attribute type not found: " << key;
-
-                res->status(400).send("Attribute type not found: " + key);
-            });
-    });
-
-    /*
-     * /api/mqtt/unsubscribe
-     * JSON.stringify({clientId, topic})
-     */
-    jsonRouter.post("/api/mqtt/unsubscribe", [] APPLICATION(req, res) {
-        mqttsuite::log::brokerLog().debug() << "POST /unsubscribe";
-
-        req->getAttribute<nlohmann::json>(
-            [&res](nlohmann::json& json) {
-                std::string jsonString = json.dump(4);
-
-                mqttsuite::log::brokerLog().debug() << jsonString;
-
-                std::string clientId = json["clientId"].get<std::string>();
-                std::string topic = json["topic"].get<std::string>();
-
-                mqtt::mqttbroker::lib::Mqtt* mqtt = mqtt::mqttbroker::lib::MqttModel::instance().getMqtt(clientId);
-
-                if (mqtt != nullptr) {
-                    mqtt->unsubscribe(topic);
-                    res->send(R"({"success": true, "message": "Client unsubscribed successfully"})"_json.dump());
-                } else {
-                    res->status(404).send(R"({"success": false, "error": "Client not found"})"_json.dump());
-                }
-            },
-            [&res](const std::string& key) {
-                mqttsuite::log::brokerLog().debug() << "Attribute type not found: " << key;
-
-                res->status(400).send("Attribute type not found: " + key);
-            });
-    });
-
-    /*
-     * /api/mqtt/release
-     * JSON.stringify({ topic })
-     */
-    jsonRouter.post("/api/mqtt/release", [broker] APPLICATION(req, res) {
-        mqttsuite::log::brokerLog().debug() << "POST /release";
-
-        req->getAttribute<nlohmann::json>(
-            [&res, broker](nlohmann::json& json) {
-                std::string jsonString = json.dump(4);
-
-                mqttsuite::log::brokerLog().debug() << jsonString;
-
-                std::string topic = json["topic"].get<std::string>();
-
-                broker->publish("", topic, "", 0, true);
-                mqtt::mqttbroker::lib::MqttModel::instance().publishMessage(topic, "", 0, true);
-
-                res->send(R"({"success": true, "message": "Retained message released successfully"})"_json.dump());
-            },
-            [&res](const std::string& key) {
-                mqttsuite::log::brokerLog().debug() << "Attribute type not found: " << key;
-
-                res->status(400).send("Attribute type not found: " + key);
-            });
-    });
-
-    /*
-     * /api/mqtt/subscribe
-     * JSON.stringify({ clientId, topic, qos })
-     */
-    jsonRouter.post("/api/mqtt/subscribe", [] APPLICATION(req, res) {
-        mqttsuite::log::brokerLog().debug() << "POST /subscribe";
-
-        req->getAttribute<nlohmann::json>(
-            [&res](nlohmann::json& json) {
-                std::string jsonString = json.dump(4);
-
-                mqttsuite::log::brokerLog().debug() << jsonString;
-
-                std::string clientId = json["clientId"].get<std::string>();
-                std::string topic = json["topic"].get<std::string>();
-                uint8_t qoS = json["qos"].get<uint8_t>();
-
-                mqtt::mqttbroker::lib::Mqtt* mqtt = mqtt::mqttbroker::lib::MqttModel::instance().getMqtt(clientId);
-
-                if (mqtt != nullptr) {
-                    mqtt->subscribe(topic, qoS);
-
-                    res->send(R"({"success": true, "message": "Client subscribed successfully"})"_json.dump());
-                } else {
-                    res->status(404).send(R"({"success": false, "error": "Client not found"})"_json.dump());
-                }
-            },
-            [&res](const std::string& key) {
-                mqttsuite::log::brokerLog().debug() << "Attribute type not found: " << key;
-
-                res->status(400).send("Attribute type not found: " + key);
-            });
-    });
     const express::Router router;
 
-    router.use(jsonRouter);
+    // Browser isolation complements the operator's network and access controls.
+    const auto browserBoundary = [] MIDDLEWARE(req, res, next) {
+        const auto& site = req->get("Sec-Fetch-Site");
+        const auto& origin = req->get("Origin");
+        const auto& host = req->get("Host");
+        if ((!site.empty() && site != "same-origin" && site != "none") ||
+            (!origin.empty() && origin != "http://" + host && origin != "https://" + host)) {
+            res->sendStatus(403);
+        } else {
+            next();
+        }
+    };
+    router.use("/api/mqtt", browserBoundary);
+    router.use("/sse", browserBoundary);
+    router.use(express::middleware::JsonMiddleware());
+    for (const std::string action : {"disconnect", "unsubscribe", "release", "subscribe"}) {
+        router.post("/api/mqtt/" + action, [broker, action] APPLICATION(req, res) {
+            req->getAttribute<nlohmann::json>(
+                [&res, &action, &broker](const nlohmann::json& json) {
+                    const auto client = json.find("clientId");
+                    const auto topic = json.find("topic");
+                    const auto qos = json.find("qos");
+                    const bool hasClient = client != json.end() && client->is_string();
+                    const bool hasTopic = topic != json.end() && topic->is_string();
+                    const bool validQoS = qos != json.end() && qos->is_number_unsigned() && *qos <= 2;
 
-    router.get("/api/mqtt/events", [broker] APPLICATION(req, res) {
+                    if (action == "release") {
+                        if (hasTopic && iot::mqtt::isValidTopicName(topic->get_ref<const std::string&>())) {
+                            broker->publish("", *topic, "", 0, true);
+                            mqtt::mqttbroker::lib::MqttModel::instance().publishMessage(*topic, "", 0, true);
+                            res->send(R"({"success": true, "message": "Retained message released successfully"})"_json.dump());
+                        } else {
+                            res->sendStatus(400);
+                        }
+                    } else if (!hasClient ||
+                               (action != "disconnect" &&
+                                (!hasTopic || !iot::mqtt::isValidTopicFilter(topic->get_ref<const std::string&>()))) ||
+                               (action == "subscribe" && !validQoS)) {
+                        res->sendStatus(400);
+                    } else if (auto* mqtt = mqtt::mqttbroker::lib::MqttModel::instance().getMqtt(*client)) {
+                        if (action == "disconnect") {
+                            mqtt->getMqttContext()->getSocketConnection()->close();
+                            res->send(R"({"success": true, "message": "Client disconnected successfully"})"_json.dump());
+                        } else if (action == "subscribe") {
+                            mqtt->subscribe(*topic, *qos);
+                            res->send(R"({"success": true, "message": "Client subscribed successfully"})"_json.dump());
+                        } else {
+                            mqtt->unsubscribe(*topic);
+                            res->send(R"({"success": true, "message": "Client unsubscribed successfully"})"_json.dump());
+                        }
+                    } else {
+                        res->status(404).send(R"({"success": false, "error": "Client not found"})"_json.dump());
+                    }
+                },
+                [&res](const std::string&) {
+                    res->sendStatus(400);
+                });
+        });
+    }
+
+    const auto stream = [broker] APPLICATION(req, res) {
         if (web::http::ciContains(req->get("Accept"), "text/event-stream")) {
-            res->set({{"Content-Type", "text/event-stream"},
-                      {"Cache-Control", "no-cache"},
-                      {"Connection", "keep-alive"},
-                      {"Access-Control-Allow-Origin", "*"}});
-
+            res->set({{"Content-Type", "text/event-stream"}, {"Cache-Control", "no-cache"}, {"Connection", "keep-alive"}});
             res->sendHeader();
-
             mqtt::mqttbroker::lib::MqttModel::instance().addEventReceiver(res, req->get("Last-Event-ID"), broker);
         } else {
             res->redirect("/clients");
         }
-    });
+    };
+    router.get("/api/mqtt/events", stream);
+    router.get("/sse", stream);
 
-    router.get("/ws", [] APPLICATION(req, res) {
-        if (req->headers.contains("upgrade")) {
-            upgrade(req, res);
-        } else {
-            res->redirect("/clients");
-        }
-    });
-
-    router.get("/mqtt", [] APPLICATION(req, res) {
-        if (req->headers.contains("upgrade")) {
-            upgrade(req, res);
-        } else {
-            res->redirect("/clients");
-        }
-    });
-
-    router.get("/", [] APPLICATION(req, res) {
-        if (req->headers.contains("upgrade")) {
-            upgrade(req, res);
-        } else {
-            res->redirect("/clients");
-        }
-    });
-
-    router.get("/sse", [broker] APPLICATION(req, res) {
-        if (web::http::ciContains(req->get("Accept"), "text/event-stream")) {
-            res->set("Content-Type", "text/event-stream") //
-                .set("Cache-Control", "no-cache")
-                .set("Connection", "keep-alive");
-            res->sendHeader();
-
-            mqtt::mqttbroker::lib::MqttModel::instance().addEventReceiver(res, req->get("Last-Event-ID"), broker);
-        } else {
-            res->redirect("/clients");
-        }
-    });
+    for (const std::string path : {"/ws", "/mqtt", "/"}) {
+        router.get(path, [] APPLICATION(req, res) {
+            if (req->headers.contains("upgrade")) {
+                upgrade(req, res);
+            } else {
+                res->redirect("/clients");
+            }
+        });
+    }
 
     router.get("/clients", [] APPLICATION(req, res) {
         res->redirect("/clients/index.html");
@@ -461,7 +338,7 @@ int main(int argc, char* argv[]) {
         router,
         reportState,
         [](net::in::stream::legacy::config::ConfigSocketServer* config) {
-            config->setPort(8080);
+            config->Local::setHost("127.0.0.1")->setPort(8080);
             config->setRetry();
             config->setDisableNagleAlgorithm();
         });
@@ -472,7 +349,7 @@ int main(int argc, char* argv[]) {
         router,
         reportState,
         [](net::in::stream::tls::config::ConfigSocketServer* config) {
-            config->setPort(8088);
+            config->Local::setHost("127.0.0.1")->setPort(8088);
             config->setRetry();
             config->setDisableNagleAlgorithm();
         });
@@ -485,7 +362,7 @@ int main(int argc, char* argv[]) {
         router,
         reportState,
         [](net::in6::stream::legacy::config::ConfigSocketServer* config) {
-            config->setPort(8080);
+            config->Local::setHost("::1")->setPort(8080);
             config->setRetry();
             config->setDisableNagleAlgorithm();
 
@@ -498,7 +375,7 @@ int main(int argc, char* argv[]) {
         router,
         reportState,
         [](net::in6::stream::tls::config::ConfigSocketServer* config) {
-            config->setPort(8088);
+            config->Local::setHost("::1")->setPort(8088);
             config->setRetry();
             config->setDisableNagleAlgorithm();
 

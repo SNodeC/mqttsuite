@@ -2,7 +2,7 @@
   <mat-toolbar>
     @if (showBack$ | async) {
     <button mat-icon-button class="back-button" (click)="back()" aria-label="Back">
-      <mat-icon>arrow_back</mat-icon>
+      <span aria-hidden="true">←</span>
     </button>
     }
 
@@ -20,6 +20,10 @@
       <button class="is-dirty" mat-icon-button (click)="deploy()" aria-label="upload to server" matTooltip="Upload to server">
         <mat-icon svgIcon="database-upload"></mat-icon>
       </button>
+      } @else if (!(mappingService.integratorLive$ | async)) {
+      <div class="icon-wrapper" role="status" aria-label="Configuration unavailable" matTooltip="Configuration unavailable">
+        <mat-icon svgIcon="cloud-error"></mat-icon>
+      </div>
       } @else {
       <div class="icon-wrapper is-live" matTooltip="Config is live">
         <mat-icon svgIcon="database"></mat-icon>

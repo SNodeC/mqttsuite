@@ -127,7 +127,7 @@ namespace mqtt::mqttintegrator::lib {
     }
 
     void Mqtt::onConnack(const iot::mqtt::packets::Connack& connack) {
-        if (connack.getReturnCode() == 0 && !connack.getSessionPresent()) {
+        if (connack.getReturnCode() == 0 && !currentSubscriptions.empty()) {
             sendSubscribe(currentSubscriptions);
         }
     }

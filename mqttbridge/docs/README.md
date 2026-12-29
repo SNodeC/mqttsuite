@@ -8,6 +8,8 @@
 
 [Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
+If you installed binaries, open the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite), select the tag or revision matching your installation and choose **Code → Download ZIP**. Extract it and open the folder containing both `mqttbroker` and `mqttbridge`. Run the commands from that folder.
+
 | Guide | Task | Edition |
 | --- | --- | --- |
 | [Quickstart](quickstart.md) | Carry a report to the office and send a reply | [PDF](quickstart.pdf) |
@@ -15,9 +17,11 @@
 | [Operator’s Guide](operator-guide.md) | Maintain a live topology | [PDF](operator-guide.pdf) |
 | [System Guide](system-guide.md) | Trace membership and fan-out | [PDF](system-guide.pdf) |
 
-[Worked topology example](reference/topology.md#banner)
+[Build a route and configure TLS](reference/topology.md#banner) · [Greenhouse](examples/greenhouse.json) · [Workshop](examples/bridge.json) · [Topology editor](../ui/README.md#banner)
 
 ## Figures
+
+- Compare both output names on [desktop](figures/bridge-topics.svg) or [mobile](figures/bridge-topics-mobile.svg)
 
 - [Two independent routes](figures/quickstart.svg)
 - [Build a destination name](figures/user-guide.svg)

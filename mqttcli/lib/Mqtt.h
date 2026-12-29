@@ -39,8 +39,8 @@
  * THE SOFTWARE.
  */
 
-#ifndef APPS_MQTTBROKER_MQTT_SOCKETCONTEXT_H
-#define APPS_MQTTBROKER_MQTT_SOCKETCONTEXT_H
+#ifndef MQTTCLI_LIB_MQTT_H
+#define MQTTCLI_LIB_MQTT_H
 
 #include <iot/mqtt/client/Mqtt.h>
 
@@ -48,6 +48,7 @@
 
 #include <cstdint>
 #include <list>
+#include <set>
 #include <string>
 
 #endif
@@ -73,6 +74,9 @@ namespace mqtt::mqttcli::lib {
                       bool pubRetain = false,
                       const std::string& sessionStoreFileName = "");
 
+        // Both factories share the process result, including failures before MQTT starts.
+        static std::set<std::string> unfinished;
+
     private:
         using Super = iot::mqtt::client::Mqtt;
 
@@ -81,9 +85,15 @@ namespace mqtt::mqttcli::lib {
 
         void onPublish(const iot::mqtt::packets::Publish& publish) final;
         void onConnack(const iot::mqtt::packets::Connack& connack) final;
+        void onConnackRejected(const iot::mqtt::packets::Connack& connack) final;
         void onSuback(const iot::mqtt::packets::Suback& suback) final;
         void onPuback(const iot::mqtt::packets::Puback& puback) final;
         void onPubcomp(const iot::mqtt::packets::Pubcomp& pubcomp) final;
+
+        void finishIfReady();
+
+        bool listening = false;
+        bool refused = false;
 
         const uint8_t qoSDefault;
         const bool cleanSession;
@@ -103,4 +113,4 @@ namespace mqtt::mqttcli::lib {
 
 } // namespace mqtt::mqttcli::lib
 
-#endif // APPS_MQTTBROKER_MQTTSUB_SOCKETCONTEXT_H
+#endif // MQTTCLI_LIB_MQTT_H

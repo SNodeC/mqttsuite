@@ -101,7 +101,7 @@ namespace mqtt::mqttbroker::lib {
                               const std::shared_ptr<iot::mqtt::server::broker::Broker>& broker);
 
         void connectClient(Mqtt* mqtt);
-        void disconnectClient(const std::string& clientId);
+        void disconnectClient(Mqtt* mqtt);
         void subscribeClient(const std::string& clientId, const std::string& topic, const uint8_t qos);
         void unsubscribeClient(const std::string& clientId, const std::string& topic);
         void publishMessage(const std::string& topic, const std::string& message, uint8_t qoS, bool retain);

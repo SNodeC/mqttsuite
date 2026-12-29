@@ -1,69 +1,75 @@
 {
-  "bridges": [
-    {
-      "name": "SampleBridge",
-      "brokers": [
+    "bridges": [
         {
-          "network": {
-            "instance_name": "LocalBroker",
-            "protocol": "in",
-            "encryption": "legacy",
-            "transport": "stream",
-            "in": {
-              "host": "192.168.1.204",
-              "port": 1883
-            }
-          },
-          "topics": [
-            {
-              "topic": "#",
-              "qos": 0
-            }
-          ],
-          "mqtt": {
-            "client_id": "",
-            "keep_alive": 60,
-            "clean_session": true,
-            "will_topic": "",
-            "will_message": "",
-            "will_qos": 0,
-            "will_retain": false,
-            "username": "",
-            "password": "",
-            "loop_prevention": false
-          }
-        },
-        {
-          "network": {
-            "instance_name": "Cloudbroker",
-            "protocol": "in",
-            "encryption": "legacy",
-            "transport": "stream",
-            "in": {
-              "host": "10.0.1.2",
-              "port": 1883
-            }
-          },
-          "topics": [
-            {
-              "topic": "#",
-              "qos": 0
-            }
-          ],
-          "mqtt": {
-            "client_id": "",
-            "keep_alive": 60,
-            "clean_session": true,
-            "will_topic": "",
-            "will_message": "",
-            "will_qos": 0,
-            "will_retain": false,
-            "username": "",
-            "password": "",
-            "loop_prevention": false
-          }
+            "brokers": [
+                {
+                    "mqtt": {
+                        "clean_session": true,
+                        "client_id": "lab1-station1",
+                        "keep_alive": 60,
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
+                        "will_message": "",
+                        "will_qos": 0,
+                        "will_retain": false,
+                        "will_topic": ""
+                    },
+                    "network": {
+                        "encryption": "legacy",
+                        "in": {
+                            "host": "127.0.0.1",
+                            "port": 19000
+                        },
+                        "instance_name": "station1",
+                        "protocol": "in",
+                        "transport": "stream"
+                    },
+                    "prefix": "station1/",
+                    "session_store": "",
+                    "topics": [
+                        {
+                            "qos": 1,
+                            "topic": "local/station1/#"
+                        }
+                    ]
+                },
+                {
+                    "mqtt": {
+                        "clean_session": true,
+                        "client_id": "lab1-station2",
+                        "keep_alive": 60,
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
+                        "will_message": "",
+                        "will_qos": 0,
+                        "will_retain": false,
+                        "will_topic": ""
+                    },
+                    "network": {
+                        "encryption": "legacy",
+                        "in": {
+                            "host": "127.0.0.1",
+                            "port": 19001
+                        },
+                        "instance_name": "station2",
+                        "protocol": "in",
+                        "transport": "stream"
+                    },
+                    "prefix": "station2/",
+                    "session_store": "",
+                    "topics": [
+                        {
+                            "qos": 1,
+                            "topic": "local/station2/#"
+                        }
+                    ]
+                }
+            ],
+            "disabled": true,
+            "name": "lab1",
+            "prefix": "via1/"
         }
-      ]
-    }
-  ]
+    ]
 }

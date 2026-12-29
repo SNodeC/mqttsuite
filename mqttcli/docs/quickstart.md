@@ -8,11 +8,13 @@ The air in Mara’s greenhouse is humid, yet the soil in her test pot is dry. Be
 
 Use MQTTCLI twice. One copy listens like the display in Mara’s packing room. The other stands in for the sensor. You will change one reading and watch exactly what reaches the display. You need MQTTBroker, MQTTCLI, jq and the example files in this repository.
 
+The broker and client come from the same suite. Use `command -v mqttbroker mqttcli jq` to check what each shell will run. For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
+
 ![A controlled exchange](figures/quickstart.svg)
 
 ## 1. Put the observer in place
 
-Open three terminals in the top-level MQTTSuite folder, where you can see both `mqttbroker/` and `mqttcli/`. Use a private machine with port 18883 free and no equipment attached.
+Install [both applications](../../docs/guides/packages.md) or [build them from source](../../docs/guides/build-from-source.md). Open three terminals in the top-level MQTTSuite folder on a private host with no equipment attached. Use `ss -ltn` to check that port 18883 is free. If occupied, choose a free port in a private copy of the broker profile and use that number in both clients.
 
 **Terminal 1.** Start the broker and leave it running. The [private configuration](../../mqttbroker/docs/examples/private.conf) accepts connections from this computer only.
 
@@ -20,7 +22,9 @@ Open three terminals in the top-level MQTTSuite folder, where you can see both `
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**Terminal 2.** Start the display. The filter `greenhouse/#` asks for everything below `greenhouse/`. This lets you see the measurements now and, if you later add an agent, its assessment and requests on neighbouring topics.
+Look for `listener started` for `in-mqtt` in terminal 1. In terminal 2 confirm `127.0.0.1:18883` with `ss -ltn`. This is the broker’s local address. Clients use it as their remote address.
+
+**Terminal 2.** Start the display. An instance selects a transport. Here `in-mqtt` uses IPv4. An empty `--config-file` keeps other settings out of this exercise. The `session` section sets delivery defaults. The `sub` action asks to hear matching topics. `greenhouse/#` includes the whole subtree, so the display can also see later assessments and requests.
 
 ```bash
 mqttcli \
@@ -40,7 +44,7 @@ Wait for the broker to acknowledge the subscription. The client asks for quality
 
 ## 2. Send the morning report
 
-In terminal 3 inspect the [five-field file](examples/morning.json). Use `jq -c` to put the reading on one line. The file stays easy to inspect. Quoting `"$reading"` passes the complete object to MQTTCLI as one argument.
+In terminal 3 inspect the [five-field file](examples/morning.json). Temperature is in °C, both moisture readings are percentages, and east and west radiation are in W/m². Use `jq -c` to put the reading on one line. The file stays easy to inspect. Quoting `"$reading"` passes the complete object to MQTTCLI as one argument.
 
 ```json
 {
@@ -65,6 +69,7 @@ mqttcli \
             --host 127.0.0.1 \
             --port 18883 \
         socket \
+            --retry=false \
             --reconnect=false \
         session \
             --client-id greenhouse-sensor \
@@ -74,7 +79,7 @@ mqttcli \
             --message "$reading"
 ```
 
-The publisher should finish after the acknowledgement. Terminal 2 should display the concrete topic followed by the JSON values. Any key order is acceptable. A displayed string containing escaped braces suggests the producer encoded the JSON twice.
+Look for `PUBACK received` in terminal 3. That acknowledgement covers the publisher’s exchange with the broker. Terminal 2 should display `greenhouse/measurements` and all five fields. Any key order is acceptable. If you see one outer string with escaped quotation marks around keys, the producer may have encoded the JSON twice. Compare the [two representations](system-guide.md#3-what-reaches-the-terminal).
 
 ## 3. Change one variable
 
@@ -86,4 +91,4 @@ reading=$(jq -c '.soil_moisture = 38' mqttcli/docs/examples/morning.json)
 
 In terminal 3 run the long `mqttcli` command from chapter 2 again. Skip the earlier assignment to `reading`, which would put the original value back. In terminal 2 compare the two reports. Soil moisture should have risen from 24 to 38 while humidity stayed at 82. MQTTCLI delivered those values. Deciding whether to request water is a separate job for the [greenhouse agent](../../mqttmcp/docs/quickstart.md).
 
-What happens while the display is off? Stop terminal 2 with Ctrl+C. Send the reading from terminal 3 and then restart the subscriber. This publisher did not ask the broker to keep a copy, so the display should stay quiet. Wait for the subscription acknowledgement and send one more reading to see the connection working again. Stop terminal 2 and then terminal 1 with Ctrl+C.
+What happens while the display is off? Stop terminal 2 with Ctrl+C. Send the reading from terminal 3 and then restart the subscriber. This publisher did not ask the broker to keep a copy, so the display should stay quiet. Wait for the subscription acknowledgement and send one more reading to see the connection working again. Stop terminal 2 and then terminal 1 with Ctrl+C. To repeat the exercise, restart the broker and reader before loading the original file in terminal 3.

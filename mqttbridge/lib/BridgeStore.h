@@ -70,7 +70,7 @@ namespace mqtt::bridge::lib {
         static BridgeStore& instance();
 
         bool loadAndValidate(const std::string& fileName);
-        bool patch(const nlohmann::json& jsonPatch);
+        void patch(const nlohmann::json& jsonPatch);
         void activateStaged();
 
         Broker* getBroker(const std::string& fullInstanceName);
@@ -84,6 +84,8 @@ namespace mqtt::bridge::lib {
         void mqttDisconnected(Broker& broker, mqtt::bridge::lib::Mqtt* mqtt) const;
 
     private:
+        void stage(const nlohmann::json& candidate);
+
         std::map<const std::string, Bridge> bridgeMap;
 
         nlohmann::json bridgesConfigJsonActive;

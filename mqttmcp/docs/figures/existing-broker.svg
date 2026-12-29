@@ -11,7 +11,7 @@
   </style>
   <defs>
     <marker id="to-plum" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="plum"/></marker>
-    <marker id="to-blue" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="blue"/></marker>
+    <marker id="to-ink" orient="auto" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="12" refX="10" refY="6"><path d="M1 1L10 6L1 11Z" class="ink"/></marker>
   </defs>
   <rect x="0" y="0" width="600" height="775" rx="12" class="paper"/>
   <rect x="16" y="16" width="568" height="56" rx="9" class="sky"/>
@@ -23,11 +23,11 @@
   <text x="155" y="170" class="ink b mid" text-anchor="middle">Application host</text>
   <rect x="43" y="187" width="224" height="45" rx="7" class="lilac"/>
   <text x="155" y="215.5" class="plum b" text-anchor="middle">Codex app-server</text>
-  <path d="M155 234v30" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M155 234v30" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="167" y="254" class="plum sm" text-anchor="start">stdio</text>
   <rect x="43" y="266" width="224" height="45" rx="7" class="aqua"/>
   <text x="155" y="294.5" class="teal b" text-anchor="middle">MQTTMCP</text>
-  <path d="M155 314v90" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-blue)"/>
+  <path d="M155 314v90" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <rect x="92" y="343" width="126" height="31" rx="6" class="sky"/>
   <text x="155" y="364" class="blue sm b" text-anchor="middle">MQTT / TLS</text>
   <text x="155" y="437" class="soft b mid" text-anchor="middle">Same host</text>
@@ -41,12 +41,12 @@
   <text x="445" y="170" class="ink b mid" text-anchor="middle">Application host</text>
   <rect x="333" y="187" width="224" height="45" rx="7" class="lilac"/>
   <text x="445" y="215.5" class="plum b" text-anchor="middle">Codex app-server</text>
-  <path d="M445 234v30" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M445 234v30" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="457" y="254" class="plum sm" text-anchor="start">stdio</text>
   <rect x="333" y="266" width="224" height="45" rx="7" class="aqua"/>
   <text x="445" y="294.5" class="teal b" text-anchor="middle">MQTTMCP</text>
   <rect x="319" y="408" width="252" height="152" rx="10" class="blue dash" style="stroke:currentColor;stroke-width:1.75;fill:none"/>
-  <path d="M445 314v90" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-blue)"/>
+  <path d="M445 314v90" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <rect x="382" y="343" width="126" height="31" rx="6" class="sky"/>
   <text x="445" y="364" class="blue sm b" text-anchor="middle">MQTT / TLS</text>
   <text x="445" y="437" class="soft b mid" text-anchor="middle">Broker host</text>

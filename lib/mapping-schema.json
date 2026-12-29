@@ -1,6 +1,9 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "type": ["object", "null"],
+  "type": [
+    "object",
+    "null"
+  ],
   "default": {
     "meta": {
       "revision": 0
@@ -45,7 +48,9 @@
       "properties": {
         "keep_alive": {
           "type": "integer",
-          "default": 60
+          "default": 60,
+          "minimum": 0,
+          "maximum": 65535
         },
         "client_id": {
           "type": "string",
@@ -168,80 +173,62 @@
                     "type": {
                       "type": "string",
                       "default": ""
+                    },
+                    "static": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/$defs/static_mapping"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/static_mapping"
+                          }
+                        }
+                      ]
+                    },
+                    "value": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/$defs/template_mapping"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/template_mapping"
+                          }
+                        }
+                      ]
+                    },
+                    "json": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/$defs/template_mapping"
+                        },
+                        {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/$defs/template_mapping"
+                          }
+                        }
+                      ]
                     }
                   },
                   "anyOf": [
                     {
-                      "$ref": "#/$defs/mapping_static"
+                      "required": [
+                        "static"
+                      ]
                     },
                     {
-                      "$ref": "#/$defs/mapping_value"
+                      "required": [
+                        "value"
+                      ]
                     },
                     {
-                      "$ref": "#/$defs/mapping_json"
-                    }
-                  ]
-                }
-              }
-            },
-            "mapping_static": {
-              "type": "object",
-              "required": [
-                "static"
-              ],
-              "properties": {
-                "static": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/$defs/static_mapping"
-                    },
-                    {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/static_mapping"
-                      }
-                    }
-                  ]
-                }
-              }
-            },
-            "mapping_value": {
-              "type": "object",
-              "required": [
-                "value"
-              ],
-              "properties": {
-                "value": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/$defs/template_mapping"
-                    },
-                    {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/template_mapping"
-                      }
-                    }
-                  ]
-                }
-              }
-            },
-            "mapping_json": {
-              "type": "object",
-              "required": [
-                "json"
-              ],
-              "properties": {
-                "json": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/$defs/template_mapping"
-                    },
-                    {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/template_mapping"
-                      }
+                      "required": [
+                        "json"
+                      ]
                     }
                   ]
                 }
@@ -339,8 +326,12 @@
                 "delay": {
                   "type": "number",
                   "oneOf": [
-                    { "const": -1 },
-                    { "minimum": 0 }
+                    {
+                      "const": -1
+                    },
+                    {
+                      "minimum": 0
+                    }
                   ],
                   "default": -1
                 }

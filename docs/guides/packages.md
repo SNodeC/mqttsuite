@@ -44,19 +44,29 @@ The two OpenWrt target sets include `aarch64_cortex-a53`, `aarch64_generic`, `ar
 
 Read `os-release` in the system configuration directory (`etc`). At the prompt below enter that directory’s full name on this host. Check that it belongs to the system before using it with administrator privileges. Install `curl`, CA certificates and GnuPG from the OS first, for example `sudo apt-get install curl ca-certificates gnupg` or `sudo dnf install curl ca-certificates gnupg2`. Use Bash in a private `mqtt-work` folder. Compare the fingerprint with the one approved for your deployment through a trusted channel. Stop on mismatch, even when the file downloads successfully. These commands apply to both APT and RPM.
 
+Obtain the **full primary fingerprint** from an independently authenticated release contact or your organisation’s approved key register before downloading. A value from the same feed cannot establish trust in it. The procedure accepts exactly one approved primary key and its subkeys. A rotation, a second primary key or a mismatch requires a fresh approval. Stop and repeat in a new directory after confirmation. Check expiry and revocation as well. Never import an unverified download into a system keyring.
+
 ```bash
-set -e
+set -euo pipefail
+umask 077
 read -r -p 'System configuration directory: ' sysconf
 test -f "$sysconf/os-release"
-base=https://raw.githubusercontent.com/SNodeC/Packages/feed
-curl -fsSL "$base/keys/packages-gpg.asc" -o snodec.asc
-gpg --show-keys --with-fingerprint snodec.asc
-fingerprint=$(gpg --show-keys --with-colons snodec.asc |
-    awk -F: '$1=="fpr" {print $10; exit}')
 read -r -p 'Approved primary fingerprint in uppercase without spaces: ' trusted
-test -n "$trusted"
-test "$fingerprint" = "$trusted"
+[[ $trusted =~ ^([A-F0-9]{40}|[A-F0-9]{64})$ ]]
+base=https://raw.githubusercontent.com/SNodeC/Packages/feed
+keydir=$(mktemp -d "$PWD/keycheck.XXXXXXXX")
+curl -fsSL "$base/keys/packages-gpg.asc" -o "$keydir/download.asc"
+keyring=(gpg --no-options --homedir "$keydir" --batch)
+"${keyring[@]}" --import "$keydir/download.asc"
+"${keyring[@]}" --list-keys --with-fingerprint
+primary=$("${keyring[@]}" --with-colons --list-keys |
+    awk -F: '$1=="pub" {want=1} want && $1=="fpr" {print $10; want=0}')
+test "$primary" = "$trusted"
+"${keyring[@]}" --armor --export "$trusted" > "$keydir/verified.asc"
+test -s "$keydir/verified.asc"
 ```
+
+Continue in this shell only after all checks pass. Both package managers receive the public export of the selected key. Keep the downloaded file separate. During replacement, check the existing APT keyring and RPM trust database for keys whose approval has ended. Retire those through your system’s key management process.
 
 ### Debian, Ubuntu and Raspberry Pi OS
 
@@ -66,7 +76,7 @@ Set both variables from the table. On Raspberry Pi OS use `raspberrypios` even i
 distribution=debian
 codename=trixie
 dpkg --print-architecture
-sudo install -Dm644 snodec.asc "$sysconf/apt/keyrings/snodec.asc"
+sudo install -Dm644 "$keydir/verified.asc" "$sysconf/apt/keyrings/snodec.asc"
 printf 'deb [signed-by=%s/apt/keyrings/snodec.asc] %s/apt/%s %s main\n' \
     "$sysconf" "$base" "$distribution" "$codename" |
     sudo tee "$sysconf/apt/sources.list.d/snodec.list"
@@ -87,7 +97,7 @@ Select the major release directory explicitly. Check both the repository signatu
 distribution=fedora
 release=44
 arch=$(rpm --eval '%{_arch}')
-sudo install -Dm644 snodec.asc "$sysconf/pki/rpm-gpg/RPM-GPG-KEY-snodec"
+sudo install -Dm644 "$keydir/verified.asc" "$sysconf/pki/rpm-gpg/RPM-GPG-KEY-snodec"
 sudo rpm --import "$sysconf/pki/rpm-gpg/RPM-GPG-KEY-snodec"
 sudo tee "$sysconf/yum.repos.d/snodec.repo" <<EOF
 [snodec]

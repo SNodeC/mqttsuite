@@ -7,7 +7,7 @@ labels = {
   [17] = "Implementation",
 }
 
-columnWidth = 0.32
+columnWidth = 0.35
 
 widths = {
   ["figures/dispatch-paths.svg"] = 73,
@@ -32,7 +32,7 @@ widths = {
   ["figures/agent-handover.svg"] = 70,
   ["figures/application-responsibilities.svg"] = 71.0,
   ["figures/greenhouse-specialists.svg"] = 78.4,
-  ["figures/claude-deployments.svg"] = 59.7,
+  ["figures/claude-deployments.svg"] = 76,
   ["figures/claude-channel-path.svg"] = 78.0,
   ["figures/private-process-trees.svg"] = 80,
   ["figures/app-server-ownership.svg"] = 61.2,

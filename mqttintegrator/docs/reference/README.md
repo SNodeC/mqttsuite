@@ -10,7 +10,7 @@
 
 ## Management API
 
-HTTP defaults to 8085 and HTTPS to 8086. Routes start at the listener root. All use Basic authentication with built-in `admin` / `admin`. Send JSON objects with `Content-Type: application/json`. The [operator exercise](../operator-guide.md) uses curl with `--json`.
+HTTP defaults to 8085 and HTTPS to 8086 on IPv4 loopback. Both can reveal full connection settings. Keep the service and its temporary directory private. Routes start at the listener root. All use Basic authentication with built-in `admin` / `admin`. Send JSON objects with `Content-Type: application/json`. The [operator exercise](../operator-guide.md) uses curl with `--json`.
 
 | Method and path | Request or result |
 | --- | --- |
@@ -21,10 +21,24 @@ HTTP defaults to 8085 and HTTPS to 8086. Routes start at the listener root. All 
 | POST `/drafts/get` | `draft_id` selects one draft |
 | PATCH `/drafts/patch` | `draft_id`, `expected_draft_revision` and JSON Patch array `patch` |
 | POST `/drafts/replace` | Use `mapping` for the full replacement and supply the draft ID and revision |
-| POST `/drafts/validate` | Validate the named draft |
-| POST `/drafts/deploy` | Apply the named draft, optionally checking active `expected_revision` |
+| POST `/drafts/validate` | Return `valid`, `base_revision` and `draft_revision` for the named draft |
+| POST `/drafts/deploy` | Supply `draft_id`, `expected_draft_revision` and active `expected_revision` or its `If-Match` header |
 | POST `/drafts/delete` | Discard the selected draft |
 | GET `/config/history` | Snapshot ID, date and comment |
 | POST `/config/rollback` | `snapshot_id` and optional active revision |
 
-Missing edit revision returns 428. Stale edits can return 412. Read the latest state before deciding how to proceed. A missing draft can return 404. `/config` also accepts POST and PATCH for default-draft writes, with `GET /config/validateDraft` and `POST /config/deploy` for that workflow. Prefer named drafts for independent editors.
+Reserve a fresh name per change. Compare the candidate and active documents. Keep the revision from the edit and compare it with `/drafts/validate`. Deploy only the pair you actually reviewed. Missing preconditions return 428, a stale draft, mismatched base or changed active revision returns 412 and a missing draft returns 404. Fetch current state before reconciling edits. Recreate a stale-base draft from the new live version. Avoid reusing a deleted draft name.
+
+`/config` also accepts POST and PATCH for default-draft writes. For that workflow check `GET /config/validateDraft` and pass both revisions to `POST /config/deploy`. Every deploy caller must supply both checks. Prefer named drafts for independent work. The editor creates its own named draft. Use the API for history and rollback.
+
+| What you see | What it proves | Next check |
+| --- | --- | --- |
+| 201 or 200 on draft creation, editing or validation | A draft exists, changed or passed validation | Read it back and compare the entire candidate. Live routing is unchanged. |
+| 200 and `persist-ack` on deploy or rollback | The replacement file was saved and active rules switched | Compare the file with `GET /config`, restart from it and send a fresh sample. |
+| 200 and `deploy-ack` | Rules switched in memory without a selected file | Save a verified copy privately before stopping. Select it explicitly on the next launch. |
+| `reload_mode: hot` | Existing clients receive local subscription changes | Check requested `subscribed` and `unsubscribed` counts. A destination-only edit can have zero for both. |
+| `reload_mode: reconnect` | Connection settings changed | Wait for each new connection and check the grants. `instances` counts local clients. |
+| 422 or 500 | Candidate rejection, plugin error or persistence failure is possible | Preserve the draft, compare live rules, file and history, correct the cause and repeat validation. |
+| Fresh marker at the intended destination | One complete route worked | Exercise removed filters, delayed work and the reverse or recovery route independently. |
+
+A selected file must be a writable regular file in a private writable directory. Replacement uses a private temporary file and rename. Readers see a complete document. A process interruption can leave temporary files or a draft. Inspect the revision before cleanup. [Operator chapters 3 and 4](../operator-guide.md#3-deploy-and-measure) give the MQTT and cold-restart checks.

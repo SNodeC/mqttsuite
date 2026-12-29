@@ -10,10 +10,32 @@
 
 ## Management API
 
-The administration listener serves `/config` as the browser editor. `GET /api/bridge/config` reads the topology; `PATCH /api/bridge/config` applies a JSON Patch, persists the definition and may reconnect bridges. `/api/bridge/sse` streams updates. This is a different API from the integrator's draft/deploy workflow; it has no built-in authentication and no corresponding draft/history/rollback routes. Back up the definition before editing, handle 409 while restarting, and verify connections/topic paths after the change. Disabling `admin-legacy` and `admin-tls` does not prevent encrypted broker connections.
+Open `/config/index.html` on a private administration listener. Both listeners default to IPv4 loopback. The editor and API have no built-in authentication. `GET /api/bridge/config` returns the complete active definition, including connection credentials. Restrict access even on a shared host. Disable both listeners outside maintenance windows. Broker TLS works independently.
 
-Use `Accept: text/event-stream` for the event stream. Send a JSON Patch array with `Content-Type: application/json`. An absent JSON attribute can yield 400. A failed patch can return 404. Conflict during restart returns 409. Inspect both definition and membership after success. See the [complete exercise](../operator-guide.md).
+Send an array of JSON Patch operations to `PATCH /api/bridge/config` with `Content-Type: application/json`. Include a `test` operation for the value you plan to change. Save the original first. This interface has no drafts, history or rollback service.
+
+| Response | What to check next |
+| --- | --- |
+| 200, `persisted: true` and `activation: pending` | The replacement file was saved. All groups restart. Poll GET until the active prefix changes, then check subscriptions and both directions with fresh MQTTCLI messages. |
+| 400 | Supply a JSON document and the correct content type. |
+| 409 | Another restart is in progress. Wait for completion, read the active definition and review your change again. |
+| 422 | The patch test, schema, build capability or uniqueness check failed. A duplicate error identifies both positions. Correct the candidate before saving. |
+| 500 while replacing the file | The replacement failed. Check disk space, directory ownership and access to a regular writable file. Verify the old routes and the original file. |
+
+Subscribe to `/api/bridge/sse` with `Accept: text/event-stream`. On reconnect the server replays events since the most recent start. A connected event precedes the subscription request. Use the [bounded checks in the Operator’s Guide](../operator-guide.md#2-apply-one-change) to distinguish restart, grants and actual delivery.
 
 ## Inspect a configured topology
 
-Run `mqttbridge --config-file "" --command-line=complete bridge --definition mqttbridge/docs/examples/greenhouse.json` at the repository root. Inspect `garden+site` and `garden+office`. Always supply the definition for dynamic instance inspection. The management ports default to 8081 and 8082. Keep the definition and session files in private writable storage.
+From the repository root inspect the names `garden+site` and `garden+office`. Startup and inspection leave the input unchanged. The copy below can safely become a private working definition for later edits.
+
+```bash
+umask 077
+mkdir -p ../mqtt-work
+lab=$(mktemp -d ../mqtt-work/bridge.XXXXXXXX)
+cp mqttbridge/docs/examples/greenhouse.json "$lab/lab.json"
+
+mqttbridge --config-file "" --command-line=complete \
+    bridge --definition "$lab/lab.json"
+```
+
+Management ports default to 8081 and 8082. Keep the definition, backups and session files private.

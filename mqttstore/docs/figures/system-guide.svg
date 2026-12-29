@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="414" viewBox="0 0 820 414" role="img" aria-labelledby="title description">
 <title id="title">Independent write outcomes</title>
-<desc id="description">Connect One client receives a publication An instance owns its database session.. Classify Inspect the payload bytes Keep their original form in the raw row.. Match Select projections for JSON Resolve each column independently.. Execute Submit separate SQL statements Inspect each outcome in the log.</desc>
+<desc id="description">Each writer classifies the payload, selects projections for JSON and submits separate SQL statements. Check each outcome.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 .paper{fill:#f6f8fb}.ink{fill:#152b42}.teal{fill:#006b70}.edge{stroke:#006b70}.muted{fill:#455c73}
@@ -45,6 +45,6 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <text class="badge" x="60" y="43" text-anchor="middle">4</text>
 <text class="lead teal" x="86" y="43">Execute</text>
 <text class="lead" x="260" y="29">Submit separate SQL statements</text>
-<text class="muted" x="260" y="55">Inspect each outcome in the log.</text>
+<text class="muted" x="260" y="55">Check the error log and read both tables.</text>
 </g>
 </svg>

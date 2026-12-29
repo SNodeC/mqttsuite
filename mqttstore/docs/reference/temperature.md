@@ -6,7 +6,7 @@
 
 # Record room temperatures
 
-Use the [Quickstart](../quickstart.md) database, account and private file. Stop the greenhouse writer. Start the loopback broker from the repository root in terminal 1 if it is offline.
+Use the [Quickstart](../quickstart.md) disposable database, account and private file. If you are returning, follow the [socket and login checks](../user-guide.md#1-choose-the-subscription) and stop before starting a greenhouse writer. Stop any greenhouse writer you started for this test. Both exercises use the same MQTT client ID, so a second connection can displace the first. Start the loopback broker from the repository root in terminal 1 if it is offline.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
@@ -26,9 +26,9 @@ CREATE TABLE mqttsuite_demo.sensor_measurements (
 );
 ```
 
-Use the supplied [projection file](../examples/projections.json).
+Open the supplied [projection file](../examples/projections.json). Before starting, look at the keys under `columns` and find the three corresponding columns in the table you just created.
 
-The projection matches `normalized/+/temperature`, extracts the device from topic level 1, and reads `/value` and `/unit` from JSON. Topic levels are zero-based. `required: true` writes SQL NULL when the source is missing; without it, the column is omitted. It does not validate and reject the message before insertion. Here a missing `value` violates `NOT NULL`, causing the typed insert to fail; raw storage is independent. Choose nullability, defaults and validation to fit the data you accept.
+The projection matches `normalized/+/temperature`, extracts the device from topic level 1, and reads `/value` and `/unit` from JSON. Topic levels are zero-based. `required: true` writes SQL NULL when the source is missing. Without it, the column is omitted. It does not validate and reject the message before insertion. Here a missing `value` violates `NOT NULL`, causing the typed insert to fail. Raw storage is independent. Choose nullability, defaults and validation to fit the data you accept.
 
 ## Start MQTTStore
 
@@ -77,7 +77,7 @@ mqttcli \
 
 ## Verify the raw message and projection
 
-**Run — database client, with appropriate read access:**
+Run these queries in the same test administrator session.
 
 ```sql
 SELECT topic, payload_text, payload_format
@@ -89,14 +89,16 @@ FROM mqttsuite_demo.sensor_measurements
 ORDER BY id DESC LIMIT 1;
 ```
 
-**Expected result:** the raw row contains topic `normalized/room1/temperature` and the original JSON payload. The typed row contains device `room1`, value `21.5` and unit `C`. Stop MQTTStore and your demo broker with Ctrl+C when finished; the database remains until you deliberately remove it.
+The raw row contains topic `normalized/room1/temperature` and the original JSON payload. The typed row contains device `room1`, value `21.5` and unit `C`.
+
+To check an error deliberately, repeat the publish command with `--message '{"unit":"C"}'`. Expect the latest raw message to contain only the unit. The log should identify the `temperature` projection and an error number. Its last successful row still has 21.5. If the two disagree, inspect the active filter, column constraints and strict SQL mode before publishing again. Once you finish checking both tables, stop MQTTStore and then the broker with Ctrl+C. The database remains available.
 
 ## Raw-only storage
 
-Omit `--projection-file` when you only want raw persistence. The raw table records receive time, source instance, topic, QoS, retain/duplicate flags, packet identifier where present, original payload bytes and available text/JSON representations.
+Omit `--projection-file` when you only want raw persistence. On a successful insert the raw table records database time, source instance, topic, QoS, retain/duplicate flags, packet identifier where present, original payload bytes and available text/JSON representations.
 
 ## Storage behavior
 
-Raw-message and typed-projection inserts are separate operations. A failed projection does not undo a stored raw message. MQTT QoS does not guarantee exactly-once database insertion; account for duplicates in applications that require deduplication.
+Raw-message and typed-projection inserts are separate operations. A failed projection does not undo a stored raw message. MQTT QoS does not guarantee exactly-once database insertion. Account for duplicates in applications that require deduplication.
 
 See [deployment](../../../docs/guides/deployment.md#banner), the [User’s Guide](../user-guide.md) and the [schema](../../lib/projection-schema.json).

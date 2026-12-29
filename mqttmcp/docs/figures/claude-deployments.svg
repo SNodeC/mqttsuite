@@ -26,9 +26,9 @@
   <text x="345" y="197.5" class="teal b mid" text-anchor="middle">MQTTMCP</text>
   <rect x="485" y="168" width="83" height="47" rx="7" class="sky"/>
   <text x="526.5" y="197.5" class="blue b mid" text-anchor="middle">Broker</text>
-  <path d="M158 176H280" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M158 176H280" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="219" y="167" class="plum b sm" text-anchor="middle">stdio</text>
-  <path d="M410 194H483" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M410 194H483" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="446.5" y="185" class="ink b sm" text-anchor="middle">MQTT</text>
   <text x="219" y="207" class="soft tiny" text-anchor="middle">Tool calls</text>
   <text x="300" y="249" class="soft mid" text-anchor="middle">The session starts its own server. A tool call reads the inbox.</text>
@@ -40,9 +40,9 @@
   <text x="345" y="393.5" class="teal b mid" text-anchor="middle">MQTTMCP</text>
   <rect x="485" y="364" width="83" height="47" rx="7" class="sky"/>
   <text x="526.5" y="393.5" class="blue b mid" text-anchor="middle">Broker</text>
-  <path d="M158 372H280" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M158 372H280" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="219" y="363" class="ink b sm" text-anchor="middle">MCP</text>
-  <path d="M410 390H483" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M410 390H483" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="446.5" y="381" class="ink b sm" text-anchor="middle">MQTT</text>
   <text x="219" y="403" class="soft tiny" text-anchor="middle">HTTP(S)</text>
   <rect x="274" y="335" width="142" height="87" rx="10" class="teal dash" style="stroke:currentColor;stroke-width:1.75;fill:none"/>
@@ -56,9 +56,9 @@
   <text x="345" y="589.5" class="teal b mid" text-anchor="middle">MQTTMCP</text>
   <rect x="485" y="560" width="83" height="47" rx="7" class="sky"/>
   <text x="526.5" y="589.5" class="blue b mid" text-anchor="middle">Broker</text>
-  <path d="M158 568H280" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M158 568H280" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="219" y="559" class="plum b sm" text-anchor="middle">stdio</text>
-  <path d="M410 586H483" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M410 586H483" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="446.5" y="577" class="ink b sm" text-anchor="middle">MQTT</text>
   <path d="M280 606H158" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-teal)"/>
   <text x="219" y="597" class="teal b sm" text-anchor="middle">Event</text>
@@ -67,8 +67,8 @@
   <path transform="translate(44 714) scale(1)" d="M-13 6H13L10 1V-2Q10-11 0-11Q-10-11-10-2V1ZM0-11V-14M-4 10Q0 16 4 10" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="68" y="709" class="teal b" text-anchor="start">Enable the channel for the intended session</text>
   <text x="68" y="732" class="teal sm" text-anchor="start">Use a dedicated stdio server with an authorized input topic.</text>
-  <path d="M33 783H79" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M33 783H79" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="91" y="789" class="soft sm" text-anchor="start">Connects to a service</text>
-  <path d="M310 783H356" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M310 783H356" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="369" y="789" class="soft sm" text-anchor="start">Starts a child process</text>
 </svg>

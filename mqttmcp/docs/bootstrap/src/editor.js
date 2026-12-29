@@ -224,6 +224,7 @@ function fields() {
         el(texts, "p", "The existing thread keeps its own instructions. Verify that they match any grants before starting.", "hint");
     } else {
         el(texts, "p", "Edit the files before setup. Review all five files against the selected grants. Instructions are saved as data. Never include secrets.", "hint");
+        const edits = c.agent && !c.publish ? c.notes : c.edits;
         for (const [name, text] of Object.entries(instructions(c))) {
             const label = el(texts, "label", "", "wide");
             el(label, "span", name);
@@ -234,11 +235,11 @@ function fields() {
             area.rows = Math.min(16, Math.max(4, Math.ceil(text.length / 58)));
             area.name = name;
             area.oninput = () => {
-                c.edits[name] = area.value;
+                edits[name] = area.value;
                 refresh();
             };
             button(texts, "Restore " + name, () => {
-                delete c.edits[name];
+                delete edits[name];
                 fields();
                 refresh();
             });
@@ -305,7 +306,8 @@ function showOutput() {
         byId(id).setAttribute("aria-pressed", String(tab === id));
     }
     if (recipe && tab === "order") {
-        el(target, "p", "Choose Download ZIP. Extract the archive into a fresh private mqtt-work directory. Open START.txt beside bootstrap.sh. Start each Bash terminal in that folder. The scripts for this selection are under scenarios/" + c.number + "/. Run setup only when preparing the profile.", "hint");
+        el(target, "p", "Choose Download scenario ZIP. Extract the archive into a fresh private mqtt-work directory. Open START.txt beside bootstrap.sh. Start each Bash terminal in that folder. The scripts for this selection are under scenarios/" + c.number + "/. Run setup only when preparing the profile.", "hint");
+        el(target, "p", setupNotice(c), "hint warn");
         const action = (name, file, help) => {
             const item = el(target, "div", "", "action");
             const heading = el(item, "header");
@@ -335,6 +337,8 @@ function showOutput() {
             code.scrollTop = 0;
         };
         button(target, "Copy file", event => copy(event.currentTarget, code.textContent));
+        button(target, "Save this file", () => download(select.value.split("/").pop(), new Blob([code.textContent], {type: "text/plain"})));
+        el(target, "p", "Use the scenario ZIP to preserve folders and executable permissions. A single saved file contains only the text above.");
     } else if (recipe) {
         el(target, "p", "The settings are consistent. Once the programs are running, follow these steps to check that a reading reaches the right conversation.", "hint");
         showChecks(target);
@@ -352,30 +356,40 @@ function showChecks(target) {
     }
 }
 
+function prerequisites() {
+    const requirements = ["Use a private Linux desktop with Bash, jq, OpenSSL, Python 3.11 or later, Codex, CodexUI, codex-bridge and MQTTMCP. Use MQTTCLI to send and observe test readings."];
+
+    if (c.number === "11") {
+        requirements.push("The session client needs the Python websockets package with its sync API. It resumes the saved thread without a new prompt.");
+    }
+    if (c.http && !c.https) {
+        requirements.push("Install snodec-mcp-client for the HTTP status check.");
+    }
+    if (c.agent) {
+        requirements.push("Use an agent-enabled MQTTMCP. Check that mqttmcp mcp --help lists --agent-config.");
+    }
+    requirements.push("If you choose a WebSocket connection, check that the programs at both ends support it.");
+
+    return requirements;
+}
+
 function showGuide() {
     const target = byId("guide");
     target.replaceChildren();
     el(target, "div", "Bootstrap guide", "kicker");
     el(target, "h2", "Before you start");
-    el(target, "p", "You can explore this page offline. To run the example, use a Linux desktop with Bash, Python 3.11 or later, jq and OpenSSL. Choose Generate scripts and open Conversation and paths. Check the program locations and choose a private directory. Return to Guide when you are ready.");
-    el(target, "p", c.greenhouse ? "For the greenhouse, check that your shell can find MQTTCLI. Terminal 1 starts a private broker. Keep it separate from real equipment." : "Have a test broker running at the address under Generate scripts before starting the programs.");
+    el(target, "p", "You can explore this page offline. Choose Generate scripts and open Conversation and paths. Check the program locations and choose a private directory. Return to Guide when you are ready.");
+    el(target, "p", c.greenhouse ? "For the greenhouse, terminal 1 starts a private broker. Keep it separate from real equipment." : "Have a test broker running at the address under Generate scripts before starting the programs.");
     el(target, "p", "Under Generate scripts, choose Files. Open " + c.directory + "/deployment.json in the file selector. Read the bridge entry to find who starts it. Look under setup for the private directory that will hold the conversation ID.");
     if (c.agent) {
         el(target, "p", "Open " + c.directory + "/agent.json next. Compare the incoming filters with the publication grants in the deployment. After setup, open run/agent.json in the private directory to check the conversation ID against thread-id.");
     }
-    if (c.number === "11") {
-        el(target, "p", "The session client needs the Python websockets package with its sync API. It resumes the saved thread without a new prompt.");
+    for (const requirement of prerequisites()) {
+        el(target, "p", requirement);
     }
-    if (c.http && !c.https) {
-        el(target, "p", "Install snodec-mcp-client for the HTTP status check.");
-    }
-    if (c.agent) {
-        el(target, "p", "Use an agent-enabled MQTTMCP. Check that mqttmcp mcp --help lists --agent-config.");
-    }
-    el(target, "p", "If you choose a WebSocket connection, check that the programs at both ends support it.");
     el(target, "h3", "1 · Prepare the conversation");
-    el(target, "p", c.existing ? "Use the dedicated signed-in profile. The script checks the saved conversation and workspace, then adds mqtt. Existing instructions are preserved." : "In Startup scripts, choose Download ZIP. Extract it and open START.txt. Run the setup command from the folder containing that file. Setup creates a private profile, asks you to sign in and sends the opening message. It saves the conversation ID before registering the MQTT tools. For device login, add --device-auth to the setup command.");
-    el(target, "p", "If setup stops partway through, look for creation/id in your private directory. Check whether the conversation already exists before trying again.", "hint warn");
+    el(target, "p", setupNotice(c), "hint warn");
+    el(target, "p", "Choose Download scenario ZIP under Startup scripts, extract it and open START.txt. Use the directory containing that file for each terminal.");
     el(target, "h3", "2 · Start the terminals");
     el(target, "p", "Open Startup order under Startup scripts. For each numbered step, open another terminal in the extracted folder. Leave it running while you start the next program. Add --dry-run for a preview or --verbose to see the launch details. " + recipe.selection);
     el(target, "h3", "3 · Verify and use the thread");
@@ -403,7 +417,7 @@ function refresh() {
         errors.push(field.getAttribute("aria-label") + " must be an integer from " + field.min + " to " + field.max + ".");
     }
     for (const [file, text] of Object.entries(recipe.texts)) {
-        if (!(file in c.edits)) {
+        if (!(file in (c.agent && !c.publish ? c.notes : c.edits))) {
             container.elements.namedItem(file).value = text;
         }
     }
@@ -468,24 +482,38 @@ function choose(id, preset = "", application = "") {
     refresh();
     history.replaceState(null, "", "#" + c.key);
 }
+function download(name, blob) {
+    const url = URL.createObjectURL(blob);
+    const link = el(document.body, "a");
+    link.href = url;
+    link.download = name;
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 byId("download").onclick = () => {
     if (recipe) {
-        const start = ["MQTTMCP " + c.key.replace(/^0/, ""), describe(recipe), "", "Extract into a private mqtt-work directory. Run from there in separate Bash terminals.", "bash scenarios/" + c.directory + "/setup.sh"];
+        const start = [
+            "MQTTMCP " + c.key.replace(/^0/, ""),
+            describe(recipe),
+            "",
+            ...prerequisites(),
+            c.greenhouse ? "Terminal 1 starts MQTTBroker. Disconnect all equipment." : "Prepare your own test broker on " + c.host + " port " + c.port + " first.",
+            "Extract into a private mqtt-work directory. Run from there in separate Bash terminals.",
+            setupNotice(c),
+            "",
+            "bash scenarios/" + c.directory + "/setup.sh"
+        ];
         for (const step of recipe.order) {
-            start.push("bash scenarios/" + c.directory + "/" + step.file, step.wait);
+            start.push(step.action, "bash scenarios/" + c.directory + "/" + step.file, step.wait);
         }
         start.push("", ...checkGuide(c));
-        const url = URL.createObjectURL(archive({
+        download("mqttmcp-" + c.key + ".zip", archive({
             ...launcher,
             ...Object.fromEntries(Object.entries(recipe.files).map(([name, text]) => ["scenarios/" + name, text])),
             "START.txt": start.join("\n") + "\n"
         }));
-        const link = el(document.body, "a");
-        link.href = url;
-        link.download = "mqttmcp-" + c.key + ".zip";
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
 };
 byId("read").onclick = () => view(false);

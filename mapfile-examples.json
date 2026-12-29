@@ -1,34 +1,32 @@
 {
     "connection": {
         "clean_session": true,
-        "client_id": "Client",
+        "client_id": "",
         "keep_alive": 60,
-        "password": "Password",
-        "username": "Username",
-        "will_message": "Last Will",
+        "password": "",
+        "username": "",
+        "will_message": "",
         "will_qos": 0,
         "will_retain": false,
-        "will_topic": "will/topic"
+        "will_topic": ""
     },
     "discover_prefix": "iotempower",
-    "mappings": {
+    "mapping": {
         "topic_level": [
             {
                 "name": "test01",
                 "topic_level": [
                     {
-                        "mapping": {
+                        "name": "button1",
+                        "subscription": {
+                            "qos": 0,
+                            "type": "binary_sensor",
                             "value": {
                                 "mapped_topic": "test02/onboard/set",
                                 "mapping_template": "{% if value == \"pressed\" %}on{% else if value == \"released\" %}off{% endif %}",
-                                "retain_message": false
+                                "retain": false
                             }
-                        },
-                        "name": "button1",
-                        "subscription": {
-                            "qos": 0
-                        },
-                        "type": "binary_sensor"
+                        }
                     }
                 ]
             },
@@ -36,50 +34,49 @@
                 "name": "test03",
                 "topic_level": [
                     {
-                        "mapping": {
+                        "name": "button1",
+                        "subscription": {
+                            "qos": 2,
+                            "type": "binary_sensor",
                             "value": {
                                 "mapped_topic": "test02/onboard/set",
                                 "mapping_template": "{% if value == \"pressed\" %}on{% else if value == \"released\" %}off{% endif %}",
-                                "retain_message": false
+                                "retain": false
                             }
-                        },
-                        "name": "button1",
-                        "subscription": {
-                            "qos": 2
                         },
                         "topic_level": [
                             {
-                                "mapping": {
-                                    "static,value,json": "Mappings",
+                                "name": "SomeOtherTopicLevel",
+                                "subscription": {
+                                    "type": "binary_sensor",
                                     "value": {
                                         "mapped_topic": "test02/onboard/set",
                                         "mapping_template": "{% if value == \"pressed\" %}on{% else if value == \"released\" %}off{% endif %}",
-                                        "retain_message": false
+                                        "retain": false
                                     }
-                                },
-                                "name": "SomeOtherTopicLevel",
-                                "type": "binary_sensor"
+                                }
                             }
-                        ],
-                        "type": "binary_sensor"
+                        ]
                     },
                     {
-                        "mapping": {
-                            "json | comment: An array of \"json\" objects is also allowed for multi-mapping. E.g.:": [
+                        "name": "button2",
+                        "subscription": {
+                            "json": [
                                 {
                                     "mapped_topic": "aCommandTopic",
                                     "mapping_template": "aStateTemplate",
-                                    "retain_message": false
+                                    "retain": false
                                 },
                                 {
                                     "mapped_topic": "anOtherCommandTopic",
                                     "mapping_template": "anOtherStateThemplate",
-                                    "retain_message": false
+                                    "retain": false
                                 }
                             ],
+                            "qos": 2,
                             "static": {
                                 "mapped_topic": "test02/onboard/set",
-                                "message_mappings": [
+                                "message_mapping": [
                                     {
                                         "mapped_message": "on",
                                         "message": "pressed"
@@ -89,40 +86,34 @@
                                         "message": "released"
                                     }
                                 ],
-                                "retain_message": false
+                                "retain": false
                             },
-                            "value | comment: An array of \"value\" objects is also allowed for multi-mapping. E.g.:": [
+                            "type": "binary_sensor",
+                            "value": [
                                 {
                                     "mapped_topic": "aCommandTopic",
                                     "mapping_template": "aStateTemplate",
-                                    "retain_message": false
+                                    "retain": false
                                 },
                                 {
                                     "mapped_topic": "anOtherCommandTopic",
                                     "mapping_template": "anOtherStateTemplate",
-                                    "retain_message": false
+                                    "retain": false
                                 }
                             ]
-                        },
-                        "name": "button2",
-                        "subscription": {
-                            "qos": 2
-                        },
-                        "type": "binary_sensor"
+                        }
                     },
                     {
-                        "mapping": {
+                        "name": "button3",
+                        "subscription": {
                             "json": {
                                 "mapped_topic": "test02/onboard/set",
                                 "mapping_template": "{{ json.time.start }} to {{ json.time.end + 1 }}pm",
-                                "retain_message": false
-                            }
-                        },
-                        "name": "button3",
-                        "subscription": {
-                            "qos": 2
-                        },
-                        "type": "binary_sensor"
+                                "retain": false
+                            },
+                            "qos": 2,
+                            "type": "binary_sensor"
+                        }
                     }
                 ]
             }

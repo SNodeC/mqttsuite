@@ -32,25 +32,25 @@
   <path d="M135 194 L135 245" class="teal" style="stroke:currentColor;fill:none;stroke-width:2" marker-end="url(#to-teal)"/>
   <text x="155" y="236" text-anchor="start" class="teal b sm">MQTTMCP</text>
   <rect x="16" y="247" width="568" height="261" rx="9" class="white"/>
-  <rect x="30" y="260" width="296" height="236" rx="9" class="aqua"/>
+  <rect x="30" y="260" width="319" height="236" rx="9" class="aqua"/>
   <text x="38" y="280" text-anchor="start" class="ink mono">{</text>
-  <text x="49" y="300" text-anchor="start" class="ink mono">"id": 17,</text>
-  <text x="49" y="320" text-anchor="start" class="ink mono">"topic": "demo/in",</text>
-  <text x="49" y="340" text-anchor="start" class="teal mono b">"payload": "AP8=",</text>
-  <text x="49" y="360" text-anchor="start" class="teal mono b">"encoding": "base64",</text>
-  <text x="49" y="380" text-anchor="start" class="teal mono b">"bytes": 2,</text>
-  <text x="49" y="400" text-anchor="start" class="ink mono">"qos": 1,</text>
-  <text x="49" y="420" text-anchor="start" class="ink mono">"retained": false,</text>
-  <text x="49" y="440" text-anchor="start" class="ink mono">"dup": false,</text>
-  <text x="49" y="460" text-anchor="start" class="ink mono">"receivedMs": 1797162747152</text>
+  <text x="76.4" y="300" text-anchor="start" class="teal mono b">"bytes": 2,</text>
+  <text x="76.4" y="320" text-anchor="start" class="ink mono">"dup": false,</text>
+  <text x="76.4" y="340" text-anchor="start" class="teal mono b">"encoding": "base64",</text>
+  <text x="76.4" y="360" text-anchor="start" class="ink mono">"id": 17,</text>
+  <text x="76.4" y="380" text-anchor="start" class="teal mono b">"payload": "AP8=",</text>
+  <text x="76.4" y="400" text-anchor="start" class="ink mono">"qos": 1,</text>
+  <text x="76.4" y="420" text-anchor="start" class="ink mono">"receivedMs": 1797162747152,</text>
+  <text x="76.4" y="440" text-anchor="start" class="ink mono">"retained": false,</text>
+  <text x="76.4" y="460" text-anchor="start" class="ink mono">"topic": "demo/in"</text>
   <text x="38" y="480" text-anchor="start" class="ink mono">}</text>
-  <text x="342" y="288" text-anchor="start" class="blue b mid">Reception identity</text>
-  <text x="342" y="310" text-anchor="start" class="soft sm">Local to this process</text>
-  <text x="342" y="351" text-anchor="start" class="teal b mid">Payload representation</text>
-  <text x="342" y="373" text-anchor="start" class="ink sm">Four Base64 characters</text>
-  <text x="342" y="395" text-anchor="start" class="ink sm">Two original bytes</text>
-  <text x="342" y="437" text-anchor="start" class="plum b mid">Delivery metadata</text>
-  <text x="342" y="459" text-anchor="start" class="soft sm">QoS, flags and receipt time</text>
+  <text x="358" y="288" text-anchor="start" class="blue b mid">Reception identity</text>
+  <text x="358" y="310" text-anchor="start" class="soft sm">Local to this process</text>
+  <text x="358" y="351" text-anchor="start" class="teal b mid">Payload representation</text>
+  <text x="358" y="373" text-anchor="start" class="ink sm">Four Base64 characters</text>
+  <text x="358" y="395" text-anchor="start" class="ink sm">Two original bytes</text>
+  <text x="358" y="437" text-anchor="start" class="plum b mid">Delivery metadata</text>
+  <text x="358" y="459" text-anchor="start" class="soft sm">QoS, flags and receipt time</text>
   <rect x="16" y="526" width="568" height="68" rx="9" class="mint"/>
   <path transform="translate(45 560)" d="M0-12A12 12 0 1 1 -0.01-12M-6 0L-2 4L6-5" class="green" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="72" y="554" text-anchor="start" class="green b">Compare the decoded length with the payload limit</text>

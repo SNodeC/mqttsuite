@@ -26,7 +26,7 @@ Combine the applicable procedures. Use the numbered Bootstrap scenarios for the 
 
 ### 03 · Process ownership and listeners
 
-![Over stdio the parent launches a private child. For a Unix socket or an HTTPS listener a client connects to a service with its own lifetime. The Unix socket is local. The network example separates two hosts.](figures/process-ownership.svg)
+![Over stdio the parent launches a private child. For a Unix socket or an HTTPS listener a client connects to a service with its own lifetime. The Unix socket is local. The network example separates two hosts. Solid arrows show who starts each process. Dashed arrows lead to listeners.](figures/process-ownership.svg)
 
 Check who will stop each child and which services should survive.
 
@@ -50,7 +50,7 @@ Preview the broker and the parent that launches its client.
 
 ### 07 · Trust and authorization boundaries
 
-![Instructions guide the model. Codex checks tool permissions and the autonomous controller refuses interactive approval requests. MQTTMCP enforces the publication grants for both roles. The broker checks its own policy.](figures/application-trust.svg)
+![Instructions guide the model. Codex checks permissions. Unattended requests for approval are refused. With shared control the interactive owner can receive prompts. MQTTMCP enforces the publication grants for both roles. The broker checks its own policy.](figures/application-trust.svg)
 
 Use the credential for the intended role. Keep each private key on its own server.
 
@@ -118,7 +118,7 @@ Verify that one test publication advances the expected agent’s counters.
 
 ### 18 · Two arrangements of the same system
 
-![In these local examples each frontend connects to a listening bridge. The operator starts the headless roles. Codex Manager manages the graphical profile. The bridge owns its stdio app-server, which starts MQTTMCP. Both arrangements use an independent MQTT broker.](figures/headless-and-managed.svg)
+![In these local examples each frontend connects to a listening bridge. The operator starts the headless roles. Codex Manager manages the graphical profile. The bridge owns its stdio app-server, which starts MQTTMCP. Both arrangements use an independent MQTT broker. Solid arrows show who starts each process. Dashed arrows lead to listeners.](figures/headless-and-managed.svg)
 
 Check the profile before launching another listener.
 
@@ -156,7 +156,7 @@ Compare the oldest pending reading with the allowed age.
 
 ### 24 · Who has control of the bridge?
 
-![The gateway agent leaves the independently operated bridge. CodexUI takes control for an interactive turn and releases it. The restarted agent selects the saved thread and checks the binding again.](figures/agent-handover.svg)
+![In exclusive mode the gateway agent leaves the independently operated bridge. CodexUI takes control for an interactive turn and releases it. The restarted agent selects the saved thread and checks the binding again.](figures/agent-handover.svg)
 
 Save the thread ID before transferring control.
 

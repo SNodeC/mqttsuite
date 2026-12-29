@@ -49,8 +49,10 @@
 
 #include "lib/Log.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <iot/mqtt/Topic.h>
 #include <utils/system/signal.h>
 
 #endif
@@ -63,17 +65,6 @@ namespace mqtt::bridge::lib {
                                   broker.getKeepAlive(),
                                   broker.getSessionStoreFileName())
         , broker(broker) {
-        mqttsuite::log::bridgeLog().debug() << "Client Id: " << clientId;
-        mqttsuite::log::bridgeLog().debug() << "  Keep Alive: " << keepAlive;
-        mqttsuite::log::bridgeLog().debug() << "  Prefix: " << broker.getPrefix();
-        mqttsuite::log::bridgeLog().debug() << "  Clean Session: " << broker.getCleanSession();
-        mqttsuite::log::bridgeLog().debug() << "  Will Topic: " << broker.getWillTopic();
-        mqttsuite::log::bridgeLog().debug() << "  Will Message: " << broker.getWillMessage();
-        mqttsuite::log::bridgeLog().debug() << "  Will QoS: " << static_cast<uint16_t>(broker.getWillQoS());
-        mqttsuite::log::bridgeLog().debug() << "  Will Retain " << broker.getWillRetain();
-        mqttsuite::log::bridgeLog().debug() << "  Username: " << broker.getUsername();
-        mqttsuite::log::bridgeLog().debug() << "  Password: " << broker.getPassword();
-        mqttsuite::log::bridgeLog().debug() << "  Loop Prevention: " << broker.getLoopPrevention();
     }
 
     const Broker& Mqtt::getBroker() const {
@@ -100,8 +91,8 @@ namespace mqtt::bridge::lib {
     }
 
     bool Mqtt::onSignal(int signum) {
-        mqttsuite::log::bridgeLog().debug()
-            << "MQTT: On Exit due to '" << strsignal(signum) << "' (SIG" << utils::system::sigabbrev_np(signum) << " = " << signum << ")";
+        mqttsuite::log::bridgeLog().debug() << "MQTT: On Exit due to '" << strsignal(signum) << "' (SIG"
+                                            << utils::system::sigabbrev_np(signum) << " = " << signum << ")";
 
         sendDisconnect();
 
@@ -112,12 +103,19 @@ namespace mqtt::bridge::lib {
         if (connack.getReturnCode() == 0) {
             mqtt::bridge::lib::BridgeStore::instance().mqttConnected(broker, this);
 
-            sendSubscribe(broker.getTopics());
+            if (!broker.getTopics().empty()) {
+                sendSubscribe(broker.getTopics());
+            }
         }
     }
 
     void Mqtt::onPublish(const iot::mqtt::packets::Publish& publish) {
-        broker.getBridge().publish(this, publish);
+        const auto& filters = broker.getTopics();
+        if (std::any_of(filters.begin(), filters.end(), [&publish](const iot::mqtt::Topic& filter) {
+                return iot::mqtt::matchTopic(publish.getTopic(), filter.getName());
+            })) {
+            broker.getBridge().publish(this, publish);
+        }
     }
 
 } // namespace mqtt::bridge::lib

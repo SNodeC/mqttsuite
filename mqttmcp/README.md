@@ -73,7 +73,7 @@ If the instructions mention a pressure reading on `test/in/line1/pressure`, you 
 
 For your first run, open [A day in the tomato greenhouse](docs/quickstart.md) or its [PDF edition](docs/quickstart.pdf). Start with [Prepare the desktop](docs/quickstart.md#3-prepare-the-desktop) when you are ready to use the terminals. The guide uses the [greenhouse files in this repository](bootstrap/greenhouse/) and explains each command. You do not need to generate a second set of scripts.
 
-If you prefer the creator to prepare the commands for you, select **Generate scripts**. Under **Conversation and paths**, check the program names against your PATH. Keep `case` to create a private directory beside the generated deployment. Select **Download ZIP** and extract `mqttmcp-09.1-greenhouse.zip` into a fresh private `mqtt-work` folder. Open `START.txt` in the extracted folder. It lists the commands for your settings in the same order as **Startup order** in the browser. Run them from the folder containing `START.txt` and `bootstrap.sh`.
+If you prefer the creator to prepare the commands for you, select **Generate scripts**. Under **Conversation and paths**, check the program names against your PATH. Keep `case` to create a private directory beside the generated deployment. Select **Download scenario ZIP** and extract `mqttmcp-09.1-greenhouse.zip` into a fresh private `mqtt-work` folder. Open `START.txt` in the extracted folder. It lists the commands for your settings in the same order as **Startup order** in the browser. Run them from the folder containing `START.txt` and `bootstrap.sh`.
 
 Use an isolated test broker with no equipment attached. Running setup signs you in to a dedicated profile and sends a real request to the model. Your provider may charge for that request and the readings you send afterwards.
 
@@ -146,9 +146,11 @@ Choose one exercise at a time. Both use a private MQTT broker on port 18883. Sta
 You can see what the supplied deployment will start before you create a conversation. With Bash and jq installed, run these two previews in one terminal.
 
 ```bash
-cd mqttmcp/bootstrap
-./bootstrap.sh mqttbroker greenhouse/deployment.json --dry-run
-./bootstrap.sh mqttmcp greenhouse/deployment.json --dry-run
+(
+    cd mqttmcp/bootstrap || exit 1
+    ./bootstrap.sh mqttbroker greenhouse/deployment.json --dry-run
+    ./bootstrap.sh mqttmcp greenhouse/deployment.json --dry-run
+)
 ```
 
 The first command prints the broker’s listening address. Look for `127.0.0.1` and port `18883`. The second shows how the client `greenhouse-agent` connects to that broker. Farther along the same command you will find the five topics it may publish to and the HTTP port `13337` where the app-server can call its tools. Neither preview starts a service.

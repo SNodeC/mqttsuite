@@ -5,42 +5,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./_common.sh
 source "${SCRIPT_DIR}/_common.sh"
 
-require_tools
-
-tmp_dir="$(mktemp -d)"
-cleanup() {
-    cleanup_http_artifacts
-    rm -rf "${tmp_dir}"
-}
-trap cleanup EXIT
 
 BATCH_SIZE="${BATCH_SIZE:-30}"
 
 log "Scenario 8: Resident memory profile under admin-plane load (NFR-01, Section 6.4.1)"
 
-find_integrator_pid() {
-    local pid_file="${LOGS_DIR:-/tmp/mqttsuite-scenario-logs}/mqttintegrator-wrapper.pid"
-    if [[ -f "${pid_file}" ]]; then
-        local pid
-        pid="$(cat "${pid_file}")"
-        if kill -0 "${pid}" >/dev/null 2>&1; then
-            printf '%s\n' "${pid}"
-            return 0
-        fi
-    fi
-
-    pgrep -f "mqttintegrator integrator" | head -n 1
-}
-
 rss_kb_of() {
     local pid="${1:?pid required}"
     ps -o rss= -p "${pid}" 2>/dev/null | tr -d ' '
 }
-
-integrator_pid="$(find_integrator_pid || true)"
-if [[ -z "${integrator_pid}" ]]; then
-    fail "Could not determine mqttintegrator PID; is the server running (see run_all_scenarios.sh)?"
-fi
 
 log "Measuring RSS of mqttintegrator pid=${integrator_pid}"
 
@@ -68,7 +41,7 @@ for ((i = 1; i <= BATCH_SIZE; i++)); do
         --argjson expected_draft_revision "${draft_revision}" \
         --arg marker "mem-probe-${i}" \
         '{draft_id: $draft_id, expected_draft_revision: $expected_draft_revision,
-          patch: [{"op":"replace","path":"/mapping/topic_level/0/name","value":$marker}]}')"
+          patch: [{"op":"replace","path":"/mapping/topic_level/name","value":$marker}]}')"
     request_json PATCH "/drafts/patch" "${patch_payload}"
     assert_status 200 "PATCH /drafts/patch (${i}/${BATCH_SIZE})"
 

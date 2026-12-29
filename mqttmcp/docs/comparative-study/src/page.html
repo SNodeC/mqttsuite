@@ -64,6 +64,20 @@ dialog .bar{justify-content:flex-start}#view{padding:20px;overflow-wrap:anywhere
 #view select{margin:0 5px 8px 0;max-width:100%}#view table{min-width:650px}
 .weights{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.weights label{font-size:14px;color:var(--sea);font-weight:bold}.weights input{display:block;width:68px}
 .scroll{overflow:auto}
+#results .matrix{display:table}
+#results th{white-space:nowrap;padding:.65em .5em}
+#results :is(th,td):first-child{position:sticky;left:0;min-width:8em;max-width:11em;z-index:1}
+#results td:first-child{background:#f3f7fa}
+#results td[data-note]{scroll-margin-left:12em}
+:focus-visible{outline:3px solid #157574;outline-offset:2px}
+@media screen and (prefers-color-scheme:dark){
+ body{background:#0d1927}
+ dialog{--ink:#e6edf3;--sea:#80dacc;color:var(--ink);background:#142c40}
+ dialog a{color:#93caff}
+ dialog td,dialog th{background:#223d53!important;color:#e6edf3!important}
+ dialog td:focus,dialog td:hover{outline:3px solid #80dacc;outline-offset:-3px}
+ dialog button,dialog select,dialog input{background:#102438;color:var(--ink)}
+}
 @media screen and (max-width:810px){.page{height:auto;min-height:0;width:100%;margin:10px auto;padding:16px 5vw}header span{display:none}footer{position:static;margin:16px 0 0}nav{gap:10px;font-size:12px;flex-wrap:wrap}table{display:block;overflow:auto}#p39 table{font-size:10pt}#p39 td,#p39 th{padding:.6em}#p1 h1{font-size:22pt}#p1 h1+p{margin-bottom:8mm}main{font-size:11.6pt!important}figure img{width:100%!important}}
 @media print{body{background:white}nav,dialog,dialog[open]{display:none!important}.page{margin:0;box-shadow:none}a{text-decoration:none}}
 </style></head>
@@ -73,7 +87,7 @@ const $=s=>document.querySelector(s),box=$('dialog'),view=$('#view');
 function openPanel(heading,markup){
  $('#heading').textContent=heading;
  view.innerHTML=markup;
- if(!box.open){box.showModal();}
+ if(!box.open){box.showModal();}else{$('#group').focus();}
  box.scrollTop=0;
 }
 $('#close').onclick=()=>box.close();
@@ -91,14 +105,14 @@ function evidence(group,name,col){
 }
 function worksheet(group,name,col){
  const m=data[group], names=Object.keys(m.weights);
- openPanel('Scoring worksheet','<select id="group" aria-label="Comparison">'+data.map((d,i)=>'<option value="'+i+'">'+d.title+'</option>').join('')+'</select><select id="profile" aria-label="Weights">'+names.concat('Custom').map(x=>'<option>'+x+'</option>').join('')+'</select><p>Change the weights or select a rating to inspect the evidence. The printed study keeps its original scores.</p><div class="weights">'+m.cols.map(([key])=>'<label>'+key+'<input type="number" min="0" max="99" step="1"></label>').join('')+'</div><div class="scroll" id="results" aria-live="polite"></div><div id="explain"></div>');
+ openPanel('Scoring worksheet','<select id="group" aria-label="Comparison">'+data.map((d,i)=>'<option value="'+i+'">'+d.title+'</option>').join('')+'</select><select id="profile" aria-label="Weights">'+names.concat('Custom').map(x=>'<option>'+x+'</option>').join('')+'</select><p>Change the weights or select a rating to inspect the evidence. Zero means neither rating level was established. It does not prove a feature is absent. Choose a preset to restore its weights. The study follows a waiting controller with three greenhouse outputs. See the MQTTMCP Quickstart for five outputs and independent observations.</p><div class="weights">'+m.cols.map(([key])=>'<label>'+key+'<input type="number" min="0" max="99" step="1"></label>').join('')+'</div><div class="scroll" id="results" aria-live="polite"></div><div id="explain"></div>');
  $('#group').value=group;
  $('#group').onchange=e=>worksheet(Number(e.target.value));
  const inputs=[...view.querySelectorAll('input')];
  function update(){
   const weights=inputs.map(x=>Math.max(0,Math.min(99,Math.floor(+x.value)))),max=2*weights.reduce((a,b)=>a+b,0);
   const rows=m.rows.map(r=>[r,weights.reduce((s,w,i)=>s+w*r[2][i],0)]).sort((a,b)=>b[1]-a[1]);
-  $('#results').innerHTML='<table class="matrix"><thead><tr><th>Path</th>'+m.cols.map(c=>'<th>'+c[0]+'</th>').join('')+'<th>Score / '+max+'</th></tr></thead><tbody>'+rows.map(([r,s])=>'<tr><td>'+r[0]+'</td>'+[...r[2]].map((v,i)=>'<td role="button" aria-label="'+r[0]+' '+m.cols[i][0]+' '+v+'" tabindex="0" class="s'+v+'" data-note=\''+JSON.stringify([group,r[0],i])+'\'>'+v+'</td>').join('')+'<td><b>'+s+'</b></td></tr>').join('')+'</tbody></table>';
+  $('#results').innerHTML=max===0 ? '<p>Choose at least one positive weight to compare paths. No ranking is defined.</p>' : '<table class="matrix"><thead><tr><th>Path</th>'+m.cols.map(c=>'<th>'+c[0]+'</th>').join('')+'<th>Score / '+max+'</th></tr></thead><tbody>'+rows.map(([r,s])=>'<tr><td>'+r[0]+'</td>'+[...r[2]].map((v,i)=>'<td role="button" aria-label="'+r[0]+' '+m.cols[i][0]+' '+v+'" tabindex="0" class="s'+v+'" data-note=\''+JSON.stringify([group,r[0],i])+'\'>'+v+'</td>').join('')+'<td><b>'+s+'</b></td></tr>').join('')+'</tbody></table>';
  }
  function preset(){
   const w=m.weights[$('#profile').value];

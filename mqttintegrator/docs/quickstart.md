@@ -12,6 +12,8 @@ You will use MQTTCLI to imitate the new instrument. MQTTIntegrator will read its
 
 ## 1. Inspect the input
 
+If you installed binaries, open the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite), select the tag or revision matching your installation and choose **Code → Download ZIP**. Extract it and open the folder containing both `mqttbroker` and `mqttintegrator`. Run the commands from that folder.
+
 Open four terminals in the top-level MQTTSuite folder. You need MQTTBroker, MQTTIntegrator, MQTTCLI, jq and a free local port 18883. Keep this broker separate from equipment. You can try the translation without a database or model.
 
 In your editor open [roof.json](examples/roof.json) and [greenhouse.json](examples/greenhouse.json) from `mqttintegrator/docs/examples/` side by side. The first is a sensor report. In the second, find `message.t` inside `mapping_template`. That expression supplies the number beside `temperature` in the outgoing message.
@@ -34,7 +36,7 @@ Here `t` already means degrees Celsius. The two moisture readings are percentage
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-In terminal 4 run `jq empty mqttintegrator/docs/examples/greenhouse.json`. A valid document produces no output. The `connection` section makes the session settings visible to the graphical editor. The actual broker address comes from the command in chapter 2. A syntax check cannot catch a misspelled field in the template. You will test that with a real report.
+In terminal 4 run `jq empty mqttintegrator/docs/examples/greenhouse.json`. A valid document produces no output. The `connection` section spells out the session settings. Omitting it uses a clean session and a 60-second keepalive. The actual broker address comes from the command in chapter 2. A syntax check cannot catch a misspelled field in the template. You will test that with a real report.
 
 ## 2. Start the translator and observer
 
@@ -43,6 +45,7 @@ In terminal 4 run `jq empty mqttintegrator/docs/examples/greenhouse.json`. A val
 ```bash
 mqttintegrator \
     --config-file "" \
+    --log-component-level=iot.mqtt.client=5 \
     integrator \
         --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
     in-http \
@@ -55,6 +58,8 @@ mqttintegrator \
             --host 127.0.0.1 \
             --port 18883
 ```
+
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/roof`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
 **Terminal 3.** Start a reader on the greenhouse side. Wait for the broker to accept the subscription. If you also want to see the manufacturer’s original message, open another terminal and repeat this command with `vendor/#` as the filter.
 
@@ -72,7 +77,7 @@ mqttcli \
             --topic 'greenhouse/#'
 ```
 
-A subscriber on `greenhouse/#` sees no raw vendor topic. Keeping these namespaces separate prevents the output from matching this rule again.
+Check the translator’s grant for `vendor/roof` as well as the reader’s grant for `greenhouse/#`. A grant is the broker’s acknowledgement that it accepted a requested subscription. If either is missing, check the selected port and filter before sending. A subscriber on `greenhouse/#` sees no raw vendor topic. Keeping these namespaces separate prevents the output from matching this rule again.
 
 ## 3. Exercise both sides
 

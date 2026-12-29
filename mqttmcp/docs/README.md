@@ -66,7 +66,7 @@ In shell examples, keep short arguments such as `--arguments '{"timeoutMs":0}'` 
 
 ### Keep the deployment examples current
 
-The MQTTMCP build wrapper runs [the example check](src/check_examples.py) with Python 3 and `jsonschema` supporting Draft 2020-12. It compares the field tables with the launcher schema, validates the complete embedded deployments and checks the marked examples against the files under `mqttmcp/bootstrap/`. It also checks the greenhouse listings in the Quickstart and User’s Guide. Review those listings in place if the inputs change. The Markdown contains one complete schema listing. The Operator’s Guide layout divides that listing into numbered panels only for print.
+The shared builder verifies figure descriptions, chapter placement and order against the galleries. For MQTTMCP it runs [the example check](src/check_examples.py) with Python 3 and `jsonschema` supporting Draft 2020-12. It compares the field tables with the launcher schema, validates the complete embedded deployments and checks the marked examples against the files under `mqttmcp/bootstrap/`. It also checks the greenhouse listings in the Quickstart and User’s Guide. Review those listings in place if the inputs change. The Markdown contains one complete schema listing. The Operator’s Guide layout divides that listing into numbered panels only for print.
 
 When an input changes, update the explanations and table entries, then refresh the marked listings from the repository root. Read the resulting diff before rebuilding. Run without the switch for a read-only check.
 
@@ -79,18 +79,29 @@ git diff -- mqttmcp/docs/operator-guide.md
 
 The four narrative PDFs and HTML previews appear at the output root. Their TeX files, logs and intermediate figures are in `work/`. The `bootstrap/` output contains the scenario index, PDF, interactive HTML, Markdown, command reference, diagrams, ZIP and scenario tree. Keep the two Markdown files and the diagrams together.
 
-Compare the generated files before updating published copies. From the same shell run
+Compare **all** the results before updating the reading copies. From the same Bash shell run
 
 ```bash
-set -e
-for guide in quickstart user-guide operator-guide system-guide; do
-    cmp "$guide_output/$guide.pdf" "mqttmcp/docs/$guide.pdf"
-done
-for file in README.md MQTTMCP-bootstrap.{md,pdf,html,zip} MQTTMCP-command-lines.md; do
-    cmp "$guide_output/bootstrap/$file" "mqttmcp/docs/bootstrap/$file"
-done
-diff -qr "$guide_output/bootstrap/diagrams" mqttmcp/docs/bootstrap/diagrams
-diff -qr "$guide_output/bootstrap/scenarios" mqttmcp/bootstrap/scenarios
+(
+    set -eu
+    changes="$guide_output/changed"
+    : > "$changes"
+    for file in {quickstart,user-guide,operator-guide,system-guide}.pdf \
+        bootstrap/{README.md,MQTTMCP-bootstrap.{md,pdf,html,zip},MQTTMCP-command-lines.md,diagrams,scenarios}; do
+        original="mqttmcp/docs/$file"
+        if [[ $file == bootstrap/scenarios ]]; then
+            original="mqttmcp/$file"
+        fi
+        diff -qr "$original" "$guide_output/$file" >> "$changes" || test "$?" -eq 1
+    done
+    cat "$changes"
+)
+```
+
+An unchanged build should give an empty `changed` file. For an intentional edit, use the list to check the affected pages, scripts and downloads. After updating the reading copies run the following from the repository root. You need Linux, GNU `mktemp`, `unzip`, Bash, jq and Node.js in addition to the Python dependencies. Use a short private temporary directory. The test extracts the actual archive there and checks the executable scripts. A socket name over 107 bytes fails even in a preview.
+
+```bash
+python3 -B tests/mqttmcp_bootstrap.py
 python3 -B tests/mqttmcp_scenarios.py
 ```
 
@@ -98,7 +109,9 @@ When a source changes, review the affected output and update its corresponding c
 
 ## Integration and verification
 
-[Comparative study](comparative-study/README.md) · [Qualification checklist](qualification-agent.md) · [Design boundaries](design/README.md)
+The [comparative study](comparative-study/README.md) evaluates a separate waiting controller and three publications. For the independent observation path and five greenhouse outputs follow the [Quickstart](quickstart.md).
+
+[Qualification checklist](qualification-agent.md) · [Design boundaries](design/README.md)
 
 ## Unit converter exercise
 

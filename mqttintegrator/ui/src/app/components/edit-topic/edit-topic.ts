@@ -108,6 +108,14 @@ export class EditTopic {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(topic => {
         this.topicLevel = topic;
+        const mixed = Object.keys(topic?.subscription?.otherRules ?? {}).length > 0;
+        for (const path of ['subscription.kind', 'hasSubscription']) {
+          if (mixed) {
+            this.form.get(path)?.disable({ emitEvent: false });
+          } else {
+            this.form.get(path)?.enable({ emitEvent: false });
+          }
+        }
         this.form.reset(
           { name: '', hasSubscription: false, subscription: { kind: 'static', qos: 0, type: '', mappings: [] } },
           { emitEvent: false }
@@ -315,6 +323,7 @@ export class EditTopic {
 
     const subscription: SubscriptionUI | null = raw.hasSubscription
       ? {
+        otherRules: this.topicLevel?.subscription?.otherRules,
         kind: raw.subscription.kind,
         qos: raw.subscription.qos,
         type: raw.subscription.type ?? '',
@@ -331,12 +340,7 @@ export class EditTopic {
             delete rest.delay;
           }
 
-          // Suppressions: only keep if enabled (and remove empties)
-          if (hasSuppressions) {
-            rest.suppressions = (rest.suppressions ?? [])
-              .map((s: string) => (s ?? '').trim())
-              .filter((s: string) => s.length > 0);
-          } else {
+          if (!hasSuppressions) {
             delete rest.suppressions;
           }
 

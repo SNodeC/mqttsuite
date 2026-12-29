@@ -100,7 +100,7 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 19 · Who has control of the bridge?
 
-![The gateway agent leaves the independently operated bridge. CodexUI takes control for an interactive turn and releases it. The restarted agent selects the saved thread and checks the binding again.](figures/agent-handover.svg)
+![In exclusive mode the gateway agent leaves the independently operated bridge. CodexUI takes control for an interactive turn and releases it. The restarted agent selects the saved thread and checks the binding again.](figures/agent-handover.svg)
 
 ## 10 · Application-specific intelligence
 
@@ -110,7 +110,7 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 21 · One reading, three assignments
 
-![These are alternative applications of the same sample. Each has its own instructions and purpose. The illustrative answers are independent. An observation binding sends its input to only one conversation.](figures/greenhouse-specialists.svg)
+![A grower asks about sunlight, a reporter compares the temperature with a target and a technician checks the soil probe. All three questions concern the same afternoon reading.](figures/greenhouse-specialists.svg)
 
 ## 11 · Claude Code integration
 
@@ -126,7 +126,7 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 24 · Two frontends with private stdio bridges
 
-![In these ordinary tool installations the terminal or CodexUI owns a bridge. Each bridge starts a Codex app-server which can launch MQTTMCP. Both connect to a separately operated broker.](figures/private-process-trees.svg)
+![In these ordinary tool installations the terminal or CodexUI owns a bridge. Each bridge starts a Codex app-server which can launch MQTTMCP. Both connect to a separately operated broker. Solid arrows show who starts each process. Dashed arrows lead to listeners.](figures/private-process-trees.svg)
 
 ### 25 · Three ways to reach Codex app-server
 
@@ -182,7 +182,7 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 36 · Trust and authorization boundaries
 
-![Instructions guide the model. Codex checks tool permissions and the autonomous controller refuses interactive approval requests. MQTTMCP enforces the publication grants for both roles. The broker checks its own policy.](figures/application-trust.svg)
+![Instructions guide the model. Codex checks permissions. Unattended requests for approval are refused. With shared control the interactive owner can receive prompts. MQTTMCP enforces the publication grants for both roles. The broker checks its own policy.](figures/application-trust.svg)
 
 ### 37 · Where does a reading remain available?
 
@@ -191,6 +191,10 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 ### 38 · Did the west shade move?
 
 ![The greenhouse example ends at subscriber reception. In a separate installation, an automation controller could validate the request and a sensor could publish a measured position. The example values show why the two observations must stay distinct.](figures/command-and-feedback.svg)
+
+## 17 · Following the implementation
+
+[Trace the publication through both consumers](system-guide.md#follow-one-publication-into-two-independent-paths).
 
 ### 39 · One reading and two consumers
 

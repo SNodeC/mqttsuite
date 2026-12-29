@@ -91,6 +91,8 @@ mat-toolbar {
 
   .router-outlet {
     flex: 1 1 auto;
+    min-width: 0;
+    overflow: auto;
     height: 100%;
   }
 

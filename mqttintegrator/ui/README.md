@@ -10,22 +10,26 @@ Mara wants to send the next roof report to a test display. Can she prepare the c
 
 ## Change one output
 
-In the toolbar choose **Topic tree**. Under **Topics**, expand `vendor` with the arrow beside it and select `roof`. Find **Mapped Topic** in the JSON rule. The input is still `vendor/roof`. The field you are editing tells the translator where to publish the result.
+On a large screen use the tree at the left. On a small screen choose **Topic tree** in the toolbar first. Under **Topics**, expand `vendor` with the arrow beside it and select `roof`. Find **Mapped Topic** in the JSON rule. The input is still `vendor/roof`. The field you are editing tells the translator where to publish the result.
 
-Replace `greenhouse/measurements` with `audit/roof` and choose **Save changes**. The notice **Changes saved.** refers to your work in the browser. Open [the active configuration](http://127.0.0.1:18085/config) in a second tab and search for `mapped_topic`. It should still say `greenhouse/measurements`. Keep the editor tab open.
+Replace `greenhouse/measurements` with `audit/roof` and choose **Save changes** (the disk icon on a phone). The notice **Changes saved.** refers to your work in the browser. Open [the active configuration](http://127.0.0.1:18085/config) in a second tab and search for `mapped_topic`. It should still say `greenhouse/measurements`. Keep the editor tab open.
 
-When the test installation is ready, choose **Upload to server** in the toolbar. This action writes the default draft, requests validation and proceeds to deployment on success. Look for **Deployed successfully**. Refresh the configuration tab and find `audit/roof`. If a step fails, read the reported stage and check the active document before trying again.
+Choose **Upload to server** in the toolbar. This opens **Review mapping changes**. Inspect the whole comparison, including connection defaults, metadata and every output. The editor can expand defaults or use an array for a single rule. A mixed subscription exposes one kind, in the order static, value and JSON. Other kinds stay in the document. Changing kind or disabling that subscription is locked. Use a named API draft for other kinds or if the editor refuses unsupported data.
 
-Follow [Deploy and measure](../docs/operator-guide.md#3-deploy-and-measure) from the MQTT check onwards. Watch for the five numbers on the new topic. To return to the original destination, change **Mapped Topic** back, save, upload and send another sample.
+Choose **Deploy reviewed changes** only after you have checked the comparison. The editor creates a separate named draft, checks its base revision, replaces and validates that draft, then asks to deploy exactly that revision. If another writer intervenes, inspect the active rules and the draft list before trying again. Reopen the editor and reapply reviewed changes to the fresh version. The browser does not deploy an existing API draft called `trial`.
 
-For a separate review before deployment, use [a named draft](../docs/operator-guide.md#2-inspect-without-changing-traffic) on a fresh copy. The toolbar works with the default draft. Uploading from the editor will not deploy a draft called `trial`.
+Look for **Active revision** and **Saved to file**. **Memory only** means a restart will lose the change. A hot edit of the destination should report zero subscription requests. If reconnection is requested, wait for the MQTT connection and grant before testing. Refresh the configuration tab and find `audit/roof`.
+
+Follow [Deploy and measure](../docs/operator-guide.md#3-deploy-and-measure) from the terminal 4 subscriber onwards. Watch for the five numbers on the new topic. To reverse this one change, return to `roof` and change **Mapped Topic** back. Save, upload, review, deploy and test again. A manual edit reverses only the field you changed. Use the [history and rollback requests](../docs/operator-guide.md#4-recover-a-known-state) to restore several changes together. Those operations are available through the API.
 
 ## Build the editor
 
 Use Node.js 22 (22.12 or newer) or Node.js 24, with npm. From this directory, run `npm ci` and `npm run build` to replace `../html/`. Commit source changes, the lockfile, and generated HTML together. Ordinary C++ builds and cross builds install the checked-in HTML without requiring Node or npm.
 
+After `npm ci`, return to the repository root and run [the editor checks](../../tests/routing_editor.sh) with `bash tests/routing_editor.sh`. They import and export all five teaching configurations and exercise a mixed subscription with a destination edit. A loss of outputs or metadata fails the test.
+
 After configuring MQTTSuite with CMake, `cmake --build <build-directory> --target mqttintegrator-ui` performs the same clean dependency installation and production build. Reconfigure CMake after regeneration so IDE asset lists reflect the new files.
 
-The runtime option is `integrator --html-dir <directory>`, validated as an existing directory. Its default is `<install-prefix>/var/www/mqttsuite/mqttintegrator`. CMake installs the complete HTML tree in the corresponding application component. Custom directories must contain the production build, including its assets.
+The runtime option is `integrator --html-dir <directory>`, validated as an existing directory. Run `mqttintegrator integrator --help` to see the installed default. CMake installs the complete HTML tree in the corresponding application component. Custom directories must contain the production build, including its assets.
 
-The admin entry point is `/ui/index.html`. Production API calls use the same origin as the interface; Angular navigation uses URL fragments so refreshes do not require server-side route fallback. Authentication remains HTTP Basic authentication on the existing admin router. For development, `npm start` uses the `/api` proxy to the integrator on port 8085.
+The admin entry point is `/ui/index.html`. Production API calls use the same origin as the interface. Angular navigation uses URL fragments so refreshes do not require server-side route fallback. Authentication remains HTTP Basic authentication on the existing admin router. For development, `npm start` uses the `/api` proxy to the integrator on port 8085.

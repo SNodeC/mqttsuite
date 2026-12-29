@@ -1,7 +1,7 @@
 <!-- snodec:begin page-header -->
 <a id="banner"></a><a id="page-overview"></a>
 <p><picture><source media="(max-width: 640px)" srcset="../../../docs/media/nav/banner-mqttbridge-compact.svg"><img src="../../../docs/media/nav/banner-mqttbridge.svg" alt="MQTTSuite — MQTTBridge" width="100%"></picture></p>
-<p><a href="../README.md#banner" title="Up to MQTTBridge docs"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/up-mqttbridge-docs-dark.svg"><img src="../../../docs/media/nav/up-mqttbridge-docs-light.svg" alt="Up to MQTTBridge docs" title="Up to MQTTBridge docs" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/account-dark.svg"><img align="right" src="../../../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/organization-dark.svg"><img align="right" src="../../../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../../../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/repository-dark.svg"><img align="right" src="../../../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
+<p><a href="../README.md#banner" title="Up to Bridge docs"><picture><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/up-mqttbridge-docs-dark.svg"><img src="../../../docs/media/nav/up-mqttbridge-docs-light.svg" alt="Up to Bridge docs" title="Up to Bridge docs" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/account-dark.svg"><img align="right" src="../../../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/organization-dark.svg"><img align="right" src="../../../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../../../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../../../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../../../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../../../docs/media/nav/repository-dark.svg"><img align="right" src="../../../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
 <!-- snodec:end page-header -->
 
 # Connect two brokers
@@ -22,20 +22,26 @@ These fields are defined by [the bridge schema](../../lib/bridge-schema.json) an
 
 | Scope / field | Meaning |
 | --- | --- |
-| `bridge.name`, `bridge.prefix` | Name and output prefix for one logical bridge |
-| `broker.network.instance_name` | Unique local connection label; full instance name is `bridge-name+instance_name` |
-| `broker.network.protocol` | `in`, `in6`, `un`, `rc` or `l2`; supply the matching address object |
+| `bridge.name`, `bridge.prefix` | Unique nonempty name across all groups and a literal prefix for one logical bridge |
+| `broker.network.instance_name` | Unique nonempty label within its group. The effective instance is `bridge-name+instance_name` |
+| `broker.network.protocol` | `in` or `in6` with matching `host` and `port`, or `un` with `path` |
 | `broker.network.encryption` / `transport` | `legacy` or `tls`; `stream` or `websocket`, subject to built components |
 | `broker.topics[].topic`, `qos` | Input subscription filter and requested subscription QoS (0–2) |
 | `broker.prefix` | Origin/destination topic prefix, combined with the bridge prefix |
 | `broker.mqtt.client_id`, `clean_session` | Identity and MQTT session policy; use a stable unique ID when deliberately retaining a broker-side session |
 | `broker.session_store` | Local session-store path; keep it distinct per connection and writable by the bridge service account |
-| `broker.mqtt.keep_alive` | MQTT keepalive seconds (schema default 60) |
+| `broker.mqtt.keep_alive` | MQTT keepalive from 0 to 65535 seconds, default 60 |
 | `broker.mqtt.username`, `password` | Credentials sent to the remote broker; that broker owns authentication |
 | `broker.mqtt.will_*` | Broker-side last-will topic, payload, QoS and retain policy |
 | `broker.mqtt.loop_prevention` | Requests the non-standard CONNECT bridge bit (e.g. Mosquitto); requires broker support and does not make arbitrary topologies safe |
 
-The bridge forwards the received payload, QoS and retain flag to every connected destination except the origin. Retained messages can therefore populate retained topics on destination brokers. Configure broker-side persistent sessions with `clean_session: false`; configure local session storage separately.
+Check every group including disabled entries. Both names exclude whitespace and `+ = : { } ,` because names must work as command-line identifiers. The server reports both conflicting positions on a duplicate and refuses to replace the topology.
+
+The network object selects exactly one address. Set `un.path` to the full socket name in the service’s private work directory for native MQTT and for WebSocket alike. The schema limit is 107 characters. Keep the encoded path within the platform’s socket length as well. Choose `stream` or `websocket` and independently `legacy` or `tls`. An installed client must support all three choices. `CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4`, `TCP_IPV6` and `UNIX` select the families. Use the same variable prefix for `TLS_IPV4`, `TLS_IPV6` and `UNIX_TLS`. WebSocket additionally requires `WS`, and its encrypted variant requires `WSS`. Bluetooth RFCOMM and L2CAP are unavailable.
+
+Each hop can lower QoS. For the workshop route A grants 0, so a QoS 1 publication reaches B at 0 even if a reader there requests 1. The bridge also forwards the retain flag **as delivered**. A live subscription can receive a cleared retain flag even when the publisher asked the broker to store the reading. MQTTBroker preserves the original retain flag for a bridge client that sets `loop_prevention`. Follow [Give a late reader a value](../user-guide.md#4-give-a-late-reader-a-value) to test the live delivery, saved copy and removal. To test stored state, start a new subscriber after the publication. Look for an immediate retained value without sending a second reading. Repeat at the destination before assuming both brokers saved it.
+
+A clean session starts with the current filters. A persistent session can resume old filters and queued work. The client requests its current filters on either connection and checks each delivery against them. A removed filter may still exist at the broker. Inventory pending work and remove obsolete subscriptions there or retire the session in a maintenance window. Local `session_store` files hold client state separately. The [Operator’s Guide](../operator-guide.md#3-recover-after-a-link-failure) gives a two-marker check.
 
 ## Encrypted remote-broker connection
 
@@ -45,6 +51,8 @@ Use the [workshop topology](../examples/bridge.json) and a private copy. Broker 
 jq -S --indent 4 '.bridges[0].brokers[1].network.encryption = "tls"' \
     bridge.json > office.json
 ```
+
+Verify the presented certificate for `localhost` using the OpenSSL identity check in the linked TLS exercise. `--sni` supplies a requested server name. It does not enforce a hostname match.
 
 The connection is named `demo+demo-b` because the logical bridge name is `demo` and the configured instance name is `demo-b`. The definition chooses transport and address. The dynamically created instance supplies client trust. Start the bridge with both administration listeners disabled.
 

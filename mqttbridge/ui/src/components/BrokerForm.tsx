@@ -84,10 +84,6 @@ function getNetworkAddress(network: Network): string {
       return network[network.protocol]
         ? `${network[network.protocol]!.host}:${network[network.protocol]!.port}`
         : "";
-    case "l2":
-      return network.l2 ? `${network.l2.host}:${network.l2.channel}` : "";
-    case "rc":
-      return network.rc ? `${network.rc.host}:${network.rc.channel}` : "";
     case "un":
       return network.un ? network.un.path : "";
     default:
@@ -122,8 +118,6 @@ export function BrokerForm({ broker, bridgeName, bridgeDisabled, index, brokerSt
       // Clear all protocol-specific fields
       delete updatedNetwork.in;
       delete updatedNetwork.in6;
-      delete updatedNetwork.rc;
-      delete updatedNetwork.l2;
       delete updatedNetwork.un;
 
       // Initialize the new protocol's default values
@@ -133,12 +127,6 @@ export function BrokerForm({ broker, bridgeName, bridgeDisabled, index, brokerSt
           break;
         case "in6":
           updatedNetwork.in6 = { host: "", port: 1883 };
-          break;
-        case "rc":
-          updatedNetwork.rc = { host: "", channel: 1 };
-          break;
-        case "l2":
-          updatedNetwork.l2 = { host: "", psm: 1 };
           break;
         case "un":
           updatedNetwork.un = { path: "" };
@@ -233,8 +221,6 @@ export function BrokerForm({ broker, bridgeName, bridgeDisabled, index, brokerSt
                     <SelectContent>
                       <SelectItem value="in">IPv4 (in)</SelectItem>
                       <SelectItem value="in6">IPv6 (in6)</SelectItem>
-                      <SelectItem value="l2">Bluetooth L2CAP (l2)</SelectItem>
-                      <SelectItem value="rc">Bluetooth RFCOMM (rc)</SelectItem>
                       <SelectItem value="un">Unix Socket (un)</SelectItem>
                     </SelectContent>
                   </Select>

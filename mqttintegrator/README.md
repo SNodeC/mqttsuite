@@ -52,6 +52,8 @@ Use exact matches, text templates or parsed JSON. Schema validation checks the c
 
 Select `mqttsuite-integrator` with `mqttsuite-broker` and `mqttsuite-cli` or build from source. Check `mqttintegrator integrator --help`. Use the repository root in four shells.
 
+If you installed binaries, open the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite), select the tag or revision matching your installation and choose **Code → Download ZIP**. Extract it and open the folder containing both `mqttbroker` and `mqttintegrator`. Run the commands from that folder.
+
 ## Quickstart
 
 **Terminal 1.** Start the private broker on port 18883. Keep it running while you open the translator and the two MQTTCLI terminals.
@@ -65,6 +67,7 @@ Terminal 2 loads the mapping and disables administration.
 ```bash
 mqttintegrator \
     --config-file "" \
+    --log-component-level=iot.mqtt.client=5 \
     integrator \
         --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
     in-http \
@@ -77,6 +80,8 @@ mqttintegrator \
             --host 127.0.0.1 \
             --port 18883
 ```
+
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/roof`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
 Terminal 3 observes the result. Wait for the grant and the integrator’s subscription.
 
@@ -125,11 +130,11 @@ Expect `temperature` 34.8 and `humidity` 82 in the output, along with soil 24 an
 
 ## Operating modes
 
-For a fixed installation, edit the mapping file before you start the service. To try a change while it runs, open the [mapping editor](ui/README.md#banner). **Save changes** keeps your edit in the browser. **Upload to server** asks MQTTIntegrator to validate and deploy it. If you want another person to review a named draft before deployment, follow [the API exercise](docs/operator-guide.md#2-inspect-without-changing-traffic).
+For a fixed installation, edit the mapping file before you start the service. To try a change while it runs, open the [mapping editor](ui/README.md#banner). **Save changes** keeps your edit in the browser. **Upload to server** opens a comparison with the rules you loaded. Review every field. **Deploy reviewed changes** validates a new named draft and checks the draft and active revisions before switching. A combined subscription shows one rule kind and preserves the others. If the editor cannot represent an extension safely it refuses to load the document. Use the API for those files and for history and rollback. If you want another person to review a named draft before deployment, follow [the API exercise](docs/operator-guide.md#2-inspect-without-changing-traffic).
 
 ## Configuration
 
-The `integrator` section selects a mapping file, web directory and optional session store. MQTT connection identity belongs in the JSON `connection` object. Choose broker addresses in named instances. See [field definitions](docs/reference/mapping.md#banner).
+The `integrator` section selects a mapping file, web directory and optional session store. Launch from the repository root for these relative names. Only an explicit `--mqtt-mapping-file` selects a file. A missing or malformed selection prevents startup. Without one the built-in `value` example is active and deployments stay in memory. An unrelated `mapping.json` in the working directory is ignored. MQTT connection identity belongs in the JSON `connection` object. Choose broker addresses in named instances. See [field definitions](docs/reference/mapping.md#banner).
 
 ## Integration with other applications
 
@@ -141,7 +146,7 @@ Keep the live file and draft storage writable by the service account. Back up th
 
 ## Security
 
-The management router uses fixed HTTP Basic credentials `admin` and `admin`. Restrict its reach and protect remote administration independently. A plugin path selects executable code. Allow only trusted local libraries.
+The HTTP and HTTPS management listeners default to IPv4 loopback. A local user who can reach them may still be able to read complete settings. The management router uses fixed HTTP Basic credentials `admin` and `admin`. Restrict its reach and protect remote administration independently. A plugin path selects executable code. Allow only trusted local libraries.
 
 ## Troubleshooting
 

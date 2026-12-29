@@ -1,4 +1,5 @@
 export interface JsonRootConfig {
+  meta?: Record<string, unknown>;
   discover_prefix: string;
   connection: {
     keep_alive: number;
@@ -37,7 +38,7 @@ export interface JsonSubscription {
   qos?: number;
   type?: string;
 
-  static?: JsonStaticMapping[];
+  static?: JsonStaticMapping | JsonStaticMapping[];
   value?: JsonMappingUnion;
   json?: JsonMappingUnion;
 }
@@ -63,6 +64,5 @@ export interface JsonMappingEntry {
   retain?: boolean;
   qos?: number;
   suppressions?: string[];
-  mapping_template_also_works?: string;
   delay?: number;
 }

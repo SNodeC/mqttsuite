@@ -9,7 +9,6 @@ export class PersistenceService {
   private defaultMode: StorageMode = 'memory';
 
   set<T>(key: string, value: T, mode: StorageMode = this.defaultMode): void {
-    console.log('PersistenceService.set', { key, value, mode });
     const payload = JSON.stringify(value);
 
     if (mode === 'memory') {

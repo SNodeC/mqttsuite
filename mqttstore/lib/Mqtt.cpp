@@ -14,6 +14,7 @@
 #include "lib/MariaDbStorage.h"
 #include "lib/MqttMessage.h" // IWYU pragma: keep
 #include "lib/StoragePlan.h"
+#include "lib/Topic.h"
 
 #include <iot/mqtt/Topic.h>
 #include <iot/mqtt/packets/Connack.h>
@@ -24,9 +25,7 @@
 
 #include "lib/Log.h"
 
-#include <algorithm>
 #include <cstring>
-#include <iterator>
 #include <stdexcept>
 #include <utility>
 #include <utils/system/signal.h>
@@ -78,58 +77,26 @@ namespace mqtt::mqttstore::lib {
     }
 
     bool Mqtt::onSignal(int signum) {
-        mqttsuite::log::storeLog().debug()
-            << "MQTTStore: exit due to '" << strsignal(signum) << "' (SIG" << utils::system::sigabbrev_np(signum) << " = " << signum << ")";
+        mqttsuite::log::storeLog().debug() << "MQTTStore: exit due to '" << strsignal(signum) << "' (SIG"
+                                           << utils::system::sigabbrev_np(signum) << " = " << signum << ")";
         sendDisconnect();
 
         return Super::onSignal(signum);
     }
 
-    std::uint8_t Mqtt::getQos(const std::string& qoSString) {
-        const unsigned long qoS = std::stoul(qoSString);
-
-        if (qoS > 2) {
-            throw std::out_of_range("qos " + qoSString + " not in range [0..2]");
-        }
-
-        return static_cast<std::uint8_t>(qoS);
-    }
-
-    void Mqtt::onConnack(const iot::mqtt::packets::Connack& connack) {
-        if (connack.getReturnCode() != 0) {
-            mqttsuite::log::storeLog().info() << connectionName << " MQTTStore: broker rejected connection with return code "
-                                                   << static_cast<int>(connack.getReturnCode());
-            sendDisconnect();
-            return;
-        }
-
-        if (subTopics.empty()) {
-            mqttsuite::log::storeLog().info() << connectionName << " MQTTStore: no subscriptions configured";
-            sendDisconnect();
-            return;
-        }
-
+    void Mqtt::onConnack(const iot::mqtt::packets::Connack&) {
         try {
-            std::list<iot::mqtt::Topic> topicList;
-            std::transform(subTopics.begin(),
-                           subTopics.end(),
-                           std::back_inserter(topicList),
-                           [qoSDefault = this->qoSDefault](const std::string& compositeTopic) {
-                               const std::size_t pos = compositeTopic.rfind("##");
-                               const std::string topic = compositeTopic.substr(0, pos);
-                               std::uint8_t qoS = qoSDefault;
+            std::list<iot::mqtt::Topic> topics;
+            for (const auto& value : subTopics) {
+                const auto& topic = topics.emplace_back(mqtt::lib::splitTopic(value, qoSDefault));
+                mqttsuite::log::storeLog().info()
+                    << "MQTTStore subscribe: QoS " << static_cast<int>(topic.getQoS()) << " | " << topic.getName();
+            }
 
-                               if (pos != std::string::npos) {
-                                   qoS = getQos(compositeTopic.substr(pos + 2));
-                               }
-
-                               mqttsuite::log::storeLog().info()
-                                   << "MQTTStore subscribe: QoS " << static_cast<int>(qoS) << " | " << topic;
-                               return iot::mqtt::Topic(topic, qoS);
-                           });
-
-            sendSubscribe(topicList);
-        } catch (const std::logic_error& error) {
+            if (sendSubscribe(topics).status != Submission::Status::Pending) {
+                throw std::invalid_argument("SUBSCRIBE rejected locally, check the filters and session");
+            }
+        } catch (const std::invalid_argument& error) {
             mqttsuite::log::storeLog().info() << connectionName << " MQTTStore subscription failed: " << error.what();
             sendDisconnect();
         }
@@ -137,8 +104,8 @@ namespace mqtt::mqttstore::lib {
 
     void Mqtt::onPublish(const iot::mqtt::packets::Publish& publish) {
         mqttsuite::log::storeLog().debug() << connectionName << " MQTTStore received publish: topic='" << publish.getTopic()
-                                                << "' qos=" << static_cast<std::uint16_t>(publish.getQoS())
-                                                << " retain=" << (publish.getRetain() != 0) << " dup=" << (publish.getDup() != 0);
+                                           << "' qos=" << static_cast<std::uint16_t>(publish.getQoS())
+                                           << " retain=" << (publish.getRetain() != 0) << " dup=" << (publish.getDup() != 0);
 
         storage.store({.connectionName = connectionName,
                        .topic = publish.getTopic(),

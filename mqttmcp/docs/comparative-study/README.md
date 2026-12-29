@@ -2,6 +2,8 @@
 
 Engineering study for IT professionals · 15 December 2026
 
+This experiment uses the [three-output recipe](https://github.com/SNodeC/mqttsuite/tree/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp), [MQTTMCP source](https://github.com/SNodeC/mqttsuite/tree/6498b7d4385903369e48fd8f10944dfbc81e8641/mqttmcp) and [AISuite controller](https://github.com/SNodeC/AISuite/tree/dd9983fd359f9ebaa5e887d37e3a67cd746811f6). That controller waits on an MQTT tool call. Count the assessment and two shade targets. To run the five-output simulation, use the [application Quickstart](../quickstart.md). Its gateway dispatches observations independently of ordinary waits and adds ventilation and water requests.
+
 Open **[the PDF](MQTT-and-AI-Agent-Integration.pdf)** for the 48-page reading edition. The bookmarks follow the chapters. Page 8 shows the standalone MQTTMCP server. Page 16 adds the AISuite observation controller, bridge and Codex. The two rankings begin on pages 15 and 39.
 
 Open **[the HTML edition](MQTT-and-AI-Agent-Integration.html)** in a browser to explore the evidence. It contains the figures and the scoring data. Reading and recalculation work offline. Following an external source link requires access to the relevant site.
@@ -41,6 +43,6 @@ The CSV files use UTF-8, commas and a header row. Open them with your spreadshee
 | [rankings.csv](rankings.csv) | Totals, maximum scores and ranks for the four profiles per group. |
 | [figure-sources.csv](figure-sources.csv) | One row per link behind a figure marker. A letter can have several sources. |
 
-Select one group and profile. Join the weights to the ratings by group and criterion. Multiply each rating by its weight, then sum by project. The maximum is twice the sum of the weights for that profile. A project's rank is one plus the number of higher totals.
+Select one group and profile. Join the weights to the ratings by group and criterion. Multiply each rating by its weight, then sum by project. The maximum is twice the sum of the weights for that profile. A project’s rank is one plus the number of higher totals. Ties share a rank. The worksheet needs at least one positive weight. A zero score records a limit of the evidence. It need not imply absence from a different deployment.
 
 The source review follows the revisions linked in the text, including the implementation baseline specified by the Quickstart. Product documentation can change independently. The proposed acceptance checks use synthetic examples. No common live trial of these systems was conducted.

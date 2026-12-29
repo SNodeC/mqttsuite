@@ -1,2 +1,5 @@
-
-<pre class="diff">{{ configDiff$ | async }}</pre>
+<h2>Review mapping changes</h2>
+<p>Check each removed (−) and added (+) line. Keep connection details private. Deployment changes every connected client.</p>
+<pre>{{ changes$ | async }}</pre>
+<button mat-flat-button (click)="mapping.deployIntegrator()"
+  [disabled]="!(mapping.dirty$ | async) || (mapping.isDeploying$ | async)">Deploy reviewed changes</button>

@@ -32,17 +32,17 @@ A sensor’s log says it sent a report. The display is still blank. You can use 
 
 In Mara’s greenhouse the two beds share the same warm air, but only the east bed is in full sun. How could a reader tell which bed needs shade? Open [the morning report](docs/examples/morning.json) and compare `solar_east` with `solar_west`. The sensor sends both numbers with the temperature, humidity and soil moisture so the reader knows they were measured together.
 
-In the [Quickstart](docs/quickstart.md) you will send that file from one terminal and read it in another. Change only the soil measurement. Can you spot the difference without opening the sensor file again?
+In the [Quickstart](docs/quickstart.md) you will send that file from one terminal and read it in another. Change only the soil measurement. The unchanged light readings help you check that the rest of the report survived.
 
 ## Architecture
 
-![A client connection](docs/figures/system-guide.svg)
+Each enabled instance opens a connection. Choose a transport and tell it where the broker listens. Session settings identify the client and can leave a message for an unexpected departure, called a Will. Once the broker accepts the connection (CONNACK), the client can publish or subscribe. A publisher can wait for an acknowledgement (PUBACK or PUBCOMP). A reader stays connected for new messages.
 
-An enabled instance owns the connection. The session negotiates identity, keepalive and Will. The publish and subscribe sections describe the work to do after acceptance.
+![Read the command in layers](docs/figures/user-guide.svg)
 
 ## Communication possibilities
 
-Choose native MQTT or MQTT over WebSocket with the matching TLS variant. IPv4, IPv6 and Unix sockets depend on the build. Select ports explicitly. For TLS, use `--ca-cert` to trust the issuer and `--sni` to [request a virtual host independently of the connection address](../docs/guides/deployment.md#choose-the-server-name-independently).
+Choose native MQTT or MQTT over WebSocket with the matching TLS variant. IPv4, IPv6 and Unix sockets depend on the build. Set the peer port explicitly. Direct TLS starts at 1883 for MQTTCLI and 8883 for MQTTBroker. For TLS, use `--ca-cert` to trust the issuer and `--sni` to [request a virtual host independently of the connection address](../docs/guides/deployment.md#choose-the-server-name-independently). SNI requests a name without checking whether the certificate matches it. Verify the intended peer identity separately.
 
 ## Capabilities and limitations
 
@@ -52,15 +52,17 @@ A subscription is a running log view. JSON can be pretty-printed and text wrappe
 
 Install `mqttsuite-cli` with `mqttsuite-broker` or build the suite. Check `mqttcli in-mqtt --help=expanded`. Use Bash, jq and the repository examples for the following exercise.
 
+For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
+
 ## Quickstart
 
-Start in the repository root in each terminal. In terminal 1 run the private broker on loopback. Skip this step if this exercise’s broker is already running.
+Start in the repository root in each terminal. In terminal 1 confirm port 18883 is free with `ss -ltn`. On a private host run this broker on loopback and look for `listener started` for `in-mqtt`.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**Terminal 2.** Leave this reader running. Wait for `r: 1` or another successful subscription acknowledgement before you send the report. The publisher sends a live measurement, so a reader that joins afterwards may miss it.
+**Terminal 2.** Start this reader. The empty configuration filename keeps personal settings out of the exercise. The `remote` section names the broker. The subscription filter `greenhouse/#` covers the whole subtree. The reader requests quality of service (QoS) 1 for acknowledged delivery. Wait for `r: 1` or a lower grant of 0. A reply of 128 is a refusal. The publisher sends a live measurement, so a reader that joins afterwards may miss it.
 
 ```bash
 mqttcli \
@@ -76,7 +78,7 @@ mqttcli \
             --topic 'greenhouse/#'
 ```
 
-In terminal 3 load the [morning sample](docs/examples/morning.json) and send it.
+In terminal 3 load the [morning sample](docs/examples/morning.json) into the shell variable `reading`. Send it with the `pub` action and look for `PUBACK received`. That response comes from the broker.
 
 ```bash
 reading=$(jq -c . mqttcli/docs/examples/morning.json)
@@ -91,6 +93,7 @@ mqttcli \
             --host 127.0.0.1 \
             --port 18883 \
         socket \
+            --retry=false \
             --reconnect=false \
         session \
             --client-id greenhouse-sensor \
@@ -100,11 +103,11 @@ mqttcli \
             --message "$reading"
 ```
 
-Check `greenhouse/measurements` in terminal 2. Expect 34.8 °C, 82% humidity, 24% soil moisture and light readings 820 and 180. Stop the subscriber and broker with Ctrl+C.
+Check `greenhouse/measurements` in terminal 2. Expect 34.8 °C, 82% humidity, 24% soil moisture and east and west light readings of 820 and 180 W/m². Stop the subscriber and broker with Ctrl+C.
 
 ## Operating modes
 
-Use `pub` for one publication, `sub` for a continuing subscription or both when one identity needs both roles. Use distinct clients to prove independent delivery. Set `socket --reconnect=false` for a one-shot command.
+Use `pub` for one publication, `sub` for a continuing subscription or both when one identity needs both roles. Use distinct clients to prove independent delivery. Set `socket --retry=false --reconnect=false` for a single attempt. The first flag controls initial retry. The second avoids a new connection after an established one closes.
 
 ## Configuration
 
@@ -120,7 +123,7 @@ Keep automated probes bounded. Record the actual grant, topic, payload and recei
 
 ## Security
 
-Keep passwords out of command arguments and logs. A subscriber with a broad filter can expose unexpected data. Use a protected configuration and a read-only broker policy where available. For [mutual TLS](../docs/guides/deployment.md#check-mutual-tls-with-two-certificate-authorities), supply your client certificate and key with `--cert` and `--cert-key`. Use `--ca-cert` for the broker’s issuer.
+Keep passwords out of command arguments and protect configuration files. MQTTCLI displays the payload by design. Restrict its logs and keep framework Trace off for real identities. A subscriber with a broad filter can expose unexpected data. Use a read-only broker policy where available. MQTTBroker itself has no built-in username check or per-topic access control. For [mutual TLS](../docs/guides/deployment.md#check-mutual-tls-with-two-certificate-authorities), supply your client certificate and key with `--cert` and `--cert-key`. Use `--ca-cert` for the broker’s issuer.
 
 ## Troubleshooting
 

@@ -11,7 +11,7 @@ import sys
 import tempfile
 import unittest
 
-from broker_smoke import broker, receive, send, text
+from broker_smoke import broker, exact, receive, send, text
 from mqttmcp_test import Client, LEGACY, MODERN, application, event, wait_until
 
 
@@ -424,6 +424,95 @@ class Distribution(unittest.TestCase):
                         agent.tool("mqtt_unsubscribe", filter="dynamic")
                     else:
                         assert not subscriptions()["dynamic"]["desired"]
+
+    def test_local_refusal(self):
+        # A resumed session waiting for every possible PUBCOMP has no free
+        # packet identifier. The sender must fail before emitting a packet.
+        releases = range(1, 65536)
+        stored = json.dumps({"pubrel_map": [{"packet_identifier": i, "sequence": i} for i in releases]})
+        expected = b"".join(b"\x62\x02" + i.to_bytes(2, "big") for i in releases)
+        for transport in ("stdio", "http"):
+            with self.subTest(transport=transport), tempfile.TemporaryDirectory(dir=self.root) as work:
+                root = Path(work)
+                session = root / "state"
+                session.write_text(stored)
+                saved = root / "state.commissions"
+                args = options(root, stdio=transport == "stdio", startupMs=-1, commissions=[], allowSubscribe=["dynamic", "in"])
+                args[args.index("--subscribe")] = "--allow-subscribe"
+                args[0:0] = ["--ack-timeout-ms", "250"]
+                args += ["session", "--retain-session", "--session-store", str(session)]
+                with socket.socket() as listener, socket.socket(socket.AF_UNIX) as control:
+                    listener.bind(("127.0.0.1", 0))
+                    control.bind(str(root / "bridge"))
+                    for server in (listener, control):
+                        server.listen()
+                        server.settimeout(8)
+
+                    for restart in (False, True):
+                        with application(root, listener.getsockname()[1], transport, MODERN, args) as client:
+                            agent = client if transport == "stdio" else role(client)
+                            stream, _ = bridge(control)
+                            peer, _ = listener.accept()
+                            with peer, stream:
+                                peer.settimeout(8)
+                                assert receive(peer)[0] == 0x10
+                                send(peer, 0x20, b"\0\0" if restart else b"\1\0")
+
+                                def state():
+                                    return agent.tool("mqtt_subscriptions")["subscriptions"][0]
+
+                                def counters():
+                                    return agent.tool("mqtt_status")["agent"]
+
+                                def refused(method):
+                                    result = agent.call("tools/call", {"name": method, "arguments": {"filter": "dynamic"}})
+                                    assert result["isError"] and result["content"][0]["text"] == "Exhausted", result
+                                    assert not state()["desired"] and "source" not in state()
+                                    assert all(c["filter"] != "dynamic" for c in json.loads(saved.read_text()))
+
+                                def ignored():
+                                    send(peer, 0x32, text("dynamic") + b"\0\1ignored")
+                                    assert receive(peer) == (0x40, b"\0\1")
+                                    assert counters()["matched"] == counters()["offered"] == 0
+
+                                if restart:
+                                    wait_until(lambda: agent.tool("mqtt_status")["connected"])
+                                    assert not state()["desired"] and "source" not in state()
+                                    assert all(c["filter"] != "dynamic" for c in json.loads(saved.read_text()))
+                                    assert exact(peer, len(expected) - 4) == expected[4:]
+                                    ignored()
+                                else:
+                                    assert exact(peer, len(expected)) == expected
+                                    refused("mqtt_subscribe")
+                                    assert counters()["rejectedCommissions"] == 1
+
+                                    # Release one slot and commission a real SDK source.
+                                    send(peer, 0x70, b"\0\1")
+                                    ignored()
+                                    call = agent.submit("tools/call", {"name": "mqtt_subscribe", "arguments": {"filter": "dynamic"}})
+                                    header, packet = receive(peer)
+                                    assert header == 0x82 and packet[2:-1] == text("dynamic")
+                                    send(peer, 0x90, packet[:2] + b"\0")
+                                    assert agent.read(call)["result"]["structuredContent"]["status"] == "acknowledged"
+                                    assert json.loads(saved.read_text())[0]["source"] == state()["source"]
+                                    send(peer, 0x30, text("dynamic") + b"waiting")
+                                    request = json.loads(stream.readline())["payload"]
+                                    assert request["method"] == "thread/read"
+
+                                    # Withhold SUBACK so withdrawal runs out of IDs too.
+                                    result = agent.tool("mqtt_subscribe", filter="in")
+                                    header, pending = receive(peer)
+                                    assert result["status"] == "timeout_unknown" and header == 0x82
+                                    refused("mqtt_unsubscribe")
+                                    assert state()["state"] == "unavailable"
+                                    idle = {"thread": {"id": "alpha", "status": {"type": "idle"}}}
+                                    stream.write(json.dumps({"kind": "appserver", "payload": {"id": request["id"], "result": idle}}).encode() + b"\n")
+                                    send(peer, 0x30, text("dynamic") + b"withdrawn")
+                                    wait_until(lambda: counters()["ineligible"] == 1 and counters()["discarded"] == 1)
+                                    assert counters()["started"] == 0
+                                    send(peer, 0x90, pending[:2] + b"\x80")
+                                    wait_until(lambda: counters()["rejectedCommissions"] == 2)
+                                    assert json.loads(saved.read_text()) == []
 
     def test_operations(self):
         args = options(self.root, startupMs=0, allowSubscribe=["in", "dynamic"],

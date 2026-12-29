@@ -8,6 +8,10 @@
 
 [Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
+Start with three terminals. Leave the broker running in the first. The other two take turns sending and listening so you can test what survives a late arrival.
+
+For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
+
 | Guide | Task | Edition |
 | --- | --- | --- |
 | [Quickstart](quickstart.md) | Give a late subscriber a useful answer | [PDF](quickstart.pdf) |
@@ -17,8 +21,8 @@
 
 ## Figures
 
-- [When a reader arrives late](figures/quickstart.svg)
-- [Three kinds of memory](figures/user-guide.svg)
+- [A late reader tests two deliveries](figures/quickstart.svg)
+- [Broker state and external history](figures/user-guide.svg)
 - [A restart you can verify](figures/operator-guide.svg)
 - [From socket to subscriber](figures/system-guide.svg)
 - [A retained target has two delivery paths](figures/snapshot.svg)

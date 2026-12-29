@@ -30,7 +30,7 @@ Mara’s greenhouse has its own broker. The roof sensors and local display need 
 
 ## Practical example
 
-Start with the [two-broker Quickstart](docs/quickstart.md). Two terminals on your computer will stand in for the two sites. Send a measurement to the greenhouse on port 18883 and watch it arrive at the office on 18884. Then send `checked` from the office and see which topic Mara must follow to read it.
+Start with the [two-broker Quickstart](docs/quickstart.md). Two of the five terminals run brokers, one at each site. A third runs the bridge. You will use the last two to listen and publish. Send a measurement to the greenhouse on port 18883 and watch it arrive at the office on 18884. Then send `checked` from the office and see which topic Mara must follow to read it.
 
 Open [greenhouse.json](docs/examples/greenhouse.json) beside the terminals. The site connection listens for measurements, while the office connection listens for reports. Each forwarded topic starts with `relay/`, so neither of these subscriptions picks up the bridge’s own output.
 
@@ -42,7 +42,7 @@ One process owns a topology and several MQTT clients. Each client owns a connect
 
 ## Communication possibilities
 
-Configure IPv4, IPv6 or Unix transport per broker. Select stream or WebSocket and plain or TLS communication. The administration server uses separate listeners. Its TLS settings do not encrypt broker connections.
+Configure IPv4, IPv6 or Unix transport per broker. Select stream or WebSocket and plain or TLS communication. For a Unix socket supply `un.path` with the concrete socket name. Only clients included in your build can start. The schema accepts `in`, `in6` and `un`. Bluetooth choices are unavailable. The administration server uses separate listeners. Its TLS settings do not encrypt broker connections.
 
 ## Capabilities and limitations
 
@@ -50,7 +50,9 @@ The bridge preserves payloads and forwards the received QoS and retain flag. Pre
 
 ## Installation
 
-Use `mqttsuite-bridge` with `mqttsuite-broker` and `mqttsuite-cli` or build from source. Inspect `mqttbridge bridge --help`. Use the repository root in five terminals.
+Use `mqttsuite-bridge` with `mqttsuite-broker` and `mqttsuite-cli` or build from source. Inspect `mqttbridge bridge --help`. Install jq for reading the sensor file. Open five terminals at the top of the repository. Use a private test machine with both loopback ports free.
+
+If you installed binaries, open the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite), select the tag or revision matching your installation and choose **Code → Download ZIP**. Extract it and open the folder containing both `mqttbroker` and `mqttbridge`. Run the commands from that folder.
 
 ## Quickstart
 
@@ -66,18 +68,26 @@ mqttbroker --config-file mqttbroker/docs/examples/private.conf
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
 ```
 
-Start the bridge in terminal 3. Wait for both MQTT connections.
+Start the bridge in terminal 3. It reads the file without rewriting it. Make a private copy anyway so that later administration work cannot change a repository example. Wait for both MQTT connections and their subscriptions.
 
 ```bash
+umask 077
+mkdir -p ../mqtt-work
+lab=$(mktemp -d ../mqtt-work/bridge.XXXXXXXX)
+cp mqttbridge/docs/examples/greenhouse.json "$lab/lab.json"
+
 mqttbridge \
     --config-file "" \
+    --log-component-level=iot.mqtt.client=5 \
     bridge \
-        --definition mqttbridge/docs/examples/greenhouse.json \
+        --definition "$lab/lab.json" \
     admin-legacy \
         --disabled=true \
     admin-tls \
         --disabled=true
 ```
+
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 3 for `Return codes: 0x01` beside each of `garden+site` and `garden+office`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
 **Terminal 4.** Listen on the office broker. Wait for the subscription acknowledgement (SUBACK) before sending the measurement from the greenhouse. Check the port and the three parts of the prefix in this filter.
 
@@ -122,7 +132,7 @@ Check the office subscriber on port 18884. The five values should arrive intact 
 relay/site/office/greenhouse/measurements
 ```
 
-Stop the clients before the brokers.
+Stop the reader with Ctrl+C, then stop MQTTBridge and finally the office and site brokers. The [Quickstart](docs/quickstart.md#3-return-a-shift-report) also checks the return path and demonstrates how to detect an unwanted export.
 
 ## Operating modes
 
@@ -142,7 +152,7 @@ Back up the active definition and any per-connection session files. Monitor conn
 
 ## Security
 
-The topology API has no built-in authentication. Disable both admin listeners when unused. Protect credentials in the definition, private keys, backups and debug logs.
+The topology API returns the complete definition, including credentials. It listens on IPv4 loopback by default and has no built-in authentication. Anyone with local access could change every route. Use an isolated host and protect the API before opening access. Disable both admin listeners when unused. Protect credentials in the definition, private keys, backups and debug logs.
 
 ## Troubleshooting
 

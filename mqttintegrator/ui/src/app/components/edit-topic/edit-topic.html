@@ -18,6 +18,9 @@
 
                 <div class="form-entry-no-input">
                     <mat-label>Subscription</mat-label>
+                    @if (form.get('hasSubscription')?.disabled) {
+                      <p>This subscription combines rule kinds. Edit the displayed kind here. The other rules stay in the document. Use the API to change those rules.</p>
+                    }
                     <mat-slide-toggle formControlName="hasSubscription"></mat-slide-toggle>
                 </div>
 
@@ -370,13 +373,13 @@
             <mat-icon svgIcon="create-topic"></mat-icon>
         </button>
         <button mat-button class="button-with-icon delete-button" (click)="removeTopicLevel()"
-            aria-label="Add child topic">
+            aria-label="Remove topic">
             <div class="text">Remove topic</div>
             <mat-icon svgIcon="delete"></mat-icon>
         </button>
 
         <div class="spacer"></div>
-        <button mat-button type="button" class="button-with-icon save-button" (click)="saveChanges()">
+        <button mat-button type="button" class="button-with-icon save-button" aria-label="Save changes" (click)="saveChanges()">
             <mat-icon svgIcon="save"></mat-icon>
             <div class="text">Save changes</div>
         </button>
