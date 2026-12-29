@@ -45,17 +45,17 @@
 #include "lib/JsonFile.h"
 #include "lib/SSEDistributor.h"
 
-#include <iot/mqtt/Topic.h>
-
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include <exception>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <list>
 #include <map>
 #include <nlohmann/json-schema.hpp>
 #include <stdexcept>
+#include <utility>
 
 #endif // DOXYGEN_SHOULD_SKIP_THIS
 

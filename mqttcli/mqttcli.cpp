@@ -80,6 +80,7 @@
 #include "lib/Log.h"
 //
 #include <list>
+#include <set>
 
 #endif
 

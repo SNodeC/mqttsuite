@@ -44,15 +44,15 @@
 #include "lib/BridgeStore.h"
 
 #include <iot/mqtt/packets/Connack.h>
+#include <iot/mqtt/packets/Publish.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include "lib/Log.h"
 
 #include <algorithm>
-#include <cstdint>
 #include <cstring>
-#include <iot/mqtt/Topic.h>
+#include <list>
 #include <utils/system/signal.h>
 
 #endif

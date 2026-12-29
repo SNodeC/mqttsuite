@@ -46,14 +46,9 @@
 
 #include <iot/mqtt/server/Mqtt.h>
 
-namespace iot::mqtt {
-    namespace server::broker {
-        class Broker;
-    }
-    namespace packets {
-        class Publish;
-    }
-} // namespace iot::mqtt
+namespace iot::mqtt::server::broker {
+    class Broker;
+}
 
 namespace mqtt::lib {
     class MqttMapper;

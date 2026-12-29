@@ -109,6 +109,7 @@
 #endif
 
 #include <cstdlib>
+#include <exception>
 #include <list>
 #include <nlohmann/json.hpp>
 #include <stdexcept>

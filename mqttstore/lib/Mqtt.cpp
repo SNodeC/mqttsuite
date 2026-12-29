@@ -17,7 +17,6 @@
 #include "lib/Topic.h"
 
 #include <iot/mqtt/Topic.h>
-#include <iot/mqtt/packets/Connack.h>
 #include <iot/mqtt/packets/Publish.h>
 #include <iot/mqtt/packets/Suback.h>
 

@@ -54,7 +54,6 @@
 
 #include "lib/Log.h"
 
-#include <algorithm>
 #include <cstring>
 #include <list>
 #include <sstream>

@@ -53,7 +53,8 @@
 #include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/Topic.h>
 #include <iot/mqtt/server/broker/Broker.h>
-#include <net/config/ConfigTls.h>
+#include <net/config/ConfigInstance.h>
+#include <net/config/ConfigTls.h> // IWYU pragma: keep  // getSubCommand needs ConfigTls even without TLS listeners.
 
 #ifdef CONFIG_MQTTSUITE_BROKER_TCP_IPV4
 #include <express/legacy/in/Server.h>
@@ -100,11 +101,10 @@
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
-#include <web/http/http_utils.h>
-//
-#include <nlohmann/json.hpp>
-//
 #include "lib/Log.h"
+
+#include <compare>
+#include <nlohmann/json.hpp>
 
 #endif
 

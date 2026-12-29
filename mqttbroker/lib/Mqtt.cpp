@@ -46,7 +46,6 @@
 #include "lib/MqttMapper.h"
 #include "mqttbroker/lib/MqttModel.h"
 
-#include <core/timer/Timer.h>
 #include <iot/mqtt/packets/Publish.h>
 #include <iot/mqtt/packets/Subscribe.h>
 #include <iot/mqtt/packets/Unsubscribe.h>
@@ -56,6 +55,7 @@
 
 #include <list>
 #include <tuple>
+#include <vector>
 
 #endif
 
