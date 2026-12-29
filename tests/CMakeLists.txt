@@ -88,7 +88,9 @@ if(MQTTMCP_AGENT
             ${CMAKE_CURRENT_SOURCE_DIR}/mqttmcp_agent.py
             $<TARGET_FILE:mqttbroker> $<TARGET_FILE:mqttmcp>
     )
-    set_tests_properties(mqttmcp_agent PROPERTIES TIMEOUT 90)
+    # The complete series of provider scenarios can take over two minutes under
+    # emulation.
+    set_tests_properties(mqttmcp_agent PROPERTIES TIMEOUT 300)
     set(MQTTMCP_TEST_BRIDGE
         ""
         CACHE FILEPATH "Bridge for isolated agent loopback qualification"

@@ -109,7 +109,6 @@ dep_option(
 )
 
 set(MQTTBROKER_COMPONENTS "")
-set(MQTTBROKER_LINK_LIBS "")
 # Common nets
 if(CONFIG_MQTTSUITE_BROKER_TCP_IPV4)
     list(APPEND MQTTBROKER_COMPONENTS net-in-stream-legacy
@@ -143,17 +142,15 @@ if(CONFIG_MQTTSUITE_BROKER_UNIX)
 endif()
 list(REMOVE_DUPLICATES MQTTBROKER_COMPONENTS)
 
-foreach(c IN LISTS MQTTBROKER_COMPONENTS)
-    list(APPEND MQTTBROKER_LINK_LIBS snodec::${c})
-endforeach()
-
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 add_subdirectory(lib)
-add_subdirectory(websocket)
+if(CONFIG_MQTTSUITE_BROKER_WS)
+    add_subdirectory(websocket)
+endif()
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
@@ -174,8 +171,9 @@ add_executable(mqttbroker ${MQTTBROKER_CPP} ${MQTTBROKER_H})
 include(WebUI)
 mqttsuite_web_ui(mqttbroker broker)
 
+list(TRANSFORM MQTTBROKER_COMPONENTS PREPEND "snodec::")
 target_link_libraries(
-    mqttbroker PUBLIC ${MQTTBROKER_LINK_LIBS} snodec::mqtt-server mqtt-broker
+    mqttbroker PUBLIC ${MQTTBROKER_COMPONENTS} snodec::mqtt-server mqtt-broker
 )
 
 install(TARGETS mqttbroker RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}

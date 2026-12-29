@@ -3,6 +3,15 @@ menu "MQTTSuite build options"
 comment "Select applications and mapping plugins in Network / MQTTSuite"
 comment "The mqttsuite package selects all applications and mapping plugins; transports are compile-time options"
 
+config MQTTMCP_AGENT
+    bool "Enable the MQTTMCP agent with the AISuite C++ SDK"
+    depends on PACKAGE_mqttsuite-mcp && PACKAGE_aisuite
+    default n
+    help
+      Build the agent into mqttmcp. Select AISuite in this SDK to stage
+      its static library and exported targets. A bridge and a provider
+      must be configured separately at run time.
+
 menu "mqttbroker transports"
     visible if PACKAGE_mqttsuite-broker
 

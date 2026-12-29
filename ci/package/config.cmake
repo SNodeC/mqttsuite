@@ -21,39 +21,23 @@ set(CPACK_DEBIAN_PACKAGE_BREAKS
 set(CPACK_DEBIAN_PACKAGE_REPLACES
     "${CPACK_PACKAGE_NAME} (<< ${CPACK_PACKAGE_VERSION})"
 )
-# Publication inventory comes from the same component model as the packages.
-# Exact native dependencies record the wave's frozen build inputs.
-if(DEFINED ENV{DEPENDENCIES_JSON})
-    set(dependencies "$ENV{DEPENDENCIES_JSON}")
-    string(JSON count LENGTH "${dependencies}")
-    if(NOT count EQUAL 1)
-        message(FATAL_ERROR "Expected the resolved snodec dependency")
-    endif()
-    string(JSON package GET "${dependencies}" 0 package)
-    string(JSON version GET "${dependencies}" 0 version)
-    string(JSON revision GET "${dependencies}" 0 revision)
-    if(NOT package STREQUAL "snodec")
-        message(FATAL_ERROR "Unexpected resolved dependency: ${package}")
-    endif()
-    if(CPACK_GENERATOR STREQUAL "DEB")
-        string(JSON codename GET "$ENV{TARGET_JSON}" codename)
-        set(bound "snodec (= ${version}-${revision}~${codename})")
-        set(variables CPACK_DEBIAN_PACKAGE_DEPENDS)
-    else()
-        string(JSON disttag GET "$ENV{TARGET_JSON}" disttag)
-        set(bound "snodec = ${version}-${revision}.${disttag}")
-        set(variables CPACK_RPM_PACKAGE_REQUIRES
-                      CPACK_RPM_FULL_PACKAGE_REQUIRES
+# The native generators stage each package before resolving its requirements.
+if(CPACK_GENERATOR MATCHES "^(DEB|RPM)$")
+    if(CMAKE_VERSION VERSION_LESS 3.19)
+        message(
+            FATAL_ERROR
+                "Native dependency discovery requires CPack 3.19 or later"
         )
     endif()
-    foreach(variable IN LISTS variables)
-        if(NOT "${${variable}}" STREQUAL "")
-            string(APPEND ${variable} ", ")
-        endif()
-        string(APPEND ${variable} "${bound}")
-    endforeach()
+    list(APPEND CPACK_PRE_BUILD_SCRIPTS
+         "${CMAKE_CURRENT_LIST_DIR}/dependencies.cmake"
+    )
 endif()
-file(MAKE_DIRECTORY "${CPACK_OUTPUT_FILE_PREFIX}")
-file(WRITE "${CPACK_OUTPUT_FILE_PREFIX}/${CPACK_PACKAGE_NAME}.packages"
-     "${names}"
-)
+
+# The worker accepts only package archives at the output root.
+if(NOT DEFINED ENV{OUTPUT_DIR})
+    file(MAKE_DIRECTORY "${CPACK_OUTPUT_FILE_PREFIX}")
+    file(WRITE "${CPACK_OUTPUT_FILE_PREFIX}/${CPACK_PACKAGE_NAME}.packages"
+         "${names}"
+    )
+endif()

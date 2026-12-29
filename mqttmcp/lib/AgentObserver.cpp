@@ -41,7 +41,7 @@ namespace mqtt::mqttmcp::lib {
                 throw std::invalid_argument("Expected a regular agent file of at most 1 MiB");
             }
             std::ifstream input(path);
-            std::string data(size, '\0');
+            std::string data(static_cast<std::size_t>(size), '\0');
             if (!input.read(data.data(), static_cast<std::streamsize>(data.size())) || input.peek() != EOF ||
                 data.find_first_not_of(" \t\r\n") == std::string::npos || data.find('\0') != std::string::npos) {
                 throw std::invalid_argument("Invalid agent file");

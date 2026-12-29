@@ -109,7 +109,6 @@ dep_option(
 )
 
 set(MQTTCLI_COMPONENTS "")
-set(MQTTCLI_LINK_LIBS "")
 # Common nets
 if(CONFIG_MQTTSUITE_CLI_TCP_IPV4)
     list(APPEND MQTTCLI_COMPONENTS net-in-stream-legacy)
@@ -134,17 +133,15 @@ if(CONFIG_MQTTSUITE_CLI_WS OR CONFIG_MQTTSUITE_CLI_WSS)
 endif()
 list(REMOVE_DUPLICATES MQTTCLI_COMPONENTS)
 
-foreach(c IN LISTS MQTTCLI_COMPONENTS)
-    list(APPEND MQTTCLI_LINK_LIBS snodec::${c})
-endforeach()
-
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 add_subdirectory(lib)
-add_subdirectory(websocket)
+if(CONFIG_MQTTSUITE_CLI_WS)
+    add_subdirectory(websocket)
+endif()
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(snodec 7.0.0 REQUIRED COMPONENTS ${MQTTCLI_COMPONENTS} mqtt-client)
@@ -162,8 +159,9 @@ add_executable(mqttcli ${MQTT_CPP} ${MQTT_H})
 
 target_include_directories(mqttcli PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
 
+list(TRANSFORM MQTTCLI_COMPONENTS PREPEND "snodec::")
 target_link_libraries(
-    mqttcli PUBLIC ${MQTTCLI_LINK_LIBS} snodec::mqtt-client mqtt-cli
+    mqttcli PUBLIC ${MQTTCLI_COMPONENTS} snodec::mqtt-client mqtt-cli
 )
 
 install(TARGETS mqttcli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}

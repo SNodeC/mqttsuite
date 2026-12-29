@@ -35,6 +35,7 @@ file(
 string(REPLACE "SPDX-License-Identifier: " "" CPACK_RPM_PACKAGE_LICENSE
                "${license}"
 )
+set(CPACK_MQTTMCP_AGENT "${MQTTMCP_AGENT}")
 set(CPACK_PROJECT_CONFIG_FILE "${PROJECT_SOURCE_DIR}/ci/package/config.cmake")
 
 get_cmake_property(CPACK_COMPONENTS_ALL COMPONENTS)

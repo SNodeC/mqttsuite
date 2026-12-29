@@ -109,7 +109,6 @@ dep_option(
 )
 
 set(MQTTBRIDGE_COMPONENTS "")
-set(MQTTBRIDGE_LINK_LIBS "")
 # Common nets
 if(CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4)
     list(APPEND MQTTBRIDGE_COMPONENTS net-in-stream-legacy)
@@ -134,17 +133,15 @@ if(CONFIG_MQTTSUITE_BRIDGE_WS OR CONFIG_MQTTSUITE_BRIDGE_WSS)
 endif()
 list(REMOVE_DUPLICATES MQTTBRIDGE_COMPONENTS)
 
-foreach(c IN LISTS MQTTBRIDGE_COMPONENTS)
-    list(APPEND MQTTBRIDGE_LINK_LIBS snodec::${c})
-endforeach()
-
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 add_subdirectory(lib)
-add_subdirectory(websocket)
+if(CONFIG_MQTTSUITE_BRIDGE_WS)
+    add_subdirectory(websocket)
+endif()
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
@@ -169,9 +166,10 @@ add_executable(mqttbridge ${MQTTBRIDGE_CPP} ${MQTTBRIDGE_H})
 include(WebUI)
 mqttsuite_web_ui(mqttbridge bridge)
 
+list(TRANSFORM MQTTBRIDGE_COMPONENTS PREPEND "snodec::")
 target_link_libraries(
     mqttbridge
-    PUBLIC ${MQTTBRIDGE_LINK_LIBS} snodec::http-server-express-legacy-in
+    PUBLIC ${MQTTBRIDGE_COMPONENTS} snodec::http-server-express-legacy-in
            snodec::http-server-express-tls-in mqtt-bridge
 )
 

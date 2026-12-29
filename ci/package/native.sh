@@ -7,9 +7,16 @@ fi
 build=/tmp/codex/build/mqttsuite/wave
 mkdir -p "$build" "$OUTPUT_DIR"
 export TMPDIR="$build"
+set -- -DMQTTMCP_AGENT=ON
+for app in BROKER BRIDGE CLI INTEGRATOR STORE; do
+    for transport in TCP_IPV4 TLS_IPV4 TCP_IPV6 TLS_IPV6 UNIX UNIX_TLS WS WSS; do
+        set -- "$@" "-DCONFIG_MQTTSUITE_${app}_${transport}=ON"
+    done
+done
 cmake -S "$SOURCE_DIR" -B "$build" -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=ON
+    -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=ON "$@"
 cmake --build "$build" --parallel "$(nproc)"
+
 ctest --test-dir "$build" -LE mariadb --output-on-failure
 case "$family" in
     deb) set -- -G DEB -D "CPACK_PACKAGE_VERSION=$PACKAGE_VERSION-$PACKAGE_RELEASE" ;;
@@ -18,3 +25,4 @@ case "$family" in
 esac
 cpack --config "$build/CPackConfig.cmake" -B "$build" -D "CPACK_OUTPUT_FILE_PREFIX=$OUTPUT_DIR" \
     -D "CPACK_PROJECT_CONFIG_FILE=$CI_DIR/package/config.cmake" "$@"
+python3 "$CI_DIR/package/check-packages.py" "$build"

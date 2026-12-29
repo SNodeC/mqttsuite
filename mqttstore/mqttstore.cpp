@@ -151,6 +151,10 @@ static HttpClient startClient(const std::string& name, const std::function<void(
         });
 
     configurator(httpClient.getConfig());
+    net::config::ConfigInstance* config = httpClient.getConfig();
+    config->getSubCommand<web::http::client::ConfigHTTP>()
+        ->addOption("--target", "Websocket endpoint", "string", "/ws", CLI::TypeValidator<std::string>())
+        ->configurable();
 
     httpClient.getConfig()->setRetry();
     httpClient.getConfig()->setRetryBase(1);
@@ -174,14 +178,6 @@ static void createConfig(net::config::ConfigInstance* config) {
     config //
         ->newSubCommand<mqtt::mqttstore::lib::ConfigDatabase>()
         ->newSubCommand<mqtt::mqttstore::lib::ConfigStorage>();
-}
-
-static void createWSConfig(net::config::ConfigInstance* config) {
-    createConfig(config);
-
-    config->getSubCommand<web::http::client::ConfigHTTP>()
-        ->addOption("--target", "Websocket endpoint", "string", "/ws", CLI::TypeValidator<std::string>())
-        ->configurable();
 }
 
 static int run(int argc, char* argv[]) {
@@ -235,7 +231,7 @@ static int run(int argc, char* argv[]) {
     startClient<web::http::legacy::in::Client>("in-wsmqtt", [](net::in::stream::legacy::config::ConfigSocketClient* config) {
         config->Remote::setPort(8080);
         config->setDisableNagleAlgorithm();
-        createWSConfig(config);
+        createConfig(config);
     });
 #endif
 
@@ -243,7 +239,7 @@ static int run(int argc, char* argv[]) {
     startClient<web::http::tls::in::Client>("in-wsmqtts", [](net::in::stream::tls::config::ConfigSocketClient* config) {
         config->Remote::setPort(8088);
         config->setDisableNagleAlgorithm();
-        createWSConfig(config);
+        createConfig(config);
     });
 #endif
 
@@ -251,7 +247,7 @@ static int run(int argc, char* argv[]) {
     startClient<web::http::legacy::in6::Client>("in6-wsmqtt", [](net::in6::stream::legacy::config::ConfigSocketClient* config) {
         config->Remote::setPort(8080);
         config->setDisableNagleAlgorithm();
-        createWSConfig(config);
+        createConfig(config);
     });
 #endif
 
@@ -259,19 +255,19 @@ static int run(int argc, char* argv[]) {
     startClient<web::http::tls::in6::Client>("in6-wsmqtts", [](net::in6::stream::tls::config::ConfigSocketClient* config) {
         config->Remote::setPort(8088);
         config->setDisableNagleAlgorithm();
-        createWSConfig(config);
+        createConfig(config);
     });
 #endif
 
 #if defined(CONFIG_MQTTSUITE_STORE_UNIX) && defined(CONFIG_MQTTSUITE_STORE_WS)
     startClient<web::http::legacy::un::Client>("un-wsmqtt", [](net::un::stream::legacy::config::ConfigSocketClient* config) {
-        createWSConfig(config);
+        createConfig(config);
     });
 #endif
 
 #if defined(CONFIG_MQTTSUITE_STORE_UNIX_TLS) && defined(CONFIG_MQTTSUITE_STORE_WSS)
     startClient<web::http::tls::un::Client>("un-wsmqtts", [](net::un::stream::tls::config::ConfigSocketClient* config) {
-        createWSConfig(config);
+        createConfig(config);
     });
 #endif
 

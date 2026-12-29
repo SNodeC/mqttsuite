@@ -1,9 +1,7 @@
 # Repository-owned package builds
 
-Schema 2 declares the stable releases built by this CI tree and their SNode.C requirement. The native hooks build the tagged source and use the frozen `DEPENDENCIES_JSON` selections to record exact dependencies in package metadata.
+[Schema 2](packages.json) requires SNode.C 7.x and AISuite 4.x for distribution builds starting with MQTTSuite 2.0.0, the first release with the agent option. Core-ci freezes the compatible releases and revisions for each target. Build SNode.C first, then AISuite, then MQTTSuite. The worker installs the exact native closure or registers and stages the corresponding SDK recipes. Each hook consumes the tagged source (including submodules) from `SOURCE_DIR` and the selected CI tree from `CI_DIR`.
 
-The SNode.C dependency range is `>=7.0.0,<8.0.0`; selection uses the latest eligible 7.x release. For MQTTMCP use the [matching framework stage](../docs/guides/mqttmcp.md#build-from-the-matching-sources) with its headers and libraries together. Rebuild applications, libraries and transport plugins when the selected framework changes. SNode.C 5.x packages lack the required interfaces.
+The native and [OpenWrt](openwrt/README.md) hooks enable the agent, all six programs, all supported transports and both mapping plugins. A package check compares the emitted requirements with the installed ELF files and WebSocket upgrade modules. Only the complete `mqttsuite` package selects the entire collection. The agent links the AISuite C++ SDK statically. Running a bridge on the same system is optional.
 
-The OpenWrt registration hook installs the recipe from `CI_DIR` into the shared SDK before feed resolution. Each recipe builds the tagged `SOURCE_DIR`, including its submodules. MQTTSuite uses the SNode.C development files in the SDK staging directory. The recipe's `EXTRA_DEPENDS` records the bound SNode.C version/revision in both IPK and APK metadata.
-
-Before CMake configures, each recipe checks the SDK feed’s nlohmann_json version using pkg-config and stages the upstream CMake files in its package build directory. The imported target uses the SDK’s headers.
+Local CPack uses the same component rules without requiring worker variables. Native DEB and RPM packaging requires CPack 3.19+ and binutils. Automatic library discovery remains enabled. The worker supplies the precise release and package revision in `DEPENDENCIES_JSON`. Rebuild consumers when the selected framework changes. For custom builds see [build from source](../docs/guides/build-from-source.md#banner).

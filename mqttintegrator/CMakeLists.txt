@@ -112,7 +112,6 @@ dep_option(
 )
 
 set(MQTTINTEGRATOR_COMPONENTS "")
-set(MQTTINTEGRATOR_LINK_LIBS "")
 # Common nets
 if(CONFIG_MQTTSUITE_INTEGRATOR_TCP_IPV4)
     list(APPEND MQTTINTEGRATOR_COMPONENTS net-in-stream-legacy)
@@ -137,17 +136,15 @@ if(CONFIG_MQTTSUITE_INTEGRATOR_WS OR CONFIG_MQTTSUITE_INTEGRATOR_WSS)
 endif()
 list(REMOVE_DUPLICATES MQTTINTEGRATOR_COMPONENTS)
 
-foreach(c IN LISTS MQTTINTEGRATOR_COMPONENTS)
-    list(APPEND MQTTINTEGRATOR_LINK_LIBS snodec::${c})
-endforeach()
-
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 add_subdirectory(lib)
-add_subdirectory(websocket)
+if(CONFIG_MQTTSUITE_INTEGRATOR_WS)
+    add_subdirectory(websocket)
+endif()
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
@@ -169,9 +166,10 @@ add_executable(mqttintegrator ${MQTTINTEGRATOR_CPP} ${MQTTINTEGRATOR_H})
 
 target_include_directories(mqttintegrator PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
 
+list(TRANSFORM MQTTINTEGRATOR_COMPONENTS PREPEND "snodec::")
 target_link_libraries(
     mqttintegrator
-    PUBLIC ${MQTTINTEGRATOR_LINK_LIBS} mqtt-integrator
+    PUBLIC ${MQTTINTEGRATOR_COMPONENTS} mqtt-integrator
            snodec::http-server-express-legacy-in
            snodec::http-server-express-tls-in
 )

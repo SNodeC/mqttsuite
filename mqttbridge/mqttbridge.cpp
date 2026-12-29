@@ -221,6 +221,7 @@ static SocketClient<mqtt::bridge::SocketContextFactory> startClient( //
     return socketClient;
 }
 
+#if CONFIG_MQTTSUITE_BRIDGE_WS
 template <typename HttpClient>
 static HttpClient startClient( //
     const std::string& instanceName,
@@ -241,9 +242,7 @@ static HttpClient startClient( //
                     mqttsuite::log::bridgeLog().debug() << connectionName << ": HTTP Upgrade (http -> websocket||"
                                                         << "mqtt" << ") start " << (success ? "success" : "failed");
                 },
-                []([[maybe_unused]] const std::shared_ptr<web::http::client::Request>& req,
-                   [[maybe_unused]] const std::shared_ptr<web::http::client::Response>& res,
-                   [[maybe_unused]] bool success) {
+                [](const std::shared_ptr<web::http::client::Request>&, const std::shared_ptr<web::http::client::Response>&, bool) {
                 },
                 [connectionName]([[maybe_unused]] const std::shared_ptr<web::http::client::Request>& req, const std::string& message) {
                     mqttsuite::log::bridgeLog().debug() << connectionName << ": Request parse error: " << message;
@@ -267,6 +266,7 @@ static HttpClient startClient( //
 
     return httpClient;
 }
+#endif
 
 static void startBridges() {
     mqtt::bridge::lib::SSEDistributor::instance().bridgesStarting();

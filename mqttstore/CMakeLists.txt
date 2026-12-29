@@ -73,7 +73,6 @@ dep_option(
 )
 
 set(MQTTSTORE_COMPONENTS "")
-set(MQTTSTORE_LINK_LIBS "")
 
 if(CONFIG_MQTTSUITE_STORE_TCP_IPV4)
     list(APPEND MQTTSTORE_COMPONENTS net-in-stream-legacy)
@@ -98,17 +97,15 @@ if(CONFIG_MQTTSUITE_STORE_WS OR CONFIG_MQTTSUITE_STORE_WSS)
 endif()
 list(REMOVE_DUPLICATES MQTTSTORE_COMPONENTS)
 
-foreach(c IN LISTS MQTTSTORE_COMPONENTS)
-    list(APPEND MQTTSTORE_LINK_LIBS snodec::${c})
-endforeach()
-
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 add_subdirectory(lib)
-add_subdirectory(websocket)
+if(CONFIG_MQTTSUITE_STORE_WS)
+    add_subdirectory(websocket)
+endif()
 
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
@@ -128,8 +125,9 @@ add_executable(mqttstore ${MQTTSTORE_CPP} ${MQTTSTORE_H})
 
 target_include_directories(mqttstore PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
 
+list(TRANSFORM MQTTSTORE_COMPONENTS PREPEND "snodec::")
 target_link_libraries(
-    mqttstore PUBLIC ${MQTTSTORE_LINK_LIBS} snodec::mqtt-client mqtt-store
+    mqttstore PUBLIC ${MQTTSTORE_COMPONENTS} snodec::mqtt-client mqtt-store
 )
 
 install(TARGETS mqttstore RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}

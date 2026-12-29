@@ -118,13 +118,13 @@ make defconfig
 make -j16 package/local/mqttsuite/compile V=s
 ```
 
-OpenWrt builds and stages SNode.C before compiling MQTTSuite, as declared by the recipe’s build dependency. No separate SNode.C build command is needed.
+OpenWrt builds and stages SNode.C before compiling MQTTSuite. The example uses standalone MQTTMCP. To include agent support, register the AISuite recipe before running `make defconfig` and enable `CONFIG_MQTTMCP_AGENT` as shown in the [OpenWrt build instructions](../../ci/openwrt/README.md). Distribution builds always include this feature.
 
 This example creates unsigned packages for local use. Adjust the parallel job count to the build host. In an existing SDK, retain your `.config` and change selections through `make menuconfig` instead of replacing it.
 
 Use **Network / MQTTSuite** in `make menuconfig`. `CONFIG_PACKAGE_<package>=m` builds an installable package; `y` also selects it for an image build; `n` omits it unless required by a selected consumer. `mqttsuite` selects all six applications and both mapping plugins. Required SNode.C layers are selected automatically. See the [package catalog](https://github.com/SNodeC/Packages/blob/main/docs/catalogs/mqttsuite.md#banner) for contents.
 
-The `mqttsuite-mcp` package includes IPv4 MQTT with TCP or TLS and MCP over stdio, HTTP or HTTPS. The other five applications have eight transport options each. WebSocket plugins compile and ship only with WS enabled. TLS requires its base socket family; WSS requires WS and an enabled TLS family. WS requires a socket family. IPv4 TCP is retained when both IPv6 and Unix sockets are disabled. Unix-socket TLS defaults to disabled. Mapping plugins are selected separately for packaging.
+The `mqttsuite-mcp` package includes IPv4 MQTT with TCP or TLS and MCP over stdio, HTTP or HTTPS. The other five applications have eight transport options each. Disabling WS omits the corresponding WebSocket plugin from both the build and the installation. TLS requires its base socket family; WSS requires WS and an enabled TLS family. WS requires a socket family. IPv4 TCP is retained when both IPv6 and Unix sockets are disabled. Unix-socket TLS defaults to disabled. Mapping plugins are selected separately for packaging.
 
 <details>
 <summary>MQTTSuite transport defaults</summary>
