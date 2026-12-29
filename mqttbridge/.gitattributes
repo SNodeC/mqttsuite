@@ -1,0 +1,3 @@
+# Vite emits five CSS spacer lines inside react-remove-scroll-bar 2.3.8 string literals.
+# Scope the exception to this exact generated chunk. Review it again when its hash changes.
+html/assets/index-DPDecdZw.js whitespace=-blank-at-eol
