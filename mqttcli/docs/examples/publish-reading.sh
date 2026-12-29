@@ -5,8 +5,8 @@ if [[ $# != 1 || ! -f $1 || ! -r $1 ]]; then
     exit 66
 fi
 
-reading=$(jq --stream -ces '
-    select(length == 6) | fromstream(.[]) |
+reading=$(jq --stream -cne '
+    [inputs] | select(length == 6) | fromstream(.[]) |
     select(type == "object") |
     select(keys == [
         "humidity",

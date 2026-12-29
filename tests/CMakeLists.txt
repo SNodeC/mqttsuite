@@ -53,6 +53,28 @@ if(TARGET mqttbroker
     set_tests_properties(broker_cli PROPERTIES TIMEOUT 90)
 endif()
 
+# Release SNode.C uses its installation path. Only the broker and CLI test
+# processes need the MQTT plugins from this build tree.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux"
+   AND TEST smoke_broker_pubsub
+   AND CONFIG_MQTTSUITE_BROKER_WS
+)
+    find_package(snodec 7.0.0 REQUIRED COMPONENTS core)
+    add_library(test-websocket MODULE WebSocketPluginPath.cpp)
+    target_link_libraries(test-websocket PRIVATE snodec::core ${CMAKE_DL_LIBS})
+
+    foreach(test smoke_broker_pubsub broker_cli)
+        if(TEST ${test})
+            set_tests_properties(
+                ${test}
+                PROPERTIES
+                    ENVIRONMENT
+                    "MQTTSUITE_TEST_PRELOAD=$<TARGET_FILE:test-websocket>"
+            )
+        endif()
+    endforeach()
+endif()
+
 if(TARGET mqttbroker
    AND TARGET mqttcli
    AND TARGET mqttintegrator

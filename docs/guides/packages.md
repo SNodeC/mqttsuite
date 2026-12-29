@@ -38,7 +38,9 @@ The two OpenWrt target sets include `aarch64_cortex-a53`, `aarch64_generic`, `ar
 | `mqttsuite-mapping-storage` | Mapping storage extension |
 | `mqttsuite` | Full collection including the mapping extensions |
 
-**Agent support.** The current native and OpenWrt recipes leave [MQTTMCP_AGENT](../../mqttmcp/CMakeLists.txt) at its default OFF. Installing AISuite separately cannot change that build decision. For autonomous operation select the [agent build](build-from-source.md#optional-aisuite-and-graphical-client). The native packaging hook [binds the resolved framework version](../../ci/package/config.cmake). Let the package manager select compatible dependencies. Never force a different library ABI.
+**Agent support.** Distribution builds of MQTTSuite 2.0.0 and later enable [MQTTMCP_AGENT](../../mqttmcp/CMakeLists.txt). The agent stays inactive until configured. Only MQTTMCP links the static AISuite SDK. Install the AISuite bridge separately if you plan to run it locally. For a build without the agent, leave the [source option](build-from-source.md#optional-aisuite-and-graphical-client) off.
+
+Each application requires the framework modules it uses, including its WebSocket upgrades. The mapping extensions have no SNode.C dependency. The [native hook](../../ci/package/dependencies.cmake) and [OpenWrt recipe](../../ci/openwrt/README.md) bind modules to the selected framework version and package revision. Upgrade them together through the package manager. An explicitly installed `snodec` collection remains installed.
 
 ## Verify the key on native Linux
 

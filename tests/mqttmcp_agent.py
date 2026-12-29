@@ -477,10 +477,11 @@ class Distribution(unittest.TestCase):
                                     assert counters()["matched"] == counters()["offered"] == 0
 
                                 if restart:
+                                    # Drain the resumed MQTT stream before requesting status, as on first connection.
+                                    assert exact(peer, len(expected) - 4) == expected[4:]
                                     wait_until(lambda: agent.tool("mqtt_status")["connected"])
                                     assert not state()["desired"] and "source" not in state()
                                     assert all(c["filter"] != "dynamic" for c in json.loads(saved.read_text()))
-                                    assert exact(peer, len(expected) - 4) == expected[4:]
                                     ignored()
                                 else:
                                     assert exact(peer, len(expected)) == expected

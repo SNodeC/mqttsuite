@@ -84,6 +84,15 @@ def isolated(directory):
     return env
 
 
+def websocket_env(directory, executable):
+    env = isolated(directory)
+    env["WEBSOCKET_SUBPROTOCOL_INSTALL_LIBDIR"] = str(Path(executable).parent / "websocket")
+    if "MQTTSUITE_TEST_PRELOAD" in env:
+        env["LD_PRELOAD"] = env["MQTTSUITE_TEST_PRELOAD"]
+
+    return env
+
+
 def owns(process, ports):
     descriptors = Path(f"/proc/{process.pid}/fd")
     if descriptors.exists():
@@ -114,8 +123,7 @@ def broker(directory, *, mapping=None, log_options=("--log-level", "0"), output=
         # Isolate configuration, session persistence and all other listeners.
         configuration = Path(directory) / "broker.conf"
         configuration.write_text("")
-        env = isolated(directory)
-        env["WEBSOCKET_SUBPROTOCOL_INSTALL_LIBDIR"] = str(Path(executable).parent / "websocket")
+        env = websocket_env(directory, executable)
         command = [executable, "--config-file", str(configuration), *log_options]
         help_output = subprocess.run([executable, "--help"], env=env, capture_output=True, text=True, timeout=5)
         assert help_output.returncode == 2, "broker help contract changed"

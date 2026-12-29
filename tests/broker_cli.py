@@ -14,7 +14,7 @@ import tempfile
 import time
 import traceback
 
-from broker_smoke import TOPIC, broker, connect, dashboard, event, isolated, receive, retained, send, subscribe, text
+from broker_smoke import TOPIC, broker, connect, dashboard, event, isolated, receive, retained, send, subscribe, text, websocket_env
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -150,15 +150,8 @@ def command(port, *options, transport="in-mqtt", log_format="text", config=""):
             "socket", "--retry=false", "--reconnect=false", *options]
 
 
-def client_env(root):
-    env = isolated(root)
-    env["WEBSOCKET_SUBPROTOCOL_INSTALL_LIBDIR"] = str(CLI.parent / "websocket")
-
-    return env
-
-
 def run(root, *args, success=True, **kwargs):
-    result = subprocess.run(command(*args, **kwargs), env=client_env(root), cwd=root,
+    result = subprocess.run(command(*args, **kwargs), env=websocket_env(root, CLI), cwd=root,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=5)
     assert result.returncode == (0 if success else 1), (kwargs.get("transport"), result.returncode)
 
@@ -176,7 +169,7 @@ def submissions(root):
         run(root, port, "sub", "--topic", "a/#/b", *publication, success=False)
         run(root, port, "sub", "--topic", "#", "pub", "--topic", "+", "--message", "discard", success=False)
         run(root, port, "session", "--will-message", "missing-topic", *publication, success=False)
-        profile = subprocess.run([CLI, "--config-file", "", "--help"], cwd=root, env=client_env(root),
+        profile = subprocess.run([CLI, "--config-file", "", "--help"], cwd=root, env=websocket_env(root, CLI),
                                  capture_output=True, timeout=3)
         if b"in-mqtts" in profile.stdout:
             run(root, http, *publication, transport="in-mqtts", success=False)
@@ -188,7 +181,7 @@ def submissions(root):
 
 
 def reconstruct(root, cmd, mode):
-    inspection = subprocess.run([*cmd[:3], "--command-line=" + mode, *cmd[3:]], cwd=root, env=client_env(root),
+    inspection = subprocess.run([*cmd[:3], "--command-line=" + mode, *cmd[3:]], cwd=root, env=websocket_env(root, CLI),
                                 capture_output=True, text=True, timeout=4)
     assert inspection.returncode == 2 and not inspection.stderr
     formatted = inspection.stdout[inspection.stdout.index(str(CLI)):].replace("\\\n", " ")
@@ -202,7 +195,7 @@ def session_policy(root):
         subscribe(reader)
         publication = ["pub", "--topic", "snodec/ci/smoke", "--message", "active"]
         for options in (["--retain-session"], ["--retain-session=true", "--client-id", ""]):
-            failure = subprocess.run(command(port, "session", *options, *publication), cwd=root, env=client_env(root),
+            failure = subprocess.run(command(port, "session", *options, *publication), cwd=root, env=websocket_env(root, CLI),
                                      capture_output=True, timeout=3)
             assert failure.returncode and b"--retain-session requires --client-id" in failure.stderr + failure.stdout
 
@@ -210,7 +203,7 @@ def session_policy(root):
             cmd = command(port, "session", "--qos", "1", *identity, *publication)
             parsed = reconstruct(root, cmd, "active")
             assert ("--retain-session=true" if identity else "--retain-session=false") in parsed
-            result = subprocess.run([*cmd[:3], *parsed[1:]], cwd=root, env=client_env(root), capture_output=True, timeout=4)
+            result = subprocess.run([*cmd[:3], *parsed[1:]], cwd=root, env=websocket_env(root, CLI), capture_output=True, timeout=4)
             assert result.returncode == 0 and b"PUBACK received" in result.stderr + result.stdout
             assert receive(reader) == (0x30, TOPIC + b"active")
     print("Both active session profiles replayed, persistent sessions rejected absent or empty identities")
@@ -227,7 +220,7 @@ def acknowledgments(root):
                           "pub", "--topic", "test##1", "--message", "hello")
             parsed = reconstruct(root, cmd, "standard")
             assert "other##0" in parsed and "test##1" in parsed
-            process = subprocess.Popen([*cmd[:3], *parsed[1:]], cwd=root, env=client_env(root),
+            process = subprocess.Popen([*cmd[:3], *parsed[1:]], cwd=root, env=websocket_env(root, CLI),
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             try:
                 connection, _ = endpoint.accept()
