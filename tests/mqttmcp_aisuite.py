@@ -7,9 +7,9 @@ import signal
 import socket
 import subprocess
 import sys
-import tempfile
 
 from broker_smoke import broker, connect, receive, send, text
+from socket_directory import socket_directory
 from mqttmcp_test import wait_until
 
 
@@ -195,7 +195,7 @@ tool_timeout_sec = 15
 
 if __name__ == "__main__":
     signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
-    with tempfile.TemporaryDirectory() as work, HTTPServer(("127.0.0.1", 0), Responses) as server:
+    with socket_directory() as work, HTTPServer(("127.0.0.1", 0), Responses) as server:
         server.timeout = 10
         with broker(Path(work)) as (publisher, broker_port, _):
             run(Path(work), publisher, broker_port, server)

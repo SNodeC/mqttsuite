@@ -2,14 +2,13 @@
 
 import json
 import shlex
-import shutil
 import subprocess
-import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from socket_directory import socket_directory
 
 MQTTMCP = Path(__file__).resolve().parents[1] / "mqttmcp"
 GUIDE = MQTTMCP / "docs/bootstrap"
@@ -17,18 +16,18 @@ SCENARIOS = MQTTMCP / "bootstrap/scenarios"
 
 
 class StartupScripts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        directory = socket_directory()
+        cls.addClassCleanup(directory.cleanup)
+        cls.root = Path(directory.name)
+        subprocess.run(["unzip", "-q", GUIDE / "MQTTMCP-bootstrap.zip", "-d", cls.root], check=True)
+
     def test_published_scenarios(self):
         self.validator = Draft202012Validator(json.loads((SCENARIOS.parent / "deployment.schema.json").read_text()))
         setups = list(SCENARIOS.glob("**/setup.sh"))
         self.assertEqual(len(setups), 31)
-        # Run the delivered scripts from a short private path. A long checkout
-        # prefix can exceed the Linux socket limit even before setup starts.
-        archive = GUIDE / "MQTTMCP-bootstrap.zip"
-        root = Path(subprocess.check_output(["mktemp", "-d", "--tmpdir", "XXXXX"], text=True).strip())
-        self.addCleanup(shutil.rmtree, root)
-        subprocess.run(["unzip", "-q", archive, "-d", root], check=True)
-
-        with zipfile.ZipFile(archive) as bundle:
+        with zipfile.ZipFile(GUIDE / "MQTTMCP-bootstrap.zip") as bundle:
             for setup in setups:
                 directory = setup.parent.relative_to(SCENARIOS)
                 with self.subTest(directory=directory):
@@ -41,7 +40,7 @@ class StartupScripts(unittest.TestCase):
                     description = setup.with_name("deployment.json")
                     plan = json.loads(description.read_text())
                     self.validator.validate(plan)
-                    scripts = root / "scenarios" / directory
+                    scripts = self.root / "scenarios" / directory
                     commands = [subprocess.check_output([scripts / file.name, "--dry-run"], text=True)
                                 for file in [setup, *terminals]]
                     words = [shlex.split(line) for output in commands for line in output.splitlines()]
@@ -66,8 +65,8 @@ class StartupScripts(unittest.TestCase):
                 self.assertEqual(bundle.read(name), (SCENARIOS.parent / name).read_bytes())
 
     def test_greenhouse_quickstart(self):
-        plan = SCENARIOS.parent / "greenhouse/deployment.json"
-        preview = subprocess.check_output([SCENARIOS.parent / "bootstrap.sh", "mqttmcp", plan, "--dry-run"], text=True)
+        plan = self.root / "greenhouse/deployment.json"
+        preview = subprocess.check_output([self.root / "bootstrap.sh", "mqttmcp", plan, "--dry-run"], text=True)
         topics = [arg.split("=", 1)[1] for arg in shlex.split(preview) if arg.startswith("--allow-publish=")]
         self.assertCountEqual(topics, [
             "greenhouse/assessment",
@@ -81,7 +80,7 @@ class StartupScripts(unittest.TestCase):
             for name in ("deployment.json", "agent.json", "mqttbroker.conf", "mqttmcp.conf", "base.md",
                          "developer.md", "AGENTS.md", "SKILL.md", "first-turn.md"):
                 with self.subTest(file=name):
-                    self.assertEqual(bundle.read("greenhouse/" + name), plan.with_name(name).read_bytes())
+                    self.assertEqual(bundle.read("greenhouse/" + name), (SCENARIOS.parent / "greenhouse" / name).read_bytes())
 
     def test_interactive_application_examples(self):
         html = (GUIDE / "MQTTMCP-bootstrap.html").read_text()
@@ -191,7 +190,7 @@ assert.ok(problems(config).length);
 assert.deepEqual(makeRecipe(config).texts,{});
 """
         output = subprocess.check_output(["node"], input=program + checks, text=True)
-        with tempfile.TemporaryDirectory() as directory:
+        with socket_directory() as directory:
             deployment = Path(directory) / "deployment.json"
             deployment.write_text(output)
 

@@ -6,12 +6,12 @@ import signal
 import socket
 import subprocess
 import sys
-import tempfile
 import unittest
 from contextlib import ExitStack
 from http.server import HTTPServer
 
 from mqttmcp_controllers import Client, MODERN, Model, broker, configure, send, text, wait_until
+from socket_directory import socket_directory
 
 
 BOOTSTRAP = Path(__file__).resolve().parents[1] / "mqttmcp/bootstrap/bootstrap.sh"
@@ -36,7 +36,7 @@ class Procedures(unittest.TestCase):
 
     def exercise(self, private, external):
         with ExitStack() as stack:
-            root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+            root = Path(stack.enter_context(socket_directory()))
             directory = root / "operator"
             directory.mkdir(mode=0o700)
             server = stack.enter_context(HTTPServer(("127.0.0.1", 0), Model))

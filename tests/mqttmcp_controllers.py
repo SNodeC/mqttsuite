@@ -14,6 +14,7 @@ import tempfile
 from http.server import HTTPServer
 
 from broker_smoke import broker, receive, send, text
+from socket_directory import socket_directory
 from mqttmcp_aisuite import Responses
 from mqttmcp_test import Client, MODERN, application, certificate, wait_until
 
@@ -102,7 +103,7 @@ class Integration(unittest.TestCase):
     def stdio_agent(self, private, shared=False):
         # The fixture owns the MCP pipes. No second registration in the provider profile.
         with ExitStack() as stack:
-            root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+            root = Path(stack.enter_context(socket_directory()))
             directory = root / "operator"
             directory.mkdir(mode=0o700)
             server = stack.enter_context(HTTPServer(("127.0.0.1", 0), Model))
@@ -195,7 +196,7 @@ class Integration(unittest.TestCase):
 
     def exercise(self, native, private, transport="unix"):
         with ExitStack() as stack:
-            root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+            root = Path(stack.enter_context(socket_directory()))
             directory = root / "operator"
             directory.mkdir(mode=0o700)
             server = stack.enter_context(HTTPServer(("127.0.0.1", 0), Model))

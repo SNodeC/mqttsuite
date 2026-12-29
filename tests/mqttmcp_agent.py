@@ -12,6 +12,7 @@ import tempfile
 import unittest
 
 from broker_smoke import broker, exact, receive, send, text
+from socket_directory import socket_directory
 from mqttmcp_test import Client, LEGACY, MODERN, application, event, wait_until
 
 
@@ -88,7 +89,7 @@ def bridge(listener, shared=False):
 
 class Distribution(unittest.TestCase):
     def setUp(self):
-        work = tempfile.TemporaryDirectory()
+        work = socket_directory()
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
 
