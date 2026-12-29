@@ -1,6 +1,7 @@
 """Private, process-level checks for the broker, dashboard and both MQTTCLI factories."""
 import contextlib
 import http.client
+import itertools
 import json
 import os
 from pathlib import Path
@@ -305,13 +306,28 @@ def scheduled(root):
     print("Missing/malformed mappings rejected, delayed output survived native and WebSocket exit, Will excluded")
 
 
+def assert_private(output, markers):
+    # A 28-character marker can wrap across the 16-byte rows of a packet dump.
+    width = 12
+    assert output
+    for marker in markers:
+        assert len(marker) >= width
+        for start in range(len(marker) - width + 1):
+            assert marker[start:start + width].encode() not in output
+
+
 def diagnostics(root):
-    logs_to_check = []
-    for log_format in ("text", "json"):
+    for log_format, protected_debug in itertools.product(("text", "json"), (False, True)):
+        options = ["--log-format", log_format]
+        if protected_debug:
+            options += ["--log-level", "5", "--log-component-level=iot.mqtt.broker=3,iot.mqtt.session=3",
+                        "--log-component-level=iot.mqtt.websocket=3"]
+
         for active in (False, True):
             (root / "session.json").unlink(missing_ok=True)
             logs = bytearray()
-            with broker(root, log_format=log_format, output=logs) as (sensor, port, http):
+            broker_markers = []
+            with broker(root, log_options=options, output=logs) as (sensor, port, http):
                 context = dashboard(http) if active else contextlib.nullcontext()
                 with context as stream:
                     subscribe(sensor)
@@ -327,7 +343,7 @@ def diagnostics(root):
                                      "pub", "--topic", "snodec/ci/smoke##1", "--retain=true",
                                      "--message", markers[3], transport=transport, config=config, log_format=log_format)
                         assert b"PUBACK received" in output
-                        assert not any(token.encode() in output for token in markers)
+                        assert_private(output, markers)
                         assert receive(sensor) == (0x30, TOPIC + markers[3].encode())
                         if active:
                             client = event(stream, "client-connected")
@@ -336,12 +352,13 @@ def diagnostics(root):
                             retained(stream, markers[3].encode(), 1)
                             event(stream, "client-disconnected")
                         config.unlink()
-                        logs_to_check.append(markers)
+                        # At default Info the framework can dump the publication, never the CONNECT fields.
+                        broker_markers.extend(markers if protected_debug else markers[:3])
                     send(sensor, 0xe0, b"")
-            assert logs and not any(token.encode() in logs for markers in logs_to_check for token in markers)
+            assert_private(logs, broker_markers)
             if log_format == "json":
                 assert any(line.startswith(b"{") and json.loads(line) for line in logs.splitlines())
-    print("Synthetic identities, Will and retained payload absent in Debug text and JSON for both transports and event states")
+    print("Broker CONNECT fields private at default Info, all markers private with documented Debug limits")
 
 
 def validation(root):
