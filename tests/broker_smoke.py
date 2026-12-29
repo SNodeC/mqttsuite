@@ -103,7 +103,7 @@ def owns(process, ports):
 
 
 @contextlib.contextmanager
-def broker(directory, *, mapping=None, log_format=None, output=None):
+def broker(directory, *, mapping=None, log_options=("--log-level", "0"), output=None):
     executable = str(Path(sys.argv[1]).resolve())
     with socket.socket() as reservation, socket.socket() as web:
         reservation.bind(("127.0.0.1", 0))
@@ -116,9 +116,7 @@ def broker(directory, *, mapping=None, log_format=None, output=None):
         configuration.write_text("")
         env = isolated(directory)
         env["WEBSOCKET_SUBPROTOCOL_INSTALL_LIBDIR"] = str(Path(executable).parent / "websocket")
-        command = [executable, "--config-file", str(configuration), "--log-level", "5" if log_format else "0"]
-        if log_format:
-            command += ["--log-format", log_format, "--log-component-level=iot.mqtt.session=3"]
+        command = [executable, "--config-file", str(configuration), *log_options]
         help_output = subprocess.run([executable, "--help"], env=env, capture_output=True, text=True, timeout=5)
         assert help_output.returncode == 2, "broker help contract changed"
         instances = re.findall(r"^  ([a-z0-9-]+)\n       Configuration for server instance",

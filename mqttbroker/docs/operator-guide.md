@@ -131,4 +131,15 @@ Run the [supervised service](../../docs/guides/deployment.md#service-supervision
 
 If an archive goes offline, measure the duration and message rate. Ten level 1 messages per second for an hour can leave 36,000 messages in one session. Watch process memory, storage for the shutdown file and the time it takes the reader to catch up. The offline queue has no configured count or byte cap here. Socket write limits govern a different stage. If recovery falls behind, slow producers and reconnect the intended consumer before admitting more traffic. Clearing its session discards the backlog.
 
-Inspect mapping and bridge routes when CPU or traffic rises suddenly. Stop the offending input first. Broker diagnostics can include payload bytes at Info. On a synthetic profile verify `--log-component-level=iot.mqtt.session=3` to suppress the framework’s per-destination message dump. Trace can expose even MQTT CONNECT data. Keep it off for real identities. The dashboard password mask only affects its event representation.
+Inspect mapping and bridge routes when CPU or traffic rises suddenly. Stop the offending input first. Keep diagnostic captures private. At the default Info level, SNode.C can log payload bytes while matching subscriptions and again for each receiving session.
+
+At Debug the MQTT WebSocket adapter can also dump incoming frames, including a client's CONNECT credentials. To limit all three components to warnings and more serious events, stop the test broker and repeat chapter 2 with this command in terminal 1.
+
+```bash
+mqttbroker \
+    --config-file mqttbroker/docs/examples/dashboard.conf \
+    --log-component-level=iot.mqtt.broker=3,iot.mqtt.session=3 \
+    --log-component-level=iot.mqtt.websocket=3
+```
+
+Check that terminal 3 receives the temperature and terminal 1 shows no byte dump of the reading. Look for fragments when checking longer messages. Keep Trace off for real identities. Even with all three limits, raw CONNECT packets can reveal credentials. The dashboard password mask applies only to its events.

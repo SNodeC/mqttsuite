@@ -82,7 +82,7 @@ Create a private working directory under `../mqtt-work` with `umask 077`. The de
 
 Follow the [TLS exercise](../../docs/guides/deployment.md#configure-tls). Select ports explicitly. For IPv4 and IPv6 MQTTCLI starts direct TLS at 1883 and MQTTBroker at 8883. The `--sni` option requests a server name without enforcing a certificate name match. A separate name check covers only its own connection. If the deployment requires hostname validation, enforce it on the actual data path. Rehearse a trusted client and a client signed by the wrong issuer before requiring mutual TLS.
 
-Use `--command-line=active` only with a sanitized profile. Configuration displays can include secrets. MQTTCLI intentionally shows subscribed payloads. The broker’s framework can dump message bytes even at Info, and Trace can expose credentials in a CONNECT packet. Keep traces off for real identities. Limit the collection interval and restrict access to logs, terminal recordings and backups. Compare timestamps only after checking clock alignment.
+Use `--command-line=active` only with a sanitized profile. Configuration displays can include secrets. MQTTCLI intentionally shows subscribed payloads. The broker can dump message bytes at Info. At Debug, incoming WebSocket frames can expose credentials on the broker and payloads on a client. Apply the [component limits](../../docs/guides/deployment.md#read-the-logs) and keep Trace off for real identities. Restrict access to logs, terminal recordings and backups. Compare timestamps only after checking clock alignment.
 
 If output seems corrupted, compare original bytes in a storage consumer. The terminal formatter parses JSON, wraps text and adds log metadata. Parsing the log as the original JSON document is unreliable.
 

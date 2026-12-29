@@ -153,7 +153,9 @@ Text output suits an interactive terminal. JSON output lets a supervisor separat
 | `--log-component-level=mqttsuite.cli=5` | Select a named component visible in the structured log |
 | `--log-file` | Choose a writable filename for file logging. Check the process mode and `--enforce-log-file` when the file is absent |
 
-Use synthetic traffic for debug and trace. The framework can log payloads at information level and raw protocol bytes at trace level. A CONNECT packet can carry credentials. Limit `iot.mqtt.session` with `--log-component-level=iot.mqtt.session=3` when you need to suppress its information output. Inspect the other components separately. Limit diagnostic capture to the affected component and time window. Treat payloads, broker addresses and paths as sensitive. Rotate files under the service account and verify that new events continue to reach the intended destination.
+MQTTBroker can log message bytes at the default information level. SNode.C records them when matching subscriptions and again when delivering to a session. Add `--log-component-level=iot.mqtt.broker=3,iot.mqtt.session=3` at application scope to limit both components to warnings and more serious events. Test with a synthetic reading and an independent subscriber. Check that the reading arrives and inspect the broker log for fragments of its payload. Byte dumps split long messages across lines.
+
+Use synthetic traffic for debug and trace. At debug level the MQTT WebSocket adapter can dump incoming frames, including a client's CONNECT credentials at the broker and message bytes at a subscriber. Add `--log-component-level=iot.mqtt.websocket=3` on each receiving process to limit that component as well. Trace can expose raw protocol bytes even with all three limits in place. Limit diagnostic capture to the affected component and time window. Treat payloads, broker addresses and paths as sensitive. Rotate files under the service account and verify that new events continue to reach the intended destination.
 
 ## Transport and access boundaries
 
@@ -562,14 +564,16 @@ StateDirectory=mqttlab
 RuntimeDirectory=mqttlab
 WorkingDirectory=%S/mqttlab
 Environment=TMPDIR=%t/mqttlab
-ExecStart=mqttbroker --config-file %E/mqttsuite/broker.conf
+ExecStart=mqttbroker --config-file %E/mqttsuite/broker.conf \
+    --log-component-level=iot.mqtt.broker=3,iot.mqtt.session=3 \
+    --log-component-level=iot.mqtt.websocket=3
 Restart=on-failure
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-After installing the unit use `systemctl daemon-reload`, `systemctl start mqttlab` and `journalctl -u mqttlab -b` with appropriate privileges. Expect the IPv4 listener on 18883. Check with `ss -ltn` and a test publication before enabling at boot. Increase `--log-level` from 4 (info) to 5 (debug) briefly to locate a failing instance. Trace (6) may include payloads. Keep MCP stdout free of logs.
+After installing the unit use `systemctl daemon-reload`, `systemctl start mqttlab` and `journalctl -u mqttlab -b` with appropriate privileges. Expect the IPv4 listener on 18883. Check with `ss -ltn` and a test publication before enabling at boot. The [component limits](#read-the-logs) suppress broker and session payload dumps and cover the WebSocket adapter if you enable it. Keep them in place when briefly increasing `--log-level` from 4 (info) to 5 (debug) to locate a failing instance. Keep MCP stdout free of logs.
 
 Keep sockets and temporary admin data in the runtime directory. Keep durable files in the state directory. To recover, stop producers, drain consumers, stop the broker gracefully and save the closed session file before any restart. Copy definitions, private profiles and secrets with permissions intact. Back up the database separately. Restore to a private host first, check ownership and certificates, start the broker before consumers and replay one synthetic reading. Compare every destination before reconnecting live producers. Never reissue a possibly executed actuator request as a recovery probe.
 
