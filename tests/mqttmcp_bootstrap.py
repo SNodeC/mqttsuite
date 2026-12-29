@@ -4,10 +4,10 @@ import os
 from pathlib import Path
 import shlex
 import subprocess
-import tempfile
 import unittest
 
 from jsonschema import Draft202012Validator
+from socket_directory import socket_directory
 
 
 BOOTSTRAP = Path(__file__).resolve().parents[1] / "mqttmcp/bootstrap"
@@ -16,7 +16,7 @@ SCHEMA = BOOTSTRAP / "deployment.schema.json"
 
 class Bootstrap(unittest.TestCase):
     def setUp(self):
-        temp = tempfile.TemporaryDirectory()
+        temp = socket_directory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.path = self.root / "profile with spaces.json"
@@ -88,10 +88,15 @@ class Bootstrap(unittest.TestCase):
     def test_expanded_socket_limit_before_setup(self):
         for role in ("bridge", "app-server"):
             plan = json.loads((BOOTSTRAP / "greenhouse/deployment.json").read_text())
-            prefix = "dépôt/"
-            name = prefix + "x" * (107 - len(os.fsencode(self.root / prefix / "x")) + 1)
+            # A regression in rejection must never launch an installed provider.
+            for component in ("mqttmcp", "bridge", "app-server", "codex-ui"):
+                plan[component]["command"] = "/bin/false"
+            prefix = "dépôt partagé/"
+            name = prefix + "x" * (107 - len(os.fsencode(self.root / prefix)) - 1)
+            self.assertEqual(len(os.fsencode(self.root / name)), 107)
             plan[role].update(transport="unix", path=name)
-            self.normalize(plan)
+            resolved = self.normalize(plan)
+            self.assertEqual(resolved[role]["path"], str(self.root / name))
             self.preview("setup")
 
             plan[role]["path"] += "x"

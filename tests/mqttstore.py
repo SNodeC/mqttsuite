@@ -12,10 +12,10 @@ import socket
 import struct
 import subprocess
 import sys
-import tempfile
 import time
 
 from broker_smoke import owns, receive, send, text
+from socket_directory import socket_directory
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -353,7 +353,7 @@ def main():
     if len(sys.argv) != 2 or not Path(sys.argv[1]).is_absolute() or not __debug__ or os.getuid() == 0:
         raise SystemExit("Run as a regular user with assertions enabled and an absolute MQTTStore executable path")
     os.umask(0o077)
-    with tempfile.TemporaryDirectory() as work:
+    with socket_directory() as work:
         root = Path(work)
         for key in ("HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "TMPDIR"):
             os.environ[key] = work
