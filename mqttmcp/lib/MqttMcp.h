@@ -46,7 +46,9 @@ namespace iot::mqtt::packets {
 }
 
 namespace mqtt::mqttmcp::lib {
+#ifdef MQTTMCP_AGENT
     class AgentObserver;
+#endif
     class Mqtt;
     class ConfigMcp;
 
@@ -63,12 +65,12 @@ namespace mqtt::mqttmcp::lib {
         void published(const iot::mqtt::packets::Publish& publish);
 
 #ifdef MQTTMCP_AGENT
+        friend class AgentObserver;
         AgentObserver* observer = nullptr;
 #endif
         void acknowledged(const Mqtt& client, std::uint16_t packetIdentifier, std::uint8_t code = 0);
 
     private:
-        friend class AgentObserver;
         SubscriptionRegistry subscriptions;
 
         using Reply = std::shared_ptr<mcp::server::ToolReply>;

@@ -21,11 +21,14 @@
 #ifdef AISUITE_CODEX_FRONTEND_WEBSOCKET
 #include <ai/openai/codex/frontend/client/WebSocketClient.h>
 #endif
+#include <algorithm>
+#include <core/timer/Timer.h>
 #include <net/in6/stream/legacy/SocketClient.h>
 #include <net/in6/stream/tls/SocketClient.h>
 #include <net/stdio/stream/Client.h>
 #include <net/stdio/stream/config/ConfigClient.h>
 #include <net/un/stream/legacy/SocketClient.h>
+#include <utility>
 #endif
 #include "SocketContextFactory.h"
 #include "lib/ConfigSections.h"
@@ -59,14 +62,13 @@
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
-#include <functional>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <stdexcept>
 #include <string> // IWYU pragma: keep  // std::getline and std::string
 #include <sys/stat.h>
 #include <system_error>
 #include <unistd.h>
-#include <utility>
 
 #endif
 

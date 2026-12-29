@@ -46,9 +46,9 @@
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
-#include <algorithm>
 #include <functional>
 #include <nlohmann/json_fwd.hpp> // IWYU pragma: export
+#include <string>
 #include <vector>
 
 #endif // DOXYGEN_SHOULD_SKIP_THIS

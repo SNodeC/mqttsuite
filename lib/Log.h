@@ -20,6 +20,7 @@
 #define MQTTSUITE_LOG_H
 
 #include <Log.h> // IWYU pragma: export
+#include <string>
 
 namespace mqttsuite::log {
 

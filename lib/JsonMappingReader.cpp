@@ -43,7 +43,6 @@
 
 // JSON and chrono provide these implementation dependencies through their public headers.
 // IWYU pragma: no_include <cmath>
-// IWYU pragma: no_include <compare>
 // IWYU pragma: no_include <map>
 
 #include "JsonMappingReader.h"
@@ -59,6 +58,7 @@
 #include <array>
 #include <cctype>
 #include <chrono>
+#include <compare>
 #include <ctime>
 #include <exception>
 #include <filesystem>

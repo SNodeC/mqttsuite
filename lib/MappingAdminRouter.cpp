@@ -54,7 +54,6 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
-#include <functional>
 #include <optional>
 #include <stdexcept>
 #include <utility>

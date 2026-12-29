@@ -16,6 +16,7 @@
 #endif
 #include "ConfigSections.h"
 #include "Mqtt.h"
+#include "SubscriptionRegistry.h"
 #include "lib/Log.h"
 
 #include <core/SNodeC.h>

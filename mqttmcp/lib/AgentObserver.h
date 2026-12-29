@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
 
-#include "SubscriptionRegistry.h"
-
 #include <ai/agent/Observation.h>
 #include <core/timer/Timer.h>
+#include <cstdint>
 #include <functional>
+#include <nlohmann/json_fwd.hpp>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace ai::openai::codex::frontend {
@@ -16,6 +18,9 @@ namespace mqtt::mqttmcp::lib {
     class MqttMcp;
     class ConfigMcp;
     class ConfigSession;
+    struct Commission;
+    struct Publication;
+
     class AgentObserver {
     public:
         AgentObserver(ai::openai::codex::frontend::AutonomousController& controller, MqttMcp& server);

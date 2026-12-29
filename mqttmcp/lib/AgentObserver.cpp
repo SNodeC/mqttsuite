@@ -3,17 +3,29 @@
 
 #include "ConfigSections.h"
 #include "MqttMcp.h"
+#include "SubscriptionRegistry.h"
 #include "lib/Log.h"
 
 #include <ai/openai/codex/frontend/AutonomousController.h>
+#include <ai/openai/codex/frontend/CodexBridge.h>
+#include <ai/openai/codex/frontend/Observations.h>
+#include <algorithm>
 #include <climits>
+#include <compare>
+#include <cstdio>
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
 #include <iot/mqtt/Topic.h>
+#include <map>
+#include <nlohmann/json.hpp>
+#include <optional>
+#include <ranges>
+#include <stdexcept>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <utility>
 
 namespace mqtt::mqttmcp::lib {
     using Json = nlohmann::json;
@@ -30,8 +42,8 @@ namespace mqtt::mqttmcp::lib {
             }
             std::ifstream input(path);
             std::string data(size, '\0');
-            if (!input.read(data.data(), data.size()) || input.peek() != EOF || data.find_first_not_of(" \t\r\n") == std::string::npos ||
-                data.find('\0') != std::string::npos) {
+            if (!input.read(data.data(), static_cast<std::streamsize>(data.size())) || input.peek() != EOF ||
+                data.find_first_not_of(" \t\r\n") == std::string::npos || data.find('\0') != std::string::npos) {
                 throw std::invalid_argument("Invalid agent file");
             }
 
