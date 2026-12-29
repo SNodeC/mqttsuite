@@ -1,4 +1,4 @@
-\usepackage{fancyhdr,caption,float,titlesec,fvextra,tcolorbox}
+\usepackage{needspace,fancyhdr,caption,float,titlesec,fvextra,tcolorbox}
 \definecolor{navy}{HTML}{152B42}
 \definecolor{soft}{HTML}{455C73}
 \definecolor{teal}{HTML}{006B70}
@@ -9,7 +9,7 @@
 \fancyhf{}
 \fancyhead[L]{\small\bfseries\color{teal}@application@\enspace\textcolor{soft}{/}\enspace\textcolor{navy}{\GuideTitle}}
 \fancyhead[R]{\small\color{soft}@series@}
-\fancyfoot[L]{\small\color{soft}\ifnum\value{page}=1 SNode.C\enspace / \enspace MQTTSuite\else © 2026 Volker Christian\enspace · \enspace\href{mailto:me@vchrist.at}{me@vchrist.at}\fi}
+\fancyfoot[L]{\small\color{soft}\ifnum\value{page}=1 \href{https://github.com/SNodeC/mqttsuite/tree/docs/mqttmcp-bootstrap}{SNode.C / MQTTSuite · docs/mqttmcp-bootstrap · sources and examples}\else © 2026 Volker Christian\enspace · \enspace\href{mailto:me@vchrist.at}{me@vchrist.at}\fi}
 \fancyfoot[R]{\small\bfseries\color{teal}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{soft!35}\leaders\hrule height \headrulewidth\hfill}}
@@ -24,9 +24,9 @@
 \setlength{\intextsep}{10pt}
 \captionsetup{font={small,color=soft},labelfont={bf,color=teal},labelsep=period,justification=raggedright,singlelinecheck=false,skip=6pt}
 \newcommand{\GuideCodeSize}{\small}
-\RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\GuideCodeSize,formatcom=\color{navy}}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{breaklines=true,breakanywhere=true,fontsize=\GuideCodeSize,formatcom=\color{navy}}
 \tcolorboxenvironment{verbatim}{colback=pale,colframe=pale,boxrule=0pt,arc=1.5mm,boxsep=0pt,left=9pt,right=9pt,top=6pt,bottom=6pt,before skip=5pt,after skip=5pt}
-\renewenvironment{quote}{\begin{tcolorbox}[colback=sea,colframe=sea,boxrule=0pt,arc=1.5mm,left=6pt,right=6pt,top=4pt,bottom=4pt]\color{teal}}{\end{tcolorbox}}
+\renewenvironment{quote}{\begin{tcolorbox}[colback=sea,colframe=sea,boxrule=0pt,arc=1.5mm,left=6pt,right=6pt,top=4pt,bottom=4pt]\color{teal}\raggedright}{\end{tcolorbox}}
 \AtBeginDocument{\color{navy}\raggedright\raggedbottom\setlength{\parskip}{6pt}\setlength{\parindent}{0pt}\linespread{1.085}\selectfont}
 \setlength{\emergencystretch}{2em}
 \AtBeginDocument{\hypersetup{pdfauthor={Volker Christian},pdftitle={@application@ — \GuideTitle},pdfsubject={\GuideSubject}}}

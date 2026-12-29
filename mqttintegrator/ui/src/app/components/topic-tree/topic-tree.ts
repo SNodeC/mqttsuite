@@ -57,7 +57,6 @@ export class TopicTree {
         if (this.nodes) {
           if (this.persistenceService.has<string[]>(EXPANDED_TREE_IDS + ':' + integrator?.discoverPrefix)) {
             this.expandedIds = new Set(this.persistenceService.get<string[]>(EXPANDED_TREE_IDS + ':' + integrator?.discoverPrefix) || []);
-            console.log(this.expandedIds)
           }
           this.buildRows();
         }
@@ -124,6 +123,5 @@ export class TopicTree {
 
   exportAsJsonString(): void {
     const json = this.mappingService.exportAsPrettyJsonString(true);
-    console.log(json);
   }
 }

@@ -1,6 +1,6 @@
 // Type definitions based on the JSON schema
 
-export type Protocol = "in" | "in6" | "l2" | "rc" | "un";
+export type Protocol = "in" | "in6" | "un";
 export type Encryption = "legacy" | "tls";
 export type Transport = "stream" | "websocket";
 
@@ -33,16 +33,6 @@ export interface NetIn6 {
   port: number;
 }
 
-export interface NetRc {
-  host: string;
-  channel: number;
-}
-
-export interface NetL2 {
-  host: string;
-  psm: number;
-}
-
 export interface NetUn {
   path: string;
 }
@@ -54,8 +44,6 @@ export interface Network {
   transport: Transport;
   in?: NetIn;
   in6?: NetIn6;
-  rc?: NetRc;
-  l2?: NetL2;
   un?: NetUn;
 }
 

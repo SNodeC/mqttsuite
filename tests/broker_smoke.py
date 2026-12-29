@@ -2,6 +2,7 @@
 import contextlib
 import http.client
 import json
+import os
 from pathlib import Path
 import re
 import signal
@@ -51,11 +52,11 @@ def receive(connection):
     raise AssertionError("invalid MQTT remaining length")
 
 
-def connect(port, name, flags=0x02, fields=b""):
+def connect(port, name, flags=0x02, fields=b"", present=False):
     connection = socket.create_connection(("127.0.0.1", port), timeout=2)
     try:
         send(connection, 0x10, text("MQTT") + bytes((4, flags, 0, 30)) + text(name) + fields)
-        assert receive(connection) == (0x20, b"\x00\x00"), "CONNECT refused"
+        assert receive(connection) == (0x20, bytes([present, 0])), "unexpected CONNACK"
     except BaseException:
         connection.close()
         raise
@@ -75,8 +76,34 @@ def subscribe(connection, retained=None):
     assert (0x90, b"\x00\x01\x00") in replies, "SUBSCRIBE refused"
 
 
+def isolated(directory):
+    env = os.environ.copy()
+    for key in ("HOME", "XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR", "TMPDIR"):
+        env[key] = str(directory)
+
+    return env
+
+
+def owns(process, ports):
+    descriptors = Path(f"/proc/{process.pid}/fd")
+    if descriptors.exists():
+        links = set()
+        for descriptor in descriptors.iterdir():
+            with contextlib.suppress(FileNotFoundError):
+                links.add(os.readlink(descriptor))
+        rows = [line.split() for line in Path("/proc/net/tcp").read_text().splitlines()[1:]]
+        owned = {int(row[1].split(":")[1], 16) for row in rows
+                 if row[3] == "0A" and row[1].startswith("0100007F:") and f"socket:[{row[9]}]" in links}
+    else:
+        listing = subprocess.run(["lsof", "-nP", "-a", "-p", str(process.pid), "-iTCP", "-sTCP:LISTEN"],
+                                 text=True, capture_output=True, timeout=3)
+        owned = {int(port) for port in re.findall(r"127[.]0[.]0[.]1:(\d+)", listing.stdout)}
+
+    return ports <= owned
+
+
 @contextlib.contextmanager
-def broker(directory):
+def broker(directory, *, mapping=None, log_format=None, output=None):
     executable = str(Path(sys.argv[1]).resolve())
     with socket.socket() as reservation, socket.socket() as web:
         reservation.bind(("127.0.0.1", 0))
@@ -87,8 +114,12 @@ def broker(directory):
         # Isolate configuration, session persistence and all other listeners.
         configuration = Path(directory) / "broker.conf"
         configuration.write_text("")
-        command = [executable, "--config-file", str(configuration), "--log-level", "0"]
-        help_output = subprocess.run([executable, "--help"], capture_output=True, text=True, timeout=5)
+        env = isolated(directory)
+        env["WEBSOCKET_SUBPROTOCOL_INSTALL_LIBDIR"] = str(Path(executable).parent / "websocket")
+        command = [executable, "--config-file", str(configuration), "--log-level", "5" if log_format else "0"]
+        if log_format:
+            command += ["--log-format", log_format, "--log-component-level=iot.mqtt.session=3"]
+        help_output = subprocess.run([executable, "--help"], env=env, capture_output=True, text=True, timeout=5)
         assert help_output.returncode == 2, "broker help contract changed"
         instances = re.findall(r"^  ([a-z0-9-]+)\n       Configuration for server instance",
                                help_output.stdout, flags=re.M)
@@ -96,31 +127,23 @@ def broker(directory):
         assert "in-http" in instances, "IPv4 dashboard listener unavailable"
         command += ["broker", "--mqtt-session-store", "session.json",
                     "--html-root", str(Path(__file__).resolve().parents[1] / "mqttbroker/html")]
+        if mapping is not None:
+            command += ["--mqtt-mapping-file", str(mapping)]
         for instance in instances:
             if instance not in ("in-mqtt", "in-http"):
                 command += [instance, "--disabled=true"]
-        command += ["in-mqtt", "local", "--host", "127.0.0.1", "--port", str(port)]
-        command += ["in-http", "local", "--host", "127.0.0.1", "--port", str(http_port)]
-        process = subprocess.Popen(command, cwd=directory, stdout=log, stderr=log)
+        command += ["in-mqtt", "local", "--host", "127.0.0.1", "--port", str(port), "socket", "--retry=false"]
+        command += ["in-http", "local", "--host", "127.0.0.1", "--port", str(http_port), "socket", "--retry=false"]
+        process = subprocess.Popen(command, cwd=directory, env=env, stdout=log, stderr=log)
         try:
             deadline = time.monotonic() + 10
-            client = None
-            while client is None:
-                if process.poll() is not None:
-                    raise AssertionError("broker exited before accepting clients")
-                try:
-                    client = connect(port, "snodec-ci-publisher")
-                except ConnectionRefusedError:
-                    if time.monotonic() >= deadline:
-                        raise
-                    time.sleep(0.05)
-            with client:
+            while not owns(process, {port, http_port}):
+                if process.poll() is not None or time.monotonic() >= deadline:
+                    raise AssertionError("broker failed to acquire both private listeners")
+                time.sleep(0.03)
+            with connect(port, "snodec-ci-publisher") as client:
                 yield client, port, http_port
             assert process.poll() is None, "broker died during publish/subscribe"
-        except BaseException:
-            log.seek(0)
-            sys.stderr.write(log.read().decode(errors="replace"))
-            raise
         finally:
             process.terminate()
             try:
@@ -129,6 +152,9 @@ def broker(directory):
                 process.kill()
                 process.wait()
                 raise
+            if output is not None:
+                log.seek(0)
+                output.extend(log.read())
             assert status >= 0, f"broker terminated by signal {-status}"
 
 
@@ -157,10 +183,10 @@ def event(stream, expected):
     return json.loads(fields["data"])
 
 
-def retained(stream, payload):
+def retained(stream, payload, qos=0):
     if payload:
         data = event(stream, "retained-message-set")
-        assert data["topic"] == "snodec/ci/smoke" and data["qos"] == 0
+        assert data["topic"] == "snodec/ci/smoke" and data["qos"] == qos
         assert data["size"] == len(payload)
         try:
             value = payload.decode()
@@ -175,7 +201,7 @@ def retained(stream, payload):
 def display(directory):
     binary = bytes(range(256)) * 256 + b"\xff"
     with broker(directory) as (publisher, port, http_port):
-        # Even without an event listener the broker serializes its log message.
+        # The first snapshot must include retained binary data published before the stream opened.
         send(publisher, 0x31, TOPIC + binary)
         send(publisher, 0xc0, b"")
         assert receive(publisher) == (0xd0, b"")
@@ -231,7 +257,17 @@ def main():
     if hasattr(signal, "pthread_sigmask"):
         signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
     with tempfile.TemporaryDirectory() as directory:
-        with broker(directory) as (client, port, _):
+        with broker(directory) as (client, port, http_port):
+            if sys.argv[2:] == ["OFF"]:
+                for path in ("/", "/mqtt", "/ws"):
+                    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", http_port, timeout=3)) as connection:
+                        headers = {"Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Protocol": "mqtt",
+                                   "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ=="}
+                        connection.request("GET", path, headers=headers)
+                        with connection.getresponse() as result:
+                            assert result.status == 404, (path, result.status)
+                print("All three disabled upgrade routes rejected requests")
+
             subscribe(client)
             payload = TOPIC + b"first success"
             send(client, 0x31, payload)  # QoS 0, retained publish.

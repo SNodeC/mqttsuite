@@ -6,4 +6,4 @@ CREATE TABLE mqttsuite_demo.climate (
   soil_moisture DOUBLE NOT NULL,
   solar_east DOUBLE NOT NULL,
   solar_west DOUBLE NOT NULL
-);
+) ENGINE=InnoDB;

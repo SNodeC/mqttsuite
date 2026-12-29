@@ -28,7 +28,7 @@ mqttcli \
             --topic factory/+
 ```
 
-In terminal 3 publish a value with a space in it.
+Wait for `r: 0` in terminal 2. The broker accepted the filter at quality of service (QoS) 0. At this level the broker sends a matching reading without waiting for an acknowledgement. In terminal 3 publish a value with a space in it.
 
 ```bash
 mqttcli \
@@ -39,6 +39,7 @@ mqttcli \
             --host 127.0.0.1 \
             --port 18883 \
         socket \
+            --retry=false \
             --reconnect=false \
         session \
             --qos 0 \
@@ -53,7 +54,7 @@ In terminal 2 stop the reader with Ctrl+C. Replace its filter with `--topic 'fac
 
 ## 2. Choose a delivery level per topic
 
-A session QoS provides the default. A final `##0`, `##1` or `##2` overrides the default for one topic. The suffix is consumed by MQTTCLI. For a subtree at level 1 use `'greenhouse/###1'`. The first hash belongs to the filter. Inspect the returned grant.
+The session provides a default QoS for the connection. A final `##0`, `##1` or `##2` overrides the default for one topic. The suffix is consumed by MQTTCLI. For a subtree at level 1 use `'greenhouse/###1'`. The first hash belongs to the filter. Inspect the returned grant.
 
 Stop the factory reader with Ctrl+C. In terminal 2 run the [greenhouse subscriber](quickstart.md#1-put-the-observer-in-place) and wait for its subscription to succeed. In terminal 3 send the vent request below. Read the topic on the receiving side carefully. Which part of the command did MQTTCLI use for delivery, and which part became the topic?
 
@@ -66,6 +67,7 @@ mqttcli \
             --host 127.0.0.1 \
             --port 18883 \
         socket \
+            --retry=false \
             --reconnect=false \
         session \
             --qos 0 \
@@ -74,7 +76,9 @@ mqttcli \
             --message 40
 ```
 
-The reader sees a name ending in `set`. MQTTCLI used the suffix for the delivery level. The subscriber’s own grant can still limit that level. With QoS 1 a retry may deliver the same request twice. Asking the vent to stay at 80% twice is very different from giving a plant two doses of water. Check the recipient’s state before repeating an action.
+The reader sees a name ending in `set`. MQTTCLI used the suffix for the delivery level. The subscriber’s own grant can still limit that level. Look for `PUBACK received` in terminal 3 and the live `40` in terminal 2. With QoS 1 a retry may deliver the same request twice. Asking the vent to stay at 40% twice is very different from giving a plant two doses of water. Check the recipient’s state before repeating an action.
+
+Try two filters on the same connection. Restart terminal 2 with `--topic 'greenhouse/###0' 'greenhouse/vent/+/set##2'`. Expect two grants in order. With grants of 0 and 2, the broker uses the higher match for a live vent request, capped by the publisher’s level. Send `40` with `##1` as above and expect one copy at level 1. Change the publication suffix to `##0` and then `##2`. Check each incoming header. A malformed suffix such as `##1x` should fail. See the [reference](reference/README.md#connection-and-action-fields) for the full set of rules.
 
 ## 3. Make input predictable
 
@@ -111,13 +115,19 @@ For a long-lived observer choose a stable ID and inspect `session --retain-sessi
 
 Keep the private broker and the [Quickstart monitor](quickstart.md#1-put-the-observer-in-place) running. Open `mqttcli/docs/examples/publish-reading.sh` in your editor. The [supplied script](examples/publish-reading.sh) appears below from the first line after the Bash interpreter directive so you can follow what happens to one reading. You do not need to type it again. It uses Bash, jq and GNU timeout.
 
-The script accepts one file. It checks for exactly one JSON object with all five numeric fields, checks the ranges and sends the result as one argument. A missing field stops the job before the publisher starts. Chapter 6 shows how to verify both outcomes.
+The script accepts one file. It requires exactly one flat JSON object, one occurrence of each expected field and five finite numbers. Temperature has no agronomic range check. Relative humidity and soil moisture must each be between 0 and 100 inclusive. Neither radiation reading may be negative.
+
+Why read a stream of JSON tokens? A parser that builds an object first can hide a repeated key. Here `--stream` exposes five field values and one closing record. The `-s` option collects the entire input, so two complete reports cannot become one publication. Only a six-record candidate goes through `fromstream` to rebuild the object and check its keys and values. The checks in chapter 3 are useful for inspecting a trusted sample. Use the complete script for unattended input.
 
 ```bash
 set -eu
-sample=${1:?Pass the path to one measurement file}
-reading=$(jq -ces '
-    select(length == 1) | .[0] |
+if [[ $# != 1 || ! -f $1 || ! -r $1 ]]; then
+    echo 'Supply one readable measurement file' >&2
+    exit 66
+fi
+
+reading=$(jq --stream -ces '
+    select(length == 6) | fromstream(.[]) |
     select(type == "object") |
     select(keys == [
         "humidity",
@@ -126,13 +136,20 @@ reading=$(jq -ces '
         "solar_west",
         "temperature"
     ]) |
-    select(all(.[]; type == "number")) |
+    select(all(.[]; type == "number" and isfinite)) |
     select(.humidity >= 0 and .humidity <= 100 and
            .soil_moisture >= 0 and .soil_moisture <= 100 and
            .solar_east >= 0 and .solar_west >= 0)
-' "$sample")
+' < "$1") || {
+    status=$?
+    if (( status == 4 || status == 5 )); then
+        echo 'Invalid greenhouse measurement' >&2
+        exit 65
+    fi
+    exit "$status"
+}
 
-timeout 10s mqttcli \
+timeout -k 2s 10s mqttcli \
     --config-file "" \
     in-mqtt \
         --disabled=false \
@@ -140,6 +157,7 @@ timeout 10s mqttcli \
             --host 127.0.0.1 \
             --port 18883 \
         socket \
+            --retry=false \
             --reconnect=false \
         session \
             --client-id greenhouse-sensor \
@@ -164,10 +182,15 @@ if bash mqttcli/docs/examples/publish-reading.sh \
         "$sample_dir/incomplete.json"; then
     echo 'Unexpected success'
 else
-    echo 'Incomplete reading rejected'
+    status=$?
+    if [ "$status" -eq 65 ]; then
+        echo 'Incomplete reading rejected'
+    else
+        echo "Unexpected status $status"
+    fi
 fi
 ```
 
-The second invocation exits unsuccessfully before opening a connection. Confirm the message `Incomplete reading rejected` and the absence of a second delivery. A timeout is a different failure. The broker may already have the publication. Check the observer before repeating an action.
+Expect `PUBACK received` and one report in terminal 2. The second invocation must print `Incomplete reading rejected`. The script returns 65 for malformed or invalid data, 66 for a missing or unreadable file and preserves tool failures. A 126 or 127 can mean the command could not be run or found. GNU timeout normally returns 124 on expiry. A forced kill can return 137. A timeout leaves delivery uncertain. Check the observer before repeating an action.
 
-For supervised use, set an explicit PATH, an absolute script path and a private working directory. Use one producer per client ID. Give each independent sensor a distinct ID and keep concurrently executing jobs from displacing one another. Send observations to a separate test topic when rehearsing automation.
+For supervised use, set an explicit PATH, name the script from a private working directory and prevent overlapping jobs. Use one producer per client ID. Give independent sensors distinct IDs. Rehearse on a separate test topic. Stop the subscriber and broker with Ctrl+C when finished.

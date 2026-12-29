@@ -1,54 +1,77 @@
 {
-  "bridges": [
-    {
-      "disabled": false,
-      "name": "TTN IoT",
-      "prefix": "bridge/",
-      "brokers": [
+    "bridges": [
         {
-          "disabled": false,
-          "network": {
-            "instance_name": "ttn-remote",
-            "protocol": "in",
-            "in": {
-              "host": "eu1.cloud.thethings.network",
-              "port": 1883
-            },
-            "encryption": "legacy",
-            "transport": "stream"
-          },
-          "prefix": "ttn/",
-          "mqtt": {
-            "client_id": "client",
-            "username": "test-application-voc@ttn",
-            "password": "NNSXS.SOX5JC3PDMP6Q6K6HVWQCXLNQ2JULTKWO3X6KDI.XLHSEVV2RZTL7YWLOP3F6TOXUOGAZA33UPIKSDZ6SRJ2YIM3OXBA"
-          },
-          "topics": [
-            { "topic": "v3/test-application-voc@ttn/devices/+/#", "qos": 0 }
-          ]
-        },
-        {
-          "disabled": false,
-          "network": {
-            "instance_name": "ttn-local",
-            "protocol": "in",
-            "in": {
-              "host": "localhost",
-              "port": 8080
-            },
-            "encryption": "legacy",
-            "transport": "websocket"
-          },
-          "prefix": "local/",
-          "mqtt": {
-            "client_id": "TTN-Local",
-            "loop_prevention": true
-          },
-          "topics": [
-            { "topic": "" }
-          ]
+            "brokers": [
+                {
+                    "disabled": false,
+                    "mqtt": {
+                        "clean_session": true,
+                        "client_id": "lab1-station1",
+                        "keep_alive": 60,
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
+                        "will_message": "",
+                        "will_qos": 0,
+                        "will_retain": false,
+                        "will_topic": ""
+                    },
+                    "network": {
+                        "encryption": "legacy",
+                        "in": {
+                            "host": "127.0.0.1",
+                            "port": 19000
+                        },
+                        "instance_name": "station1",
+                        "protocol": "in",
+                        "transport": "stream"
+                    },
+                    "prefix": "station1/",
+                    "session_store": "",
+                    "topics": [
+                        {
+                            "qos": 1,
+                            "topic": "local/station1/#"
+                        }
+                    ]
+                },
+                {
+                    "disabled": false,
+                    "mqtt": {
+                        "clean_session": true,
+                        "client_id": "lab1-station2",
+                        "keep_alive": 60,
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
+                        "will_message": "",
+                        "will_qos": 0,
+                        "will_retain": false,
+                        "will_topic": ""
+                    },
+                    "network": {
+                        "encryption": "legacy",
+                        "in": {
+                            "host": "127.0.0.1",
+                            "port": 19001
+                        },
+                        "instance_name": "station2",
+                        "protocol": "in",
+                        "transport": "websocket"
+                    },
+                    "prefix": "station2/",
+                    "session_store": "",
+                    "topics": [
+                        {
+                            "qos": 1,
+                            "topic": "local/station2/#"
+                        }
+                    ]
+                }
+            ],
+            "disabled": true,
+            "name": "lab1",
+            "prefix": "via1/"
         }
-      ]
-    }
-  ]
+    ]
 }

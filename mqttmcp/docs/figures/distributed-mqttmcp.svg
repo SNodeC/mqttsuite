@@ -21,13 +21,13 @@
   <text x="151.5" y="100" class="blue b" text-anchor="middle">MQTT devices</text>
   <rect x="331" y="70" width="235" height="48" rx="7" class="sky"/>
   <text x="448.5" y="100" class="blue b" text-anchor="middle">MQTTBroker</text>
-  <path d="M270 94H329" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M270 94H329" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <rect x="16" y="193" width="568" height="120" rx="9" class="white"/>
   <path transform="translate(48 222) scale(1)" d="M-6-14V-7M6-14V-7M-11-7H11V0Q10 10 0 9Q-10 10-11 0ZM0 9V14" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="77" y="228" class="teal big" text-anchor="start">Host B   ·   MCP gateway</text>
   <rect x="34" y="245" width="532" height="50" rx="7" class="aqua"/>
   <text x="300" y="276" class="teal b" text-anchor="middle">MQTTMCP</text>
-  <path d="M541 244V120" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M541 244V120" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="300" y="170" class="blue b" text-anchor="middle">MQTT over TLS   ·   8883</text>
   <rect x="16" y="374" width="568" height="270" rx="9" class="white"/>
   <path transform="translate(48 404) scale(1)" d="M-15-11H15V8H-15ZM0 8V13M-8 13H8M-10-6L-5-2L-10 2M0 2H8" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
@@ -36,7 +36,7 @@
   <path transform="translate(62 466) scale(1)" d="M-14-10H14V7H0L-9 14V7H-14ZM-8-4H8M-8 1H3" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="86" y="461" class="plum b" text-anchor="start">Codex app-server</text>
   <text x="86" y="484" class="plum sm" text-anchor="start">MCP client, workspace and provider account</text>
-  <path d="M541 428V297" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M541 428V297" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="300" y="349" class="teal b" text-anchor="middle">HTTPS   ·   /mcp   ·   3338</text>
   <rect x="34" y="548" width="216" height="72" rx="8" class="aqua"/>
   <text x="142" y="579" class="teal b" text-anchor="middle">Controller</text>
@@ -44,17 +44,17 @@
   <rect x="350" y="548" width="216" height="72" rx="8" class="lilac"/>
   <text x="458" y="579" class="plum b" text-anchor="middle">codex-bridge</text>
   <text x="458" y="602" class="plum sm" text-anchor="middle">Owns the app-server</text>
-  <path d="M252 589H348" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M252 589H348" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="300" y="580" class="ink b sm" text-anchor="middle">Unix</text>
-  <path d="M455 546V504" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M455 546V504" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="468" y="530" class="plum sm" text-anchor="start">stdio</text>
   <rect x="16" y="692" width="568" height="67" rx="9" class="sky"/>
   <path transform="translate(49 726) scale(1)" d="M-8 9A7 7 0 0 1-8-5A9 9 0 0 1 9-3A6 6 0 0 1 9 9Z" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="78" y="732" class="blue big" text-anchor="start">External AI provider</text>
-  <path d="M89 503V524H25V673H132V690" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M89 503V524H25V673H132V690" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="300" y="675" class="soft mid" text-anchor="middle">Provider connection   ·   HTTPS</text>
-  <path d="M33 792H79" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M33 792H79" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="91" y="798" class="soft sm" text-anchor="start">Connects to a service</text>
-  <path d="M310 792H356" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M310 792H356" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="369" y="798" class="soft sm" text-anchor="start">Starts a child process</text>
 </svg>

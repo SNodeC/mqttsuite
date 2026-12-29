@@ -36,13 +36,15 @@ When the display connects, only the vent request should appear. Mara now knows t
 
 ## Architecture
 
-![A publication reaches its readers](docs/figures/system-guide.svg)
+A listener is the address where clients reach the broker. Once a reader connects, it can subscribe to a topic such as `greenhouse/temperature`. When a matching reading arrives, the broker forwards it to that reader. A sender can also leave a value under the topic name for later readers.
 
-Native listeners and HTTP upgrades feed the same broker. It keeps client sessions, a subscription tree and a retained tree. Dashboard events report selected changes. Optional mappings can publish derived results.
+The broker shares those subscriptions and retained values across its listeners. A client’s session holds its subscriptions and unfinished exchanges. The [System Guide](docs/system-guide.md) follows the protocol from connection acceptance to delivery.
+
+![From socket to subscriber](docs/figures/system-guide.svg)
 
 ## Communication possibilities
 
-Use IPv4, IPv6 or Unix streams, with TLS where built. For browser clients use WebSocket or WSS with subprotocol `mqtt`. The HTTP listeners also expose client inspection. The [listener reference](docs/reference/README.md#banner) pairs server and client instances.
+Use IPv4, IPv6 or Unix streams, with TLS where built. For browser clients use WebSocket or WSS with subprotocol `mqtt`. Treat HTTP and HTTPS as **administration interfaces**. Anyone reaching the management routes can disconnect clients, change subscriptions and clear retained messages. Their IP bindings default to loopback. Keep them private. The [listener reference](docs/reference/README.md#banner) pairs server and client instances.
 
 ## Capabilities and limitations
 
@@ -52,13 +54,17 @@ QoS acknowledgements cover protocol exchanges. They cannot establish that an act
 
 Install `mqttsuite-broker` and `mqttsuite-cli` from the signed feed or build both programs from source. Use the full listener build for the supplied configurations. Compare `mqttbroker --config-file "" --command-line=complete` with them first.
 
+For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
+
 ## Quickstart
 
-From the repository root in terminal 1, reserve 18883 on loopback and start with the supplied [private configuration](docs/examples/private.conf). It disables the other eleven listeners of a full build.
+In terminal 1 confirm with `ss -ltn` that port 18883 is free on this private Linux host and start with the supplied [private configuration](docs/examples/private.conf). It disables the other eleven listeners of a full build.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
+
+Look for `listener started` for `in-mqtt`. In terminal 2 use `ss -ltn` to confirm `127.0.0.1:18883`. The broker binds this local address. Clients select it under `remote`. On the client, `--config-file ""` prevents a personal configuration from enabling other connections, `in-mqtt` selects IPv4 and `session --qos 1` asks for an acknowledged exchange.
 
 **Terminal 2.** Leave the display off for now. Send the value `80` on the vent topic. The final retain option asks the broker to remember this value after the publisher exits. No equipment is connected to this demonstration.
 
@@ -71,6 +77,7 @@ mqttcli \
             --host 127.0.0.1 \
             --port 18883 \
         socket \
+            --retry=false \
             --reconnect=false \
         session \
             --qos 1 \
@@ -80,7 +87,7 @@ mqttcli \
             --retain=true
 ```
 
-In terminal 3 subscribe after publication.
+After `PUBACK received` in terminal 2, run the reader below in terminal 3. Replace the publisher’s `pub` action with `sub` to ask for just this topic.
 
 ```bash
 mqttcli \
@@ -96,11 +103,11 @@ mqttcli \
             --topic greenhouse/vent/roof/set
 ```
 
-Expect a subscription grant and `80` with the retained flag. Stop the subscriber and broker with Ctrl+C. For a live-only measurement start the subscriber first.
+Look for `r: 1`, the subscription grant, and `80` with `Retain: true`. The snapshot can arrive before the grant. Keep terminal 3 listening and change `--message 80` to `--message 40` in terminal 2. This time expect `40` with `Retain: false`. The broker delivered the new request live. Stop and restart only terminal 3 to recover `40` as a retained value. Stop the subscriber, then the broker, with Ctrl+C.
 
 ## Operating modes
 
-Run as a foreground broker for a local exercise, add [the dashboard](docs/examples/dashboard.conf) for inspection or use a supervisor and session file for a persistent site. The mapping engine can run inside the broker or in [MQTTIntegrator](../mqttintegrator/README.md#banner).
+Run as a foreground broker for a local exercise, add [the dashboard](docs/examples/dashboard.conf) for administration or use a supervisor and session file for a persistent site. The mapping engine can run inside the broker or in [MQTTIntegrator](../mqttintegrator/README.md#banner). In the broker, scheduled outputs survive the source connection. Stop the input and verify the last output before stopping the broker. The shutdown file excludes pending timers.
 
 ## Configuration
 
@@ -116,7 +123,7 @@ Check listener logs, grants and a live sample. For recovery stop writers, stop t
 
 ## Security
 
-CONNECT credentials are recorded without a built-in password check or topic ACL. Restrict network reachability. Protect the dashboard and SSE independently. Use [mutual TLS](../docs/guides/deployment.md#check-mutual-tls-with-two-certificate-authorities) to require a certificate from each connecting client. Topic permissions remain separate.
+CONNECT credentials are recorded without a built-in password check or topic ACL. Restrict network reachability. Protect [both event streams and all management calls](docs/reference/README.md#dashboard-administration). If users only need WebSocket, proxy just the approved upgrade route. Restrict logs and backups because they can contain message data. Use [mutual TLS](../docs/guides/deployment.md#check-mutual-tls-with-two-certificate-authorities) to require a certificate from each connecting client. Topic permissions remain separate.
 
 ## Troubleshooting
 

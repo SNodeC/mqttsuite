@@ -72,7 +72,7 @@ def illustration(match):
     image = (f'<img alt="{alt}" data-figure="{name}" role="button" src="data:image/svg+xml;base64,{svg}" '
              'tabindex="0" title="Enlarge figure and inspect all sources"/>')
 
-    return f'<figure>{image}<figcaption>{caption}</figcaption><p class="markers">{markers}</p></figure>\n\n'
+    return f'<figure>{image}<figcaption>{caption}</figcaption><p class="markers">{markers} · <a href="#p47">Source index, pp. 47–48</a></p></figure>\n\n'
 
 
 def table(match):

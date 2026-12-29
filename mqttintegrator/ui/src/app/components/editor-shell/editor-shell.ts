@@ -9,7 +9,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TopicTree } from '../topic-tree/topic-tree';
 import { MappingService } from '../../shared/services/mapping.service';
 import { TopicLevelUI } from '../../shared/models/mapping-model';
-import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { JsonPreview } from '../json-preview/json-preview';
 import { MatTooltipModule } from '@angular/material/tooltip';
 // import { SidenavService } from '../../shared/services/sidenav.service';
@@ -32,7 +32,7 @@ export class EditorShell {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly mappingService = inject(MappingService);
+  readonly mappingService = inject(MappingService);
   // private readonly sideNavService = inject(SidenavService); //not in use
   private readonly bp = inject(BreakpointObserver);
 
@@ -52,7 +52,7 @@ export class EditorShell {
   title = 'MQTT Integrator';
   showTreeButton = false;
 
-  isDesktop$ = this.bp.observe([Breakpoints.Medium, Breakpoints.Large, Breakpoints.XLarge]).pipe(
+  isDesktop$ = this.bp.observe('(min-width: 1024px)').pipe(
     map(r => r.matches)
   );
   isRootIntegratorRoute$ = this.router.events.pipe(
@@ -83,7 +83,7 @@ export class EditorShell {
   map(([integrator, activeTopicId, isDesktop]) => {
     // Desktop: always show integrator title
     if (isDesktop) {
-      return integrator?.discoverPrefix ?? 'No active integrator';
+      return integrator ? (integrator.discoverPrefix || 'MQTTIntegrator') : 'No active integrator';
     }
 
     // Mobile + edit-topic/:id → show topic name
@@ -95,7 +95,7 @@ export class EditorShell {
     }
 
     // Mobile + root/config → fallback to integrator
-    return integrator?.discoverPrefix ?? 'No active integrator';
+    return integrator ? (integrator.discoverPrefix || 'MQTTIntegrator') : 'No active integrator';
   }),
   startWith('No active integrator')
 );
@@ -124,19 +124,9 @@ export class EditorShell {
   //   this.sideNavService.toggle();      //not in use
   // }
 
-  openConfigDiffView() {
-    this.router.navigate(['integrator', 'config-diff'])
+  deploy(): void {
+    this.router.navigate(['review']);
   }
-
-  syncWithServer() {
-    this.mappingService.saveConfigToServer();
-  }
-
-  deploy() {
-    this.mappingService.deployIntegrator();
-  }
-
-
 
   // resizing
 

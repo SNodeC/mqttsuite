@@ -13,12 +13,8 @@ import {
 import {
     IntegratorUI,
     ConnectionUI,
-    MappingUI,
     TopicLevelUI,
     SubscriptionUI,
-    StaticSubscriptionUI,
-    ValueSubscriptionUI,
-    JsonSubscriptionUI,
     StaticMappingUI,
     ValueTemplateMappingUI,
     MessageMappingUI,
@@ -53,8 +49,9 @@ export class MappingAdapter {
        ============================================================ */
 
     static fromJson(json: JsonRootConfig): IntegratorUI {
-        return {
-            discoverPrefix: json.discover_prefix,
+        const result = {
+            meta: json.meta,
+            discoverPrefix: json.discover_prefix ?? '',
             connection: this.connectionFromJson(json.connection),
             mapping: {
                 plugins: json.mapping.plugins ?? [],
@@ -62,10 +59,30 @@ export class MappingAdapter {
                     .map((node) => this.topicNodeFromJson(node)),
             }
         };
+
+        // Single rules and levels can use either an object or a one-element array.
+        // Refuse to open any other input that cannot survive a round trip.
+        this.verifyFields(json, this.toJsonLoose(result));
+
+        return result;
+    }
+
+    private static verifyFields(input: unknown, output: unknown): void {
+        const original = Array.isArray(input) && input.length === 1 ? input[0] : input;
+        const saved = Array.isArray(output) && output.length === 1 ? output[0] : output;
+
+        if (original && typeof original === 'object' && saved && typeof saved === 'object') {
+            for (const [field, value] of Object.entries(original)) {
+                this.verifyFields(value, (saved as Record<string, unknown>)[field]);
+            }
+        } else if (original !== saved || (typeof original === 'number' && Number.isInteger(original) && !Number.isSafeInteger(original))) {
+            throw new Error('Unsupported mapping data. Keep the original file and use a named API draft.');
+        }
     }
 
     static toJsonStrict(model: IntegratorUI): JsonRootConfig {
         return {
+            meta: model.meta,
             discover_prefix: model.discoverPrefix ?? "",
             connection: this.connectionToJson(model.connection),
             mapping: {
@@ -77,6 +94,7 @@ export class MappingAdapter {
 
     static toJsonLoose(model: IntegratorUI): JsonRootConfigLoose {
         return {
+            meta: model.meta,
             discover_prefix: model.discoverPrefix ?? "",
             connection: this.connectionToJson(model.connection),
             mapping: {
@@ -94,36 +112,33 @@ export class MappingAdapter {
 
     private static connectionFromJson(json: JsonRootConfig['connection']): ConnectionUI {
         return {
-            keepAlive: json.keep_alive,
-            clientId: json.client_id,
-            cleanSession: json.clean_session,
-            willTopic: json.will_topic,
-            willMessage: json.will_message,
-            willQos: json.will_qos as QoS,
-            willRetain: json.will_retain,
-            username: json.username ?? '',
-            password: json.password ?? '',
+            keepAlive: json?.keep_alive ?? 60,
+            clientId: json?.client_id ?? '',
+            cleanSession: json?.clean_session ?? true,
+            willTopic: json?.will_topic ?? '',
+            willMessage: json?.will_message ?? '',
+            willQos: (json?.will_qos ?? 0) as QoS,
+            willRetain: json?.will_retain ?? false,
+            username: json?.username ?? '',
+            password: json?.password ?? '',
         };
     }
 
     static connectionToJson(
         conn: IntegratorUI["connection"]
     ): JsonRootConfig["connection"] {
-        const base: JsonRootConfig["connection"] = {
+        return {
             keep_alive: conn.keepAlive ?? 60,
             client_id: conn.clientId ?? "",
-            clean_session: conn.cleanSession ?? false,
+            clean_session: conn.cleanSession ?? true,
             will_topic: conn.willTopic ?? "",
             will_message: conn.willMessage ?? "",
             will_qos: conn.willQos ?? 0,
             will_retain: conn.willRetain ?? false,
+            username: conn.username ?? "",
+            password: conn.password ?? "",
         };
 
-        // username/password are optional in JSON dto
-        if (conn.username?.trim()) base.username = conn.username;
-        if (conn.password?.trim()) base.password = conn.password;
-
-        return base;
     }
 
     /* ============================================================
@@ -190,82 +205,35 @@ export class MappingAdapter {
        ============================================================ */
 
     private static subscriptionFromJson(json: JsonSubscription): SubscriptionUI {
-        const qos = (json.qos ?? 0) as QoS;
-        const type = json.type ?? '';
-
+        const {qos = 0, type = '', ...otherRules} = json;
+        const shared = {qos: qos as QoS, type, otherRules};
+        let result: SubscriptionUI;
         if (json.static) {
-            const mappings = this.normalizeArray(json.static)
-                .map(m => this.staticMappingFromJson(m));
-
-            const sub: StaticSubscriptionUI = {
-                kind: 'static',
-                qos,
-                type,
-                mappings,
-            };
-            return sub;
+            delete otherRules.static;
+            const mappings = this.normalizeArray(json.static).map(rule => this.staticMappingFromJson(rule));
+            result = {...shared, kind: 'static', mappings};
+        } else if (json.value || json.json) {
+            const kind = json.value ? 'value' : 'json';
+            delete otherRules[kind];
+            const mappings = this.normalizeArray(json[kind]!).map(rule => this.templateMappingFromJson(rule));
+            result = {...shared, kind, mappings};
+        } else {
+            throw new Error('Invalid subscription. Select a mapping kind.');
         }
 
-        if (json.value) {
-            const mappings = this.normalizeArray(json.value)
-                .map(m => this.templateMappingFromJson(m));
-
-            const sub: ValueSubscriptionUI = {
-                kind: 'value',
-                qos,
-                type,
-                mappings,
-            };
-            return sub;
-        }
-
-        if (json.json) {
-            const mappings = this.normalizeArray(json.json)
-                .map(m => this.templateMappingFromJson(m));
-
-            const sub: JsonSubscriptionUI = {
-                kind: 'json',
-                qos,
-                type,
-                mappings,
-            };
-            return sub;
-        }
-
-        throw new Error('Invalid subscription: no mapping type found');
+        return result;
     }
 
     private static subscriptionToJson(sub: SubscriptionUI): JsonSubscription {
-        const out: JsonSubscription = {};
+        const out: JsonSubscription = {...sub.otherRules, qos: sub.qos, type: sub.type};
 
-        // only include if not default-ish
-        if (sub.qos !== undefined && sub.qos !== 0) out.qos = sub.qos;
-        if (sub.type?.trim()) out.type = sub.type;
-
-        switch (sub.kind) {
-            case "static": {
-                const s = sub as StaticSubscriptionUI;
-                out.static = s.mappings.map((m) => this.staticMappingToJson(m));
-                // static is always an array in your dto, keep it that way
-                return out;
-            }
-
-            case "value": {
-                const v = sub as ValueSubscriptionUI;
-                out.value = this.mappingEntriesToUnion(
-                    v.mappings.map((m) => this.templateMappingToJson(m))
-                );
-                return out;
-            }
-
-            case "json": {
-                const j = sub as JsonSubscriptionUI;
-                out.json = this.mappingEntriesToUnion(
-                    j.mappings.map((m) => this.templateMappingToJson(m))
-                );
-                return out;
-            }
+        if (sub.kind === 'static') {
+            out.static = sub.mappings.map(m => this.staticMappingToJson(m));
+        } else {
+            out[sub.kind] = this.mappingEntriesToUnion(sub.mappings.map(m => this.templateMappingToJson(m)));
         }
+
+        return out;
     }
 
     /* ============================================================
@@ -277,7 +245,7 @@ export class MappingAdapter {
             mappedTopic: json.mapped_topic,
             retain: json.retain ?? false,
             qos: (json.qos ?? 0) as QoS,
-            delay: json.delay ?? null,
+            delay: json.delay === -1 ? null : json.delay ?? null,
             messageMappings: this.messageMappingUnionToArray(json.message_mapping)
                 .map(m => this.messageMappingFromJson(m)),
         };
@@ -290,7 +258,7 @@ export class MappingAdapter {
             retain: json.retain ?? false,
             qos: (json.qos ?? 0) as QoS,
             suppressions: json.suppressions ?? [],
-            delay: json.delay ?? null,
+            delay: json.delay === -1 ? null : json.delay ?? null,
         };
     }
 
@@ -313,10 +281,9 @@ export class MappingAdapter {
             message_mapping: (msgs.length === 1 ? msgs[0] : msgs) as any,
         };
 
-        // optional fields (if your JsonStaticMapping allows them)
-        if (m.retain) (out as any).retain = true;
-        if (m.qos !== undefined && m.qos !== 0) (out as any).qos = m.qos;
-        if (m.delay !== null) (out as any).delay = m.delay;
+        out.retain = m.retain ?? false;
+        out.qos = m.qos ?? 0;
+        out.delay = m.delay ?? -1;
 
         return out;
     }
@@ -329,18 +296,14 @@ export class MappingAdapter {
     }
 
     private static templateMappingToJson(m: ValueTemplateMappingUI): JsonMappingEntry {
-        const out: JsonMappingEntry = {
+        return {
             mapped_topic: m.mappedTopic ?? "",
+            mapping_template: m.mappingTemplate,
+            retain: m.retain ?? false,
+            qos: m.qos ?? 0,
+            suppressions: m.suppressions ?? [],
+            delay: m.delay ?? -1,
         };
-
-        // Only include optional fields if they actually carry meaning
-        if (m.mappingTemplate) out.mapping_template = m.mappingTemplate;
-        if (m.retain) out.retain = true;
-        if (m.qos !== undefined && m.qos !== 0) out.qos = m.qos;
-        if (m.suppressions?.length) out.suppressions = m.suppressions;
-        if (m.delay !== null) out.delay = m.delay;
-
-        return out;
     }
 
     /* ============================================================

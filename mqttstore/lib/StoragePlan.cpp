@@ -11,6 +11,8 @@
 
 #include "StoragePlan.h"
 
+#include <iot/mqtt/Topic.h>
+
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include <exception>
@@ -80,21 +82,6 @@ namespace mqtt::mqttstore::lib {
             } catch (const std::exception& exception) {
                 throw std::runtime_error("Validating mqttstore projection file failed: " + std::string(exception.what()));
             }
-        }
-
-        [[nodiscard]] std::vector<std::string> splitTopic(const std::string& topic) {
-            std::vector<std::string> result;
-            std::stringstream topicStream(topic);
-
-            for (std::string level; std::getline(topicStream, level, '/');) {
-                result.push_back(level);
-            }
-
-            if (!topic.empty() && topic.back() == '/') {
-                result.emplace_back();
-            }
-
-            return result;
         }
 
     } // namespace
@@ -180,33 +167,12 @@ namespace mqtt::mqttstore::lib {
         std::vector<const Projection*> matches;
 
         for (const Projection& projection : projections) {
-            if (topicMatches(projection.topic, topic)) {
+            if (iot::mqtt::matchTopic(topic, projection.topic)) {
                 matches.push_back(&projection);
             }
         }
 
         return matches;
-    }
-
-    bool StoragePlan::topicMatches(const std::string& filter, const std::string& topic) {
-        const std::vector<std::string> filterLevels = splitTopic(filter);
-        const std::vector<std::string> topicLevels = splitTopic(topic);
-
-        for (std::size_t level = 0; level < filterLevels.size(); ++level) {
-            if (filterLevels[level] == "#") {
-                return level + 1 == filterLevels.size();
-            }
-
-            if (level >= topicLevels.size()) {
-                return false;
-            }
-
-            if (filterLevels[level] != "+" && filterLevels[level] != topicLevels[level]) {
-                return false;
-            }
-        }
-
-        return filterLevels.size() == topicLevels.size();
     }
 
 } // namespace mqtt::mqttstore::lib

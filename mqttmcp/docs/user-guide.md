@@ -66,6 +66,10 @@ When the broker stops, the clients lose their delivery path. An open conversatio
 
 The grower sometimes wants a reading on demand. A client can call `mqtt_peek` to inspect it or `mqtt_wait` to take it from an ordinary inbox. At other times the grower wants a report to initiate work, even with no one at the keyboard. For that job we enable the agent inside MQTTMCP.
 
+Suppose Mara wants to see every reading but wants an assessment only for the roof. A **filter** selects topic names. A **subscription** asks the broker to deliver matches. A **commission** selects deliveries for the agent, and a **binding** identifies the conversation. The **policy** determines whether a matching reading stays in a local log, enters the conversation as context or starts a model turn. None of those decisions gives the model permission to send a message back. A separate **publication grant** limits where it can ask MQTTMCP to publish.
+
+Observation control lets the agent offer a reading. Interactive control lets one person send prompts and handle questions from the bridge. Neither tells a physical controller to move a shade. We will use a separate subscriber to see requests with the equipment disconnected.
+
 ![The app-server calls tools on the gateway. An autonomous observation takes a separate route to the bridge.](figures/part-gateway.svg)
 
 | Relationship | Available arrangements |
@@ -74,9 +78,9 @@ The grower sometimes wants a reading on demand. A client can call `mqtt_peek` to
 | Tool service | An MCP host starts a private stdio child, or connects to an independently started IPv4 HTTP or HTTPS service at `/mcp`. |
 | Agent control | The agent starts a bridge over stdio or joins one over Unix, TCP, TLS, WS or WSS. IP connections support IPv4 and IPv6 in matching builds. |
 
-An ordinary server needs the first two relationships. The third lets the agent offer a new observation to a particular conversation. A tool call in the other direction can then publish the answer. Starting a turn and authorizing its reply are separate decisions.
+An ordinary server needs only the broker and tool connections. The bridge lets an agent start work in a particular conversation. A separate tool call can publish the answer.
 
-In the greenhouse, MQTTMCP starts independently. As long as that process lives, its broker connection, agent and tool service can remain available. When it owns the bridge, stopping the gateway also ends the private bridge. With MCP stdio the app-server decides when to start and release its child. Several sessions can create separate clients, each capable of responding to a shared input filter.
+In Mara’s greenhouse MQTTMCP runs independently. Stopping it closes the broker connection and any bridge it owns. With MCP over stdio the app-server starts and stops its child instead. If it starts two clients with the same filter, both can respond to one reading.
 
 ## 4. The app-server runs the conversation
 
@@ -468,7 +472,8 @@ Check the token read succeeded. The next block is the `mqttmcp` role. Its sessio
 
 ```bash
 gateway_config="$PWD/greenhouse/mqttmcp.conf"
-cd "$private/work"
+(
+cd "$private/work" || exit 1
 mqttmcp \
     --config-file "$gateway_config" \
     --daemonize=false \
@@ -496,17 +501,20 @@ mqttmcp \
     agent-stdio \
         remote \
             --exec "$bridge_command" 3>"$private/run/ready"
+)
 ```
 
 ### Read the evidence before opening the window
 
 The gateway starts the bridge through `agent-stdio remote --exec`. Its provider executable is `codex` and its provider transport is stdio. The bridge invokes `codex app-server` as its child. Do not start a second server in another terminal. There is no provider address for this bridge to connect to.
 
-Return to the preparation terminal. Use a subshell to keep the agent credential out of later commands. The following two calls are the work of the `check` role for a plain HTTP deployment.
+Open a preparation terminal in `mqtt-work`, even when resuming an existing profile. If `thread-id` is missing, verify the directory and inspect the creation record before taking any action. Use a subshell to keep the agent credential out of later commands. The following two calls are the work of the `check` role for a plain HTTP deployment.
 
 ```bash
 (
   set -eu
+  private="$PWD/greenhouse/case"
+  test -r "$private/thread-id"
   cat "$private/thread-id"
   MCP_BEARER_TOKEN=$(cat "$private/run/agent.token")
   export MCP_BEARER_TOKEN
@@ -710,12 +718,15 @@ run_dir="$PWD/mqttmcp-user"
   set -eu
   umask 077
   mkdir -m 700 "$run_dir"
+  printf '%s\n' 'mcp-http.socket.reuse-address=true' > "$run_dir/gateway.conf"
   openssl rand -hex 32 > "$run_dir/ordinary.token"
   openssl rand -hex 32 > "$run_dir/agent.token"
   ./bootstrap.sh certificates deployment.controller.json \
     --tls-dir "$run_dir/tls"
 )
 ```
+
+The jobs share one HTTP address. `gateway.conf` lets the next gateway bind it while closed connections are still in `TIME_WAIT`. Start only one gateway at a time. If you see `Address already in use`, use `ss -ltnp 'sport = :3337'` to identify the listener. Stop only your own gateway. Check that the job’s `config` points to the file you just created.
 
 ### Start the broker and monitor
 
@@ -789,6 +800,7 @@ run_dir="$PWD/mqttmcp-user"
 jq -Sn --indent 4 --arg run "$run_dir" '{
     mqttbroker: {},
     mqttmcp: {
+        config: ($run+"/gateway.conf"),
         transport: "http",
         security: "legacy",
         session: {
@@ -968,6 +980,7 @@ EOF
 jq -Sn --indent 4 --arg run "$run_dir" --arg home "$CODEX_HOME" '{
     mqttbroker: {},
     mqttmcp: {
+        config: ($run+"/gateway.conf"),
         transport: "http",
         security: "legacy",
         agent: "agent.json",
@@ -981,13 +994,15 @@ jq -Sn --indent 4 --arg run "$run_dir" --arg home "$CODEX_HOME" '{
     },
     bridge: {
         transport: "unix",
-        path: "bridge.sock"
+        path: ($run + "/bridge.sock")
     },
     controller: {},
     "codex-ui": {}
 }' > "$run_dir/desk.json"
 ./bootstrap.sh bridge "$run_dir/desk.json"
 ```
+
+Here `run_dir` begins at `$PWD`. The desk and the meter job live in different directories. A bare `bridge.sock` would name a different file beside each deployment. We give both the same name derived from the desk’s runtime directory. Use a short directory so the full socket name fits in 107 bytes.
 
 This desk serves several jobs. The `agent` entry enables shared observation control on the bridge. Only the gateway reads an agent file. Each job below gives the gateway the location of its own agent file. The provider inherits the agent token from terminal 3.
 
@@ -1050,6 +1065,7 @@ start_agent() (
         "client-id": $client
     } |
     .mqttmcp.mcp += $rights' "$run_dir/desk.json" > "$job/site.json"
+  test "$(jq -r '.bridge.path' "$job/site.json")" = "$run_dir/bridge.sock"
   ./bootstrap.sh mqttmcp "$job/site.json" --tls-dir "$run_dir/tls"
 )
 ```
@@ -1893,7 +1909,7 @@ In scenario 9.1, the setup script draws on five files under `mqtt-work/scenarios
 | `SKILL.md` | The `mqtt-reading` procedure validates one decimal measurement with a unit. It explains conversions and invalid cases. |
 | `first-turn.md` | The first user message establishes the ongoing job in the new conversation. No measurement has arrived yet. |
 
-The initial prompt reads as follows.
+Here is the first message that setup sends in the new conversation.
 
 > Use `$mqtt-reading` for future sensor observations. Convert each valid reading, publish its report to the matching output topic and summarize the result here. There is no observation yet. Do not publish now. Reply only Ready.
 
@@ -2225,7 +2241,7 @@ A dashboard that subscribes alongside MQTTMCP can update on every report, even w
 
 Show east and west irradiance beside the **requested** shade positions. Pair the vent opening with air temperature and relative humidity. Display the soil reading next to the last dose requested, with millilitres clearly labelled. Give the assessment its own arrival time. Show the age of each reading too. A plausible temperature can hide a silent sensor.
 
-[MQTTBroker’s web interface](../../docs/guides/deployment.md) provides a retained-message view. These non-retained examples need a live subscriber. The local bootstrap enables only the selected MQTT listener, so there is no web dashboard in this deployment.
+[MQTTBroker’s web interface](../../mqttbroker/docs/operator-guide.md#2-observe-delivery) provides a retained-message view. These non-retained examples need a live subscriber. The local bootstrap enables only the selected MQTT listener, so there is no web dashboard in this deployment.
 
 A useful greenhouse view pairs the sensor time, requested target and measured position. For a history of the last hour, use the timestamped record. A retained topic or a resource can answer a different question about the latest sample.
 
@@ -2241,7 +2257,7 @@ A motor takes time to move. A local controller may even decline a request. Label
 
 The guide’s demonstration ends at the independent subscriber. In a physical installation the equipment controller owns the local checks and the actuator. A separate position report can describe what was measured and when. A reading of 62% partway through travel cannot by itself establish failure.
 
-On the isolated broker, compare a target on `greenhouse/shade/west/set` with a simulated reading on `greenhouse/shade/west/position`. The independent monitor sees both. The greenhouse application has no subscription for measured positions.
+Imagine the monitor from chapter 13 receiving `80` on `greenhouse/shade/west/set` followed by `62` on `greenhouse/shade/west/position`. It sees both the request and a measured position. The shade is still 18 percentage points short of its target. The greenhouse application has no subscription for measured positions.
 
 ### Choose the next integration
 

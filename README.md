@@ -29,7 +29,7 @@
 
 MQTTSuite is a collection of six C++ applications for **MQTT 3.1.1**, built on [SNode.C](https://github.com/SNodeC/snode.c#banner). A sensor publishes a message under a topic name. A broker delivers it to clients that subscribe to matching topics. The sensor needs no knowledge of the dashboard, database or automation that will use the reading.
 
-Start with a broker and a command-line client. Add a translator when devices disagree about formats, a bridge when two sites need to exchange data, or a database writer when the last value is no longer enough. Connect an MCP client for interactive work or let an authorised agent respond to observations.
+Start with a broker and a command-line client. Add a translator when devices disagree about formats, a bridge when two sites need to exchange data, or a database writer when the last value is no longer enough. The **Model Context Protocol (MCP)** lets a conversation use tools. Ask a question about a reading, or authorise an agent to start reasoning when a new message arrives.
 
 <!-- snodec:begin menu -->
 <p>
@@ -50,6 +50,8 @@ Start with a broker and a command-line client. Add a translator when devices dis
 **[Install signed packages](docs/guides/packages.md#banner) · [Build from source](docs/guides/build-from-source.md#banner) · [Open the guide collection](docs/README.md#banner)**
 
 Run the [first exchange](#first-success) with two programs. For a larger example follow [Mara’s greenhouse](docs/guides/greenhouse.md#banner) from a temperature sensor to a remote office, a database and an AI-assisted conversation.
+
+To see how a reading can start a conversation, [open the greenhouse in the scenario creator](mqttmcp/README.md#open-the-greenhouse-in-the-scenario-creator). GitHub displays source. Download the raw HTML and open it locally to explore, or extract the complete ZIP for the guide and launchers.
 
 ## Choose an application
 
@@ -83,13 +85,15 @@ Use the [complete Linux build](docs/guides/build-from-source.md#native-linux-bui
 
 You need `mqttbroker` and `mqttcli` on your PATH. Open three terminals in the repository root. For a package-only installation download [private.conf](mqttbroker/docs/examples/private.conf) and substitute its path below. The profile binds the IPv4 listener to `127.0.0.1:18883` and disables the other listeners.
 
-**Terminal 1** starts the broker. Check the log for a listening socket. Stop here if the bind fails.
+**Terminal 1** starts the broker. Leave it in the foreground. Stop on a bind error.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**Terminal 2** subscribes to one topic. Keep the two quotes after `--config-file`. The empty filename prevents saved client settings from changing the example. Wait for the subscription acknowledgement before publishing. The topic is a routing name, and a live subscriber can miss a message sent before it subscribes.
+**Terminal 2** checks the listener before subscribing. Run `ss -ltn sport = :18883` and look for `127.0.0.1:18883`. If the address is missing, check the broker’s startup messages in terminal 1.
+
+A listening socket alone cannot tell us whether the broker will accept a subscription. In terminal 2 subscribe to one topic. Keep the two quotes after `--config-file`. The empty filename prevents saved client settings from changing the example. Wait for the subscription acknowledgement before publishing. The topic is a routing name, and a live subscriber can miss a message sent before it subscribes.
 
 ```bash
 mqttcli \
@@ -104,6 +108,8 @@ mqttcli \
         sub \
             --topic demo/hello
 ```
+
+Look in terminal 2 for `r: 1`. This is the broker’s subscription grant. **Quality of Service (QoS)** controls MQTT delivery on each hop. Level 1 uses an acknowledgement and can deliver a duplicate. The grant caps this subscription. A lower grant (`r: 0`) permits delivery without an acknowledgement. `r: 128` means refusal. If you see that value or no grant, check the filter and broker policy before continuing. A grant tells us the reader is ready. We still need a separate publisher to test the route.
 
 **Terminal 3** sends a message and exits.
 
@@ -135,7 +141,7 @@ Terminal 2 should report `demo/hello` and `Hello from MQTTSuite!`. That receipt 
 
 Mara’s roof sensor calls the temperature `t`. MQTTCLI simulates that device on `vendor/roof`. MQTTIntegrator reads the sample and republishes it with the key `temperature` under `greenhouse/measurements`. The broker routes each publication independently. MQTTBridge sends the measurement to the office and MQTTStore records it locally.
 
-MQTTMCP can expose the latest sample to an MCP client. With an agent and a matching observation commission, the same sample can start a turn in a conversation shared with Mara through CodexUI. A tool call can request different shade settings for the two beds. The [working simulation](docs/guides/greenhouse.md#banner) keeps those requests away from real equipment.
+MQTTMCP can expose the latest sample to an MCP client. With an agent and an observation commission (a rule selecting which messages the agent may receive), the same sample can start a turn in a conversation shared with Mara through CodexUI. A tool call can request different shade settings for the two beds. The [working simulation](docs/guides/greenhouse.md#banner) keeps those requests away from real equipment.
 
 ## Configuration
 
@@ -146,7 +152,7 @@ The native builds support IPv4, IPv6 and Unix sockets, with stream and WebSocket
 ## Documentation
 
 - [Documentation index](docs/README.md#banner) links each Quickstart, User’s Guide, Operator’s Guide and System Guide with its PDF edition.
-- [The interactive MQTTMCP scenario creator](mqttmcp/README.md#introduction) prepares deployment scripts and instructions for a selected example.
+- [The interactive MQTTMCP scenario creator](mqttmcp/README.md#open-the-greenhouse-in-the-scenario-creator) prepares deployment scripts and instructions for a selected example.
 - [MQTT and AI Agent Integration](mqttmcp/docs/comparative-study/README.md) compares approaches across systems.
 - [Development and API documentation](docs/guides/development.md#banner) covers local builds, tests, interface documentation and guide generation.
 

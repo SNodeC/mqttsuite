@@ -67,29 +67,43 @@ function CodeBlock(block)
   return result
 end
 
+-- Resolve companions from the manuscript location, independent of the build directory.
+local function companion(path)
+  local parts = {application, "docs"}
+  for part in path:gmatch("[^/]+") do
+    if part == ".." then
+      assert(#parts > 0, "Outside the source tree: " .. path)
+      table.remove(parts)
+    elseif part ~= "." then
+      parts[#parts + 1] = part
+    end
+  end
+
+  return table.concat(parts, "/")
+end
+
 function Link(link)
   local result = link
   local path, fragment = link.target:match("^([^#]*)(.*)$")
   if path == "" then
     -- GitHub keeps numeric chapter prefixes. Pandoc starts IDs at the first letter.
     link.target = fragment:gsub("^#%d+%-", "#")
-  end
-  if path == "" and FORMAT == "latex" and guide == "user-guide" then
-    result = {link, pandoc.RawInline("latex", "~(p.~\\pageref*{" .. link.target:sub(2) .. "})")}
-  elseif path == "bootstrap/MQTTMCP-bootstrap.md" or path == "quickstart.md" or path:match("%-guide%.md$") then
-    if FORMAT == "latex" then
-      result = pandoc.Emph(link.content)
-    else
-      fragment = fragment:gsub("^#start%-(%d%d)%-(%d)", "#%1.%2"):gsub("^#%d+%-", "#")
-      link.target = path:gsub("%.md$", ".html") .. fragment
+    if FORMAT == "latex" and guide == "user-guide" then
+      result = {link, pandoc.RawInline("latex", "~(p.~\\pageref*{" .. link.target:sub(2) .. "})")}
     end
-  elseif path ~= "" and not path:match("^%a+:") then
-    -- Keep source references usable with a local checkout, even before publication.
-    if path:match("^%.%./bootstrap/deployment") then
-      result = pandoc.Code(pandoc.path.filename(path))
-    else
-      local file = pandoc.path.normalize(application .. "/docs/" .. path)
-      result = {pandoc.Emph(link.content), pandoc.Space(), pandoc.Code(file)}
+  elseif not path:match("^%a+:") then
+    local file = companion(path)
+    local kind = path:match("/$") and "tree" or "blob"
+    link.target = "https://github.com/SNodeC/mqttsuite/" .. kind .. "/docs/mqttmcp-bootstrap/" .. file .. fragment
+    if FORMAT == "latex" then
+      local chapter = fragment:match("^#(%d+)%-")
+      local locator = chapter and ", ch. " .. chapter or ""
+      if fragment ~= "" and fragment ~= "#banner" and not chapter then
+        locator = ", " .. fragment:sub(2):gsub("%-", " ")
+      end
+      result = {link, pandoc.RawInline("latex", " {\\footnotesize\\color{soft}(\\nolinkurl{" .. file .. "}" .. locator .. ")}")}
+    elseif path == "quickstart.md" or path:match("^[%w%-]+%-guide%.md$") then
+      link.target = path:gsub("%.md$", ".html") .. fragment:gsub("^#%d+%-", "#")
     end
   end
 

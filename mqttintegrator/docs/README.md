@@ -8,6 +8,8 @@
 
 [Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
+If you installed binaries, open the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite), select the tag or revision matching your installation and choose **Code → Download ZIP**. Extract it and open the folder containing both `mqttbroker` and `mqttintegrator`. Run the commands from that folder.
+
 | Guide | Task | Edition |
 | --- | --- | --- |
 | [Quickstart](quickstart.md) | Translate the roof sensor without changing the readers | [PDF](quickstart.pdf) |
@@ -15,7 +17,9 @@
 | [Operator’s Guide](operator-guide.md) | Deploy and recover a mapping | [PDF](operator-guide.pdf) |
 | [System Guide](system-guide.md) | Follow a transformation through the shared mapper | [PDF](system-guide.pdf) |
 
-[Worked mapping example](reference/mapping.md#banner)
+[Mapping fields, button lookup and room summary](reference/mapping.md#banner) · [Browser edit](../ui/README.md#change-one-output) · [Drafts and rollback](reference/README.md#management-api)
+
+Choose a file by the input you have. [Button](examples/mapping.json) matches exact text. [Thermometer](examples/raw.json) copies arbitrary text. [Summary](examples/summary.json) reads two JSON fields. [Threshold](examples/alerts.json) can emit two outputs. [Greenhouse](examples/greenhouse.json) translates a [sensor report](examples/roof.json). Send the report as a message and load the mapping as configuration.
 
 ## Figures
 

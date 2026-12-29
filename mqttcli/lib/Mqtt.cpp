@@ -41,6 +41,10 @@
 
 #include "Mqtt.h"
 
+#include "lib/Topic.h"
+
+#include <core/socket/stream/SocketConnection.h>
+#include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/Topic.h>
 #include <iot/mqtt/packets/Connack.h>
 #include <iot/mqtt/packets/Publish.h>
@@ -52,7 +56,6 @@
 
 #include <algorithm>
 #include <cstring>
-#include <iterator>
 #include <list>
 #include <sstream>
 #include <stdexcept>
@@ -122,22 +125,18 @@ std::vector<std::string> static myformat(const std::string& prefix,
                                          std::size_t initialPrefixLength = 0) {
     // how many spaces before the box‐drawing char on subsequent lines?
     const size_t prefixLen = prefix.size();
-    const size_t indentCount = prefixLen + 1; // +1 for the space before ┬, +33 for easylogging++ prefix format
+    const size_t indentCount = prefixLen + 1;
     const std::string indent(indentCount, ' ');
 
     std::vector<std::string> lines;
 
     const int termWidth = getTerminalWidth();
 
-    size_t avail = (termWidth > int(indentCount + 2)) ? static_cast<std::size_t>(termWidth) - (indentCount + 2) : 20u;
+    const auto margin = indentCount + 2 + initialPrefixLength;
+    const auto width = static_cast<std::size_t>(termWidth);
+    const auto avail = width > margin ? width - margin : 20u;
 
-    auto wrapped = wrapParagraph(prefix + " ┬ " + headLine, avail - (prefix.length() + 2));
-
-    if (wrapped.empty()) {
-        wrapped.push_back("");
-    }
-
-    //    lines.insert(lines.end(), wrapped.begin(), wrapped.end());
+    auto wrapped = wrapParagraph(prefix + " ┬ " + headLine, width);
 
     bool first = true;
     for (const auto& line : wrapped) {
@@ -162,14 +161,12 @@ std::vector<std::string> static myformat(const std::string& prefix,
                 lines.push_back(indent + "│ " + line);
             }
         }
-    } catch (nlohmann::json::parse_error&) {
-        // not JSON → wrap text
-
-        // break original message on hard newlines and wrap each paragraph
+    } catch (const nlohmann::json::exception&) {
+        // Plain text and out-of-range JSON numbers still carry an observable value.
         std::istringstream messageIStringStream(message);
         std::vector<std::string> allLines;
         for (std::string line; std::getline(messageIStringStream, line);) {
-            wrapped = wrapParagraph(line, avail - initialPrefixLength);
+            wrapped = wrapParagraph(line, avail);
 
             if (wrapped.empty()) {
                 wrapped.push_back("");
@@ -243,20 +240,12 @@ namespace mqtt::mqttcli::lib {
         , pubTopic(pubTopic)
         , pubMessage(pubMessage)
         , pubRetain(pubRetain) {
-        mqttsuite::log::cliLog().debug() << "Client Id: " << clientId;
-        mqttsuite::log::cliLog().debug() << "  Keep Alive: " << keepAlive;
-        mqttsuite::log::cliLog().debug() << "  Clean Session: " << cleanSession;
-        mqttsuite::log::cliLog().debug() << "  Will Topic: " << willTopic;
-        mqttsuite::log::cliLog().debug() << "  Will Message: " << willMessage;
-        mqttsuite::log::cliLog().debug() << "  Will QoS: " << static_cast<uint16_t>(willQoS);
-        mqttsuite::log::cliLog().debug() << "  Will Retain " << willRetain;
-        mqttsuite::log::cliLog().debug() << "  Username: " << username;
-        mqttsuite::log::cliLog().debug() << "  Password: " << password;
     }
 
-    void Mqtt::onConnected() {
-        mqttsuite::log::cliLog().debug() << "MQTT: Initiating Session";
+    std::set<std::string> Mqtt::unfinished;
 
+    void Mqtt::onConnected() {
+        unfinished.insert(mqttContext->getSocketConnection()->getInstanceName());
         sendConnect(cleanSession, willTopic, willMessage, willQoS, willRetain, username, password);
     }
 
@@ -269,90 +258,64 @@ namespace mqtt::mqttcli::lib {
         return Super::onSignal(signum);
     }
 
-    static uint8_t getQos(const std::string& qoSString) {
-        unsigned long qoS = std::stoul(qoSString);
-
-        if (qoS > 2) {
-            throw std::out_of_range("qos " + qoSString + " not in range [0..2]");
-        }
-
-        return static_cast<uint8_t>(qoS);
+    void Mqtt::onConnackRejected(const iot::mqtt::packets::Connack& connack) {
+        mqttsuite::log::cliLog().error() << "CONNECT refused, code " << static_cast<int>(connack.getReturnCode());
+        mqttContext->close();
     }
 
-    void Mqtt::onConnack(const iot::mqtt::packets::Connack& connack) {
-        if (connack.getReturnCode() == 0) {
-            bool sendDisconnectFlag = true;
+    void Mqtt::onConnack(const iot::mqtt::packets::Connack&) {
+        try {
+            const auto destination = mqtt::lib::splitTopic(pubTopic, qoSDefault);
+            if (!pubTopic.empty() && !iot::mqtt::isValidTopicName(destination.getName())) {
+                throw std::invalid_argument("Invalid publication topic");
+            }
 
             if (!subTopics.empty()) {
-                mqttsuite::log::cliLog().info() << "MQTT Subscribe";
+                std::list<iot::mqtt::Topic> filters;
+                for (const auto& value : subTopics) {
+                    const auto& filter = filters.emplace_back(mqtt::lib::splitTopic(value, qoSDefault));
+                    mqttsuite::log::cliLog().info() << "  t: " << static_cast<int>(filter.getQoS()) << " | " << filter.getName();
+                }
 
-                try {
-                    std::list<iot::mqtt::Topic> topicList;
-                    std::transform(subTopics.begin(),
-                                   subTopics.end(),
-                                   std::back_inserter(topicList),
-                                   [qoSDefault = this->qoSDefault](const std::string& compositTopic) -> iot::mqtt::Topic {
-                                       std::size_t pos = compositTopic.rfind("##");
-
-                                       const std::string topic = compositTopic.substr(0, pos);
-                                       uint8_t qoS = qoSDefault;
-
-                                       if (pos != std::string::npos) {
-                                           try {
-                                               qoS = getQos(compositTopic.substr(pos + 2));
-                                           } catch (const std::logic_error& error) {
-                                               mqttsuite::log::cliLog().error() << "Malformed composite topic: " << compositTopic << "\n"
-                                                                                << error.what();
-                                               throw;
-                                           }
-                                       }
-                                       mqttsuite::log::cliLog().info() << "  t: " << static_cast<int>(qoS) << " | " << topic;
-                                       return iot::mqtt::Topic(topic, qoS);
-                                   });
-                    sendSubscribe(topicList);
-
-                    sendDisconnectFlag = false;
-                } catch (const std::logic_error&) {
+                if (sendSubscribe(filters).status != Submission::Status::Pending) {
+                    throw std::invalid_argument("SUBSCRIBE rejected locally, check the filters");
                 }
             }
 
             if (!pubTopic.empty()) {
-                mqttsuite::log::cliLog().info() << "MQTT Publish";
-
-                std::size_t pos = pubTopic.rfind("##");
-
-                const std::string topic = pubTopic.substr(0, pos);
-
-                uint8_t qoS = qoSDefault;
-
-                try {
-                    if (pos != std::string::npos) {
-                        try {
-                            qoS = getQos(pubTopic.substr(pos + 2));
-                        } catch (const std::logic_error& error) {
-                            mqttsuite::log::cliLog().error() << "Malformed composite topic: " << pubTopic << "\n" << error.what();
-                            throw;
-                        }
-                    }
-                    sendPublish(topic, pubMessage, qoS, pubRetain);
-
-                    sendDisconnectFlag = qoS > 0 ? false : sendDisconnectFlag;
-                } catch (const std::logic_error&) {
+                const auto status = sendPublish(destination.getName(), pubMessage, destination.getQoS(), pubRetain).status;
+                if (status != Submission::Status::Pending && status != Submission::Status::Submitted) {
+                    throw std::invalid_argument("PUBLISH rejected locally");
                 }
+                mqttsuite::log::cliLog().info() << "PUBLISH submitted";
             }
-            if (sendDisconnectFlag) {
-                sendDisconnect();
-            }
-        } else {
-            sendDisconnect();
+        } catch (const std::invalid_argument& error) {
+            refused = true;
+            mqttsuite::log::cliLog().error() << error.what();
         }
+
+        finishIfReady();
     }
 
     void Mqtt::onSuback(const iot::mqtt::packets::Suback& suback) {
-        mqttsuite::log::cliLog().debug() << "MQTT Suback";
+        for (const auto code : suback.getReturnCodes()) {
+            mqttsuite::log::cliLog().info() << "  r: " << static_cast<int>(code);
+            listening |= code <= 2;
+            refused |= code == 128;
+        }
 
-        for (auto returnCode : suback.getReturnCodes()) {
-            mqttsuite::log::cliLog().info() << "  r: " << static_cast<int>(returnCode);
+        finishIfReady();
+    }
+
+    void Mqtt::finishIfReady() {
+        if (pendingTransactions() == 0) {
+            if (!refused) {
+                unfinished.erase(mqttContext->getSocketConnection()->getInstanceName());
+            }
+
+            if (!listening) {
+                sendDisconnect();
+            }
         }
     }
 
@@ -365,16 +328,14 @@ namespace mqtt::mqttcli::lib {
         mqttsuite::log::cliLog().info() << formatAsLogString(prefix, headLine, publish.getMessage());
     }
 
-    void Mqtt::onPuback([[maybe_unused]] const iot::mqtt::packets::Puback& puback) {
-        if (subTopics.empty()) {
-            sendDisconnect();
-        }
+    void Mqtt::onPuback(const iot::mqtt::packets::Puback&) {
+        mqttsuite::log::cliLog().info() << "PUBACK received";
+        finishIfReady();
     }
 
-    void Mqtt::onPubcomp([[maybe_unused]] const iot::mqtt::packets::Pubcomp& pubcomp) {
-        if (subTopics.empty()) {
-            sendDisconnect();
-        }
+    void Mqtt::onPubcomp(const iot::mqtt::packets::Pubcomp&) {
+        mqttsuite::log::cliLog().info() << "PUBCOMP received";
+        finishIfReady();
     }
 
 } // namespace mqtt::mqttcli::lib

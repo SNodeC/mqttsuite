@@ -20,6 +20,8 @@ Each shade rolls down from the ridge towards its own bed. The **roof vent** betw
 
 The soil reading poses a different question. A sensor hanging above the leaves cannot tell Mara how much water is available to the roots. She wants the simulated dripper to water only the test pot if its soil reading falls below her chosen threshold.
 
+A shade target can be requested again without asking for more closure. A water dose adds to the amount already delivered. Two identical 50 mL requests can mean 100 mL. Leave equipment disconnected. When an answer is missing, check the subscriber and the next moisture reading before deciding what to do.
+
 ### What the five messages mean
 
 Mara has a screen in the packing room. She has two shade motors, a roof vent and a dripper on one test pot. One independent subscriber plays all five parts. You will recognise the recipient by the MQTT **topic**, the address on each message.
@@ -59,8 +61,12 @@ You will leave a second MQTT client listening throughout the exercise. Its outpu
 ```bash
 umask 077
 mkdir -m 700 ../mqtt-work &&
-    cp -R mqttmcp/bootstrap/. ../mqtt-work/
+    cp -R mqttmcp/bootstrap/. ../mqtt-work/ &&
+    test -x ../mqtt-work/bootstrap.sh &&
+    stat -c '%a %n' ../mqtt-work
 ```
+
+Expect `700` for the new directory. If creation fails or the launcher is missing, stop. Do not copy over an existing case. Use a fresh private sibling directory for a new experiment or deliberately reopen the prepared one to resume.
 
 Open `mqtt-work` in your file manager. You should see `bootstrap.sh`, `greenhouse` and `scenarios` together. If the name is taken by another exercise, choose a fresh folder and use that name throughout. On a restart, reopen your working copy and leave the saved files in place.
 
@@ -479,9 +485,9 @@ publish_roof "$drier"
 
 This time expect **four zeroes**. Mara has asked for both shades fully open, the vent fully shut and no further water. A missing message would tell you none of those things. Check for an explicit `0` on each destination.
 
-**Handing over to the next shift.** Imagine you saw only those four numbers. Could you tell whether the greenhouse had been hot all day? Look back through the same conversation. Find the first report that asked for daylight on both beds while still asking for ventilation. The assessment should tell you why.
-
 ## 11. Check all five recipients
+
+**Handing over to the next shift.** Imagine you saw only those four numbers. Could you tell whether the greenhouse had been hot all day? Look back through the same conversation. Find the first report that asked for daylight on both beds while still asking for ventilation. The assessment should tell you why.
 
 Use the topic names to read the monitor. Each row below starts with a new `greenhouse/measurements` message. Compare the four numbers with the assessment for that **same** reading. The publications can arrive in a different order.
 

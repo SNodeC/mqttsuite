@@ -45,6 +45,41 @@ def check_tables(text):
             raise SystemExit(f"Review {name} field table: {sorted(difference)}")
 
 
+def check_gallery(book):
+    """Match gallery groups, figure order and the actual SVG descriptions."""
+    manuscript = (docs / f"{book}-guide.md").read_text()
+    gallery = (docs / f"{book}-guide-figures.md").read_text()
+    groups = {}
+    if book == "operator":
+        layout = (docs / "src/operator-guide.lua").read_text()
+        groups = dict(re.findall(r'\[(\d+)\] = "(.+?)"', layout))
+
+    def figures(text, is_gallery):
+        section = None
+        sequence = []
+        for line in text.splitlines():
+            if line.startswith("## "):
+                title = line[3:]
+                if groups:
+                    section = title if is_gallery else groups.get(title.split(".")[0], section)
+                else:
+                    section = int(re.match(r"\d+", title)[0])
+
+            match = re.search(r"!\[(.*)\]\((figures/[^)]+\.svg)\)", line)
+            if match:
+                sequence.append((section, match[2]))
+                if is_gallery:
+                    description = re.search(r"<desc[^>]*>(.*?)</desc>", (docs / match[2]).read_text(), re.S)
+                    source = (docs / f"{book}-guide.md").read_text()
+                    if not description or (description[1] != match[1] and match[0] not in source):
+                        raise SystemExit(f"Review gallery description for {match[2]}")
+
+        return sequence
+
+    if figures(manuscript, False) != figures(gallery, True):
+        raise SystemExit(f"Review {book} gallery order and chapter placement")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true", help="Update embedded examples from bootstrap/")
@@ -88,6 +123,8 @@ def main():
         raise SystemExit(f"Missing deployment examples: {sorted(required - sources)}")
 
     check_tables(updated)
+    for name in ("user", "operator", "system"):
+        check_gallery(name)
     for book, names in {
         "quickstart.md": ("deployment.json", "agent.json", "mqttbroker.conf", "mqttmcp.conf"),
         "user-guide.md": ("deployment.json",),

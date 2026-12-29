@@ -49,7 +49,11 @@ namespace mqtt::mqttcli::lib {
     ConfigSubscribe::ConfigSubscribe(utils::SubCommand* parent)
         : utils::SubCommand(parent, this, "Applications (at least one required)")
         , topicOpt( //
-              setConfigurable(addOption("--topic", "List of topics subscribing to", "string", CLI::TypeValidator<std::string>()), true)
+              setConfigurable(
+                  addOption(
+                      "--topic", "Subscription filters with optional ##0, ##1 or ##2 suffix", "string", CLI::TypeValidator<std::string>()),
+                  true)
+                  ->expected(-1)
                   ->take_all()) {
         required(topicOpt);
 
@@ -61,7 +65,7 @@ namespace mqtt::mqttcli::lib {
     std::list<std::string> ConfigSubscribe::getTopic() const {
         std::list<std::string> topicList = topicOpt->as<std::list<std::string>>();
 
-        if (topicList.front().empty()) {
+        if (!topicList.empty() && topicList.front().empty()) {
             topicList.pop_front();
         }
 
@@ -77,7 +81,10 @@ namespace mqtt::mqttcli::lib {
     ConfigPublish::ConfigPublish(utils::SubCommand* parent)
         : utils::SubCommand(parent, this, "Applications (at least one required)")
         , topicOpt( //
-              setConfigurable(addOption("--topic", "List of topics subscribing to", "string", CLI::TypeValidator<std::string>()), true))
+              setConfigurable(
+                  addOption(
+                      "--topic", "Publication topic with optional ##0, ##1 or ##2 suffix", "string", CLI::TypeValidator<std::string>()),
+                  true))
         , messageOpt( //
               setConfigurable(addOption("--message", "Message to be published", "string", CLI::TypeValidator<std::string>()), true))
         , retainOpt( //
@@ -127,17 +134,21 @@ namespace mqtt::mqttcli::lib {
         , qoSOpt( //
               setConfigurable(addOption("--qos", "Quality of service", "uint8_t", "0", CLI::Range(0, 2)), true))
         , retainSessionOpt( //
-              setConfigurable(
-                  addFlag("--retain-session{true},-r{true}", "Clean session", "bool", "false", CLI::IsMember({"true", "false"})), true)
-                  ->needs(clientIdOpt))
+              setConfigurable(addFlag("--retain-session{true},-r{true}",
+                                      "Resume broker session using --client-id",
+                                      "bool",
+                                      "false",
+                                      CLI::IsMember({"true", "false"})),
+                              true))
         , keepAliveOpt( //
-              setConfigurable(addOption("--keep-alive", "Quality of service", "uint16_t", "60", CLI::TypeValidator<uint16_t>()), true))
+              setConfigurable(addOption("--keep-alive", "Keepalive interval in seconds", "uint16_t", "60", CLI::TypeValidator<uint16_t>()),
+                              true))
         , willTopicOpt( //
               setConfigurable(addOption("--will-topic", "MQTT will topic", "string", CLI::TypeValidator<std::string>()), true))
         , willMessageOpt( //
               setConfigurable(addOption("--will-message", "MQTT will message", "string", CLI::TypeValidator<std::string>()), true))
         , willQoSOpt( //
-              setConfigurable(addOption("--will-qos", "MQTT will quality of service", "uint8_t", "0", CLI::TypeValidator<uint8_t>()), true))
+              setConfigurable(addOption("--will-qos", "MQTT will quality of service", "uint8_t", "0", CLI::Range(0, 2)), true))
         , willRetainOpt( //
               setConfigurable(addFlag("--will-retain{true}", "MQTT will message retain", "bool", "false", CLI::IsMember({"true", "false"})),
                               true))
@@ -145,6 +156,11 @@ namespace mqtt::mqttcli::lib {
               setConfigurable(addOption("--username", "MQTT username", "string", CLI::TypeValidator<std::string>()), true))
         , passwordOpt( //
               setConfigurable(addOption("--password", "MQTT password", "string", CLI::TypeValidator<std::string>()), true)) {
+        setRequireCallback([this]() {
+            if (getRetainSession() && getClientId().empty()) {
+                throw CLI::RequiresError("--retain-session", "--client-id");
+            }
+        });
     }
 
     ConfigSession::~ConfigSession() = default;

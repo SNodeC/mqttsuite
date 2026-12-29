@@ -22,40 +22,36 @@
      up_label: Guides
 -  - old: docs/readme/mapping.md
 -    new: docs/guides/mapping.md
--    kind: doc
--    title: Map messages into the form your application needs
 +  - old: docs/guides/packages.md
 +    new: docs/guides/packages.md
-+    kind: doc
+     kind: doc
+-    title: Map messages into the form your application needs
 +    title: Install signed packages
      label: Guides
      up: docs/guides/README.md
      up_label: Guides
 -  - old: docs/readme/storage.md
 -    new: docs/guides/storage.md
--    kind: doc
--    title: Persist messages and project useful fields
 +  - old: docs/guides/development.md
 +    new: docs/guides/development.md
-+    kind: doc
+     kind: doc
+-    title: Persist messages and project useful fields
 +    title: Development and documentation
      label: Guides
      up: docs/guides/README.md
      up_label: Guides
 -  - old: docs/mqttstore-user-guide.md
 -    new: docs/mqttstore-user-guide.md
--    kind: doc
--    title: MQTTStore User Guide
--    label: Documentation
--    up: docs/README.md
--    up_label: Documentation
 +  - old: docs/openwrt-packaging.md
 +    new: docs/openwrt-packaging.md
-+    kind: doc
+     kind: doc
+-    title: MQTTStore User Guide
 +    title: OpenWrt packaging internals
-+    label: Documentation
-+    up: docs/README.md
-+    up_label: Documentation
+     label: Documentation
+     up: docs/README.md
+     up_label: Documentation
+-  - old: mqttbridge/ui/README.md
+-    new: mqttbridge/ui/README.md
 +  - old: docs/guides/greenhouse.md
 +    new: docs/guides/greenhouse.md
 +    kind: doc
@@ -171,7 +167,11 @@
 +    excluded: true
 +  - old: mqttintegrator/README.md
 +    new: mqttintegrator/README.md
-+    kind: doc
+     kind: doc
+-    title: MQTT Bridge Configuration UI
+-    label: Bridge UI
+-    up: docs/guides/bridging.md
+-    up_label: Bridging
 +    title: MQTTIntegrator
 +    label: MQTTIntegrator
 +    up: README.md
@@ -183,9 +183,13 @@
 +    label: MQTTIntegrator
 +    up: mqttintegrator/README.md
 +    up_label: MQTTIntegrator
-+  - old: mqttintegrator/ui/README.md
-+    new: mqttintegrator/ui/README.md
-+    kind: doc
+   - old: mqttintegrator/ui/README.md
+     new: mqttintegrator/ui/README.md
+     kind: doc
+-    title: MQTT Integrator Mapping UI
+-    label: Integrator UI
+-    up: docs/guides/mapping.md
+-    up_label: Mapping
 +    title: MQTTIntegrator editor
 +    label: MQTTIntegrator
 +    up: mqttintegrator/README.md
@@ -250,20 +254,9 @@
 +    label: MQTTBridge
 +    up: mqttbridge/README.md
 +    up_label: MQTTBridge
-   - old: mqttbridge/ui/README.md
-     new: mqttbridge/ui/README.md
-     kind: doc
--    title: MQTT Bridge Configuration UI
--    label: Bridge UI
--    up: docs/guides/bridging.md
--    up_label: Bridging
--  - old: mqttintegrator/ui/README.md
--    new: mqttintegrator/ui/README.md
--    kind: doc
--    title: MQTT Integrator Mapping UI
--    label: Integrator UI
--    up: docs/guides/mapping.md
--    up_label: Mapping
++  - old: mqttbridge/ui/README.md
++    new: mqttbridge/ui/README.md
++    kind: doc
 +    title: MQTTBridge editor
 +    label: MQTTBridge
 +    up: mqttbridge/README.md
@@ -447,3 +440,11 @@
  AISuite:
    display: AISuite
    source: AISuite
+@@ -961,6 +1317,7 @@
+ # Visible labels may differ from stable asset keys.
+ # Menu shortening preserves destinations, tooltips and alternative text.
+ menu_labels:
++  MQTTBridge docs: Bridge docs
+   SNodeC: SNode.C
+   Native Linux build: Native Linux
+   OpenWrt cross-compilation: OpenWrt

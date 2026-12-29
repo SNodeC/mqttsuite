@@ -46,6 +46,7 @@
 #include "lib/MqttMapper.h"
 #include "mqttbroker/lib/MqttModel.h"
 
+#include <core/timer/Timer.h>
 #include <iot/mqtt/packets/Publish.h>
 #include <iot/mqtt/packets/Subscribe.h>
 #include <iot/mqtt/packets/Unsubscribe.h>
@@ -60,85 +61,11 @@
 
 namespace mqtt::mqttbroker::lib {
 
-    struct Mqtt::ScheduledPublish {
-        utils::Timeval when;
-        std::size_t seq;
-        iot::mqtt::packets::Publish publish;
-        utils::Timeval delay;
-    };
-
     Mqtt::Mqtt(const std::string& connectionName,
                const std::shared_ptr<iot::mqtt::server::broker::Broker>& broker,
                const std::shared_ptr<mqtt::lib::MqttMapper>& mqttMapper)
         : iot::mqtt::server::Mqtt(connectionName, broker)
-        , mqttMapper(mqttMapper)
-        , delayedQueue(this) {
-    }
-
-    bool Mqtt::EarlierFirst::operator()(const ScheduledPublish& a, const ScheduledPublish& b) const {
-        if (a.when != b.when) {
-            return a.when > b.when;
-        }
-
-        return a.seq > b.seq;
-    }
-
-    Mqtt::DelayedQueue::DelayedQueue(Mqtt* mqtt)
-        : mqtt(mqtt) {
-    }
-
-    Mqtt::DelayedQueue::~DelayedQueue() {
-        delayTimer.cancel();
-    }
-
-    void Mqtt::DelayedQueue::processDue() {
-        const auto now = utils::Timeval::currentTime();
-
-        while (!empty() && top().when <= now) {
-            const iot::mqtt::packets::Publish duePublish = top().publish;
-            pop();
-
-            mqtt->broker->publish(
-                mqtt->clientId, duePublish.getTopic(), duePublish.getMessage(), duePublish.getQoS(), duePublish.getRetain());
-
-            mqtt->onPublish(duePublish);
-        }
-    }
-
-    void Mqtt::DelayedQueue::armDelayTimer() {
-        delayTimer.cancel();
-
-        auto delay = top().when - utils::Timeval::currentTime();
-        if (delay < utils::Timeval{}) {
-            delay = utils::Timeval{};
-        }
-
-        delayTimer = core::timer::Timer::singleshotTimer(
-            [this]() {
-                processDue();
-
-                if (!empty()) {
-                    armDelayTimer();
-                }
-            },
-            delay);
-    }
-
-    void Mqtt::DelayedQueue::delayPublish(const utils::Timeval& delay, const iot::mqtt::packets::Publish& publish) {
-        minHeap.push({utils::Timeval::currentTime() + delay, nextSeq++, publish, delay});
-        armDelayTimer();
-    }
-
-    bool Mqtt::DelayedQueue::empty() const {
-        return minHeap.empty();
-    }
-
-    Mqtt::ScheduledPublish const& Mqtt::DelayedQueue::top() const {
-        return minHeap.top();
-    }
-
-    void Mqtt::DelayedQueue::pop() {
-        minHeap.pop();
+        , mqttMapper(mqttMapper) {
     }
 
     void Mqtt::subscribe(const std::string& topic, uint8_t qoS) {
@@ -148,33 +75,43 @@ namespace mqtt::mqttbroker::lib {
 
     void Mqtt::unsubscribe(const std::string& topic) {
         broker->unsubscribe(clientId, topic);
-        onUnsubscribe(iot::mqtt::packets::Unsubscribe(0, {{topic, 0}}));
+        onUnsubscribe(iot::mqtt::packets::Unsubscribe(0, {topic}));
     }
 
     void Mqtt::onConnect([[maybe_unused]] const iot::mqtt::packets::Connect& connect) {
         MqttModel::instance().connectClient(this);
     }
 
-    void Mqtt::onPublish(const iot::mqtt::packets::Publish& publish) {
+    static void observe(const std::shared_ptr<iot::mqtt::server::broker::Broker>& broker,
+                        const std::shared_ptr<mqtt::lib::MqttMapper>& mapper,
+                        const std::string& origin,
+                        const iot::mqtt::packets::Publish& publish) {
         MqttModel::instance().publishMessage(publish.getTopic(), publish.getMessage(), publish.getQoS(), publish.getRetain());
 
-        if (mqttMapper != nullptr) {
-            const auto& [immediatePublishes, scheduledPublishes] = mqttMapper->getMappings(publish);
+        if (mapper != nullptr) {
+            const auto distribute = [broker, mapper, origin](const iot::mqtt::packets::Publish& output) {
+                broker->publish(origin, output.getTopic(), output.getMessage(), output.getQoS(), output.getRetain());
+                observe(broker, mapper, origin, output);
+            };
 
-            for (const mqtt::lib::MqttMapper::ScheduledPublish& delayedPublish : scheduledPublishes) {
-                delayedQueue.delayPublish(delayedPublish.delay, delayedPublish.publish);
+            const auto& [immediate, scheduled] = mapper->getMappings(publish);
+            for (const auto& job : scheduled) {
+                // The event loop retains the work. Neither the socket nor its handler owns it.
+                core::timer::Timer::singleshotTimer(
+                    [distribute, output = job.publish]() {
+                        distribute(output);
+                    },
+                    job.delay);
             }
 
-            for (const iot::mqtt::packets::Publish& immediatePublish : immediatePublishes) {
-                broker->publish(clientId,
-                                immediatePublish.getTopic(),
-                                immediatePublish.getMessage(),
-                                immediatePublish.getQoS(),
-                                immediatePublish.getRetain());
-
-                onPublish(immediatePublish);
+            for (const auto& output : immediate) {
+                distribute(output);
             }
         }
+    }
+
+    void Mqtt::onPublish(const iot::mqtt::packets::Publish& publish) {
+        observe(broker, mqttMapper, clientId, publish);
     }
 
     void Mqtt::onSubscribe(const iot::mqtt::packets::Subscribe& subscribe) {
@@ -190,7 +127,13 @@ namespace mqtt::mqttbroker::lib {
     }
 
     void Mqtt::onDisconnected() {
-        MqttModel::instance().disconnectClient(clientId);
+        // The server releases the session and publishes its Will directly in its destructor.
+        // Mirror the retained change without redistributing the packet or running client rules.
+        if (willFlag) {
+            MqttModel::instance().publishMessage(willTopic, willMessage, willQoS, willRetain);
+        }
+
+        MqttModel::instance().disconnectClient(this);
     }
 
 } // namespace mqtt::mqttbroker::lib

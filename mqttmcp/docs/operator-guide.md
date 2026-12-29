@@ -43,7 +43,7 @@ An application account may send observations and conversation history to the pro
 Start at the MQTTSuite root with matching sibling sources, initialized submodules, Ninja and the native dependencies in the [build instructions](../../docs/guides/build-from-source.md). Use fresh private prefixes for this toolchain. Build the framework before its consumers.
 
 ```bash
-build_root="$PWD/../mqtt-work/build"
+build_root="$PWD/../mqtt-build/operator"
 framework="$build_root/snode.c/mqttmcp-operator"
 aisuite="$build_root/AISuite/mqttmcp-operator"
 suite="$build_root/mqttsuite/mqttmcp-operator"
@@ -60,12 +60,14 @@ cmake -S ../AISuite -B "$aisuite" -G Ninja \
 cmake --build "$aisuite" --parallel 4
 cmake --install "$aisuite"
 
-cmake -S . -B "$suite" -G Ninja -DMQTTMCP_AGENT=ON \
+cmake -S . -B "$suite" -G Ninja -DMQTTMCP_AGENT=ON -DBUILD_TESTING=ON \
   -DCMAKE_PREFIX_PATH="$aisuite/stage;$framework/stage" \
   -DCMAKE_INSTALL_PREFIX="$suite/stage"
 cmake --build "$suite" --parallel 4
 cmake --install "$suite" --component mcp
 ```
+
+Check `ctest --test-dir "$suite" -N -R mqttmcp` before running the [qualification cases](qualification-agent.md). An empty list means no test was selected. Keep MQTTBroker and its TCP IPv4 listener in this build. The optional controller tests also need the explicit bridge and Codex paths described there.
 
 For the standalone build skip AISuite, select `-DMQTTMCP_AGENT=OFF` in a separate build directory and supply only the framework prefix. The `mcp` component installs MQTTMCP. The broker and CLI below run from the build tree. Adapt `lib` to the installation layout.
 
@@ -141,8 +143,12 @@ At the packing room terminal, Mara wants to ask how hot the greenhouse is. When 
 ```bash
 umask 077
 mkdir -m 700 ../mqtt-work &&
-    cp -R mqttmcp/bootstrap/. ../mqtt-work/
+    cp -R mqttmcp/bootstrap/. ../mqtt-work/ &&
+    test -x ../mqtt-work/bootstrap.sh &&
+    stat -c '%a %n' ../mqtt-work
 ```
+
+Expect `700` for the new directory. If creation fails or the launcher is missing, stop. Do not copy over an existing case. Use a fresh private sibling directory for a new experiment or deliberately reopen the prepared one to resume.
 
 **Open two files side by side.** In `mqtt-work`, put [deployment.controller.json](../bootstrap/deployment.controller.json) on the left and [deployment.schema.json](../bootstrap/deployment.schema.json) on the right. The first describes one installation. The second gives the rules for writing a description. Start each terminal beside `bootstrap.sh` in this folder unless a step directs you elsewhere.
 
@@ -2328,6 +2334,8 @@ A grant permits a request. A desired filter records local intent. Only a success
 
 Change ordinary QoS directly with `mqtt_subscribe`. A change during a pending operation can return `submitted`. A local completion can return `acknowledged` without another broker exchange. Confirm the final role inventory after the change. Changes attempted offline fail locally. Earlier ordinary records can still be read after withdrawal.
 
+If an agent sees `Exhausted` immediately, no free sender identifier was available. Check the agent’s `mqtt_subscriptions` inventory and `rejectedCommissions` before retrying. A new addition rolls back, including its saved intent. A withdrawal stays revoked locally even if MQTTMCP could not send UNSUBSCRIBE. Wait for pending work to settle. Reconnect under supervision and confirm that the removed source stays absent. Treat any ordinary owner of the same filter separately.
+
 A rejected configured commission remains in the inventory. MQTTMCP can remove a newly requested agent commission after a negative SUBACK. Inspect the owner and `rejectedCommissions` before restoring the intended coverage.
 
 ## 11. Operating the AISuite agent
@@ -2610,7 +2618,7 @@ started = completed + failed + interrupted + unresolved + running
 
 ### Locating a missing reading or response
 
-![A new reading can start a turn and lead to several publications. Check the individual results and the receiving clients.](figures/measurement-turn.svg)
+![This afternoon example uses the roof commission and three outputs. West gets more sun. For the five-output morning job in chapter 4, check the vent and water requests too.](figures/measurement-turn.svg)
 
 **No reading.** Confirm the broker and publisher with a live monitor. Compare the active filter with the concrete topic. For ordinary tools inspect competing waits. For the agent follow `matched` through `offered`.
 
@@ -3058,6 +3066,8 @@ Open `deployment.schema.json` beside `bootstrap.sh`. The following is the comple
 For example, find `mqttbroker` in the outer properties and follow its `$ref` to the matching definition. Follow `ipEndpoint` to find the address fields. `oneOf` requires exactly one alternative to match. A default in the schema describes a choice. The launcher resolves the actual value. Confirm the result with a preview, particularly when selecting TLS or changing a port.
 
 ### Complete deployment.schema.json
+
+To find a nested setting such as `mqttmcp.mcp.allow-publish`, start at `properties`, follow the `mqttmcp` reference into `$defs`, then find `mcp` and its `properties`. Compare the allowed forms with [the field tables](#which-settings-belong-together) in chapter 3 and [the greenhouse deployment](#read-the-greenhouse-deployment) in chapter 4. Use the definitions list and return links in print or search for the quoted field in the source.
 
 <!-- file: deployment.schema.json -->
 ```json

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="473" viewBox="0 0 840 473" role="img" aria-labelledby="title description">
-<title id="title">One archive row for each delivered payload</title>
-<desc id="description">The text assessment contributes a raw row. A matching JSON measurement contributes a raw row and a climate row.</desc>
+<title id="title">One raw insert is submitted for each delivery</title>
+<desc id="description">Each delivery triggers a raw statement. A matching JSON measurement adds a climate statement. Inspect the result of each.</desc>
 <style>
 text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 .paper{fill:#f6f8fb}.actor{fill:#12354c}.name{fill:white;font-weight:bold}
@@ -10,7 +10,7 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 </style>
 <defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" class="tip"/></marker></defs>
 <rect class="paper" width="840" height="473" rx="14"/>
-<text class="head" x="30" y="39">One archive row for each delivered payload</text>
+<text class="head" x="30" y="39">One raw insert is submitted for each delivery</text>
 <path class="trace" d="M120 109V450"/>
 <rect class="actor" x="16" y="62" width="208" height="48" rx="8"/>
 <text class="name" x="120" y="93">MQTTBroker</text>
@@ -25,14 +25,20 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 <text x="270" y="159">Text assessment</text>
 <path class="signal" d="M420 236H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="199" width="284" height="31"/>
-<text x="570" y="224">Raw bytes and text</text>
+<text x="570" y="224">Submit bytes and text</text>
 <path class="signal" d="M120 301H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="264" width="284" height="31"/>
 <text x="270" y="289">JSON measurement</text>
 <path class="signal" d="M420 366H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="329" width="284" height="31"/>
-<text x="570" y="354">Raw bytes, text and JSON</text>
+<text x="570" y="354">Submit bytes, text and JSON</text>
 <path class="signal" d="M420 431H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="394" width="284" height="31"/>
-<text x="570" y="419">Climate columns</text>
+<text x="570" y="419">Submit climate values</text>
+<text x="270" y="215">Check the raw row</text>
+<text x="270" y="240">or raw insert error</text>
+<text x="270" y="353">Check the raw row</text>
+<text x="270" y="378">or raw insert error</text>
+<text x="270" y="419">Check the climate row</text>
+<text x="270" y="444">or projection error</text>
 </svg>

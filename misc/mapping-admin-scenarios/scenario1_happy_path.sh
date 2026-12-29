@@ -5,14 +5,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./_common.sh
 source "${SCRIPT_DIR}/_common.sh"
 
-require_tools
-
-tmp_dir="$(mktemp -d)"
-cleanup() {
-    cleanup_http_artifacts
-    rm -rf "${tmp_dir}"
-}
-trap cleanup EXIT
 
 log "Scenario 1: Initial State -> Draft Created -> Schema Validated -> Deployed"
 

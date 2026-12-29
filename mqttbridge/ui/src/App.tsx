@@ -204,7 +204,6 @@ export default function App() {
 
       // Handle connection opened
       eventSource.onopen = () => {
-        console.log("SSE connection established");
       };
 
       // Handle all bridge and broker events
@@ -229,7 +228,6 @@ export default function App() {
         eventSource.addEventListener(eventName, (event) => {
           try {
             const data = JSON.parse(event.data);
-            // console.log(`SSE Event [${eventName}]:`, data);
 
             // Update bridge states
             if (eventName === "bridge_disabled" && data.name) {
@@ -280,14 +278,12 @@ export default function App() {
               setSystemStartTime(null);
             }
           } catch (error) {
-            console.error(`Error handling SSE event [${eventName}]:`, error, event);
             toast.error(`Error processing ${eventName} event`);
           }
         });
       });
 
       eventSource.onerror = (error) => {
-        console.error("SSE connection error:", error);
 
         // Close the failed connection
         if (eventSourceRef.current) {
@@ -296,13 +292,11 @@ export default function App() {
         }
 
         // Attempt to reconnect after 5 seconds
-        console.log("Attempting to reconnect in 5 seconds...");
         reconnectTimeoutRef.current = window.setTimeout(() => {
           connectToSSE();
         }, 5000);
       };
     } catch (error) {
-      console.error("Failed to create SSE connection:", error);
       // Retry after 5 seconds
       reconnectTimeoutRef.current = window.setTimeout(() => {
         connectToSSE();
@@ -332,8 +326,7 @@ export default function App() {
       toast.error("Failed to load configuration", {
         description: error instanceof Error ? error.message : "Unknown error",
       });
-      // Keep the default config if loading fails
-      lastSavedConfigRef.current = JSON.parse(JSON.stringify(config));
+      lastSavedConfigRef.current = null;
       latestConfigRef.current = config;
     } finally {
       setIsLoading(false);
@@ -381,12 +374,6 @@ export default function App() {
                 break;
               case "in6":
                 if (broker.network.in6) cleanBroker.network.in6 = broker.network.in6;
-                break;
-              case "rc":
-                if (broker.network.rc) cleanBroker.network.rc = broker.network.rc;
-                break;
-              case "l2":
-                if (broker.network.l2) cleanBroker.network.l2 = broker.network.l2;
                 break;
               case "un":
                 if (broker.network.un) cleanBroker.network.un = broker.network.un;
@@ -438,11 +425,12 @@ export default function App() {
         body: JSON.stringify(patch),
       });
 
-      if (!response.ok) {
-        throw new Error(`Failed to save configuration: ${response.statusText}`);
+      const result = await response.json();
+      if (!response.ok || !result.persisted) {
+        throw new Error(result.message || "Check the active definition before trying again.");
       }
 
-      // Update the last saved config
+      toast.success("Definition saved. Wait for the restart and verify both routes.");
       lastSavedConfigRef.current = JSON.parse(JSON.stringify(newConfig));
 
     } catch (error) {
@@ -588,7 +576,7 @@ export default function App() {
             <p>• Each bridge connects 2 or more MQTT brokers together</p>
             <p>• Messages on selected Topics will be forwarded to all other brokers of a bridge</p>
             <p>• Topics support MQTT wildcard patterns like # (multi-level) and + (single-level) to bridge all messages</p>
-            <p>• Any changes to the Configuration are saved automatically and cause a restart of the bridge</p>
+            <p>• Leaving a field requests a save and restarts all bridges. Check both routes before the next change.</p>
           </div>
         </div>
       </div>

@@ -24,7 +24,10 @@ def connection($role; $definitions):
         if has("security") or has("host") or has("port") or has("family") or has("channel") then
             error("\($role) uses \(.transport) and has no network settings")
         elif .transport == "unix" then
-            .path |= (required_string("Unix socket path") | local_path)
+            .path |= (required_string("Unix socket path") | local_path
+                | if utf8bytelength > 107 then
+                    error("\($role) Unix socket path is \(utf8bytelength) bytes (maximum 107). Use a shorter private extraction directory or socket name.")
+                  else . end)
         else . end
     else
         {security: $definitions.security.default} + .

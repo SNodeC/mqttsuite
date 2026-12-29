@@ -56,6 +56,7 @@ namespace inja {
 }
 
 #include <cstdint>
+#include <functional>
 #include <list>
 #include <nlohmann/json.hpp> // IWYU pragma: export
 #include <string>
@@ -89,7 +90,7 @@ namespace mqtt::lib {
 
         static const std::string& getSchema();
 
-        bool setMapping(nlohmann::json mappingJson); // can throw
+        bool setMapping(nlohmann::json mappingJson, const std::function<void()>& beforeActivate = {}); // can throw
         const nlohmann::json& getMapping() const;
 
         std::string getClientId() const;
@@ -104,6 +105,8 @@ namespace mqtt::lib {
         static const nlohmann::json validate(const nlohmann::json& json, nlohmann::json_schema::basic_error_handler& err);
 
     private:
+        void load(const nlohmann::json& mappingJson);
+
         static void
         extractSubscription(const nlohmann::json& topicLevelJson, const std::string& topic, std::list<iot::mqtt::Topic>& topicList);
         static void

@@ -11,6 +11,8 @@ import tempfile
 import time
 import unittest
 
+from broker_smoke import isolated, owns
+
 AUTH = {"Authorization": "Basic YWRtaW46YWRtaW4="}
 
 
@@ -19,7 +21,7 @@ def server(executable, application, directory, html_dir=None, configured_dir=Non
     configuration = directory / "application.conf"
     configuration.write_text(f'{application}.html-dir="{configured_dir}"\n' if configured_dir else "")
     help_result = subprocess.run([str(executable), "--config-file", str(configuration), "--help"],
-                                 capture_output=True, text=True, timeout=5)
+                                 capture_output=True, text=True, timeout=5, env=isolated(directory))
     assert help_result.returncode == 2, help_result.stdout + help_result.stderr
     instances = re.findall(r"^  ([a-z0-9-]+)(?: REQUIRED)?\n       Configuration for (?:server|client) instance",
                            help_result.stdout, re.M)
@@ -43,23 +45,14 @@ def server(executable, application, directory, html_dir=None, configured_dir=Non
             command += [instance, "--disabled=true"]
     command += [listener, "local", "--host", "127.0.0.1", "--port", str(port)]
     with tempfile.TemporaryFile() as log:
-        process = subprocess.Popen(command, cwd=directory, stdout=log, stderr=log)
+        process = subprocess.Popen(command, cwd=directory, env=isolated(directory), stdout=log, stderr=log)
         try:
             deadline = time.monotonic() + 10
-            while True:
+            while not owns(process, {port}):
                 assert process.poll() is None, "application exited before listening"
-                try:
-                    with socket.create_connection(("127.0.0.1", port), timeout=1):
-                        break
-                except ConnectionRefusedError:
-                    if time.monotonic() >= deadline:
-                        raise
-                    time.sleep(0.05)
+                assert time.monotonic() < deadline, "application did not acquire the private listener"
+                time.sleep(0.05)
             yield port
-        except BaseException:
-            log.seek(0)
-            print(log.read().decode(errors="replace"), file=sys.stderr)
-            raise
         finally:
             process.terminate()
             try:
@@ -116,22 +109,32 @@ class WebUISmoke(unittest.TestCase):
                         self.assertEqual(status, 200, str(asset))
                         self.assertEqual(body, asset.read_bytes(), str(asset))
                 if APPLICATION == "bridge":
-                    status, _, body = request(port, "/api/bridge/config")
+                    status, headers, body = request(port, "/api/bridge/config")
+                    self.assertEqual(headers["Cache-Control"], "no-store")
                     self.assertEqual(status, 200)
                     self.assertEqual(json.loads(body)["bridges"][0]["name"], "smoke")
                     patch = json.dumps([{"op": "replace", "path": "/bridges/0/name", "value": "renamed"}])
                     status, _, body = request(port, "/api/bridge/config", method="PATCH", body=patch)
                     self.assertEqual(status, 200, body)
                     self.assertEqual(json.loads(body)["success"], True)
-                    status, _, body = request(port, "/api/bridge/config")
-                    self.assertEqual(status, 200)
-                    self.assertEqual(json.loads(body)["bridges"][0]["name"], "renamed")
+                    self.assertTrue(json.loads(body)["persisted"])
+                    self.assertEqual(json.loads(body)["activation"], "pending")
+                    deadline = time.monotonic() + 4
+                    name = "smoke"
+                    while name == "smoke":
+                        assert time.monotonic() < deadline, "definition accepted but activation did not finish"
+                        time.sleep(0.03)
+                        status, _, body = request(port, "/api/bridge/config")
+                        self.assertEqual(status, 200)
+                        name = json.loads(body)["bridges"][0]["name"]
+                    self.assertEqual(name, "renamed")
                     persisted = json.loads((Path(temporary) / "bridge.json").read_text())
                     self.assertEqual(persisted["bridges"][0]["name"], "renamed")
                 if APPLICATION == "integrator":
                     status, _, _ = request(port, mount + "/index.html", authenticated=False)
                     self.assertEqual(status, 401)
-                    status, _, body = request(port, "/config")
+                    status, headers, body = request(port, "/config")
+                    self.assertEqual(headers["Cache-Control"], "no-store")
                     self.assertEqual(status, 200)
                     self.assertIn("mapping", json.loads(body))
                     status, _, body = request(port, "/schema")

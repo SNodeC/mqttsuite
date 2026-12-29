@@ -18,12 +18,11 @@ namespace mqtt::mqttstore::lib {
         , clientIdOpt(setConfigurable(addOption("--client-id", "MQTT Client-ID", "string", CLI::TypeValidator<std::string>()), true))
         , qoSOpt(setConfigurable(addOption("--qos", "Default subscription quality of service", "uint8_t", "0", CLI::Range(0, 2)), true))
         , retainSessionOpt(setConfigurable(addFlag("--retain-session{true},-r{true}",
-                                                   "Use a persistent MQTT session (sets clean_session=false)",
+                                                   "Resume broker session using --client-id",
                                                    "bool",
                                                    "false",
                                                    CLI::IsMember({"true", "false"})),
-                                           true)
-                               ->needs(clientIdOpt))
+                                           true))
         , keepAliveOpt(setConfigurable(
               addOption("--keep-alive", "MQTT keep alive in seconds", "uint16_t", "60", CLI::TypeValidator<std::uint16_t>()), true))
         , willTopicOpt(setConfigurable(addOption("--will-topic", "MQTT will topic", "string", CLI::TypeValidator<std::string>()), true))
@@ -36,6 +35,11 @@ namespace mqtt::mqttstore::lib {
         , passwordOpt(setConfigurable(addOption("--password", "MQTT password", "string", CLI::TypeValidator<std::string>()), true))
         , sessionStoreOpt(setConfigurable(
               addOption("--session-store", "Path to persistent MQTT session store", "filename", !CLI::ExistingDirectory), true)) {
+        setRequireCallback([this]() {
+            if (getRetainSession() && getClientId().empty()) {
+                throw CLI::RequiresError("--retain-session", "--client-id");
+            }
+        });
     }
 
     ConfigSession::~ConfigSession() = default;
@@ -116,7 +120,7 @@ namespace mqtt::mqttstore::lib {
         , databaseOpt(setConfigurable(addOption("--database", "Database name", "string", CLI::TypeValidator<std::string>()), true))
         , portOpt(setConfigurable(addOption("--port", "Database TCP port", "uint16_t", 3306, CLI::TypeValidator<std::uint16_t>()), true))
         , socketOpt(setConfigurable(addOption("--socket",
-                                              "Database socket file (overrides host and port when set)",
+                                              "MariaDB local socket (use host localhost for a Unix socket or an IP address for TCP)",
                                               "string",
                                               "/run/mysqld/mysqld.sock",
                                               CLI::TypeValidator<std::string>()),

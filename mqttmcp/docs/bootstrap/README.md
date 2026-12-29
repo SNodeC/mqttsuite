@@ -12,19 +12,30 @@ For an explanation of every field open [the deployment tables](../operator-guide
 
 For a guided first run open [A day in the tomato greenhouse](../quickstart.md). The [greenhouse commands](MQTTMCP-bootstrap.md#quickstart-in-the-tomato-greenhouse) use [greenhouse/deployment.json](../../bootstrap/greenhouse/deployment.json) beside the instructions. The private broker listens on 18883, the tool server on 13337. Look for **MQTT Greenhouse** in CodexUI.
 
-To prepare your own paths, select **9** under **Startup topology** and **Tomato greenhouse** under **Application example**. Choose **Generate scripts**, open **Conversation and paths** and check the private directory and executables. Select **Download ZIP**. Extract this smaller archive and open `START.txt` for your commands. Return to **Checks** in the browser to follow the six readings.
+To prepare your own paths, select **9** under **Startup topology** and **Tomato greenhouse** under **Application example**. Choose **Generate scripts**, open **Conversation and paths** and check the private directory and executables. Select **Download scenario ZIP**. Extract this smaller archive and open `START.txt` for your commands. Return to **Checks** in the browser to follow the six readings.
 
 ## Try the unit converter instead
 
 For this exercise select **Unit converter** in 9.1. Open `scenarios/09/agent/deployment.json` under `mqttmcp/bootstrap/` or in the complete ZIP. Check the executable paths. You need a Linux desktop, Bash, Python 3.11+, jq, OpenSSL, an agent-enabled MQTTMCP, Codex, the bridge, CodexUI, MQTTCLI, snodec-mcp-client and a test broker at `127.0.0.1:1883`.
 
+Extract the complete ZIP into a private `mqtt-work` directory or copy the contents of `mqttmcp/bootstrap/` there. Start each terminal beside `bootstrap.sh`. Reserve the setup terminal for the scenario folder and checks.
+
+On the isolated host check `ss -H -ltn 'sport = :1883'`. If a service is already listening, stop here unless you started it as your private test broker.
+
+In the **setup terminal**, first run `cd scenarios/09/agent`.
+
+Preview `./setup.sh --dry-run` after extraction. On Linux the resolved socket name must fit in 107 bytes. Use a short private directory. Use a dedicated test account. The provider may charge for the opening turn. If setup is interrupted, inspect `creation/id` and the account before retrying. Never repeat an uncertain creation.
+
 Run setup.sh once. It creates a private profile, signs in, sends one opening turn, saves the new thread ID and registers mqtt. The first turn says Ready without publishing. For device login use --device-auth. Never repeat an uncertain thread creation. Keep the saved directory and skip setup on restart.
 
-Extract the complete ZIP into a private `mqtt-work` directory or copy the contents of `mqttmcp/bootstrap/` there. Start each terminal beside `bootstrap.sh`. Keep the setup terminal in `scenarios/09/agent/` for the checks. For a preview, add `--dry-run`. Add `--verbose` to trace a launch.
+```bash
+./setup.sh
+```
+
+If you need a broker, now run the following in a separate **broker terminal** beside `bootstrap.sh`. This deployment uses the saved setup directory, so the launcher checks the conversation even for the broker role. Leave the broker running until the clients have stopped.
 
 ```bash
-cd ./scenarios/09/agent
-./setup.sh
+./bootstrap.sh mqttbroker scenarios/09/agent/deployment.json
 ```
 
 In terminal 1 run
@@ -45,7 +56,42 @@ Run `./check.sh` in the setup terminal. Right-click **MQTT 09.1** in CodexUI, ch
 
 In the unit converter, a fresh measurement on `test/in/#` can start a turn. The server allows publication only on `test/out/#` and the private profile preapproves mqtt_publish. Reserve both trees for the example. Several sessions on the same filter can each answer. The model chooses the tool call. Confirm the actual result in the conversation and on the broker.
 
-Subscribe to `test/out/#` first. Publish `705 kPa` to `test/in/line1/pressure` at QoS 1 without retain. Compare the reply on `test/out/line1/pressure` with this example.
+Open a **monitor terminal**. Subscribe before sending the reading so you can see a live answer even if it arrives immediately.
+
+```bash
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 1883 \
+        session \
+            --qos 1 \
+        sub \
+            --topic 'test/out/#'
+```
+
+Wait for `r: 1`. In the **setup terminal** send one pressure reading at QoS 1 without retain.
+
+```bash
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 1883 \
+        socket \
+            --reconnect=false \
+        session \
+            --qos 1 \
+        pub \
+            --topic test/in/line1/pressure \
+            --message '705 kPa'
+```
+
+Compare the monitor’s reply on `test/out/line1/pressure` with this example. If the conversation explains the conversion but the monitor stays quiet, inspect the tool outcome and output grant before sending anything else.
 
 ```json
 {

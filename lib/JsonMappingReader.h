@@ -110,7 +110,6 @@ namespace mqtt::lib {
                                                        const nlohmann::json& patchOps,
                                                        std::optional<int64_t> expectedDraftRevision = std::nullopt);
         static bool isMappingValid(const nlohmann::json& mapping);
-        static bool isDraftValid(const std::string& adminStorageRoot, const std::string& draftId);
         static void discardDraft(const std::string& adminStorageRoot, const std::string& draftId);
 
         struct VersionEntry {
@@ -125,7 +124,8 @@ namespace mqtt::lib {
         static ApplyResult deployAndApplyDraft(const std::string& adminStorageRoot,
                                                ConfigApplication* configApplication,
                                                const std::string& draftId,
-                                               const std::optional<std::uint64_t>& expectedActiveRevision);
+                                               const std::optional<std::uint64_t>& expectedActiveRevision,
+                                               int64_t expectedDraftRevision);
 
         static ApplyResult rollbackAndApplyVersion(const std::string& adminStorageRoot,
                                                    ConfigApplication* configApplication,

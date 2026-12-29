@@ -20,6 +20,8 @@ Use the [source installation procedure](../../../docs/guides/build-from-source.m
 
 ```bash
 cmake -S "$workspace/mqttsuite" -B "$suite" \
+    -DBUILD_TESTING=ON -DMQTTMCP_AGENT=ON \
+    -DCONFIG_MQTTSUITE_BROKER_TCP_IPV4=ON \
     -DMQTTMCP_TEST_BRIDGE="$prefix/bin/codex-bridge" \
     -DMQTTMCP_TEST_CODEX="$(command -v codex)"
 cmake --build "$suite" --parallel 4
@@ -44,7 +46,11 @@ export CODEX_HOME="$profile/codex"
 export GREENHOUSE_MCP_TOKEN="$(cat "$profile/agent.token")"
 ```
 
-For this HTTP example, register only the existing endpoint in the Codex profile. Supply the agent credential only to the app-server environment. Stdio MCP registration launches a second server with an independent MQTT connection. Restrict other tools and the workspace separately. Every interactive approval request is refused, including unknown methods. By default a turn can fail to publish while its input has been delivered successfully.
+Use a separate terminal at the repository root to start the [private broker](../../../mqttbroker/docs/examples/private.conf) with `mqttbroker --config-file mqttbroker/docs/examples/private.conf`. Use an isolated host and check that 18883 and 3337 are free first. Return to the preparation shell. Check that `printf '%s\n' "$CODEX_HOME"` points inside the newly created profile. For an authorised provider exercise, set `cli_auth_credentials_store = "file"` at the top of the new TOML file before any section heading. After saving, run `codex login --device-auth` with a dedicated test account and verify `codex login status` in that shell. Protect the directory. Creating a conversation contacts the provider and a turn can incur charges.
+
+For this HTTP example, register only the existing endpoint in the Codex profile. Supply the agent credential only to the app-server environment. Stdio MCP registration launches a second server with an independent MQTT connection. Restrict other tools and the workspace separately. Here the unattended bridge has no interactive approver and refuses requests. With shared control an interactive owner can receive prompts raised by the agent. A source label identifies a configured input. It cannot authenticate the sender. Treat every payload as untrusted. By default a turn can fail to publish while its input has been delivered successfully.
+
+In the same preparation shell, save the following as `$CODEX_HOME/config.toml` in the new dedicated profile. Keep this shell for the bridge so it inherits both exported variables. Leave the token out of the file.
 
 ```toml
 [mcp_servers.mqtt]
@@ -100,7 +106,7 @@ jq -S --indent 4 --arg root "$PWD" \
 
 ## Start and verify
 
-Run MQTTMCP and the shared bridge in separate terminals. Use the same socket path. Start both in `mqtt-work` with `profile="$PWD/greenhouse-profile"` and the same PATH. The bridge needs the Codex environment from the profile setup. The first command deliberately requests ordinary interest on the same input so an operator can check both paths.
+Run MQTTMCP in a second terminal and the listening bridge in the original preparation shell. This bridge uses exclusive control. Use the same socket path. Start both in `mqtt-work` with `profile="$PWD/greenhouse-profile"` and the same PATH. The bridge needs the Codex environment from the profile setup. The first command deliberately requests ordinary interest on the same input so an operator can check both paths.
 
 ```sh
 mqttmcp \
@@ -151,7 +157,9 @@ Open an ordinary `mqtt_wait` with these arguments.
 }
 ```
 
-Send `hihi` once to `test/in`. Expect one ordinary message, an empty inbox and one agent offer. Read `mqtt://latest/topic-test%2Fin` to check the latest value. Stop the bridge and repeat. Ordinary tools continue and agent offers are rejected. Restore the bridge and check that a new publication alone advances inference. For agent-only operation remove `--subscribe` and `--resource`. Ordinary clients then see no history for this filter.
+Send `hihi` once to `test/in`. Expect one ordinary message, an empty inbox and one agent offer. Read `mqtt://latest/topic-test%2Fin` to check the latest value. Stop the bridge and repeat. Ordinary tools continue and agent offers are rejected. Restore the bridge. Confirm the same conversation ID. A provider restart can lose a new display-only thread with no saved history. If the ID is unavailable, inspect the provider profile and the creation record before authorising a replacement. Do not retry a possibly successful creation. Wait for `bindingReady` and active coverage, then record the counters and send one new non-retained marker. With this profile `displayed` increases by one. Look for the marker in the protected information log. Both `started` and `inserted` stay unchanged.
+
+To try `context`, stop the gateway, save the confirmed conversation ID as described below, change only the policy and restart. A fresh marker should increase `inserted` by one and appear in history without a turn. Only with permission to send data and incur provider charges, try `turn` the same way. Expect `started` to advance and check completion separately. For agent-only operation remove `--subscribe` and `--resource`. Ordinary clients then see no history for this filter.
 
 Save the confirmed `agent.conversation` before restarting. Replace `new` with that ID for a persistent thread. Only new creation accepts `instructionsFile`, a nonempty UTF-8 regular file up to 1 MiB. A thread without persisted history may be unavailable to a fresh provider. Reconcile `creationUnresolved` before attempting another creation. The bridge defaults to exclusive control. To share the conversation, set `codex --bridge-shared-control=true` on a trusted bridge and use a matching AISuite SDK. The agent requests its own thread grant. One interactive frontend can claim control independently and answer prompts, including those triggered by automated input. Without an interactive owner the bridge refuses new prompts. `agent.controller` indicates observation authority in both modes. Supervisors should keep MQTTMCP running across bridge outages.
 
@@ -179,9 +187,11 @@ Use HTTPS with a trusted certificate for remote tools and TLS or WSS for remote 
 | `mqtt_status`, `mqtt_subscriptions` | Ordinary inbox statistics and authorized filters | No inbox statistics, agent filters and ownership |
 | `mqtt_publish` | Explicit publication grants, size, retain, QoS and writer limits | Same checks |
 
-Each subscription grant is an exact filter. `plant/#` alone does not permit `plant/room`. Each list permits up to 64 filters of at most 256 bytes. Commissions require unique unsigned source IDs, nonempty labels and disjoint filters. The namespace defaults to `mqttmcp`. No commission can intersect a publication grant. Wildcards obey the MQTT root dollar rule, empty levels and the zero-level suffix of `#`. External topic remapping can still create feedback. Ordinary filters may overlap commissions.
+Each subscription grant is an exact filter. `plant/#` alone does not permit `plant/room`. Each list permits up to 64 filters of at most 256 bytes. Commissions need disjoint filters and distinct unsigned 64-bit source IDs. The maximum value (`18446744073709551615`) is reserved. Names and namespaces each occupy 1 to 256 bytes. For a new conversation, `workspace` must name an existing directory using its full path. The namespace defaults to `mqttmcp`. No commission can intersect a publication grant. Wildcards obey the MQTT root dollar rule, empty levels and the zero-level suffix of `#`. External topic remapping can still create feedback. Ordinary filters may overlap commissions.
 
 The agent supplies a filter and optional QoS. MQTTMCP assigns a source ID and filter-derived label, skips retained messages and applies the binding limits. Removing a source discards unsent work for that source. Configured commissions survive negative SUBACK as rejected and can recover on reconnect. A rejected agent creation is removed and counted. Delayed acknowledgements remain correlated after a caller timeout. Changes during an outstanding operation can return `submitted`. Check the final role view. Effective QoS is the maximum requested by both owners. A change issues another SUBSCRIBE. A lower successful grant is accepted and reported separately. Only the last withdrawal needs UNSUBSCRIBE.
+
+An immediate `Exhausted` result means that the MQTT sender had no free packet identifier. If an agent asked to add a commission, inspect `agent.rejectedCommissions` and the agent inventory. The refused addition must leave no new source or saved intent. A refused wire withdrawal has a different result. Local revocation stands, unsent observations are discarded and the broker can still deliver until reconciliation. An `unavailable` entry without a desired source cannot authorise those deliveries. Check the inventory again after reconnecting.
 
 For persistent intent add `--retain-session --session-store "$profile/greenhouse.session"` in the `session` section. MQTTMCP keeps a 256 KiB mapped JSON file with suffix `.commissions` beside the protocol store. It updates that file on agent changes, validates it before CONNECT and re-establishes the saved commissions on process restart even when the broker retained the session. Preserve both files together with the grants. Updates use asynchronous writeback and have no atomic power-loss guarantee. A malformed store fails startup. When changing authorization scope use a fresh client ID and store. An in-process resume reuses unchanged confirmed coverage, reconciles pending work and reissues current demand if the broker lost the session.
 

@@ -8,6 +8,10 @@
 
 [Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
+Begin with the Quickstart if you have a disposable MariaDB instance, permission to create a test schema and user, and the matching MQTTSuite checkout. The writer needs a broker and a publisher. You can run all three applications on a single development host.
+
+If you already recorded a sample, [verify your existing socket and restart](user-guide.md#1-choose-the-subscription). To investigate a missing measurement, [compare the two tables](operator-guide.md#2-detect-loss-and-drift) before restarting anything.
+
 | Guide | Task | Edition |
 | --- | --- | --- |
 | [Quickstart](quickstart.md) | Record a morning measurement | [PDF](quickstart.pdf) |
@@ -24,4 +28,4 @@
 - [Operating an archive](figures/operator-guide.svg)
 - [Independent write outcomes](figures/system-guide.svg)
 - [An incomplete measurement](figures/constraint.svg)
-- [One archive row for each delivered payload](figures/classification.svg)
+- [One raw insert is submitted for each delivery](figures/classification.svg)

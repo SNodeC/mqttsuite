@@ -42,7 +42,8 @@ label small{margin-top:5px}
 label span{margin-bottom:5px}
 .kicker{font-size:12px;color:var(--teal);text-transform:uppercase;font-weight:750;letter-spacing:1.2px;margin-bottom:6px}
 .choose{display:grid;grid-template-columns:minmax(0,2fr) 1fr 1fr .9fr;gap:16px;align-items:start}
-.choose select{height:44px}
+.choose select{height:44px;text-overflow:ellipsis}
+@media (max-width:480px){#topology{font-size:clamp(13px,3.5vw,15px);padding-inline:6px}}
 .panel,details{background:#fff;border-radius:12px;border:1px solid var(--line);min-width:0}
 .panel{padding:22px 25px;margin-top:18px}
 #overview{margin:20px 0 0}
@@ -93,7 +94,9 @@ button,pre,.hint{background:#24394f;color:var(--ink)}
 #figure{background:white;border-radius:8px}
 }
 @media(max-width:940px){main,nav>div{padding-inline:16px}#layout,#layout.editing{grid-template-columns:100%}.editing #results{position:static;max-height:none}.choose{grid-template-columns:1fr 1fr}nav small{display:none}.panel{padding:16px}}
-@media(max-width:550px){#figure:after{content:"Scroll the diagram horizontally";color:var(--muted);font-size:12px}.brand{width:100%}.choose,.fields{grid-template-columns:100%}#figure svg{min-width:600px}.tabs button{padding:8px 6px}.row,header{gap:8px}.panel{padding:13px}nav button{padding:7px 11px}}
+.diagram-help{display:none}
+@media(max-width:760px){.diagram-help{display:block}}
+@media(max-width:550px){.brand{width:100%}.choose,.fields{grid-template-columns:100%}#figure svg{min-width:600px}.tabs button{padding:8px 6px}.row,header{gap:8px}.panel{padding:13px}nav button{padding:7px 11px}}
 @media print{body{background:white}button,nav,.choose,#settings{display:none}#layout,#layout.editing{display:block}#results{position:static!important;max-height:none!important}#figure svg{min-width:0}pre,.action{break-inside:avoid}}
 @page{size:A4;margin:13mm}
 </style>
@@ -113,14 +116,16 @@ button,pre,.hint{background:#24394f;color:var(--ink)}
 <p id="modeNote"></p>
 <section class="panel" id="overview">
 <header><div class="space"><div id="kicker" class="kicker"></div><h1 id="title"></h1></div><div class="row"><span id="terminals" class="badge"></span><button class="primary" id="configure">Configure this scenario</button></div></header>
-<div id="figure"></div><p id="description"></p>
+<p class="diagram-help">Scroll the diagram sideways or focus it and use the arrow keys. The description follows.</p>
+<div id="figure" role="region" aria-label="Startup diagram" aria-describedby="description" tabindex="0"></div><p id="description"></p>
 </section>
 <div id="layout">
 <div id="guide" class="panel"></div>
 <div id="settings" hidden><div class="bar"><h2 class="space">Configuration</h2><button id="reset">Reset to preset</button></div>
 <form autocomplete="off" id="fields"></form></div>
 <section id="results" class="panel">
-<header><h2 class="space">Startup scripts</h2><button class="primary" id="download">Download ZIP</button></header>
+<header><h2 class="space">Startup scripts</h2><button class="primary" id="download">Download scenario ZIP</button></header>
+<p>The scenario ZIP contains your settings and START.txt. For all presets and the PDF open <a href="https://github.com/SNodeC/mqttsuite/raw/refs/heads/docs/mqttmcp-bootstrap/mqttmcp/docs/bootstrap/MQTTMCP-bootstrap.zip">the complete distribution</a> online.</p>
 <div class="tabs"><button id="order">Startup order</button><button id="files">Files</button><button id="checks">Checks</button></div>
 <div id="errors" role="alert" hidden></div>
 <div id="output"></div>

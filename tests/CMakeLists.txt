@@ -32,9 +32,45 @@ if(TARGET mqttbroker AND CONFIG_MQTTSUITE_BROKER_TCP_IPV4)
         NAME smoke_broker_pubsub
         COMMAND
             ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/broker_smoke.py
-            $<TARGET_FILE:mqttbroker>
+            $<TARGET_FILE:mqttbroker> ${CONFIG_MQTTSUITE_BROKER_WS}
     )
     set_tests_properties(smoke_broker_pubsub PROPERTIES TIMEOUT 30)
+endif()
+
+if(TARGET mqttbroker
+   AND TARGET mqttcli
+   AND CONFIG_MQTTSUITE_BROKER_TCP_IPV4
+   AND CONFIG_MQTTSUITE_CLI_TCP_IPV4
+   AND CONFIG_MQTTSUITE_BROKER_WS
+   AND CONFIG_MQTTSUITE_CLI_WS
+)
+    add_test(
+        NAME broker_cli
+        COMMAND
+            ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/broker_cli.py
+            $<TARGET_FILE:mqttbroker> $<TARGET_FILE:mqttcli>
+    )
+    set_tests_properties(broker_cli PROPERTIES TIMEOUT 90)
+endif()
+
+if(TARGET mqttbroker
+   AND TARGET mqttcli
+   AND TARGET mqttintegrator
+   AND TARGET mqttbridge
+   AND CONFIG_MQTTSUITE_BROKER_TCP_IPV4
+   AND CONFIG_MQTTSUITE_CLI_TCP_IPV4
+   AND CONFIG_MQTTSUITE_INTEGRATOR_TCP_IPV4
+   AND CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4
+)
+    add_test(
+        NAME routing
+        COMMAND
+            ${Python3_EXECUTABLE} -B ${CMAKE_CURRENT_SOURCE_DIR}/routing.py
+            --broker $<TARGET_FILE:mqttbroker> --cli $<TARGET_FILE:mqttcli>
+            --integrator $<TARGET_FILE:mqttintegrator> --bridge
+            $<TARGET_FILE:mqttbridge>
+    )
+    set_tests_properties(routing PROPERTIES TIMEOUT 120)
 endif()
 
 if(TARGET mqttmcp

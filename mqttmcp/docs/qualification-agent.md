@@ -14,19 +14,29 @@ From the repository root, with `suite` pointing to the appropriate build tree, i
 
 ```bash
 ctest --test-dir "$suite" -N -R mqttmcp
-ctest --test-dir "$suite" -R mqttmcp --output-on-failure
+ctest --test-dir "$suite" -R mqttmcp --no-tests=error --output-on-failure
 python3 -B tests/mqttmcp_scenarios.py
 ```
 
-An agent build should include `mqttmcp_agent`. Check the [agent contract](reference/agent.md) alongside the tool results. The following acceptance cases distinguish a tool call, a broker delivery, a submitted observation and a completed model turn.
+Configure with `-DBUILD_TESTING=ON`. Keep the MQTTMCP and broker targets and `CONFIG_MQTTSUITE_BROKER_TCP_IPV4=ON`. Look for `mqttmcp_stdio_2025-11-25`, the HTTP and HTTPS pairs and `mqttmcp_acknowledgements`. With `-DMQTTMCP_AGENT=ON` also require `mqttmcp_agent`. For `mqttmcp_controllers` and `mqttmcp_specialization` set both `MQTTMCP_TEST_BRIDGE` and `MQTTMCP_TEST_CODEX` to the executable paths as in [Build and stage](reference/agent.md#build-and-stage). Check each expected name before counting a pass. A nonempty subset can still omit the intended fixture.
+
+### Watch a busy conversation
+
+Use a disposable binding with capacity one and a controlled provider. Set the deadline longer than the burst, for example `maxAgeMs` of 60000 for a ten-second exercise. Hold a confirmed turn open. Use one commission and an ordinary subscription to the same topic. Empty the inbox first, leave room for six messages and start no waits. Record the counters, send six distinct numbered non-retained readings and confirm six admissions before allowing the turn to finish.
+
+Expect one pending reading and five displacements. Release the turn. Only reading six should start the next one. If an earlier reading runs, check whether the first turn ended during the burst or a second conversation subscribed. Repeat the experiment and remove the commission before releasing the held turn. The waiting reading should be discarded. Ordinary history is independent. With room and no consumer it contains all six deliveries in each fresh run.
+
+During recovery use the [policy-specific checks](reference/agent.md#start-and-verify). A display-only binding passes with one additional local display and no turn. Check the [agent contract](reference/agent.md) alongside the tool results. The following acceptance cases distinguish a tool call, a broker delivery, a submitted observation and a completed model turn.
 
 ## Acceptance cases
+
+For immediate local refusal, run `test_local_refusal` in [the agent fixture](../../tests/mqttmcp_agent.py) through `mqttmcp_agent`. Pending QoS 2 records occupy the sender IDs. The same operation must return `Exhausted` over private stdio and HTTP. Check the refused addition and revoked withdrawal in the agent inventory, persisted commissions and after a restart. No removed observation should start a turn. A later negative SUBACK for another filter tests a separate path.
 
 | Exercise | Evidence to collect |
 | --- | --- |
 | Share one input between the two consumers | One ordinary item and one external document carry the same publication. |
 | Cancel a wait or force output substitution | An unaccepted item remains available within inbox limits. |
-| Offer six observations behind a busy turn at capacity one | Check displaced, queued and ordinary inbox counts separately. |
+| Offer six observations behind a busy turn at capacity one | Expect five displacements and reading six pending. Compare the six ordinary deliveries. |
 | Compare binary payloads at capacities 0, 1 and 4 | Ordinary delivery is independent of the selected agent capacity. |
 | Exercise escaping, long topics and byte limits | A refused item cannot replace an admitted latest value. |
 | Remove and recreate a commission during delayed input | Pending work retains the identity of the source that admitted it. |

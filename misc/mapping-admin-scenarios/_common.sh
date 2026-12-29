@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASE_URL="${BASE_URL:-http://127.0.0.1:8085}"
-ADMIN_USER="${ADMIN_USER:-admin}"
-ADMIN_PASS="${ADMIN_PASS:-admin}"
-ADMIN_APP_NAME="${ADMIN_APP_NAME:-integrator}"
-ADMIN_STORAGE_ROOT="${ADMIN_STORAGE_ROOT:-/tmp/mqttsuite/admin/${ADMIN_APP_NAME}}"
+umask 077
+if [[ -n "${BASE_URL-}${INTEGRATOR_CMD-}${MAPPING_FILE-}${ADMIN_STORAGE_ROOT-}${PID_FILE-}" ]]; then
+    echo "External services, launch commands, files and PID overrides are not allowed." >&2
+    exit 2
+fi
+
+ADMIN_USER="admin"
+ADMIN_PASS="admin"
 
 HTTP_STATUS=""
 HTTP_BODY=""
@@ -21,15 +24,12 @@ fail() {
     if [[ -n "${HTTP_STATUS}" ]]; then
         printf 'HTTP status: %s\n' "${HTTP_STATUS}" >&2
     fi
-    if [[ -n "${HTTP_BODY}" ]]; then
-        printf 'HTTP body: %s\n' "${HTTP_BODY}" >&2
-    fi
     exit 1
 }
 
 require_tools() {
     local missing=0
-    local tools=(curl jq mktemp awk date cmp)
+    local tools=(curl jq mktemp awk date cmp python3)
     local t=""
     for t in "${tools[@]}"; do
         if ! command -v "${t}" >/dev/null 2>&1; then
@@ -62,6 +62,7 @@ request_json() {
     local path="${2:?path required}"
     local body="${3:-}"
 
+    owns_listener || fail "Private listener lost"
     cleanup_http_artifacts
 
     HTTP_BODY_FILE="$(mktemp)"
@@ -69,6 +70,7 @@ request_json() {
 
     local -a curl_args
     curl_args=(
+        -q --noproxy "*" --max-time 5
         -sS
         -u "${ADMIN_USER}:${ADMIN_PASS}"
         -D "${HTTP_HEADERS_FILE}"
@@ -135,13 +137,44 @@ now_ms() {
     date +%s%3N
 }
 
-check_api() {
-    local status
-    status="$(curl --max-time 2 -s -u "${ADMIN_USER:-admin}:${ADMIN_PASS:-admin}" -o /dev/null -w "%{http_code}" "${BASE_URL}/config" 2>/dev/null || true)"
-    [[ "${status}" == "200" ]]
+owns_listener() {
+    python3 -IB - "${SCRIPT_DIR}/../../tests" "${integrator_pid}" "${port}" <<'PYTHON'
+from types import SimpleNamespace
+import sys
+sys.path.insert(0, sys.argv[1])
+from broker_smoke import owns
+sys.exit(not owns(SimpleNamespace(pid=int(sys.argv[2])), {int(sys.argv[3])}))
+PYTHON
 }
 
-METRICS_FILE="${METRICS_FILE:-${LOGS_DIR:-/tmp/mqttsuite-scenario-logs}/metrics.jsonl}"
+stop_integrator() {
+    if [[ -n "${integrator_pid-}" ]] && jobs -pr | grep -Fxq "${integrator_pid}"; then
+        kill "${integrator_pid}"
+        wait "${integrator_pid}" || true
+    fi
+    integrator_pid=""
+}
+
+start_integrator() {
+    "${executable}" --config-file "" integrator --mqtt-mapping-file "${MAPPING_FILE}" \
+        in-https --disabled=true in-http local --host 127.0.0.1 --port "${port}" \
+        socket --retry=false >>"${tmp_dir}/integrator.log" 2>&1 &
+    integrator_pid=$!
+    local deadline=$((SECONDS + 10))
+    until owns_listener; do
+        if ! kill -0 "${integrator_pid}" 2>/dev/null || ((SECONDS >= deadline)); then
+            fail "Cannot acquire private loopback port"
+        fi
+        sleep 0.05
+    done
+    request_json GET /config
+    assert_status 200 "Private startup"
+}
+
+cleanup() {
+    stop_integrator
+    rm -rf -- "${tmp_dir}"
+}
 
 record_metric() {
     local scenario="${1:?scenario required}"
@@ -233,17 +266,13 @@ replace_draft_from_file() {
 
 deploy_draft() {
     local draft_id="${1:?draft id required}"
-    local expected_revision="${2:-}"
+    local expected_revision="${2:-$(get_active_revision)}"
     local payload
 
-    if [[ -n "${expected_revision}" ]]; then
-        payload="$(jq -nc \
-            --arg draft_id "${draft_id}" \
-            --argjson expected_revision "${expected_revision}" \
-            '{draft_id: $draft_id, expected_revision: $expected_revision}')"
-    else
-        payload="$(jq -nc --arg draft_id "${draft_id}" '{draft_id: $draft_id}')"
-    fi
+    get_draft "${draft_id}"
+    assert_status 200 "Read draft revision"
+    payload="$(jq -c --argjson expected "${expected_revision}" \
+        '{draft_id: .id, expected_revision: $expected, expected_draft_revision: .draft_revision}' "${HTTP_BODY_FILE}")"
 
     request_json POST "/drafts/deploy" "${payload}"
 }
@@ -255,3 +284,18 @@ delete_draft() {
 
     request_json POST "/drafts/delete" "${payload}"
 }
+
+require_tools
+executable="$(realpath "$(command -v "${MQTTINTEGRATOR:-mqttintegrator}")")"
+tmp_dir="$(mktemp -d)"
+trap cleanup EXIT
+export TMPDIR="${tmp_dir}" HOME="${tmp_dir}" XDG_CONFIG_HOME="${tmp_dir}" XDG_STATE_HOME="${tmp_dir}"
+ADMIN_STORAGE_ROOT="${tmp_dir}/mqttsuite/admin/integrator"
+MAPPING_FILE="${tmp_dir}/lab.json"
+METRICS_FILE="${LOGS_DIR:-${tmp_dir}}/metrics.jsonl"
+cp "${SCRIPT_DIR}/../../mqttintegrator/docs/examples/greenhouse.json" "${MAPPING_FILE}"
+cd "${tmp_dir}"
+port="$(python3 -IB -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')"
+BASE_URL="http://127.0.0.1:${port}"
+integrator_pid=""
+start_integrator

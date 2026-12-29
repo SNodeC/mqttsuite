@@ -45,11 +45,8 @@
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
-#include "lib/Log.h"
-
 #include <exception>
 #include <fstream>
-#include <iterator>
 #include <stdexcept>
 
 #endif
@@ -66,7 +63,7 @@ namespace mqtt::lib {
                   [this](const std::string& mappFilename) {
                       try {
                           loadMapping(mappFilename);
-                      } catch (std::runtime_error& e) {
+                      } catch (const std::exception& e) {
                           this->mapFilename.clear();
 
                           throw CLI::ValidationError(getName(),
@@ -121,64 +118,23 @@ namespace mqtt::lib {
         return mqttMapper->getMapping().dump(indent);
     }
 
-    bool ConfigApplication::persistMapping() const {
-        bool success = false;
-
-        if (!mapFilename.empty()) {
-            try {
-                std::ofstream mapFile(mapFilename, std::ios::trunc);
-                if (!mapFile.is_open()) {
-                    throw std::runtime_error("Cannot open mapping file for writing: " + mapFilename);
-                }
-                mapFile << mqttMapper->getMapping().dump(2);
-                mapFile.close();
-                if (!mapFile) {
-                    throw std::runtime_error("Cannot write mapping file: " + mapFilename);
-                }
-
-                mqttsuite::log::mappingLog().debug() << "Write mapping file success";
-
-                success = true;
-            } catch (const std::exception& e) {
-                mqttsuite::log::mappingLog().debug() << "Write mapping file failed: " << e.what();
-            }
-        }
-
-        return success;
-    }
-
     bool ConfigApplication::loadMapping(const std::string mapFilename) {
-        mqttsuite::log::mappingLog().debug() << "Mapping file: " << mapFilename;
-
-        this->mapFilename = mapFilename;
-
-        bool mustReconnect = true;
+        bool mustReconnect = false;
 
         if (!mapFilename.empty()) {
             std::ifstream mapFile(mapFilename);
+            if (!mapFile) {
+                throw std::runtime_error("Cannot open the requested mapping file");
+            }
 
-            if (mapFile.is_open()) {
-                try {
-                    mustReconnect = setMapping({std::istreambuf_iterator<char>(mapFile), std::istreambuf_iterator<char>()});
-
-                    mapFile.close();
-
-                    mqttsuite::log::mappingLog().debug() << "Load mapping file success";
-                } catch (const std::exception& e) {
-                    mapFile.close();
-
-                    throw std::runtime_error("Loading mapping description from '" + mapFilename +
-                                             "' failed\n"
-                                             "What: " +
-                                             e.what());
-                }
-
-            } else {
-                mqttsuite::log::mappingLog().debug()
-                    << "Mapping file '" + mapFilename +
-                           "' not found. Please provide a valid mapping file with the option --mqtt-mapping-file";
+            try {
+                mustReconnect = mqttMapper->setMapping(nlohmann::json::parse(mapFile));
+            } catch (const nlohmann::json::exception&) {
+                throw std::runtime_error("Invalid mapping JSON");
             }
         }
+
+        this->mapFilename = mapFilename;
 
         return mustReconnect;
     }

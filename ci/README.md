@@ -1,6 +1,6 @@
 # Repository-owned package builds
 
-Schema 2 declares the stable releases built by this CI tree and their SNode.C requirement. The native hooks build the tagged source and use the frozen `DEPENDENCIES_JSON` selections to record exact dependencies in package metadata.
+[Schema 2](packages.json) declares the stable releases built by this CI tree and their SNode.C requirement. The native hooks build the tagged source and use the frozen `DEPENDENCIES_JSON` selections to record exact dependencies in package metadata.
 
 The SNode.C dependency range is `>=7.0.0,<8.0.0`; selection uses the latest eligible 7.x release. For MQTTMCP use the [matching framework stage](../mqttmcp/docs/reference/tools.md#build-from-the-matching-sources) with its headers and libraries together. Rebuild applications, libraries and transport plugins when the selected framework changes.
 

@@ -14,6 +14,8 @@
 #include "lib/MqttMessage.h"
 #include "lib/StoragePlan.h"
 
+#include <iot/mqtt/types/String.h>
+#include <mysql.h>
 #include <nlohmann/json.hpp>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
@@ -21,7 +23,6 @@
 #include "lib/Log.h"
 
 #include <algorithm>
-#include <cctype>
 #include <exception>
 #include <functional>
 #include <sstream>
@@ -97,20 +98,21 @@ namespace mqtt::mqttstore::lib {
         mariaDB.exec(
             rawInsertSql,
             [connectionName = this->connectionName, topic = message.topic]() -> void {
-                mqttsuite::log::storeLog().debug()
-                    << connectionName << " MariaDB: stored raw MQTT message for topic '" << topic << "'";
+                mqttsuite::log::storeLog().debug() << connectionName << " MariaDB: stored raw MQTT message for topic '" << topic << "'";
             },
-            [connectionName = this->connectionName](const std::string& errorString, unsigned int errorNumber) -> void {
-                execLogFailure(connectionName, "raw MQTT message insert", errorString, errorNumber);
+            [connectionName = this->connectionName](const std::string&, unsigned int errorNumber) -> void {
+                execLogFailure(connectionName, "raw MQTT message insert", errorNumber);
             });
 
         storeProjections(message, payloadJson);
     }
 
     bool MariaDbStorage::isSafeIdentifier(const std::string& identifier) {
-        return !identifier.empty() && std::all_of(identifier.begin(), identifier.end(), [](unsigned char character) {
-            return std::isalnum(character) != 0 || character == '_';
-        });
+        return !identifier.empty() && identifier.size() <= 64 &&
+               std::all_of(identifier.begin(), identifier.end(), [](unsigned char character) {
+                   return ('a' <= character && character <= 'z') || ('A' <= character && character <= 'Z') ||
+                          ('0' <= character && character <= '9') || character == '_';
+               });
     }
 
     std::string MariaDbStorage::quoteIdentifier(const std::string& identifier) {
@@ -122,72 +124,46 @@ namespace mqtt::mqttstore::lib {
     }
 
     std::string MariaDbStorage::sqlQuote(const std::string& value) {
-        std::string quoted;
-        quoted.reserve(value.size() + 2);
-        quoted.push_back('\'');
-
-        for (const char character : value) {
-            switch (character) {
-                case '\0':
-                    quoted += "\\0";
-                    break;
-                case '\n':
-                    quoted += "\\n";
-                    break;
-                case '\r':
-                    quoted += "\\r";
-                    break;
-                case '\\':
-                    quoted += "\\\\";
-                    break;
-                case '\'':
-                    quoted += "\\'";
-                    break;
-                case '"':
-                    quoted += "\\\"";
-                    break;
-                case '\x1a':
-                    quoted += "\\Z";
-                    break;
-                default:
-                    quoted.push_back(character);
-                    break;
-            }
-        }
-
-        quoted.push_back('\'');
+        // The asynchronous SQL API accepts statements. Binary literals preserve bytes
+        // independently of the connection character set and backslash escaping mode.
+        std::string quoted = "X'";
+        quoted.resize(2 * value.size() + 3);
+        mysql_hex_string(quoted.data() + 2, value.data(), value.size());
+        quoted.back() = '\'';
 
         return quoted;
     }
 
     std::string MariaDbStorage::sqlValue(const nlohmann::json& value) {
+        std::string sql;
         if (value.is_null()) {
-            return "NULL";
-        }
-        if (value.is_boolean()) {
-            return value.get<bool>() ? "TRUE" : "FALSE";
-        }
-        if (value.is_number()) {
-            return value.dump();
-        }
-        if (value.is_string()) {
-            return sqlQuote(value.get<std::string>());
+            sql = "NULL";
+        } else if (value.is_boolean()) {
+            sql = value.get<bool>() ? "TRUE" : "FALSE";
+        } else if (value.is_number()) {
+            sql = value.dump();
+        } else {
+            sql = sqlQuote(value.is_string() ? value.get<std::string>() : value.dump());
         }
 
-        return sqlQuote(value.dump());
+        return sql;
     }
 
     std::optional<nlohmann::json> MariaDbStorage::parsePayload(const std::string& payload) {
-        try {
-            return std::make_optional<nlohmann::json>(nlohmann::json::parse(payload));
-        } catch (const nlohmann::json::parse_error&) {
-            return std::nullopt;
+        std::optional<nlohmann::json> result;
+        if (payload.find('\0') == std::string::npos) {
+            auto parsed = nlohmann::json::parse(payload, nullptr, false);
+            if (!parsed.is_discarded()) {
+                result = std::move(parsed);
+            }
         }
+
+        return result;
     }
 
     bool MariaDbStorage::hasBinaryContent(const std::string& payload) {
-        return std::any_of(payload.begin(), payload.end(), [](unsigned char character) {
-            return character == '\0' || (character < 0x09) || (character > 0x0D && character < 0x20);
+        return !iot::mqtt::types::String::isValidUtf8(payload) || std::any_of(payload.begin(), payload.end(), [](unsigned char character) {
+            return character < 0x09 || (character > 0x0D && character < 0x20);
         });
     }
 
@@ -259,12 +235,8 @@ namespace mqtt::mqttstore::lib {
         return sqlValue(payloadJson.at(pointer));
     }
 
-    void MariaDbStorage::execLogFailure(const std::string& connectionName,
-                                        const std::string& operation,
-                                        const std::string& errorString,
-                                        unsigned int errorNumber) {
-        mqttsuite::log::storeLog().info() << connectionName << " MariaDB " << operation << " failed: " << errorString << " : "
-                                               << errorNumber;
+    void MariaDbStorage::execLogFailure(const std::string& connectionName, const std::string& operation, unsigned int errorNumber) {
+        mqttsuite::log::storeLog().info() << connectionName << " MariaDB " << operation << " failed: " << errorNumber;
     }
 
     void MariaDbStorage::createRawTable() {
@@ -273,7 +245,7 @@ namespace mqtt::mqttstore::lib {
                                 "`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,"
                                 "`received_at` TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),"
                                 "`source_instance` VARCHAR(255) NULL,"
-                                "`topic` VARCHAR(1024) NOT NULL,"
+                                "`topic` TEXT NOT NULL,"
                                 "`qos` TINYINT UNSIGNED NOT NULL,"
                                 "`retain_flag` BOOLEAN NOT NULL,"
                                 "`dup_flag` BOOLEAN NOT NULL,"
@@ -284,15 +256,15 @@ namespace mqtt::mqttstore::lib {
                                 "`payload_format` ENUM('json', 'text', 'binary') NOT NULL,"
                                 "INDEX `idx_received_at` (`received_at`),"
                                 "INDEX `idx_topic` (`topic`(255))"
-                                ")";
+                                ") DEFAULT CHARACTER SET utf8mb4";
 
         mariaDB.exec(
             sql,
             [connectionName = this->connectionName, rawTable = this->rawTable]() -> void {
                 mqttsuite::log::storeLog().info() << connectionName << " MariaDB: ensured raw MQTT table '" << rawTable << "'";
             },
-            [connectionName = this->connectionName](const std::string& errorString, unsigned int errorNumber) -> void {
-                execLogFailure(connectionName, "raw MQTT table creation", errorString, errorNumber);
+            [connectionName = this->connectionName](const std::string&, unsigned int errorNumber) -> void {
+                execLogFailure(connectionName, "raw MQTT table creation", errorNumber);
             });
     }
 
@@ -310,9 +282,9 @@ namespace mqtt::mqttstore::lib {
                         mqttsuite::log::storeLog().debug()
                             << connectionName << " MariaDB: projection insert completed for '" << projectionName << "'";
                     },
-                    [connectionName = this->connectionName, projectionName = projection->name](const std::string& errorString,
+                    [connectionName = this->connectionName, projectionName = projection->name](const std::string&,
                                                                                                unsigned int errorNumber) -> void {
-                        execLogFailure(connectionName, "projection '" + projectionName + "' insert", errorString, errorNumber);
+                        execLogFailure(connectionName, "projection '" + projectionName + "' insert", errorNumber);
                     });
             } catch (const std::exception& error) {
                 mqttsuite::log::storeLog().info()

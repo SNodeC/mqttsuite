@@ -1,3 +1,5 @@
+import type { JsonSubscription } from './mapping-json.dto';
+
 /* ============================================================
    MQTT Integrator – UI model (camelCase, normalized)
    ============================================================ */
@@ -9,6 +11,7 @@ export type SubscriptionKind = "static" | "value" | "json";
 /* ----------------------------- Root ----------------------------- */
 
 export interface IntegratorUI {
+  meta?: Record<string, unknown>;
   discoverPrefix: string;
   connection: ConnectionUI;
   mapping: MappingUI;
@@ -42,7 +45,7 @@ export interface MappingUI {
 /**
  * UI-normalized topic node
  * - children always an array
- * - subscription only for leaf nodes
+ * - a node may subscribe as well as have children
  */
 export interface TopicLevelUI {
   /** UI-only identifier (not in schema) */
@@ -53,7 +56,7 @@ export interface TopicLevelUI {
   /** child topic levels */
   children: TopicLevelUI[];
 
-  /** leaf subscription; null for branches */
+  /** subscription on this level */
   subscription: SubscriptionUI | null;
 }
 
@@ -65,6 +68,7 @@ export type SubscriptionUI =
   | JsonSubscriptionUI;
 
 export interface SubscriptionBaseUI {
+  otherRules?: JsonSubscription;
   kind: SubscriptionKind;
   qos: QoS;
   type: string;

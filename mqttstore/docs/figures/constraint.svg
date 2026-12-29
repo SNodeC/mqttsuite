@@ -26,12 +26,12 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 <path class="signal" d="M420 236H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="199" width="284" height="31"/>
 <text x="570" y="224">Insert raw message</text>
-<path class="signal" d="M420 301H720" marker-end="url(#arrow)"/>
+<path class="signal" d="M720 301H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="264" width="284" height="31"/>
-<text x="570" y="289">Insert climate with NULL</text>
-<path class="signal" d="M720 366H420" marker-end="url(#arrow)"/>
+<text x="570" y="289">Raw insert succeeds</text>
+<path class="signal" d="M420 366H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="329" width="284" height="31"/>
-<text x="570" y="354">Raw insert succeeds</text>
+<text x="570" y="354">Insert climate with NULL</text>
 <path class="signal" d="M720 431H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="394" width="284" height="31"/>
 <text x="570" y="419">Constraint error</text>

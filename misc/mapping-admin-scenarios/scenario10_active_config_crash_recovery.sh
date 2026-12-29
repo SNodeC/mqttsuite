@@ -5,26 +5,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=./_common.sh
 source "${SCRIPT_DIR}/_common.sh"
 
-require_tools
-
-tmp_dir="$(mktemp -d)"
-cleanup() {
-    cleanup_http_artifacts
-    rm -rf "${tmp_dir}"
-}
-trap cleanup EXIT
-
-REPO_ROOT="${REPO_ROOT:-$(cd "${SCRIPT_DIR}/../.." && pwd)}"
-LOGS_DIR="${LOGS_DIR:-/tmp/mqttsuite-scenario-logs}"
-INTEGRATOR_CMD_DEFAULT="./build/mqttintegrator/mqttintegrator integrator --mqtt-mapping-file mapfile.json"
-INTEGRATOR_CMD="${INTEGRATOR_CMD:-${INTEGRATOR_CMD_DEFAULT}}"
-PID_FILE="${LOGS_DIR}/mqttintegrator-wrapper.pid"
-WRAPPER_LOG="${LOGS_DIR}/mqttintegrator-wrapper.log"
-
-# Mirrors the --mqtt-mapping-file argument in INTEGRATOR_CMD, resolved against
-# the integrator's cwd (REPO_ROOT), since ConfigApplication::persistMapping()
-# writes to whatever path was passed on the command line.
-MAPPING_FILE="${MAPPING_FILE:-${REPO_ROOT}/mapfile.json}"
 
 log "Scenario 10: Active-config persistence and normal restart recovery"
 
@@ -32,7 +12,7 @@ if [[ ! -f "${MAPPING_FILE}" ]]; then
     fail "Mapping file not found: ${MAPPING_FILE}"
 fi
 
-# --- Part A: a real deploy exercises persistMapping() and lands on disk ----
+# --- Part A: a real deploy replaces the mapping file ----
 active_revision_before="$(get_active_revision)"
 draft_id="$(unique_draft_id "s10crash")"
 
@@ -115,57 +95,8 @@ log "Second deploy persisted; revision now ${deployed_revision_b}"
 record_metric "scenario10_recovery" "active_config_persistence_verified" "1" "bool"
 
 # --- Part C: restart recovery (NFR-04) --------------------------------------
-# Only meaningful when this scenario is driven by run_all_scenarios.sh, which
-# tracks the managed integrator pid the same way scenario9 does.
-if [[ ! -f "${PID_FILE}" ]]; then
-    log "SKIP: ${PID_FILE} not found; restart-recovery check requires the"
-    log "server to have been started by run_all_scenarios.sh (START_INTEGRATOR=1)."
-    printf '\nScenario 10 PARTIAL\n'
-    printf 'Active mapping persistence verified (Parts A-B).\n'
-    printf 'Restart-recovery check skipped (no managed pid file found).\n'
-    exit 0
-fi
-
-fine_wait_for_api() {
-    local max_wait_ms="${1:-30000}"
-    local waited_ms=0
-    while ((waited_ms < max_wait_ms)); do
-        if check_api; then
-            return 0
-        fi
-        sleep 0.02
-        waited_ms=$((waited_ms + 20))
-    done
-    return 1
-}
-
-old_pid="$(cat "${PID_FILE}")"
-if ! kill -0 "${old_pid}" >/dev/null 2>&1; then
-    fail "Tracked mqttintegrator pid ${old_pid} is not running; cannot verify restart recovery"
-fi
-
-log "Stopping mqttintegrator (pid=${old_pid}) to verify cold-boot recovery"
-kill "${old_pid}" >/dev/null 2>&1 || true
-
-stop_waited=0
-while kill -0 "${old_pid}" >/dev/null 2>&1 && ((stop_waited < 10000)); do
-    sleep 0.05
-    stop_waited=$((stop_waited + 50))
-done
-if kill -0 "${old_pid}" >/dev/null 2>&1; then
-    fail "mqttintegrator pid ${old_pid} did not exit within 10s of SIGTERM"
-fi
-
-nohup /usr/bin/env bash -c "cd \"${REPO_ROOT}\" && exec ${INTEGRATOR_CMD}" >>"${WRAPPER_LOG}" 2>&1 &
-new_pid="$!"
-echo "${new_pid}" >"${PID_FILE}"
-
-if ! fine_wait_for_api 30000; then
-    tail -n 40 "${WRAPPER_LOG}" || true
-    fail "mqttintegrator did not become ready within 30s of restart"
-fi
-
-log "mqttintegrator restarted (pid=${new_pid}); verifying recovered active config"
+stop_integrator
+start_integrator
 
 request_json GET "/config"
 assert_status 200 "GET /config after restart"

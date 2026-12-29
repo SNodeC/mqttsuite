@@ -60,8 +60,6 @@ namespace mqtt::mqttstore::lib {
         void onPublish(const iot::mqtt::packets::Publish& publish) final;
         void onSuback(const iot::mqtt::packets::Suback& suback) final;
 
-        [[nodiscard]] static std::uint8_t getQos(const std::string& qoSString);
-
         MariaDbStorage storage;
         const std::uint8_t qoSDefault;
         const bool cleanSession;

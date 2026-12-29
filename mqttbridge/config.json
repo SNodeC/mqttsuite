@@ -6,73 +6,7 @@
                     "disabled": false,
                     "mqtt": {
                         "clean_session": true,
-                        "client_id": "MQTT-Bridge",
-                        "keep_alive": 60,
-                        "loop_prevention": true,
-                        "password": "Password",
-                        "username": "Username",
-                        "will_message": "",
-                        "will_qos": 0,
-                        "will_retain": false,
-                        "will_topic": ""
-                    },
-                    "network": {
-                        "encryption": "legacy",
-                        "in": {
-                            "host": "iot.vchrist.at",
-                            "port": 8080
-                        },
-                        "instance_name": "in-wsmqtt-1",
-                        "protocol": "in",
-                        "transport": "websocket"
-                    },
-                    "prefix": "",
-                    "session_store": "",
-                    "topics": [
-                        {
-                            "qos": 2,
-                            "topic": "#"
-                        }
-                    ]
-                },
-                {
-                    "disabled": false,
-                    "mqtt": {
-                        "clean_session": true,
-                        "client_id": "MQTT-Bridge",
-                        "keep_alive": 60,
-                        "loop_prevention": true,
-                        "password": "Password",
-                        "username": "Username",
-                        "will_message": "",
-                        "will_qos": 0,
-                        "will_retain": false,
-                        "will_topic": ""
-                    },
-                    "network": {
-                        "encryption": "legacy",
-                        "in": {
-                            "host": "localhost",
-                            "port": 8080
-                        },
-                        "instance_name": "in-wsmqtt-2",
-                        "protocol": "in",
-                        "transport": "websocket"
-                    },
-                    "prefix": "",
-                    "session_store": "",
-                    "topics": [
-                        {
-                            "qos": 2,
-                            "topic": "#"
-                        }
-                    ]
-                },
-                {
-                    "disabled": true,
-                    "mqtt": {
-                        "clean_session": true,
-                        "client_id": "TTN-Bridge-Shadow",
+                        "client_id": "lab1-station1",
                         "keep_alive": 60,
                         "loop_prevention": true,
                         "password": "",
@@ -85,38 +19,31 @@
                     "network": {
                         "encryption": "legacy",
                         "in": {
-                            "host": "shadow-1.home.vchrist.at",
-                            "port": 1883
+                            "host": "127.0.0.1",
+                            "port": 19000
                         },
-                        "instance_name": "ttn-shadow",
+                        "instance_name": "station1",
                         "protocol": "in",
-                        "transport": "stream"
+                        "transport": "websocket"
                     },
-                    "prefix": "",
+                    "prefix": "station1/",
                     "session_store": "",
                     "topics": [
                         {
-                            "qos": 0,
-                            "topic": "#"
+                            "qos": 1,
+                            "topic": "local/station1/#"
                         }
                     ]
-                }
-            ],
-            "disabled": false,
-            "name": "Local-IoT",
-            "prefix": ""
-        },
-        {
-            "brokers": [
+                },
                 {
                     "disabled": false,
                     "mqtt": {
                         "clean_session": true,
-                        "client_id": "",
+                        "client_id": "lab1-station2",
                         "keep_alive": 60,
-                        "loop_prevention": false,
-                        "password": "NNSXS.SOX5JC3PDMP6Q6K6HVWQCXLNQ2JULTKWO3X6KDI.XLHSEVV2RZTL7YWLOP3F6TOXUOGAZA33UPIKSDZ6SRJ2YIM3OXBA",
-                        "username": "test-application-voc@ttn",
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
                         "will_message": "",
                         "will_qos": 0,
                         "will_retain": false,
@@ -125,19 +52,92 @@
                     "network": {
                         "encryption": "legacy",
                         "in": {
-                            "host": "localhost",
-                            "port": 1883
+                            "host": "127.0.0.1",
+                            "port": 19001
                         },
-                        "instance_name": "ttn-remote",
+                        "instance_name": "station2",
                         "protocol": "in",
-                        "transport": "stream"
+                        "transport": "websocket"
                     },
-                    "prefix": "",
+                    "prefix": "station2/",
                     "session_store": "",
                     "topics": [
                         {
-                            "qos": 0,
-                            "topic": "#"
+                            "qos": 1,
+                            "topic": "local/station2/#"
+                        }
+                    ]
+                },
+                {
+                    "disabled": true,
+                    "mqtt": {
+                        "clean_session": true,
+                        "client_id": "lab1-station3",
+                        "keep_alive": 60,
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
+                        "will_message": "",
+                        "will_qos": 0,
+                        "will_retain": false,
+                        "will_topic": ""
+                    },
+                    "network": {
+                        "encryption": "legacy",
+                        "in": {
+                            "host": "127.0.0.1",
+                            "port": 19002
+                        },
+                        "instance_name": "station3",
+                        "protocol": "in",
+                        "transport": "stream"
+                    },
+                    "prefix": "station3/",
+                    "session_store": "",
+                    "topics": [
+                        {
+                            "qos": 1,
+                            "topic": "local/station3/#"
+                        }
+                    ]
+                }
+            ],
+            "disabled": true,
+            "name": "lab1",
+            "prefix": "via1/"
+        },
+        {
+            "brokers": [
+                {
+                    "disabled": false,
+                    "mqtt": {
+                        "clean_session": true,
+                        "client_id": "lab2-station1",
+                        "keep_alive": 60,
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
+                        "will_message": "",
+                        "will_qos": 0,
+                        "will_retain": false,
+                        "will_topic": ""
+                    },
+                    "network": {
+                        "encryption": "legacy",
+                        "in": {
+                            "host": "127.0.0.1",
+                            "port": 19100
+                        },
+                        "instance_name": "station1",
+                        "protocol": "in",
+                        "transport": "stream"
+                    },
+                    "prefix": "station1/",
+                    "session_store": "",
+                    "topics": [
+                        {
+                            "qos": 1,
+                            "topic": "local/station1/#"
                         }
                     ]
                 },
@@ -145,11 +145,11 @@
                     "disabled": false,
                     "mqtt": {
                         "clean_session": true,
-                        "client_id": "",
+                        "client_id": "lab2-station2",
                         "keep_alive": 60,
-                        "loop_prevention": false,
-                        "password": "NNSXS.SOX5JC3PDMP6Q6K6HVWQCXLNQ2JULTKWO3X6KDI.XLHSEVV2RZTL7YWLOP3F6TOXUOGAZA33UPIKSDZ6SRJ2YIM3OXBA",
-                        "username": "test-application-voc@ttn",
+                        "loop_prevention": true,
+                        "password": "",
+                        "username": "",
                         "will_message": "",
                         "will_qos": 0,
                         "will_retain": false,
@@ -158,26 +158,26 @@
                     "network": {
                         "encryption": "tls",
                         "in": {
-                            "host": "localhost",
-                            "port": 8883
+                            "host": "127.0.0.1",
+                            "port": 19101
                         },
-                        "instance_name": "ttns-remote",
+                        "instance_name": "station2",
                         "protocol": "in",
                         "transport": "stream"
                     },
-                    "prefix": "",
+                    "prefix": "station2/",
                     "session_store": "",
                     "topics": [
                         {
-                            "qos": 0,
-                            "topic": "#"
+                            "qos": 1,
+                            "topic": "local/station2/#"
                         }
                     ]
                 }
             ],
             "disabled": true,
-            "name": "TTN-IoT",
-            "prefix": ""
+            "name": "lab2",
+            "prefix": "via2/"
         }
     ]
 }

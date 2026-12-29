@@ -143,16 +143,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
-add_subdirectory(lib)
-add_subdirectory(websocket)
-
 find_package(nlohmann_json 3.7.0 REQUIRED)
 find_package(
     snodec 7.0.0 REQUIRED
     COMPONENTS ${MQTTBRIDGE_COMPONENTS} http-server-express-legacy-in
                http-server-express-tls-in mqtt
-    OPTIONAL_COMPONENTS net-l2-stream-legacy net-rc-stream-legacy
-                        net-l2-stream-tls net-rc-stream-tls
 )
 
 configure_file(
@@ -160,6 +155,9 @@ configure_file(
     ${CMAKE_CURRENT_BINARY_DIR}/generated/config.h
 )
 include_directories(${CMAKE_CURRENT_BINARY_DIR}/generated)
+
+add_subdirectory(lib)
+add_subdirectory(websocket)
 
 set(MQTTBRIDGE_CPP mqttbridge.cpp ConfigBridge.cpp SocketContextFactory.cpp)
 set(MQTTBRIDGE_H ConfigBridge.h SocketContextFactory.h)

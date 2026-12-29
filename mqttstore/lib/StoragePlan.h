@@ -49,7 +49,6 @@ namespace mqtt::mqttstore::lib {
         [[nodiscard]] std::vector<const Projection*> match(const std::string& topic) const;
 
     private:
-        static bool topicMatches(const std::string& filter, const std::string& topic);
         std::vector<Projection> projections;
     };
 

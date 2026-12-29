@@ -42,6 +42,7 @@
 #include "SocketContextFactory.h" // IWYU pragma: keep  // SocketClient checks the factory base class.
 #include "config.h"
 #include "lib/ConfigSections.h"
+#include "lib/Mqtt.h"
 
 #ifdef LINK_SUBPROTOCOL_STATIC
 
@@ -67,7 +68,6 @@
 #include <net/un/stream/legacy/SocketClient.h>
 #include <net/un/stream/tls/SocketClient.h>
 #include <web/http/client/ConfigHTTP.h>
-#include <web/http/http_utils.h>
 #include <web/http/legacy/in/Client.h>
 #include <web/http/legacy/in6/Client.h>
 #include <web/http/legacy/un/Client.h>
@@ -93,28 +93,10 @@ reportState(const std::string& instanceName, const core::socket::SocketAddress& 
             mqttsuite::log::cliLog().debug() << instanceName << ": disabled";
             break;
         case core::socket::State::ERROR:
-            mqttsuite::log::cliLog().debug() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
-            break;
         case core::socket::State::FATAL:
-            mqttsuite::log::cliLog().debug() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
+            mqttsuite::log::cliLog().error() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
             break;
     }
-}
-
-static void logResponse(const std::shared_ptr<web::http::client::Request>& req, const std::shared_ptr<web::http::client::Response>& res) {
-    mqttsuite::log::cliLog().debug()
-        << req->getConnectionName() << " HTTP response for: " << req->method << " " << req->url << " HTTP/" << req->httpMajor << "."
-        << req->httpMinor << "\n"
-        << httputils::toString(req->method,
-                               req->url,
-                               "HTTP/" + std::to_string(req->httpMajor) + "." + std::to_string(req->httpMinor),
-                               req->getQueries(),
-                               req->getHeaders(),
-                               req->getTrailer(),
-                               req->getCookies(),
-                               {})
-        << "\n"
-        << httputils::toString(res->httpVersion, res->statusCode, res->reason, res->headers, res->cookies, res->body);
 }
 
 template <template <typename SocketContextFactoryT, typename... ArgsT> typename SocketClient>
@@ -159,30 +141,14 @@ static HttpClient startClient(const std::string& name, const std::function<void(
                 target,
                 "websocket",
                 [connectionName](bool success) {
-                    mqttsuite::log::cliLog().debug() << connectionName << ": HTTP Upgrade (http -> websocket||"
-                                                          << "mqtt" << ") start " << (success ? "success" : "failed");
+                    mqttsuite::log::cliLog().debug() << connectionName << ": WebSocket upgrade request " << (success ? "sent" : "failed");
                 },
-                [connectionName](const std::shared_ptr<web::http::client::Request>& req,
-                                 const std::shared_ptr<web::http::client::Response>& res,
-                                 bool success) {
-                    logResponse(req, res);
-
+                [connectionName](
+                    const std::shared_ptr<web::http::client::Request>&, const std::shared_ptr<web::http::client::Response>&, bool success) {
                     mqttsuite::log::cliLog().debug() << connectionName << ": HTTP Upgrade " << (success ? "success" : "failed");
                 },
-                [connectionName](const std::shared_ptr<web::http::client::Request>& req, const std::string& message) {
-                    mqttsuite::log::cliLog().debug() << connectionName << ": Response parse error: " << message;
-                    mqttsuite::log::cliLog().debug()
-                        << "  Request was: " << req->method << " " << req->url << " HTTP/" << req->httpMajor << "." << req->httpMinor
-                        << "\n"
-                        << httputils::toString(req->method,
-                                               req->url,
-                                               "HTTP/" + std::to_string(req->httpMajor) + "." + std::to_string(req->httpMinor),
-                                               req->getQueries(),
-                                               req->getHeaders(),
-                                               req->getTrailer(),
-                                               req->getCookies(),
-                                               {})
-                        << "\n";
+                [connectionName](const std::shared_ptr<web::http::client::Request>&, const std::string&) {
+                    mqttsuite::log::cliLog().error() << connectionName << ": HTTP response parse error";
                 });
         },
         []([[maybe_unused]] const std::shared_ptr<web::http::client::Request>& req) {
@@ -190,6 +156,10 @@ static HttpClient startClient(const std::string& name, const std::function<void(
         });
 
     configurator(httpClient.getConfig());
+    net::config::ConfigInstance* config = httpClient.getConfig();
+    config->getSubCommand<web::http::client::ConfigHTTP>()
+        ->addOption("--target", "Websocket endpoint", "string", "/ws", CLI::TypeValidator<std::string>())
+        ->configurable();
 
     httpClient.getConfig()->setRetry();
     httpClient.getConfig()->setRetryBase(1);
@@ -220,23 +190,9 @@ static void createConfig(net::config::ConfigInstance* config) {
                                          CLI::ExitCodes::RequiresError);
             }
 
-            if (!pubApp->getTopic().empty()) {
-                mqttsuite::log::cliLog().info() << "Bootstrap succeeded for " << config->getInstanceName() << ":pub";
-            }
-
-            if (!subApp->getTopic().empty()) {
-                mqttsuite::log::cliLog().info() << "Bootstrap succeeded for " << config->getInstanceName() << ":sub";
-            }
+            mqtt::mqttcli::lib::Mqtt::unfinished.insert(config->getInstanceName());
         }
     });
-}
-
-static void createWSConfig(net::config::ConfigInstance* config) {
-    createConfig(config);
-
-    config->getSubCommand<web::http::client::ConfigHTTP>()
-        ->addOption("--target", "Websocket endpoint", "string", "/ws", CLI::TypeValidator<std::string>())
-        ->configurable();
 }
 
 int main(int argc, char* argv[]) {
@@ -309,7 +265,7 @@ int main(int argc, char* argv[]) {
             config->Remote::setPort(8080);
             config->setDisableNagleAlgorithm();
 
-            createWSConfig(config);
+            createConfig(config);
         });
 #endif
 
@@ -320,7 +276,7 @@ int main(int argc, char* argv[]) {
             config->Remote::setPort(8088);
             config->setDisableNagleAlgorithm();
 
-            createWSConfig(config);
+            createConfig(config);
         });
 #endif
 
@@ -331,7 +287,7 @@ int main(int argc, char* argv[]) {
             config->Remote::setPort(8080);
             config->setDisableNagleAlgorithm();
 
-            createWSConfig(config);
+            createConfig(config);
         });
 #endif
 
@@ -342,7 +298,7 @@ int main(int argc, char* argv[]) {
             config->Remote::setPort(8088);
             config->setDisableNagleAlgorithm();
 
-            createWSConfig(config);
+            createConfig(config);
         });
 #endif
 
@@ -350,7 +306,7 @@ int main(int argc, char* argv[]) {
     startClient<web::http::legacy::un::Client>( //
         "un-wsmqtt",
         [](net::un::stream::legacy::config::ConfigSocketClient* config) {
-            createWSConfig(config);
+            createConfig(config);
         });
 #endif
 
@@ -358,9 +314,11 @@ int main(int argc, char* argv[]) {
     startClient<web::http::tls::un::Client>( //
         "un-wsmqtts",
         [](net::un::stream::tls::config::ConfigSocketClient* config) {
-            createWSConfig(config);
+            createConfig(config);
         });
 #endif
 
-    return core::SNodeC::start();
+    const int status = core::SNodeC::start();
+
+    return status == 0 && !mqtt::mqttcli::lib::Mqtt::unfinished.empty() ? 1 : status;
 }

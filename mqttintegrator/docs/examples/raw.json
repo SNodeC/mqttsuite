@@ -1,0 +1,16 @@
+{
+    "mapping": {
+        "topic_level": {
+            "name": "sensors",
+            "topic_level": {
+                "name": "room1",
+                "subscription": {
+                    "value": {
+                        "mapped_topic": "normalized/room1/summary",
+                        "mapping_template": "T={{ message }}"
+                    }
+                }
+            }
+        }
+    }
+}

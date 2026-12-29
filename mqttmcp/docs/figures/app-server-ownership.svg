@@ -25,7 +25,7 @@
   <text x="118" y="172.5" class="plum mid b" text-anchor="middle">codex-bridge</text>
   <rect x="353" y="144" width="215" height="45" rx="7" class="lilac"/>
   <text x="460.5" y="172.5" class="plum mid b" text-anchor="middle">Codex app-server</text>
-  <path d="M207 171H351" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M207 171H351" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="279" y="162" class="plum b sm" text-anchor="middle">stdio</text>
   <text x="300" y="215" class="soft sm" text-anchor="middle">The bridge starts the child and owns its lifetime.</text>
   <rect x="16" y="249" width="568" height="147" rx="9" class="white"/>
@@ -36,7 +36,7 @@
   <text x="118" y="334.5" class="plum mid b" text-anchor="middle">codex-bridge</text>
   <rect x="353" y="306" width="215" height="45" rx="7" class="lilac"/>
   <text x="460.5" y="334.5" class="plum mid b" text-anchor="middle">Codex app-server</text>
-  <path d="M207 333H351" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M207 333H351" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="279" y="324" class="ink b sm" text-anchor="middle">WS over Unix</text>
   <text x="300" y="377" class="soft sm" text-anchor="middle">The bridge opens a WebSocket on the local Unix socket.</text>
   <rect x="16" y="411" width="568" height="147" rx="9" class="white"/>
@@ -47,7 +47,7 @@
   <text x="118" y="496.5" class="plum mid b" text-anchor="middle">codex-bridge</text>
   <rect x="353" y="468" width="215" height="45" rx="7" class="lilac"/>
   <text x="460.5" y="496.5" class="plum mid b" text-anchor="middle">Codex app-server</text>
-  <path d="M207 495H351" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M207 495H351" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="279" y="486" class="ink b sm" text-anchor="middle">WS over IP</text>
   <text x="300" y="539" class="soft sm" text-anchor="middle">The hosts need a trusted path for unencrypted WebSocket traffic.</text>
   <rect x="16" y="574" width="568" height="153" rx="9" class="white"/>
@@ -60,8 +60,8 @@
   <rect x="383" y="628" width="184" height="40" rx="7" class="aqua"/>
   <text x="475" y="654" class="teal mid b" text-anchor="middle">MCP registration</text>
   <text x="300" y="701" class="ink mid" text-anchor="middle">Keep the model account and tool configuration with Codex.</text>
-  <path d="M33 761H79" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M33 761H79" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="91" y="767" class="soft sm" text-anchor="start">Connects to a service</text>
-  <path d="M310 761H356" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M310 761H356" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="369" y="767" class="soft sm" text-anchor="start">Starts a child process</text>
 </svg>

@@ -120,6 +120,8 @@ Suppose the technician needs to record the very measurements that start the grow
 
 Now the technician withdraws interest. The ordinary entry becomes inactive. The agent still requests QoS 2, so there is no change to send to the broker. Reverse the order of withdrawal and the remaining request is for QoS 1. MQTTMCP can revise the subscription directly. Only the last withdrawal calls for UNSUBSCRIBE.
 
+When the sender has no packet ID available, no request goes on the wire. MQTTMCP uses the same role decision for the initial tool call and its failure path. This includes a private stdio agent without an HTTP principal. A refused addition removes the new observation source and its saved intent. Withdrawal keeps the source revoked. The old broker filter may still deliver, but a delivery without a commissioned owner cannot enter that binding.
+
 There may already be a change on the wire. MQTTMCP records the new demand and can answer `submitted` while the earlier request is pending. When its acknowledgement arrives, the application compares the result with what the two roles want now. A timeout can leave the broker decision open. A matching reading can even arrive before SUBACK. Only the acknowledgement establishes the granted QoS.
 
 With MQTT connected, the agent can use `mqtt_subscribe` to commission another authorized filter. It can withdraw its own commission with `mqtt_unsubscribe`. A source selected by configuration remains under the operator’s control. The agent inventory identifies the source and its owner. A broker refusal can remove a newly requested dynamic commission while the earlier ordinary subscription still covers the topic.
@@ -369,9 +371,9 @@ A tool result belongs to a request. A channel event has no corresponding read re
 
 For an eligible arrival, MQTTMCP checks the concrete channel topic and excludes deliveries marked retained. The channel must be ready, the minimum interval must have elapsed and the serialized content must fit the channel’s 8,192-byte limit, including any required escaping. The notification carries observation data. The content is untrusted even if the topic is familiar.
 
-The channel has no backlog of its own. The `claudeRejected` counter records skipped or locally refused offers. An accepted offer does not prove that the model used the event. An offer that could not be sent does not remove a record from the inbox.
+The channel has no backlog. `claudeRejected` counts skipped or locally refused offers. A refusal leaves the inbox intact. Acceptance tells you nothing about how a model used the event.
 
-The reverse case is equally useful. A channel event may reach the session while a consuming reader receives the same observation. Treating the two reports as evidence of two physical samples would count a single arrival twice. Any outgoing response still requires its own authorized publication.
+A reader can receive the same sample from the inbox. Count it once, even if both reports arrive. A reply still needs its own publication grant.
 
 ## 12. Transport and ownership
 
@@ -616,7 +618,9 @@ A valid measurement can contain untrusted text. A device might publish a status 
 
 ![Each participant makes a local decision. A successful check at one connection cannot confer authority at another.](figures/application-trust.svg)
 
-MQTTMCP labels the reading as untrusted. Codex receives it as tool output. Instructions guide the model. Codex policy must allow the call without an interactive prompt. MQTTMCP checks the destination and retention permission. The broker checks the MQTT identity.
+Treat every reading as untrusted. The MCP registry warns clients and the greenhouse instructions repeat the rule. The observation document carries payload and delivery metadata. Its source name identifies a configured input and cannot authenticate the publisher.
+
+An unattended installation must permit a tool call in advance if it needs to run without a person. With shared control the interactive owner can receive an approval prompt caused by automation. Inspect the proposed action and its origin before answering. MQTTMCP still checks the destination and retention permission. Broker authentication and topic access depend on the broker installation.
 
 HTTP credentials select an agent or ordinary role. The same publication grants constrain both. Bridge observers can see notifications without control. Read access at either boundary can expose sensitive information.
 
@@ -655,7 +659,7 @@ Open `mqttmcp/` in the MQTTSuite checkout. The paths in this table start there. 
 | `bootstrap/bootstrap.sh` and `bootstrap/deployment.jq` | How did the values on disk become this process and its arguments? |
 | `mqttmcp.cpp` and `lib/ConfigSections.cpp` | Which objects live for the lifetime of the gateway? Which connections can they make? |
 | `lib/Mqtt.cpp` | Where does the MQTT protocol deliver an event to the application? |
-| `SubscriptionRegistry.h` | How can two consumers share one filter without taking it away from one another? |
+| `lib/SubscriptionRegistry.h` | How can two consumers share one filter without taking it away from one another? |
 | `lib/MqttMcp.cpp` | Where are ordinary messages, outstanding calls and broker acknowledgements kept? |
 | `lib/AgentObserver.cpp` | Which MQTT publications qualify as observations and which commissions survive a restart? |
 | AISuite’s `AutonomousController.cpp` and `Observations.cpp` | Who can use the conversation, and when can a new turn begin? |
@@ -711,7 +715,7 @@ Look next at `AutonomousController::notifyReady` in AISuite. The controller writ
 
 ### Resolve two requests for the same filter
 
-Suppose an ordinary caller wants the same measurement at QoS 0 that the greenhouse agent has commissioned at QoS 1. Open `SubscriptionRegistry.h`. The map key is the exact filter text. In that record `target` computes the requested broker subscription.
+Suppose an ordinary caller wants the same measurement at QoS 0 that the greenhouse agent has commissioned at QoS 1. Open `lib/SubscriptionRegistry.h`. The map key is the exact filter text. In that record `target` computes the requested broker subscription.
 
 ```cpp
 std::optional<std::uint8_t> target() const {

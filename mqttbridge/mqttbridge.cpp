@@ -66,50 +66,52 @@
 
 // Select necessary include files
 // ==============================
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4)
+#if CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4
 #include <net/in/stream/legacy/SocketClient.h>
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4)
+#if CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4
 #include <net/in/stream/tls/SocketClient.h>
 #endif
 #endif
 
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6)
+#if CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6
 #include <net/in6/stream/legacy/SocketClient.h>
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6)
+#if CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6
 #include <net/in6/stream/tls/SocketClient.h>
 #endif
 #endif
 
-#if defined(CONFIG_MQTTSUITE_BRIDGE_UNIX)
+#if CONFIG_MQTTSUITE_BRIDGE_UNIX
 #include <net/un/stream/legacy/SocketClient.h>
-#if defined(CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS)
+#if CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS
 #include <net/un/stream/tls/SocketClient.h>
 #endif
 #endif
 
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4) && defined(CONFIG_MQTTSUITE_BRIDGE_WS)
+#if CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4 && CONFIG_MQTTSUITE_BRIDGE_WS
 #include <web/http/legacy/in/Client.h>
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4) && defined(CONFIG_MQTTSUITE_BRIDGE_WSS)
+#if CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4 && CONFIG_MQTTSUITE_BRIDGE_WSS
 #include <web/http/tls/in/Client.h>
 #endif
 #endif
 
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6) && defined(CONFIG_MQTTSUITE_BRIDGE_WS)
+#if CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6 && CONFIG_MQTTSUITE_BRIDGE_WS
 #include <web/http/legacy/in6/Client.h>
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6) && defined(CONFIG_MQTTSUITE_BRIDGE_WSS)
+#if CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6 && CONFIG_MQTTSUITE_BRIDGE_WSS
 #include <web/http/tls/in6/Client.h>
 #endif
 #endif
 
-#if defined(CONFIG_MQTTSUITE_BRIDGE_UNIX) && defined(CONFIG_MQTTSUITE_BRIDGE_WS)
+#if CONFIG_MQTTSUITE_BRIDGE_UNIX && CONFIG_MQTTSUITE_BRIDGE_WS
 #include <web/http/legacy/un/Client.h>
-#if defined(CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS) && defined(CONFIG_MQTTSUITE_BRIDGE_WSS)
+#if CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS && CONFIG_MQTTSUITE_BRIDGE_WSS
 #include <web/http/tls/un/Client.h>
 #endif
 #endif
 
+#include <cstdlib>
 #include <list>
 #include <nlohmann/json.hpp>
+#include <stdexcept>
 
 #endif
 
@@ -282,32 +284,6 @@ static void startBridges() {
                     mqtt::bridge::lib::SSEDistributor::instance().brokerConnecting(bridgeName, fullInstanceName);
 
                     mqttsuite::log::bridgeLog().debug() << "  Creating broker instance: " << fullInstanceName;
-                    mqttsuite::log::bridgeLog().debug() << "    Broker prefix: " << broker.getPrefix();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker client id: " << broker.getClientId();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker disabled: " << broker.getDisabled();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker address: " << broker.getAddress();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker prefix: " << broker.getPrefix();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker username: " << broker.getUsername();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker password: " << broker.getPassword();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker client-id: " << broker.getClientId();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker clean session: " << broker.getCleanSession();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker will-topic: " << broker.getWillTopic();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker will-message: " << broker.getWillMessage();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker will-qos: " << static_cast<int>(broker.getWillQoS());
-                    mqttsuite::log::bridgeLog().debug() << "    Broker will-retain: " << broker.getWillRetain();
-                    mqttsuite::log::bridgeLog().debug() << "    Broker loop prevention: " << broker.getLoopPrevention();
-                    mqttsuite::log::bridgeLog().debug() << "    Bridge disabled: " << bridge.getDisabled();
-                    mqttsuite::log::bridgeLog().debug() << "    Bridge prefix: " << bridge.getPrefix();
-                    mqttsuite::log::bridgeLog().debug() << "    Bridge Transport: " << broker.getTransport();
-                    mqttsuite::log::bridgeLog().debug() << "    Bridge Protocol: " << broker.getProtocol();
-                    mqttsuite::log::bridgeLog().debug() << "    Bridge Encryption: " << broker.getEncryption();
-
-                    mqttsuite::log::bridgeLog().debug() << "    Topics:";
-                    const std::list<iot::mqtt::Topic>& topics = broker.getTopics();
-                    for (const iot::mqtt::Topic& topic : topics) {
-                        mqttsuite::log::bridgeLog().debug() << "      " << topic.getName() << ":" << static_cast<uint16_t>(topic.getQoS());
-                    }
-
                     const std::string& transport = broker.getTransport();
                     const std::string& protocol = broker.getProtocol();
                     const std::string& encryption = broker.getEncryption();
@@ -315,7 +291,7 @@ static void startBridges() {
                     if (transport == "stream") {
                         if (protocol == "in") {
                             if (encryption == "legacy") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4)
+#if CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4
                                 startClient<net::in::stream::legacy::SocketClient>( //
                                     fullInstanceName,
                                     [&broker](net::in::stream::legacy::config::ConfigSocketClient* config) {
@@ -326,12 +302,9 @@ static void startBridges() {
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4
                             } else if (encryption == "tls") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4)
+#if CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4
                                 startClient<net::in::stream::tls::SocketClient>( //
                                     fullInstanceName,
                                     [&broker](net::in::stream::tls::config::ConfigSocketClient* config) {
@@ -342,14 +315,11 @@ static void startBridges() {
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4
                             }
                         } else if (protocol == "in6") {
                             if (encryption == "legacy") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6)
+#if CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6
                                 startClient<net::in6::stream::legacy::SocketClient>( //
                                     fullInstanceName,
                                     [&broker](net::in6::stream::legacy::config::ConfigSocketClient* config) {
@@ -360,12 +330,9 @@ static void startBridges() {
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6
                             } else if (encryption == "tls") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6)
+#if CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6
                                 startClient<net::in6::stream::tls::SocketClient>( //
                                     fullInstanceName,
                                     [&broker](net::in6::stream::tls::config::ConfigSocketClient* config) {
@@ -376,44 +343,35 @@ static void startBridges() {
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6
                             }
                         } else if (protocol == "un") {
                             if (encryption == "legacy") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_UNIX)
+#if CONFIG_MQTTSUITE_BRIDGE_UNIX
                                 startClient<net::un::stream::legacy::SocketClient>( //
                                     fullInstanceName,
                                     [&broker](net::un::stream::legacy::config::ConfigSocketClient* config) {
-                                        config->Remote::setSunPath(broker.getAddress()["host"]);
+                                        config->Remote::setSunPath(broker.getAddress()["path"]);
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_UNIX
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_UNIX
                             } else if (encryption == "tls") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS)
+#if CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS
                                 startClient<net::un::stream::tls::SocketClient>( //
                                     fullInstanceName,
                                     [&broker](net::un::stream::tls::config::ConfigSocketClient* config) {
-                                        config->Remote::setSunPath(broker.getAddress()["host"]);
+                                        config->Remote::setSunPath(broker.getAddress()["path"]);
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS
                             }
                         }
                     } else if (transport == "websocket") {
                         if (protocol == "in") {
                             if (encryption == "legacy") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4) && defined(CONFIG_MQTTSUITE_BRIDGE_WS)
+#if CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4 && CONFIG_MQTTSUITE_BRIDGE_WS
                                 startClient<web::http::legacy::in::Client>( //
                                     fullInstanceName,
                                     [&broker](net::in::stream::legacy::config::ConfigSocketClient* config) {
@@ -424,12 +382,9 @@ static void startBridges() {
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4 && CONFIG_MQTTSUITE_BRIDGE_WS
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4 && CONFIG_MQTTSUITE_BRIDGE_WS
                             } else if (encryption == "tls") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4) && defined(CONFIG_MQTTSUITE_BRIDGE_WSS)
+#if CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4 && CONFIG_MQTTSUITE_BRIDGE_WSS
                                 startClient<web::http::tls::in::Client>( //
                                     fullInstanceName,
                                     [&broker](net::in::stream::tls::config::ConfigSocketClient* config) {
@@ -440,14 +395,11 @@ static void startBridges() {
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4 && CONFIG_MQTTSUITE_BRIDGE_WSS
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4 && CONFIG_MQTTSUITE_BRIDGE_WSS
                             }
                         } else if (protocol == "in6") {
                             if (encryption == "legacy") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6) && defined(CONFIG_MQTTSUITE_BRIDGE_WS)
+#if CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6 && CONFIG_MQTTSUITE_BRIDGE_WS
                                 startClient<web::http::legacy::in6::Client>( //
                                     fullInstanceName,
                                     [&broker](net::in6::stream::legacy::config::ConfigSocketClient* config) {
@@ -458,12 +410,9 @@ static void startBridges() {
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6 && CONFIG_MQTTSUITE_BRIDGE_WS
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6&&  CONFIG_MQTTSUITE_BRIDGE_WS
                             } else if (encryption == "tls") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6) && defined(CONFIG_MQTTSUITE_BRIDGE_WSS)
+#if CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6 && CONFIG_MQTTSUITE_BRIDGE_WSS
                                 startClient<web::http::tls::in6::Client>( //
                                     fullInstanceName,
                                     [&broker](net::in6::stream::tls::config::ConfigSocketClient* config) {
@@ -474,14 +423,11 @@ static void startBridges() {
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6 && CONFIG_MQTTSUITE_BRIDGE_WSS
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6 && CONFIG_MQTTSUITE_BRIDGE_WSS
                             }
                         } else if (protocol == "un") {
                             if (encryption == "legacy") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_UNIX) && defined(CONFIG_MQTTSUITE_BRIDGE_WS)
+#if CONFIG_MQTTSUITE_BRIDGE_UNIX && CONFIG_MQTTSUITE_BRIDGE_WS
                                 startClient<web::http::legacy::un::Client>( //
                                     fullInstanceName,
                                     [&broker](net::un::stream::legacy::config::ConfigSocketClient* config) {
@@ -489,12 +435,9 @@ static void startBridges() {
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_UNIX && CONFIG_MQTTSUITE_BRIDGE_WS
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_UNIX &&  CONFIG_MQTTSUITE_BRIDGE_WS
                             } else if (encryption == "tls") {
-#if defined(CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS) && defined(CONFIG_MQTTSUITE_BRIDGE_WSS)
+#if CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS && CONFIG_MQTTSUITE_BRIDGE_WSS
                                 startClient<web::http::tls::un::Client>( //
                                     fullInstanceName,
                                     [&broker](net::un::stream::tls::config::ConfigSocketClient* config) {
@@ -502,9 +445,6 @@ static void startBridges() {
 
                                         config->setDisabled(broker.getDisabled() || broker.getBridge().getDisabled());
                                     });
-#else  // CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS && CONFIG_MQTTSUITE_BRIDGE_WSS
-                                mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "', protocol '" << protocol
-                                                                    << "', encryption '" << encryption << "' not supported.";
 #endif // CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS && CONFIG_MQTTSUITE_BRIDGE_WSS
                             }
                         }
@@ -529,21 +469,27 @@ int main(int argc, char* argv[]) {
     const express::Router router(express::middleware::JsonMiddleware());
 
     router.get("/api/bridge/config", [] APPLICATION(req, res) { // cppcheck-suppress unknownMacro
-        res->send(mqtt::bridge::lib::BridgeStore::instance().getBridgesConfigJson().dump(4));
+        res->set("Cache-Control", "no-store");
+        res->json(mqtt::bridge::lib::BridgeStore::instance().getBridgesConfigJson());
     });
 
     router.patch("/api/bridge/config", [] APPLICATION(req, res) {
         req->getAttribute<nlohmann::json>(
             [&res](nlohmann::json& jsonPatch) {
                 if (!restart) {
-                    if (mqtt::bridge::lib::BridgeStore::instance().patch(jsonPatch)) {
-                        res->send(R"({"success": true, "message": "Bridge config patch applied"})"_json.dump());
+                    try {
+                        mqtt::bridge::lib::BridgeStore::instance().patch(jsonPatch);
+                        res->json({{"success", true}, {"persisted", true}, {"activation", "pending"}});
 
                         if (closeBridges()) {
                             restartBridges();
                         }
-                    } else {
-                        res->status(404).send(R"({"success": false, "message": "Bridge config patch failed to applie"})"_json.dump());
+                    } catch (const std::invalid_argument& error) {
+                        res->status(422).json({{"success", false}, {"message", error.what()}});
+                    } catch (const nlohmann::json::exception&) {
+                        res->status(422).json({{"success", false}, {"message", "Invalid JSON Patch or failed test"}});
+                    } catch (const std::exception&) {
+                        res->status(500).json({{"success", false}, {"message", "Cannot replace the bridge definition"}});
                     }
                 } else {
                     res->status(409).send(
@@ -591,7 +537,7 @@ int main(int argc, char* argv[]) {
         router,
         reportState, //
         [](net::in::stream::legacy::config::ConfigSocketServer* config) {
-            config->setPort(8081);
+            config->Local::setHost("127.0.0.1")->setPort(8081);
             config->setRetry();
             config->setReuseAddress();
         });
@@ -601,17 +547,17 @@ int main(int argc, char* argv[]) {
         router,
         reportState,
         [](net::in::stream::tls::config::ConfigSocketServer* config) {
-            config->setPort(8082);
+            config->Local::setHost("127.0.0.1")->setPort(8082);
             config->setRetry();
             config->setReuseAddress();
         });
 
-    if (mqtt::bridge::lib::BridgeStore::instance().loadAndValidate(
-            utils::Config::configRoot.getSubCommand<mqtt::bridge::ConfigBridge>()->getDefinitionFile())) {
+    const auto definition = utils::Config::configRoot.getSubCommand<mqtt::bridge::ConfigBridge>()->getDefinitionFile();
+    const bool ready = !definition.empty() && mqtt::bridge::lib::BridgeStore::instance().loadAndValidate(definition);
+    if (ready) {
         startBridges();
-    } else {
-        mqttsuite::log::bridgeLog().debug() << "Loading bridge definition file failed";
     }
 
-    return core::SNodeC::start();
+    // SNode.C handles help and the required --definition option when no file was selected.
+    return ready || definition.empty() ? core::SNodeC::start() : EXIT_FAILURE;
 }

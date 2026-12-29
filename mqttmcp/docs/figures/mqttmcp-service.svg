@@ -23,13 +23,13 @@
   <rect x="35" y="148" width="240" height="54" rx="7" class="lilac"/>
   <text x="155" y="181" class="plum b" text-anchor="middle">MCP client</text>
   <rect x="26" y="138" width="258" height="233" rx="10" class="plum" style="stroke:currentColor;stroke-width:1.75;fill:none"/>
-  <path d="M155 204v97" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M155 204v97" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <rect x="60" y="231" width="190" height="43" rx="5" class="white"/>
   <text x="155" y="248" class="plum b mid" text-anchor="middle">Child over stdio</text>
   <text x="155" y="269" class="soft sm" text-anchor="middle">Private pipes</text>
   <rect x="35" y="304" width="240" height="54" rx="7" class="aqua"/>
   <text x="155" y="337" class="teal b" text-anchor="middle">MQTTMCP</text>
-  <path d="M155 372v45" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-blue)"/>
+  <path d="M155 372v45" class="blue dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-blue)"/>
   <text x="167" y="399.5" class="blue sm" text-anchor="start">MQTT</text>
   <rect x="35" y="419" width="240" height="45" rx="7" class="sky"/>
   <text x="155" y="447.5" class="blue b" text-anchor="middle">MQTT broker</text>
@@ -41,14 +41,14 @@
   <text x="445" y="120" class="ink big" text-anchor="middle">Listening service</text>
   <rect x="325" y="148" width="240" height="54" rx="7" class="lilac"/>
   <text x="445" y="181" class="plum b" text-anchor="middle">MCP client</text>
-  <path d="M445 204v97" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M445 204v97" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <rect x="316" y="291" width="258" height="80" rx="10" class="teal" style="stroke:currentColor;stroke-width:1.75;fill:none"/>
   <rect x="350" y="231" width="190" height="43" rx="5" class="white"/>
   <text x="445" y="248" class="ink b mid" text-anchor="middle">Streamable HTTP</text>
   <text x="445" y="269" class="soft sm" text-anchor="middle">HTTP or HTTPS</text>
   <rect x="325" y="304" width="240" height="54" rx="7" class="aqua"/>
   <text x="445" y="337" class="teal b" text-anchor="middle">MQTTMCP</text>
-  <path d="M445 372v45" class="blue" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-blue)"/>
+  <path d="M445 372v45" class="blue dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-blue)"/>
   <text x="457" y="399.5" class="blue sm" text-anchor="start">MQTT</text>
   <rect x="325" y="419" width="240" height="45" rx="7" class="sky"/>
   <text x="445" y="447.5" class="blue b" text-anchor="middle">MQTT broker</text>
@@ -60,8 +60,8 @@
   <path transform="translate(44 636) scale(1)" d="M-10-2H10V13H-10ZM-6-2V-7A6 6 0 0 1 6-7V-2M0 4V8" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="68" y="631" class="teal b" text-anchor="start">C1   HTTP on loopback     ·     C2   HTTPS across hosts</text>
   <text x="68" y="654" class="teal sm" text-anchor="start">Use the authenticated /mcp endpoint of the supplied service.</text>
-  <path d="M33 705H79" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M33 705H79" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="91" y="711" class="soft sm" text-anchor="start">Connects to a service</text>
-  <path d="M310 705H356" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M310 705H356" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="369" y="711" class="soft sm" text-anchor="start">Starts a child process</text>
 </svg>

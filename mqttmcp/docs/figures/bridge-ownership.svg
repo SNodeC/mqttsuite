@@ -24,7 +24,7 @@
   <text x="125" y="184" class="plum b" text-anchor="middle">CodexUI</text>
   <rect x="382" y="152" width="183" height="52" rx="7" class="lilac"/>
   <text x="473.5" y="184" class="plum b" text-anchor="middle">Bridge</text>
-  <path d="M218 180H380" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M218 180H380" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="299" y="171" class="plum b sm" text-anchor="middle">stdio</text>
   <text x="300" y="233" class="soft sm" text-anchor="middle">Closing CodexUI stops its bridge. No other client can join.</text>
   <rect x="16" y="264" width="568" height="163" rx="9" class="white"/>
@@ -36,9 +36,9 @@
   <text x="300" y="364" class="plum b mid" text-anchor="middle">Codex Manager</text>
   <rect x="441" y="336" width="128" height="44" rx="7" class="aqua"/>
   <text x="505" y="364" class="teal b mid" text-anchor="middle">Bridge</text>
-  <path d="M216 357H161" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
-  <path d="M384 357H439" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
-  <path d="M96 335V321H505V334" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M216 357H161" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M384 357H439" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M96 335V321H505V334" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="300" y="410" class="soft sm" text-anchor="middle">Manager starts both processes. Closing the UI leaves the bridge up.</text>
   <rect x="16" y="441" width="568" height="163" rx="9" class="white"/>
   <path transform="translate(48 471) scale(1)" d="M-8 9A7 7 0 0 1-8-5A9 9 0 0 1 9-3A6 6 0 0 1 9 9Z" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
@@ -47,7 +47,7 @@
   <text x="125" y="538" class="plum b" text-anchor="middle">CodexUI</text>
   <rect x="382" y="506" width="183" height="52" rx="7" class="aqua"/>
   <text x="473.5" y="538" class="teal b" text-anchor="middle">Bridge</text>
-  <path d="M218 534H380" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M218 534H380" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="299" y="525" class="ink b sm" text-anchor="middle">WSS</text>
   <rect x="373" y="497" width="201" height="70" rx="10" class="teal dash" style="stroke:currentColor;stroke-width:1.75;fill:none"/>
   <text x="300" y="587" class="soft sm" text-anchor="middle">The service owner keeps the bridge running after the UI closes.</text>
@@ -59,8 +59,8 @@
   <path transform="translate(44 741) scale(1)" d="M6-7A6 6 0 1 1-6-7A6 6 0 1 1 6-7ZM-12 12Q-12 2 0 2Q12 2 12 12Z" class="teal" style="fill:none;stroke:currentColor;stroke-width:2.1"/>
   <text x="68" y="736" class="teal b" text-anchor="start">A separate controller needs a listening bridge</text>
   <text x="68" y="759" class="teal sm" text-anchor="start">Only one client can hold control at a time.</text>
-  <path d="M33 809H79" class="ink" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
+  <path d="M33 809H79" class="ink dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-ink)"/>
   <text x="91" y="815" class="soft sm" text-anchor="start">Connects to a service</text>
-  <path d="M310 809H356" class="plum dash" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
+  <path d="M310 809H356" class="plum" style="fill:none;stroke:currentColor;stroke-width:2.2" marker-end="url(#to-plum)"/>
   <text x="369" y="815" class="soft sm" text-anchor="start">Starts a child process</text>
 </svg>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="414" viewBox="0 0 820 414" role="img" aria-labelledby="title description">
 <title id="title">Choose a useful record</title>
-<desc id="description">Select Subscribe to the site topics Filter once at the broker.. Preserve Keep the original payload Use the raw row for later investigation.. Extract Map JSON into typed columns Use pointers for nested values.. Analyse Group observations by time Check sample counts alongside averages.</desc>
+<desc id="description">Select relevant topics, check the original payload, map values to columns and compare sample counts with hourly averages.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 .paper{fill:#f6f8fb}.ink{fill:#152b42}.teal{fill:#006b70}.edge{stroke:#006b70}.muted{fill:#455c73}

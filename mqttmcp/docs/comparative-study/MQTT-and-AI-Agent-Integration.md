@@ -44,7 +44,7 @@ The one-point lead depends on what you value. Give more weight to structured out
 
 ### Check the outcome at the right place
 
-The demonstration needs three publications. A completed model turn tells you very little about which ones reached a subscriber. For a useful acceptance test, record the assessment and both targets and compare them. To confirm that a shade moved, you would also need a position report.
+The study’s external controller waits for a tool reply and requests three publications. The [MQTTMCP Quickstart](https://github.com/SNodeC/mqttsuite/blob/docs/mqttmcp-bootstrap/mqttmcp/docs/quickstart.md) uses independent observation dispatch and five outputs. A completed model turn tells you very little about which ones reached a subscriber. For a useful acceptance test, record the assessment and both targets and compare them. To confirm that a shade moved, you would also need a position report.
 
 **Scope.** These results describe capabilities found in the selected code and interfaces. We reviewed the code and test fixtures without running a common live trial. The scores cover integration features. They do not measure model accuracy or throughput.
 
@@ -87,7 +87,7 @@ Follow a letter under a figure to open the first source for that marker. In the 
 
 ## 1. The greenhouse changes during the day
 
-Stand at the broker first. Your subscriber sees one message on `greenhouse/measurements`. It contains air temperature, relative humidity, soil moisture and the irradiance above each of two shades.
+At `greenhouse/measurements` compare temperature, humidity, soil moisture and light on each bed. Here a separate controller waits for a reading. Count three outputs. The application Quickstart uses gateway observations and adds vent and water requests.
 
 ![Compare the darker bands on the roof. The morning and afternoon examples differ only in which side receives more sunlight.](figures/F00.svg)
 
@@ -370,7 +370,7 @@ The broker has delivered a measurement. The grower is already discussing a soil 
 
 Source markers · [A](https://github.com/SNodeC/AISuite/blob/dd9983fd359f9ebaa5e887d37e3a67cd746811f6/src/ai/openai/codex/frontend/Observations.cpp#L53-L62)  [B](https://github.com/SNodeC/AISuite/blob/dd9983fd359f9ebaa5e887d37e3a67cd746811f6/src/ai/openai/codex/bridge/CodexBridge.cpp#L367-L411)  [C](https://github.com/SNodeC/AISuite/blob/dd9983fd359f9ebaa5e887d37e3a67cd746811f6/src/ai/openai/codex/provider/StdioAppServer.cpp#L79-L139)  [D](https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/bootstrap/bootstrap.sh#L199-L215)  [E](https://github.com/openai/codex/blob/092d3acd6bec3e3a14bdc7e7a2810ab628ab759d/codex-rs/app-server/src/request_processors/turn_processor.rs#L542-L613)  [F](https://github.com/SNodeC/mqttsuite/blob/6498b7d4385903369e48fd8f10944dfbc81e8641/mqttmcp/lib/Mqtt.cpp#L64-L74)
 
-In the Quickstart deployment the controller connects to a Unix socket. The bridge starts the app-server over standard input and output. The app-server starts MQTTMCP in the same way. The model provider can be remote.
+In the study deployment the controller connects to a Unix socket. The bridge starts the app-server over standard input and output. The app-server starts MQTTMCP in the same way. The model provider can be remote.
 
 Follow the call from the controller to [Codex’s MCP processor](https://github.com/openai/codex/blob/092d3acd6bec3e3a14bdc7e7a2810ab628ab759d/codex-rs/app-server/src/request_processors/mcp_processor.rs#L682-L703). It looks up the thread and invokes its tool asynchronously. A technician can wait for a reading without asking the model to poll the broker.
 
@@ -396,7 +396,7 @@ The server itself can serve multiple pending waits. The controller adopts a stri
 
 ### Check two probes with one subscription
 
-Leave observation handling disabled. Publish `ok` for the air probe and `calibration_due` for the soil probe. The [Quickstart’s probe check](https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L350-L383) uses `greenhouse/sensors/+/status` twice with `mqtt_receive`. Both reports come through one filter. You can identify each probe from the concrete topic in its result. The automatic source requires one exact topic.
+Leave observation handling disabled. Publish `ok` for the air probe and `calibration_due` for the soil probe. The [study’s probe check](https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L350-L383) uses `greenhouse/sensors/+/status` twice with `mqtt_receive`. Both reports come through one filter. You can identify each probe from the concrete topic in its result. The automatic source requires one exact topic.
 
 ### Keep the two identities separate
 
@@ -422,7 +422,7 @@ Source markers · [A](https://github.com/SNodeC/AISuite/blob/dd9983fd359f9ebaa5e
 
 Under `context`, send a fresh reading of 26.4 °C. Wait for `inserted` to increase while `started` remains at zero. Disable reception. Ask “What is the current situation in the greenhouse?” without supplying any numbers.
 
-Compare the answer with the new reading. Check for an intervening MQTT tool call as well. This distinguishes a value already present in the conversation from a fresh read. See the [Quickstart check](https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L414-L442) and [submission code](https://github.com/SNodeC/AISuite/blob/dd9983fd359f9ebaa5e887d37e3a67cd746811f6/src/ai/openai/codex/frontend/Observations.cpp#L432-L450).
+Compare the answer with the new reading. Check for an intervening MQTT tool call as well. This distinguishes a value already present in the conversation from a fresh read. See the [study check](https://github.com/SNodeC/mqttsuite/blob/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp/docs/quickstart.md#L414-L442) and [submission code](https://github.com/SNodeC/AISuite/blob/dd9983fd359f9ebaa5e887d37e3a67cd746811f6/src/ai/openai/codex/frontend/Observations.cpp#L432-L450).
 
 ---
 
@@ -862,7 +862,7 @@ Sam calls at the end of the shift. The grower saw an assessment recommending 80%
 
 ### Why a successful test can mislead you
 
-In the Quickstart, the subscriber stands in for both shade controllers. Seeing `80` on the west topic is a successful observation at that subscriber. The test stops there. Without feedback from a real controller you cannot tell the grower that the shade moved.
+In this study, the subscriber stands in for both shade controllers. Seeing `80` on the west topic is a successful observation at that subscriber. The test stops there. Without feedback from a real controller you cannot tell the grower that the shade moved.
 
 At QoS 0 the publication has no MQTT protocol acknowledgement. For QoS 1 and 2, inspect which completion the [server reports](https://github.com/SNodeC/mqttsuite/blob/6498b7d4385903369e48fd8f10944dfbc81e8641/mqttmcp/lib/MqttMcp.cpp#L534-L596). A disconnect can leave the outcome unknown. Repeating an old target after the sun has moved can undo a newer decision. Check the latest desired position before deciding what to repeat.
 
@@ -921,7 +921,7 @@ MQTTMCP with AISuite and Pine receive the same rating in seven columns. In the o
 
 **Later.** AISuite can insert the named result into the idle thread. Pine’s state branch leaves a value to be retrieved. That gives the reference path one additional point.
 
-**Proof.** MQTTMCP can report broker acknowledgement at a suitable QoS. Pine’s send handler reports a successful publication through its callback. The distinction adds a second point. If you limit the reference path to the Quickstart’s QoS 0, reduce its Proof rating by one. Under that restriction the two paths tie at 16.
+**Proof.** MQTTMCP can report broker acknowledgement at a suitable QoS. Pine’s send handler reports a successful publication through its callback. The distinction adds a second point. If you limit the reference path to the study’s QoS 0, reduce its Proof rating by one. Under that restriction the two paths tie at 16.
 
 **Trace.** Pine gives the operator task and event queries. The controller counters in the reference path help you find where work stopped. They leave you to reconstruct the complete exchange. Pine gains a point here.
 
@@ -1031,7 +1031,7 @@ Probably not. First remove the two conversation criteria. The scores on page 40 
 
 ### Where the comparison favours the reference
 
-The story comes from the MQTTMCP Quickstart. It asks for an existing broker, an operator’s conversation and an explicit choice about starting a turn. Thread and Later together account for four of twenty available points. That matches the reference design closely. Reporting the result without them makes that choice visible.
+The study follows the three-output recipe linked on page 47. It asks for an existing broker, an operator’s conversation and an explicit choice about starting a turn. Thread and Later together account for four of twenty available points. That matches the reference design closely. Reporting the result without them makes that choice visible.
 
 The study also has a worked reference configuration and a detailed request fixture for MQTTMCP. Some alternatives supply components that an integrator must connect. For those cases the figures distinguish the implementation from the proposed wiring. A site with an existing workflow may already have completed that work.
 

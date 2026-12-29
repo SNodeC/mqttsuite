@@ -8,6 +8,10 @@
 
 [Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
+Begin with the Quickstart to put a private broker, a display and a simulated sensor on one computer. Then try the pressure gauge in the User’s Guide to design a filter of your own.
+
+For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
+
 | Guide | Task | Edition |
 | --- | --- | --- |
 | [Quickstart](quickstart.md) | Simulate a greenhouse sensor | [PDF](quickstart.pdf) |

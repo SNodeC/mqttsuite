@@ -64,10 +64,7 @@ namespace mqtt::mqttstore::lib {
         buildProjectionInsertSql(const StoragePlan::Projection& projection, const MqttMessage& message, const nlohmann::json& payloadJson);
         [[nodiscard]] static std::string
         jsonValueForColumn(const StoragePlan::ColumnMapping& mapping, const MqttMessage& message, const nlohmann::json& payloadJson);
-        static void execLogFailure(const std::string& connectionName,
-                                   const std::string& operation,
-                                   const std::string& errorString,
-                                   unsigned int errorNumber);
+        static void execLogFailure(const std::string& connectionName, const std::string& operation, unsigned int errorNumber);
         void createRawTable();
         void storeProjections(const MqttMessage& message, const std::optional<nlohmann::json>& payloadJson);
 

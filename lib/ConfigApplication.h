@@ -73,8 +73,6 @@ namespace mqtt::lib {
         bool setMapping(const std::string& mapping) const; // can throw
         std::string getMapping(int indent = 2) const;
 
-        bool persistMapping() const;
-
     private:
         bool loadMapping(const std::string mapFilename); // can throw
 

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="603" viewBox="0 0 840 603" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="798" viewBox="0 0 840 798" role="img" aria-labelledby="title description">
 <title id="title">Two editors share a named draft</title>
-<desc id="description">After an accepted edit, a second writer using the same revision must fetch the changed draft.</desc>
+<desc id="description">A creates revision 2. B rereads after a stale patch, creates revision 3 and invalidates A’s deployment of 2.</desc>
 <style>
 text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 .paper{fill:#f6f8fb}.actor{fill:#12354c}.name{fill:white;font-weight:bold}
@@ -9,15 +9,15 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 @media(prefers-color-scheme:dark){text{fill:#eff5fc}.paper{fill:#151c26}.actor{fill:#174353}.trace{stroke:#536679}.signal{stroke:#7fe3dc}.tip{fill:#7fe3dc}}
 </style>
 <defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" class="tip"/></marker></defs>
-<rect class="paper" width="840" height="603" rx="14"/>
+<rect class="paper" width="840" height="798" rx="14"/>
 <text class="head" x="30" y="39">Two editors share a named draft</text>
-<path class="trace" d="M120 109V580"/>
+<path class="trace" d="M120 109V775"/>
 <rect class="actor" x="16" y="62" width="208" height="48" rx="8"/>
 <text class="name" x="120" y="93">Editor A</text>
-<path class="trace" d="M420 109V580"/>
+<path class="trace" d="M420 109V775"/>
 <rect class="actor" x="316" y="62" width="208" height="48" rx="8"/>
 <text class="name" x="420" y="93">Draft service</text>
-<path class="trace" d="M720 109V580"/>
+<path class="trace" d="M720 109V775"/>
 <rect class="actor" x="616" y="62" width="208" height="48" rx="8"/>
 <text class="name" x="720" y="93">Editor B</text>
 <path class="signal" d="M120 171H420" marker-end="url(#arrow)"/>
@@ -25,20 +25,29 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 <text x="270" y="159">Create draft</text>
 <path class="signal" d="M420 236H120" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="199" width="284" height="31"/>
-<text x="270" y="224">Revision r</text>
+<text x="270" y="224">Revision 1</text>
 <path class="signal" d="M420 301H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="264" width="284" height="31"/>
-<text x="570" y="289">Read revision r</text>
+<text x="570" y="289">Read revision 1</text>
 <path class="signal" d="M120 366H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="329" width="284" height="31"/>
-<text x="270" y="354">Patch at r</text>
+<text x="270" y="354">Patch at 1</text>
 <path class="signal" d="M420 431H120" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="394" width="284" height="31"/>
-<text x="270" y="419">New revision</text>
+<text x="270" y="419">Revision 2</text>
 <path class="signal" d="M720 496H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="459" width="284" height="31"/>
-<text x="570" y="484">Patch at r</text>
+<text x="570" y="484">Patch at 1</text>
 <path class="signal" d="M420 561H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="524" width="284" height="31"/>
 <text x="570" y="549">412 • stale revision</text>
+<path class="signal" d="M420 626H720" marker-end="url(#arrow)"/>
+<rect class="paper" x="428" y="589" width="284" height="31"/>
+<text x="570" y="614">Read revision 2</text>
+<path class="signal" d="M720 691H420" marker-end="url(#arrow)"/>
+<rect class="paper" x="428" y="654" width="284" height="31"/>
+<text x="570" y="679">Edit 2 creates revision 3</text>
+<path class="signal" d="M120 756H420" marker-end="url(#arrow)"/>
+<rect class="paper" x="128" y="719" width="284" height="31"/>
+<text x="270" y="744">Deploy 2 fails with 412</text>
 </svg>

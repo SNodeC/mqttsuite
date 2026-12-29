@@ -2,6 +2,7 @@
 
 import json
 import shlex
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -20,7 +21,14 @@ class StartupScripts(unittest.TestCase):
         self.validator = Draft202012Validator(json.loads((SCENARIOS.parent / "deployment.schema.json").read_text()))
         setups = list(SCENARIOS.glob("**/setup.sh"))
         self.assertEqual(len(setups), 31)
-        with zipfile.ZipFile(GUIDE / "MQTTMCP-bootstrap.zip") as bundle:
+        # Run the delivered scripts from a short private path. A long checkout
+        # prefix can exceed the Linux socket limit even before setup starts.
+        archive = GUIDE / "MQTTMCP-bootstrap.zip"
+        root = Path(subprocess.check_output(["mktemp", "-d", "--tmpdir", "XXXXX"], text=True).strip())
+        self.addCleanup(shutil.rmtree, root)
+        subprocess.run(["unzip", "-q", archive, "-d", root], check=True)
+
+        with zipfile.ZipFile(archive) as bundle:
             for setup in setups:
                 directory = setup.parent.relative_to(SCENARIOS)
                 with self.subTest(directory=directory):
@@ -33,7 +41,8 @@ class StartupScripts(unittest.TestCase):
                     description = setup.with_name("deployment.json")
                     plan = json.loads(description.read_text())
                     self.validator.validate(plan)
-                    commands = [subprocess.check_output([file, "--dry-run"], text=True)
+                    scripts = root / "scenarios" / directory
+                    commands = [subprocess.check_output([scripts / file.name, "--dry-run"], text=True)
                                 for file in [setup, *terminals]]
                     words = [shlex.split(line) for output in commands for line in output.splitlines()]
                     native = [word for line in words for word in line]
@@ -88,6 +97,17 @@ assert.ok(!unit.root.startsWith("/"));
 assert.ok(problems({...tomato,root:"../escape"}).length);
 assert.ok(problems({...tomato,root:""}).length);
 assert.equal(unit.output, "test/out/#");
+for (const [policy, counter] of [["turn","started"], ["context","inserted"], ["display","displayed"]]) {
+    const quiet = {...unit, policy, publish:false, edits:{"developer.md":"publish an answer"}};
+    const generated = makeRecipe(quiet);
+    const plan = JSON.parse(generated.files[quiet.directory + "/deployment.json"]);
+    assert.ok(!plan.setup.approve && !plan.mqttmcp.mcp["allow-publish"]);
+    assert.ok(!generated.texts["SKILL.md"].includes("authorized MQTT tool"));
+    assert.ok(!generated.texts["developer.md"].includes("publish an answer"));
+    const steps = checkGuide(quiet).join("\n");
+    assert.ok(steps.includes("705 kPa to test/in/line1/pressure") && steps.includes(counter));
+    assert.equal(instructions({...quiet,publish:true})["developer.md"], "publish an answer");
+}
 const persistent = {...tomato, persistent: true};
 const saved = config => JSON.parse(makeRecipe(config).files[config.directory + "/deployment.json"]).mqttmcp.session;
 assert.equal(saved(persistent)["session-store"], "../protocol");

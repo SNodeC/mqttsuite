@@ -105,14 +105,16 @@ namespace {
 
     template <typename RequestPtr>
     std::optional<std::uint64_t> resolveExpectedRevision(const RequestPtr& req, const nlohmann::json* body) {
-        if (body != nullptr) {
-            try {
-                return body->at("expected_revision").get<std::uint64_t>();
-            } catch (const nlohmann::json::exception&) {
+        std::optional<std::uint64_t> revision;
+        if (body != nullptr && body->contains("expected_revision")) {
+            if (body->at("expected_revision").is_number_unsigned()) {
+                revision = body->at("expected_revision").get<std::uint64_t>();
             }
+        } else {
+            revision = parseRevisionToken(req->get("If-Match"));
         }
 
-        return parseRevisionToken(req->get("If-Match"));
+        return revision;
     }
 
     template <typename RequestPtr>
@@ -133,6 +135,7 @@ namespace {
         const std::string revisionString = std::to_string(revision);
         res->set("ETag", "\"rev-" + revisionString + "\"");
         res->set("X-Mapping-Revision", revisionString);
+        res->set("Cache-Control", "no-store");
     }
 
     std::optional<std::string> resolveSnapshotId(const nlohmann::json& body) {
@@ -175,19 +178,15 @@ namespace {
                                       const std::string& endpoint,
                                       const ResponsePtr& res,
                                       std::optional<int64_t>& outRevision) {
-        try {
+        const bool present = body.contains("expected_draft_revision") && body.at("expected_draft_revision").is_number_unsigned();
+        if (present) {
             outRevision = body.at("expected_draft_revision").get<int64_t>();
-        } catch (const nlohmann::json::exception&) {
-            outRevision = std::nullopt;
+        } else {
+            res->status(428).json(
+                {{"error", "Missing or invalid expected_draft_revision"}, {"details", endpoint + " requires the reviewed draft revision"}});
         }
 
-        if (outRevision) {
-            return true;
-        }
-
-        res->status(428).json({{"error", "Missing expected_draft_revision"},
-                               {"details", endpoint + " requires expected_draft_revision to prevent lost updates"}});
-        return false;
+        return present;
     }
 
     template <typename ResponsePtr>
@@ -244,14 +243,14 @@ namespace {
             draftId = resolveDraftId(req, &body);
             const nlohmann::json draft = mutateDraft(draftId, draftPayload(body), expectedDraftRevision);
             res->status(200).json(draft);
-        } catch (const nlohmann::json::parse_error& e) {
-            res->status(400).json({{"error", "Invalid JSON body"}, {"details", e.what()}});
+        } catch (const nlohmann::json::parse_error&) {
+            res->status(400).json({{"error", "Invalid JSON body"}});
         } catch (const mqtt::lib::EntityNotFoundError& e) {
             res->status(404).json({{"error", "Draft not found"}, {"details", e.what()}});
         } catch (const mqtt::lib::OCCConflictError& e) {
             res->status(412).json(makeDraftConflictResponse(adminStorageRoot, draftId, e.what()));
-        } catch (const std::exception& e) {
-            res->status(422).json({{"error", failureError}, {"details", e.what()}});
+        } catch (const std::exception&) {
+            res->status(422).json({{"error", failureError}});
         }
     }
 
@@ -266,21 +265,11 @@ namespace {
             const std::string draftId = DEFAULT_DRAFT_ID;
             std::forward<LegacyMutationFn>(mutation)(payload, draftId);
             res->status(200).json({{"status", successStatus}, {"draft_id", draftId}});
-        } catch (const nlohmann::json::parse_error& e) {
-            res->status(400).json({{"error", "Invalid JSON body"}, {"details", e.what()}});
-        } catch (const std::exception& e) {
-            res->status(422).json({{"error", failureError}, {"details", e.what()}});
+        } catch (const nlohmann::json::parse_error&) {
+            res->status(400).json({{"error", "Invalid JSON body"}});
+        } catch (const std::exception&) {
+            res->status(422).json({{"error", failureError}});
         }
-    }
-
-    template <typename ResponsePtr>
-    void respondDraftValidationResult(const ResponsePtr& res, const std::string& draftId, bool isValid) {
-        if (!isValid) {
-            res->status(422).json({{"valid", false}, {"error", "Draft validation failed"}, {"draft_id", draftId}});
-            return;
-        }
-
-        res->status(200).json({{"valid", true}, {"draft_id", draftId}});
     }
 
     template <typename ResponsePtr, typename ResolveDraftIdFn>
@@ -290,7 +279,14 @@ namespace {
                                       ResolveDraftIdFn&& resolveDraftIdFn) {
         try {
             const std::string draftId = std::forward<ResolveDraftIdFn>(resolveDraftIdFn)();
-            respondDraftValidationResult(res, draftId, mqtt::lib::JsonMappingReader::isDraftValid(adminStorageRoot, draftId));
+            const auto draft = mqtt::lib::JsonMappingReader::readDraft(adminStorageRoot, draftId);
+            const bool valid = mqtt::lib::JsonMappingReader::isMappingValid(draft.at("mapping"));
+
+            res->status(valid ? 200 : 422)
+                .json({{"valid", valid},
+                       {"draft_id", draftId},
+                       {"draft_revision", draft.at("draft_revision")},
+                       {"base_revision", draft.at("base_revision")}});
         } catch (const mqtt::lib::EntityNotFoundError& e) {
             res->status(404).json({{"valid", false}, {"error", notFoundError}, {"details", e.what()}});
         } catch (const std::exception& e) {
@@ -309,14 +305,18 @@ namespace {
             const std::string draftId = resolveDraftId(req, &body);
             const std::optional<std::uint64_t> expectedRevision = resolveExpectedRevision(req, &body);
 
-            const mqtt::lib::JsonMappingReader::ApplyResult applyResult =
-                mqtt::lib::JsonMappingReader::deployAndApplyDraft(adminStorageRoot, configApplication, draftId, expectedRevision);
-
-            const MappingApplyResult responseResult = toMappingApplyResult(applyResult, onDeploy);
-            setRevisionHeaders(res, responseResult.revision);
-            res->status(200).json(makeDeployAckResponse(responseResult));
-        } catch (const nlohmann::json::parse_error& e) {
-            res->status(400).json({{"error", "Invalid JSON body"}, {"details", e.what()}});
+            std::optional<int64_t> expectedDraftRevision;
+            if (!expectedRevision) {
+                res->status(428).json({{"error", "Supply expected_revision or If-Match"}});
+            } else if (requireExpectedDraftRevision(body, "Deployment", res, expectedDraftRevision)) {
+                const auto applyResult = mqtt::lib::JsonMappingReader::deployAndApplyDraft(
+                    adminStorageRoot, configApplication, draftId, expectedRevision, *expectedDraftRevision);
+                const MappingApplyResult responseResult = toMappingApplyResult(applyResult, onDeploy);
+                setRevisionHeaders(res, responseResult.revision);
+                res->status(200).json(makeDeployAckResponse(responseResult));
+            }
+        } catch (const nlohmann::json::parse_error&) {
+            res->status(400).json({{"error", "Invalid JSON body"}});
         } catch (const mqtt::lib::EntityNotFoundError& e) {
             res->status(404).json({{"error", "Draft not found"}, {"details", e.what()}});
         } catch (const mqtt::lib::OCCConflictError& e) {

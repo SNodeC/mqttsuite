@@ -10,16 +10,13 @@ html {
   @include mat.theme((color: (primary: my-theme.$primary-palette,
         tertiary: my-theme.$tertiary-palette,
       ),
-      typography: Roboto,
+      typography: (plain-family: sans-serif, brand-family: sans-serif),
       density: 0,
     ));
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
+  color-scheme: light dark;
 
   // Set a default background, font and text colors for the application using
   // Angular Material's system-level CSS variables. Learn more about these

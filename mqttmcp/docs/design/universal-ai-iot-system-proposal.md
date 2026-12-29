@@ -2,11 +2,11 @@
 
 > This is a design proposal by Volker Christian. Its acceptance criteria and implementation choices are open for review.
 
-Proposal: one small runtime built from eight primitives over an MQTT bus. Every AI component is itself a thing on the bus, every effect on the physical world passes one effect gate, and the same binary runs from an OpenWrt router to a cloud host. Deployment is a mapping of components to hosts, never a code change. Everything below the requirements is a proposal; the open decisions at the end list what needs the owner’s approval.
+The proposed runtime would connect eight primitives over MQTT. The design asks whether one policy gate could check every proposed physical effect. **That gate is a research proposal.** MQTTMCP currently checks a requested publication against its grants. Neither a grant nor an acknowledgement verifies plant safety.
 
 ## Requirements
 
-The system is universal in function when every AI–IoT scenario can be built from its primitives by composition and configuration alone, with its guarantees intact. It is universal in deployment when any component can run on any host, from the smallest to the largest, and moving it changes configuration only.
+Treat each row as a hypothesis about the scenario set below. A counterexample rejects the corresponding claim. Passing the set establishes coverage only for the tested combinations of device, capacity, placement and timing.
 
 | Id | Requirement | Acceptance test |
 | --- | --- | --- |
@@ -20,7 +20,17 @@ The system is universal in function when every AI–IoT scenario can be built fr
 | D4 | Autonomy: works offline, the cloud is optional | A site cut off for 24 h keeps deciding and acting within its local deciders |
 | D5 | Packaging: delivered through the existing SNode.C package feeds | Debian and OpenWrt packages install and start with one configuration file |
 
-Not required: hard real-time control. Loops faster than the fastest decider’s measured latency stay in device firmware or a PLC; the system supervises them by setting their parameters.
+### What would disprove the design?
+
+| Trial and owner | Proposed bound and counterexample |
+| --- | --- |
+| F1–F3, integration developer | Replay the six greenhouse samples and one unfamiliar meter format through a new adapter. Verify each normalized observation and requested output. A change to the runtime to recognize the meter disproves configuration-only composition for this pair. |
+| F4, controller owner | Give a simulated dose a unique identity and a five-second validity window. Duplicate it, delay a copy beyond the deadline and interrupt the acknowledgement. A second dose, a late dose or a restart that forgets the first invalidates the gate. |
+| D1–D3, deployment engineer | Record models, ABI, memory ceilings and measured link latency on a router and a Linux host. Move the meter decision across two sites. A host-specific source patch, lost provenance or an exceeded budget fails this placement. |
+| D4, site operator | Disconnect the uplink for 24 hours. Log local decisions, queue occupancy and storage use. On reconnection reject expired actions. A cloud dependency that blocks a required local decision fails autonomy. |
+| D5, package maintainer | On clean target images install the proposed packages, start the same scenario and verify a single response after restart. A missing runtime dependency fails the packaging test. |
+
+The five-second window is an experimental assumption. Record clock uncertainty, queue delay and transport time separately from inference. Repeat with a cold model. If the upper bound exceeds the allowed response time, keep the loop in device firmware or a PLC.
 
 ## Scenario space
 

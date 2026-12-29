@@ -10,7 +10,6 @@ export class SidenavService {
   }
 
   toggle() {
-    console.log(this.drawer)
     return this.drawer?.toggle();
   }
   open()   { return this.drawer?.open(); }

@@ -41,18 +41,21 @@
 
 #include "BridgeStore.h"
 
+#include "config.h"
+#include "lib/JsonFile.h"
 #include "lib/SSEDistributor.h"
+
+#include <iot/mqtt/Topic.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
-#include "lib/Log.h"
-
 #include <exception>
 #include <fstream>
+#include <iostream>
 #include <list>
 #include <map>
 #include <nlohmann/json-schema.hpp>
-#include <utility>
+#include <stdexcept>
 
 #endif // DOXYGEN_SHOULD_SKIP_THIS
 
@@ -66,102 +69,91 @@ namespace mqtt::bridge::lib {
         return bridgeConfigLoader;
     }
 
-    bool BridgeStore::loadAndValidate(const std::string& fileName) {
-        this->fileName = fileName;
+    static bool supported(const nlohmann::json& network) {
+        const bool tls = network.at("encryption") == "tls";
+        const bool websocket = network.at("transport") == "websocket";
+        const auto& protocol = network.at("protocol");
 
-        bool success = bridgeMap.empty();
+        bool enabled = false;
+        if (protocol == "in") {
+            enabled = tls ? CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4 : CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4;
+        } else if (protocol == "in6") {
+            enabled = tls ? CONFIG_MQTTSUITE_BRIDGE_TLS_IPV6 : CONFIG_MQTTSUITE_BRIDGE_TCP_IPV6;
+        } else if (protocol == "un") {
+            enabled = tls ? CONFIG_MQTTSUITE_BRIDGE_UNIX_TLS : CONFIG_MQTTSUITE_BRIDGE_UNIX;
+        }
 
-        if (success) {
-            try {
-                const nlohmann::json bridgeJsonSchema = nlohmann::json::parse(bridgeJsonSchemaString);
-                validator.set_root_schema(bridgeJsonSchema);
+        return enabled && (!websocket || (tls ? CONFIG_MQTTSUITE_BRIDGE_WSS : CONFIG_MQTTSUITE_BRIDGE_WS));
+    }
 
-                if (!fileName.empty()) {
-                    std::ifstream bridgeConfigJsonFile(fileName);
+    void BridgeStore::stage(const nlohmann::json& candidate) {
+        nlohmann::json validated;
+        try {
+            validated = candidate.patch(validator.validate(candidate));
+        } catch (const std::exception&) {
+            throw std::invalid_argument("Check the definition against the bridge schema");
+        }
 
-                    if (bridgeConfigJsonFile.is_open()) {
-                        mqttsuite::log::bridgeLog().debug() << "Bridge config JSON: " << fileName;
-
-                        try {
-                            bridgeConfigJsonFile >> bridgesConfigJsonStaged;
-
-                            try {
-                                try {
-                                    const nlohmann::json defaultPatch = validator.validate(bridgesConfigJsonStaged);
-
-                                    try {
-                                        bridgesConfigJsonStaged = bridgesConfigJsonStaged.patch(defaultPatch);
-
-                                        activateStaged();
-
-                                        success = true;
-                                    } catch (const std::exception& e) {
-                                        mqttsuite::log::bridgeLog().debug() << "  Patching JSON with default patch failed:\n"
-                                                                                 << defaultPatch.dump(4);
-                                        mqttsuite::log::bridgeLog().debug() << "    " << e.what();
-                                    }
-                                } catch (const std::exception& e) {
-                                    mqttsuite::log::bridgeLog().debug() << "  Validating JSON failed:\n"
-                                                                             << bridgesConfigJsonActive.dump(4);
-                                    mqttsuite::log::bridgeLog().debug() << "    " << e.what();
-                                }
-                            } catch (const std::exception& e) {
-                                mqttsuite::log::bridgeLog().debug() << "  Setting root json mapping schema failed:\n"
-                                                                         << bridgeJsonSchema.dump(4);
-                                mqttsuite::log::bridgeLog().debug() << "    " << e.what();
-                            }
-                        } catch (const std::exception& e) {
-                            mqttsuite::log::bridgeLog().debug()
-                                << "  JSON map file parsing failed:" << e.what() << " at " << bridgeConfigJsonFile.tellg();
-                        }
-
-                        bridgeConfigJsonFile.close();
-                    } else {
-                        mqttsuite::log::bridgeLog().debug() << "BridgeJsonConfig: " << fileName << " not found";
-                    }
-                } else {
-                    // Do not log missing path. In regular use this missing option is captured by the command line interface
-                }
-            } catch (const std::exception& e) {
-                mqttsuite::log::bridgeLog().debug() << "Parsing schema failed: " << e.what();
-                mqttsuite::log::bridgeLog().debug() << bridgeJsonSchemaString;
+        std::map<std::string, std::string> identities;
+        const auto registerName = [&identities](const std::string& name, const std::string& path) {
+            const auto [first, unique] = identities.emplace(name, path);
+            if (!unique) {
+                throw std::invalid_argument("Conflicting names at " + first->second + " and " + path);
             }
-        } else {
-            mqttsuite::log::bridgeLog().debug() << "MappingFile already loaded and validated";
+        };
+
+        for (const auto& [index, group] : validated.at("bridges").items()) {
+            const std::string name = group.at("name");
+            const std::string root = "/bridges/" + index;
+            registerName(name, root + "/name");
+
+            for (const auto& [member, broker] : group.at("brokers").items()) {
+                const std::string path = root + "/brokers/" + member;
+                const auto& network = broker.at("network");
+                registerName(name + "+" + network.at("instance_name").get<std::string>(), path + "/network/instance_name");
+
+                if (!supported(network)) {
+                    throw std::invalid_argument("Client not enabled in this build at " + path + "/network");
+                }
+
+                for (const auto& topic : broker.at("topics")) {
+                    if (!iot::mqtt::isValidTopicFilter(topic.at("topic").get_ref<const std::string&>())) {
+                        throw std::invalid_argument("Invalid MQTT filter at " + path + "/topics");
+                    }
+                }
+            }
+        }
+
+        bridgesConfigJsonStaged.swap(validated);
+    }
+
+    bool BridgeStore::loadAndValidate(const std::string& fileName) {
+        bool success = false;
+
+        try {
+            std::ifstream input(fileName);
+            if (!input) {
+                throw std::invalid_argument("Cannot open the bridge definition");
+            }
+
+            validator.set_root_schema(nlohmann::json::parse(bridgeJsonSchemaString));
+            stage(nlohmann::json::parse(input));
+
+            this->fileName = fileName;
+            activateStaged();
+            success = true;
+        } catch (const std::invalid_argument& error) {
+            std::cerr << "Bridge startup failed: " << error.what() << "\n";
+        } catch (const std::exception&) {
+            std::cerr << "Cannot read the bridge definition as JSON\n";
         }
 
         return success;
     }
 
-    bool BridgeStore::patch(const nlohmann::json& jsonPatch) {
-        bool success = false;
-
-        try {
-            bridgesConfigJsonStaged = bridgesConfigJsonActive.patch(jsonPatch);
-
-            try {
-                const nlohmann::json defaultPatch = validator.validate(bridgesConfigJsonStaged);
-
-                try {
-                    bridgesConfigJsonStaged = bridgesConfigJsonStaged.patch(defaultPatch);
-
-                    success = true;
-                } catch (const std::exception& e) {
-                    mqttsuite::log::bridgeLog().debug() << "  Patching JSON with default patch failed:\n" << defaultPatch.dump(4);
-                    mqttsuite::log::bridgeLog().debug() << "    " << e.what();
-                }
-            } catch (const std::exception& e) {
-                mqttsuite::log::bridgeLog().debug() << "  Validating JSON failed:\n" << bridgesConfigJsonActive.dump(4);
-                mqttsuite::log::bridgeLog().debug() << "    " << e.what();
-            }
-        } catch (const std::exception& e) {
-            mqttsuite::log::bridgeLog().debug() << "  Default Patch:\n" << bridgesConfigJsonActive.dump(4);
-
-            mqttsuite::log::bridgeLog().debug() << "  Patching JSON with update failed:\n" << jsonPatch.dump(4);
-            mqttsuite::log::bridgeLog().debug() << "    " << e.what();
-        }
-
-        return success;
+    void BridgeStore::patch(const nlohmann::json& jsonPatch) {
+        stage(bridgesConfigJsonActive.patch(jsonPatch));
+        mqtt::lib::replaceJsonFile(fileName, bridgesConfigJsonStaged);
     }
 
     void BridgeStore::activateStaged() {
@@ -171,55 +163,44 @@ namespace mqtt::bridge::lib {
 
         bridgeMap.clear();
 
-        bridgesConfigJsonActive = bridgesConfigJsonStaged;
-
-        std::ofstream ofs(fileName, std::ios::binary);
-
-        ofs << bridgesConfigJsonActive.dump(4);
-
-        ofs.close();
+        bridgesConfigJsonActive.swap(bridgesConfigJsonStaged);
 
         for (const nlohmann::json& bridgeConfigJson : bridgesConfigJsonActive["bridges"]) {
-            bridgeMap.emplace(bridgeConfigJson["name"],
-                              Bridge{bridgeConfigJson["name"], bridgeConfigJson["prefix"], bridgeConfigJson["disabled"]});
+            const std::string name = bridgeConfigJson.at("name");
+            Bridge& bridge = bridgeMap.emplace(name, Bridge{name, bridgeConfigJson["prefix"], bridgeConfigJson["disabled"]}).first->second;
 
             for (const nlohmann::json& brokerConfigJson : bridgeConfigJson["brokers"]) {
                 std::list<iot::mqtt::Topic> topics;
                 for (const nlohmann::json& topicJson : brokerConfigJson["topics"]) {
-                    if (!topicJson["topic"].get<std::string>().empty()) {
-                        topics.emplace_back(topicJson["topic"], // cppcheck-suppress useStlAlgorithm
-                                            topicJson["qos"]);
-                    }
+                    topics.emplace_back(topicJson["topic"], topicJson["qos"]);
                 }
 
                 const nlohmann::json& mqtt = brokerConfigJson["mqtt"];
                 const nlohmann::json& network = brokerConfigJson["network"];
 
-                const std::string fullInstanceName =
-                    bridgeMap.find(bridgeConfigJson["name"])->second.getName() + "+" + network["instance_name"].get<std::string>();
+                const std::string fullInstanceName = name + "+" + network["instance_name"].get<std::string>();
 
-                bridgeMap.find(bridgeConfigJson["name"])
-                    ->second.addBroker(fullInstanceName,
-                                       Broker(bridgeMap.find(bridgeConfigJson["name"])->second,
-                                              brokerConfigJson["session_store"],
-                                              fullInstanceName,
-                                              network["protocol"],
-                                              network["encryption"],
-                                              network["transport"],
-                                              network[network["protocol"]],
-                                              mqtt["client_id"],
-                                              mqtt["keep_alive"],
-                                              mqtt["clean_session"],
-                                              mqtt["will_topic"],
-                                              mqtt["will_message"],
-                                              mqtt["will_qos"],
-                                              mqtt["will_retain"],
-                                              mqtt["username"],
-                                              mqtt["password"],
-                                              mqtt["loop_prevention"],
-                                              brokerConfigJson["prefix"],
-                                              brokerConfigJson["disabled"],
-                                              topics));
+                bridge.addBroker(fullInstanceName,
+                                 Broker(bridge,
+                                        brokerConfigJson["session_store"],
+                                        fullInstanceName,
+                                        network["protocol"],
+                                        network["encryption"],
+                                        network["transport"],
+                                        network[network["protocol"]],
+                                        mqtt["client_id"],
+                                        mqtt["keep_alive"],
+                                        mqtt["clean_session"],
+                                        mqtt["will_topic"],
+                                        mqtt["will_message"],
+                                        mqtt["will_qos"],
+                                        mqtt["will_retain"],
+                                        mqtt["username"],
+                                        mqtt["password"],
+                                        mqtt["loop_prevention"],
+                                        brokerConfigJson["prefix"],
+                                        brokerConfigJson["disabled"],
+                                        topics));
             }
         }
     }
@@ -250,17 +231,10 @@ namespace mqtt::bridge::lib {
         broker.getBridge().removeMqtt(mqtt);
     }
 
-    static std::pair<std::string, std::string> split_plus(const std::string& s) {
-        const auto pos = s.find('+');
-        if (pos == std::string::npos)
-            return {s, {}};
-        return {s.substr(0, pos), s.substr(pos + 1)};
-    };
-
     Broker* BridgeStore::getBroker(const std::string& fullInstanceName) {
-        auto [bridgeName, instanceName] = split_plus(fullInstanceName);
+        const auto group = bridgeMap.find(fullInstanceName.substr(0, fullInstanceName.find('+')));
 
-        return bridgeMap.find(bridgeName)->second.getBroker(fullInstanceName);
+        return group == bridgeMap.end() ? nullptr : group->second.getBroker(fullInstanceName);
     }
 
 } // namespace mqtt::bridge::lib

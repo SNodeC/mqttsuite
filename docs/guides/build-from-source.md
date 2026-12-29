@@ -34,14 +34,20 @@ The dependency range in [the package definition](../../ci/packages.json) is SNod
 ```bash
 set -e
 umask 077
-workspace="$PWD/mqtt-work"
+workspace="$PWD/mqtt-build"
 mkdir "$workspace"
 cd "$workspace"
-git clone --recurse-submodules https://github.com/SNodeC/snode.c.git
-git clone --recurse-submodules https://github.com/SNodeC/mqttsuite.git
+git clone https://github.com/SNodeC/snode.c.git
+git -C snode.c checkout --detach 61b453dbe6de809203883853c0fb3333c9fabd04
+git -C snode.c submodule update --init --recursive
+git clone --branch docs/mqttmcp-bootstrap --recurse-submodules https://github.com/SNodeC/mqttsuite.git
+git -C mqttsuite rev-parse HEAD
+git -C mqttsuite submodule status --recursive
 ```
 
 If you already have the sources, set `workspace` to their parent and skip cloning. Use `git -C mqttsuite submodule update --init --recursive` after selecting the desired revision. The validator under `lib/` is a submodule. Check `cat snode.c/VERSION mqttsuite/VERSION` and `git -C mqttsuite rev-parse HEAD` before continuing. Use sibling build directories and run these blocks in the same Bash shell from `$workspace`.
+
+The suite examples belong to this edition. Use the accompanying working tree if it contains unpublished changes. The branch baseline is `d0f1a76b1ed102216f13c3d682f6012d278bbcb8`. A branch name moves, so compare the recorded revision with the source you actually intend to build. Expect validator `f032e8fb00000e22856a0c945115d7e315506e94` under `mqttsuite/lib` and `733e91ee2f0e24af6e3888ff14d98387ed2292f0` under `snode.c/src/mcp`. Resolve a missing or modified checkout before compiling.
 
 ### Install the framework
 
@@ -68,21 +74,30 @@ CTest excludes tests labeled `mariadb` here. Run those separately only with the 
 For standalone tools skip this entire section. For the agent build and test AISuite 4 first. Leave application targets enabled for `codex-bridge`.
 
 ```bash
-git clone --recurse-submodules https://github.com/SNodeC/AISuite.git
+git clone https://github.com/SNodeC/AISuite.git
+git -C AISuite checkout --detach 688180d6d64118fc637844a22d5478f69caa8979
+git -C AISuite submodule update --init --recursive
 cmake -S AISuite -B "$build/ai" "${common[@]}" \
     -DAISUITE_BUILD_APPS=ON -DAISUITE_BUILD_CODEX_TESTS=ON
 cmake --build "$build/ai" --parallel 4
 ctest --test-dir "$build/ai" -LE mariadb --output-on-failure
 cmake --install "$build/ai"
 command -v codex-bridge
+grep -R -F 'hasObservationControl' "$prefix/include" | head
+codex-bridge --help=expanded 2>&1 | grep -F -- --bridge-shared-control
 ```
 
-For the shared graphical conversation install Qt 6.6+ Widgets and Network, KF6 Sonnet 6.13+, libgit2 and CMake 3.20+ on a desktop that offers these versions. Check the installed versions before configuring, particularly on stable distributions with older KDE libraries. The desktop and the broker can run on separate hosts with an appropriate protected bridge connection.
+Confirm both the SDK observation-control method and the bridge switch before configuring the agent. Empty output means you should inspect the selected headers, executable and library search path. Help can exit with status 2. A bridge without shared control cannot support the human and agent sharing this example.
+
+For the shared graphical conversation install Qt 6.6+ Widgets and Network, KF6 Sonnet 6.13+, libgit2 and CMake 3.20+ on a desktop that offers these versions. Check the installed versions before configuring, particularly on stable distributions with older KDE libraries. This builds the native desktop. Leave web installation off unless you have also built the separate browser distribution. The desktop and the broker can run on separate hosts with an appropriate protected bridge connection.
 
 ```bash
 sudo apt-get install qt6-base-dev libkf6sonnet-dev libgit2-dev
-git clone --recurse-submodules https://github.com/SNodeC/CodexUI.git
-cmake -S CodexUI -B "$build/ui" "${common[@]}" -DBUILD_TESTING=ON
+git clone https://github.com/SNodeC/CodexUI.git
+git -C CodexUI checkout --detach 04b4eb773152737afd5bb114ad6267cf6f51742a
+git -C CodexUI submodule update --init --recursive
+cmake -S CodexUI -B "$build/ui" "${common[@]}" \
+    -DBUILD_TESTING=ON -DCODEXUI_INSTALL_WEB=OFF
 cmake --build "$build/ui" --parallel 4
 QT_QPA_PLATFORM=offscreen ctest --test-dir "$build/ui" --output-on-failure
 cmake --install "$build/ui"
@@ -101,13 +116,25 @@ suite=$build/suite-$agent
 cmake -S mqttsuite -B "$suite" "${common[@]}" \
     -DBUILD_TESTING=ON -DMQTTMCP_AGENT="$agent"
 cmake --build "$suite" --parallel 4
-ctest --test-dir "$suite" -LE mariadb --output-on-failure
 cmake --install "$suite"
+ctest --test-dir "$suite" -N
+ctest --test-dir "$suite" -LE mariadb --no-tests=error --output-on-failure
 ```
+
+Install into the disposable SDK **before the WebSocket checks**. A Release build of SNode.C loads each MQTT subprotocol from its installation directory. The environment override for a development build has no effect on that Release loader. A passing TCP test alongside a failed `broker_cli` WebSocket exchange is a reason to check that the broker and CLI plugins are installed in the same private prefix as the framework. Keep this installation isolated until the checks pass.
 
 Inspect `cmake -LAH -N "$suite"` for application-specific TCP IPv4, TCP IPv6, Unix, TLS, WS and WSS options. For example `-DCONFIG_MQTTSUITE_BROKER_WS=OFF` also removes broker WSS. Check `snodec_DIR` and, for the agent, `AISuite_DIR` in `CMakeCache.txt`. To resolve multiple SDKs, pass `-Dsnodec_DIR="$prefix/lib/cmake/snodec"` and `-DAISuite_DIR="$prefix/lib/cmake/AISuite"` to a fresh configure as appropriate. Rebuild consumers when changing framework headers or ABI.
 
 ### Verify the installation
+
+In **each fresh Bash terminal**, enter the `mqtt-build` directory you created above. Set the runtime search path there before changing to the checkout or a private runtime directory. CMake’s prefix search has no effect on a new shell.
+
+```bash
+prefix="$PWD/sdk"
+export PATH="$prefix/bin:$PATH"
+export LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+command -v mqttmcp
+```
 
 ```bash
 for program in mqttbroker mqttcli mqttintegrator mqttbridge mqttstore mqttmcp; do
@@ -132,8 +159,12 @@ Use the [OpenWrt release directory](https://downloads.openwrt.org/releases/) for
 The recipes are included in the upstream checkouts. Clone whichever checkout you do not already have:
 
 ```text
-git clone --recurse-submodules https://github.com/SNodeC/snode.c.git
-git clone --recurse-submodules https://github.com/SNodeC/mqttsuite.git
+git clone https://github.com/SNodeC/snode.c.git
+git -C snode.c checkout --detach 61b453dbe6de809203883853c0fb3333c9fabd04
+git -C snode.c submodule update --init --recursive
+git clone --branch docs/mqttmcp-bootstrap --recurse-submodules https://github.com/SNodeC/mqttsuite.git
+git -C mqttsuite rev-parse HEAD
+git -C mqttsuite submodule status --recursive
 ```
 
 ### Link the recipes into the SDK
@@ -179,7 +210,7 @@ This example creates unsigned packages for local use. Adjust the parallel job co
 
 Use **Network / MQTTSuite** in `make menuconfig`. `CONFIG_PACKAGE_<package>=m` builds an installable package; `y` also selects it for an image build; `n` omits it unless required by a selected consumer. `mqttsuite` selects all six applications and both mapping plugins. Required SNode.C layers are selected automatically. See the [package catalog](packages.md#choose-a-feed) for contents.
 
-The `mqttsuite-mcp` package includes IPv4 MQTT with TCP or TLS and MCP over stdio, HTTP or HTTPS. The other five applications have eight transport options each. WebSocket plugins compile and ship only with WS enabled. TLS requires its base socket family; WSS requires WS and an enabled TLS family. WS requires a socket family. IPv4 TCP is retained when both IPv6 and Unix sockets are disabled. Unix-socket TLS defaults to disabled. Mapping plugins are selected separately for packaging.
+The `mqttsuite-mcp` package includes IPv4 MQTT with TCP or TLS and MCP over stdio, HTTP or HTTPS. The other five applications have eight transport options each. A build can produce a WebSocket plugin even if the package omits it. The [OpenWrt recipe](../../ci/openwrt/Makefile) installs the application’s plugin only when WS is enabled. TLS requires its base socket family; WSS requires WS and an enabled TLS family. WS requires a socket family. IPv4 TCP is retained when both IPv6 and Unix sockets are disabled. Unix-socket TLS defaults to disabled. Mapping plugins are selected separately for packaging.
 
 <details>
 <summary>MQTTSuite transport defaults</summary>

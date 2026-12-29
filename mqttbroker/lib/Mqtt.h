@@ -61,12 +61,9 @@ namespace mqtt::lib {
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
-#include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <queue>
 #include <string>
-#include <vector>
 
 #endif // DOXYGEN_SHOULD_SKIP_THIS
 
@@ -82,33 +79,6 @@ namespace mqtt::mqttbroker::lib {
         void unsubscribe(const std::string& topic);
 
     private:
-        struct ScheduledPublish;
-
-        struct EarlierFirst {
-            bool operator()(const ScheduledPublish& a, const ScheduledPublish& b) const;
-        };
-
-        class DelayedQueue {
-        public:
-            explicit DelayedQueue(Mqtt* mqtt);
-            ~DelayedQueue();
-
-            void delayPublish(const utils::Timeval& delay, const iot::mqtt::packets::Publish& publish);
-
-            bool empty() const;
-            const ScheduledPublish& top() const;
-            void pop();
-
-        private:
-            Mqtt* mqtt;
-            std::size_t nextSeq = 0;
-            std::priority_queue<ScheduledPublish, std::vector<ScheduledPublish>, EarlierFirst> minHeap;
-
-            core::timer::Timer delayTimer;
-            void processDue();
-            void armDelayTimer();
-        };
-
         void onConnect(const iot::mqtt::packets::Connect& connect) final;
         void onPublish(const iot::mqtt::packets::Publish& publish) final;
         void onSubscribe(const iot::mqtt::packets::Subscribe& subscribe) final;
@@ -116,7 +86,6 @@ namespace mqtt::mqttbroker::lib {
         void onDisconnected() final;
 
         std::shared_ptr<mqtt::lib::MqttMapper> mqttMapper;
-        DelayedQueue delayedQueue;
     };
 
 } // namespace mqtt::mqttbroker::lib

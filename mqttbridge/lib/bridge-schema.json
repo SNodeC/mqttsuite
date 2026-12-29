@@ -31,7 +31,7 @@
         },
         "name": {
           "type": "string",
-          "pattern": "^[^=:{}, ]*$"
+          "pattern": "^[^+=:{},\\s]+$"
         },
         "prefix": {
           "type": "string",
@@ -76,8 +76,7 @@
           "items": {
             "$ref": "#/$defs/topic"
           },
-          "default": [
-          ]
+          "default": []
         }
       }
     },
@@ -91,7 +90,9 @@
         },
         "keep_alive": {
           "type": "integer",
-          "default": 60
+          "default": 60,
+          "minimum": 0,
+          "maximum": 65535
         },
         "clean_session": {
           "type": "boolean",
@@ -150,7 +151,8 @@
       "properties": {
         "topic": {
           "type": "string",
-          "default": "#"
+          "default": "#",
+          "minLength": 1
         },
         "qos": {
           "type": "integer",
@@ -175,15 +177,13 @@
       "properties": {
         "instance_name": {
           "type": "string",
-          "pattern": "^[^=:{}, ]*$"
+          "pattern": "^[^+=:{},\\s]+$"
         },
         "protocol": {
           "type": "string",
           "enum": [
             "in",
             "in6",
-            "rc",
-            "l2",
             "un"
           ]
         },
@@ -192,12 +192,6 @@
         },
         "in6": {
           "$ref": "#/$defs/net_in6"
-        },
-        "rc": {
-          "$ref": "#/$defs/net_rc"
-        },
-        "l2": {
-          "$ref": "#/$defs/net_l2"
         },
         "un": {
           "$ref": "#/$defs/net_un"
@@ -236,16 +230,6 @@
               },
               {
                 "required": [
-                  "rc"
-                ]
-              },
-              {
-                "required": [
-                  "l2"
-                ]
-              },
-              {
-                "required": [
                   "un"
                 ]
               }
@@ -271,92 +255,12 @@
               },
               {
                 "required": [
-                  "rc"
-                ]
-              },
-              {
-                "required": [
-                  "l2"
-                ]
-              },
-              {
-                "required": [
                   "un"
                 ]
               }
             ]
           },
           "title": "IPv6 Socket"
-        },
-        {
-          "properties": {
-            "protocol": {
-              "const": "rc"
-            }
-          },
-          "required": [
-            "rc"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "in"
-                ]
-              },
-              {
-                "required": [
-                  "in6"
-                ]
-              },
-              {
-                "required": [
-                  "l2"
-                ]
-              },
-              {
-                "required": [
-                  "un"
-                ]
-              }
-            ]
-          },
-          "title": "Bluetooth RFCOMM Socket"
-        },
-        {
-          "properties": {
-            "protocol": {
-              "const": "l2"
-            }
-          },
-          "required": [
-            "l2"
-          ],
-          "not": {
-            "anyOf": [
-              {
-                "required": [
-                  "in"
-                ]
-              },
-              {
-                "required": [
-                  "in6"
-                ]
-              },
-              {
-                "required": [
-                  "rc"
-                ]
-              },
-              {
-                "required": [
-                  "un"
-                ]
-              }
-            ]
-          },
-          "title": "Bluetooth L2CAP Socket"
         },
         {
           "properties": {
@@ -378,16 +282,6 @@
                 "required": [
                   "in6"
                 ]
-              },
-              {
-                "required": [
-                  "rc"
-                ]
-              },
-              {
-                "required": [
-                  "l2"
-                ]
               }
             ]
           },
@@ -405,7 +299,8 @@
       "description": "IPv4 socket (concrete host and port)",
       "properties": {
         "host": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "port": {
           "type": "integer",
@@ -424,55 +319,10 @@
       "description": "IPv6 socket (concrete host and port)",
       "properties": {
         "host": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "port": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 65535
-        }
-      }
-    },
-    "net_rc": {
-      "type": "object",
-      "required": [
-        "host",
-        "channel"
-      ],
-      "additionalProperties": false,
-      "description": "RFCOMM/serial over Bluetooth (concrete address and channel)",
-      "properties": {
-        "host": {
-          "type": "string",
-          "pattern": "^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$",
-          "examples": [
-            "00:1A:7D:DA:71:13"
-          ]
-        },
-        "channel": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 30
-        }
-      }
-    },
-    "net_l2": {
-      "type": "object",
-      "required": [
-        "host",
-        "psm"
-      ],
-      "additionalProperties": false,
-      "description": "L2CAP over Bluetooth (concrete address and psm)",
-      "properties": {
-        "host": {
-          "type": "string",
-          "pattern": "^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$",
-          "examples": [
-            "AA:BB:CC:DD:EE:FF"
-          ]
-        },
-        "psm": {
           "type": "integer",
           "minimum": 1,
           "maximum": 65535
@@ -490,10 +340,7 @@
         "path": {
           "type": "string",
           "pattern": "^/(?:[^\\0])+$",
-          "maxLength": 107,
-          "examples": [
-            "/var/run/mqttbridge.sock"
-          ]
+          "maxLength": 107
         }
       }
     }

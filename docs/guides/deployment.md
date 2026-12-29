@@ -59,9 +59,30 @@ mqttcli \
 | `--command-line=complete` | What other sections and disabled instances exist in this build? |
 | `--command-line=required` | Which values and instance selections do I have to supply? |
 
-Compare `mqttbridge --config-file "" --command-line=required` before and after adding `bridge --definition mqttbridge/docs/examples/bridge.json` from the repository root. Expect an unresolved definition and diagnostic on the first attempt. Only the second describes a configured topology. Never paste the legend, unresolved `<REQUIRED>` or automatic `<OMIT>` markers into a shell. Inspection can return 2 for both success and errors. Check diagnostics, preserve quoting and continuations, restore one-shot options and repeat inspection on the reconstructed arguments. Then verify delivery. A valid command cannot prove the peer is listening.
+Compare `mqttbridge --config-file "" --command-line=required` before and after adding `bridge --definition mqttbridge/docs/examples/bridge.json` from the repository root. The first attempt exits with status 1 and reports an unresolved definition. The configured inspection exits with status 2. Only the second describes a configured topology. Never paste the legend, unresolved `<REQUIRED>` or automatic `<OMIT>` markers into a shell. Inspection can return 2 for both success and errors. Check diagnostics, preserve quoting and continuations, restore one-shot options and repeat inspection on the reconstructed arguments. Then verify delivery. A valid command cannot prove the peer is listening.
 
 Try `mqttcli --config-file "" --command-line=active in-mqtt --disabled=false remote --host 127.0.0.1`. Look for the default port 1883 and compare it with `mqttcli --config-file "" --command-line=complete`. The latter also shows inactive connections. Use `--show-config` to inspect native settings and `--help=expanded` for allowed values. Treat these outputs like the original credentials.
+
+Use the same publication for all four inspections. In a private Bash terminal, keep the full command above and change just the mode, even when the printed command looks shorter. With the reference build inspect these landmarks.
+
+| Mode | What to find in this example |
+| --- | --- |
+| Standard | `in-mqtt`, the configured port 18883, the quoted message and the explicit QoS 0 |
+| Active | In addition, defaults including `--log-level 4` and `--log-format text` |
+| Complete | Also `in-mqtts` with `--disabled=true` and optional fields such as `--client-id <OMIT>` |
+| Required | Only the changed instance selection and the remote host. This view alone loses the port and payload |
+
+The required view, after the explanatory lines, reads as follows when invoked by name.
+
+```text
+mqttcli \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1
+```
+
+Keep the original publication command. Copy the standard output below the legend to a private file, restore `--config-file ""` directly beneath the program name with the same continuation style and check it with `bash -n`. Insert `--command-line=standard` again to check that the argument list reproduces the same command. Remove inspection only when the independent reader is waiting.
 
 For multiple publication grants, repeat `--allow-publish` once per filter as in the [manual greenhouse launch](../../mqttmcp/docs/user-guide.md). The native inspection can list several values after one option. Pasting that list as a single occurrence produces unexpected arguments. Check that the reloaded settings contain all five topics. Leave inspection output containing private paths, identity or tokens out of reports.
 
@@ -132,7 +153,7 @@ Text output suits an interactive terminal. JSON output lets a supervisor separat
 | `--log-component-level=mqttsuite.cli=5` | Select a named component visible in the structured log |
 | `--log-file` | Choose a writable filename for file logging. Check the process mode and `--enforce-log-file` when the file is absent |
 
-Limit diagnostic capture to the affected component and time window. Treat payloads, broker addresses and paths as sensitive. Rotate files under the service account and verify that new events continue to reach the intended destination.
+Use synthetic traffic for debug and trace. The framework can log payloads at information level and raw protocol bytes at trace level. A CONNECT packet can carry credentials. Limit `iot.mqtt.session` with `--log-component-level=iot.mqtt.session=3` when you need to suppress its information output. Inspect the other components separately. Limit diagnostic capture to the affected component and time window. Treat payloads, broker addresses and paths as sensitive. Rotate files under the service account and verify that new events continue to reach the intended destination.
 
 ## Transport and access boundaries
 
@@ -140,9 +161,11 @@ The compiled instance list is authoritative. `in-` and `in6-` identify IPv4 and 
 
 Native MQTT uses a byte stream. TLS adds a protected connection. WebSocket requires an HTTP upgrade with subprotocol `mqtt` and compatible plugins on both ends. WSS adds TLS to that handshake. Independent MQTT, HTTP and MCP endpoints have their own security settings. A supplied username, a certificate and a topic permission solve different problems. Verify peer identity, authenticate the caller and limit the operations it may perform.
 
+The IP dashboard and administration listeners default to loopback. Before changing the address for a WebSocket device, remember that the same broker listener serves the dashboard. Its event stream is available at `/api/mqtt/events` and `/sse`. POST operations can subscribe or unsubscribe a client, disconnect it or release a retained value. Restrict both the read and write paths. See the [broker routes](../../mqttbroker/docs/reference/README.md).
+
 | Boundary | Before opening it |
 | --- | --- |
-| [Broker](../../mqttbroker/README.md#security) | CONNECT credentials are recorded without a credential check or per-topic ACL. Keep the combined dashboard and WebSocket listener private |
+| [Broker](../../mqttbroker/README.md#security) | CONNECT fields do not enforce authentication or per-topic access. Keep the combined dashboard and WebSocket listener private |
 | [Mapping editor](../../mqttintegrator/docs/reference/README.md#management-api) | Built-in Basic authentication uses fixed defaults. Disable unused listeners and independently protect writes |
 | [Bridge editor](../../mqttbridge/docs/reference/README.md#management-api) | Mutable topology has no built-in authentication. Isolate both administration ports |
 | [MCP](../../mqttmcp/docs/reference/tools.md#https-and-remote-deployment) | Protect tokens and separate independent inbox consumers |
@@ -500,7 +523,7 @@ mqttcli \
             --message 'Greenhouse sensor online'
 ```
 
-Look for `Greenhouse sensor online` on `demo/mtls` in terminal 2 and both client IDs in the broker log. Check delivery even when the publisher exits successfully. A failed TLS attempt can also return exit status zero from MQTTCLI.
+Look for `Greenhouse sensor online` on `demo/mtls` in terminal 2 and both client IDs in the broker log. Check delivery even when the publisher exits successfully. With retries off, expect a failed handshake to end the pending publish with a nonzero status. Check the subscriber separately.
 
 To repeat the issuer checks with MQTTCLI, run the publisher with `--cert other-issuer.pem` and its matching `--cert-key sensor.key`. Then restore `--cert sensor.pem` and change only `--ca-cert` to `client-ca.pem`. Neither attempt should deliver another marker. Compare the direction of each alert with the OpenSSL checks.
 
@@ -510,7 +533,7 @@ The broker verifies client certificates at connection time. It does not bind the
 
 - **MQTT sessions.** Configure session persistence where needed; clean-session behavior is a separate choice.
 - **Broker session store.** Set `broker --mqtt-session-store <file>` and give the service account write access. Session state is saved on clean shutdown, not continuously. The store is removed after it is successfully opened at startup; back it up before starting the broker if you need to retain a recovery copy.
-- **Mapping definitions and administration data.** Give each process its own mapping file and administration storage. Administration data is stored in `$TMPDIR/mqttsuite/admin/<application>`; use separate `TMPDIR` directories for separate instances. JSON files are overwritten directly, so keep backups for recovery after interrupted writes.
+- **Mapping definitions and administration data.** Give each process its own mapping file and administration storage. Administration data is stored in `$TMPDIR/mqttsuite/admin/<application>`; use separate `TMPDIR` directories for separate instances. Active file-backed mappings and bridge definitions use checked replacement. The parent directory must permit a temporary file and rename. Preserve an independent backup and test a cold restart. A saved editor draft and a live broker subscription are separate outcomes.
 - **Bridge topology.** Use unique client IDs, narrow subscriptions, explicit prefixes and loop prevention.
 - **MariaDB.** Provision users/schema, migrations, capacity, retention and backups separately.
 - **MQTTStore writes.** See [storage behavior](../../mqttstore/docs/reference/temperature.md#storage-behavior) for raw-message and projection persistence.

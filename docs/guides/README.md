@@ -8,6 +8,8 @@
 
 Choose a task below. For individual settings, worked examples and PDF editions open the [application handbooks](../README.md#application-handbooks).
 
+For a first exchange, start with the [local broker and reader](../../README.md#first-success). To see how a measurement reaches a conversation, [open the greenhouse creator](../../mqttmcp/README.md#open-the-greenhouse-in-the-scenario-creator). Save the raw HTML for an offline preview, or extract the complete ZIP to get the matching scripts and PDF.
+
 ## Sections
 
 <!-- snodec:begin section-pages -->

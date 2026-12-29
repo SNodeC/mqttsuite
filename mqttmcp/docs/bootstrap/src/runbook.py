@@ -220,7 +220,7 @@ def paper(sections, output):
             "The number after the slash is the page. Select Index in any footer to return here.",
             "In .1 the agent handles observations. In .2 you request a tool call in CodexUI.",
             "In chapters 9 to 11 MQTTMCP needs its agent to start the bridge.",
-            "Open the extracted guide ZIP or mqttmcp/bootstrap in the checkout. Keep the saved conversation.",
+            "Download MQTTMCP-bootstrap.zip here or open mqttmcp/bootstrap in the matching checkout.",
             "Setup signs in to an isolated Codex profile and sends one real model turn.",
         ]
     ):
@@ -270,6 +270,8 @@ def paper(sections, output):
                 target = doc.add_outline_item(recipe["variant"], recipe["page"], parent=target, is_open=False)
             for offset, (title, _) in enumerate(recipe["groups"]):
                 doc.add_outline_item(title, recipe["page"] + offset, parent=target)
+    doc.add_annotation(0, Link(rect=(margin, PAGE_H - 784, PAGE_W - margin, PAGE_H - 768),
+                               url="https://github.com/SNodeC/mqttsuite/raw/refs/heads/docs/mqttmcp-bootstrap/mqttmcp/docs/bootstrap/MQTTMCP-bootstrap.zip"))
     for page, rect, to in links:
         doc.add_annotation(page, Link(rect=rect, target_page_index=to))
     with output.open("wb") as stream:

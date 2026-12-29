@@ -114,7 +114,7 @@ Both peeks identify A. The first wait takes A. A separate resource already holds
 
 ### 15 · When does mqtt_wait return?
 
-![A matching inbox entry can complete the call immediately. Otherwise the wait remains pending until a match arrives or the timeout expires. A timeout ends that call. The subscription can remain active.](figures/waiting-for-a-message.svg)
+![With a positive timeout, a matching inbox entry can complete the call immediately. Otherwise the wait remains pending until a match arrives or the timeout expires. A timeout ends that call. The subscription can remain active.](figures/waiting-for-a-message.svg)
 
 A positive deadline lets one caller consume a matching arrival. With an empty inbox and no new publication the last call returns timeout.
 
@@ -140,7 +140,7 @@ MQTTMCP inserts the 17:00 reading while CodexUI holds interactive control. If a 
 
 ### 19 · Who has control of the bridge?
 
-![The gateway agent leaves the independently operated bridge. CodexUI takes control for an interactive turn and releases it. The restarted agent selects the saved thread and checks the binding again.](figures/agent-handover.svg)
+![In exclusive mode the gateway agent leaves the independently operated bridge. CodexUI takes control for an interactive turn and releases it. The restarted agent selects the saved thread and checks the binding again.](figures/agent-handover.svg)
 
 For exclusive control only, the agent disconnects before the interactive client claims the bridge. Use the confirmed ID to return to the same conversation.
 
@@ -232,7 +232,7 @@ Instructions and conversation history guide the model. The host and gateway auth
 
 ### 33 · One reading, three assignments
 
-![These are alternative applications of the same sample. Each has its own instructions and purpose. The illustrative answers are independent. An observation binding sends its input to only one conversation.](figures/greenhouse-specialists.svg)
+![A grower asks about sunlight, a reporter compares the temperature with a target and a technician checks the soil probe. All three questions concern the same afternoon reading.](figures/greenhouse-specialists.svg)
 
 Three roles give three useful answers. Each works from the same five values. The replies illustrate different assignments for the model.
 
@@ -270,7 +270,7 @@ CodexUI observes over WSS. The gateway sends observations to the bridge. Tool ca
 
 ### 39 · Two arrangements of the same system
 
-![In these local examples each frontend connects to a listening bridge. The operator starts the headless roles. Codex Manager manages the graphical profile. The bridge owns its stdio app-server, which starts MQTTMCP. Both arrangements use an independent MQTT broker.](figures/headless-and-managed.svg)
+![In these local examples each frontend connects to a listening bridge. The operator starts the headless roles. Codex Manager manages the graphical profile. The bridge owns its stdio app-server, which starts MQTTMCP. Both arrangements use an independent MQTT broker. Solid arrows show who starts each process. Dashed arrows lead to listeners.](figures/headless-and-managed.svg)
 
 Two ordinary tool deployments. The client joins a listening bridge. In each example the app-server launches its own MQTTMCP child over stdio.
 
