@@ -1,12 +1,24 @@
 # AI-Driven MQTT Greenhouse
 
-**An early reference application where AI and IoT meet in practice.** A browser stands in for eight sensors and displays eight actuator requests. MQTTBroker, MQTTMCP and the model conversation use their normal interfaces. The console shows the requested settings and the agent’s assessment. Keep physical equipment disconnected.
+**A real MQTT application with a virtual greenhouse.** In live mode the Greenhouse Console connects to MQTTBroker over WebSocket. Each **Send** publishes one sensor reading. **Publish all sensors** sends all eight together. The browser subscribes to the agent’s assessment and eight actuator topics. Incoming commands move the shades and vent, adjust the lights and heater, and animate watering.
+
+**Mix virtual and physical devices.** Replace one browser input with an ESP32 probe, add a controller alongside the display or let hardware take over both roles. MQTTMCP and the agent keep using the same topics, units and payloads.
 
 [Download the application](AI-Driven-MQTT-Greenhouse.tar.gz) · [Read the handbook](docs/greenhouse.md) · [Offline web edition](static/greenhouse/documentation.html) · [PDF](static/greenhouse/documentation.pdf)
 
 ![Six grow lights over two tomato beds on a dark day.](docs/figures/dark-day.png)
 
 Codex runs the conversation and tools. OpenAI provides inference by default. See the [provider options](docs/greenhouse.md#9-select-an-inference-provider) for local models such as Qwen, hosted providers and Anthropic Claude through the AISuite Responses adapter.
+
+## Choose which devices take part
+
+| Setup | Who publishes readings? | Who receives actuator commands? |
+| --- | --- | --- |
+| Virtual | The browser supplies all eight readings. | The console shows the requests in 2D and 3D. |
+| Hybrid | A soil probe sends moisture. The browser supplies the other seven readings individually. | The console and a valve controller both subscribe to the water command. |
+| Physical | Sensors publish directly. | Equipment controllers handle the commands. The browser can stay open as a display or close. |
+
+The supplied broker listens on this computer only. [Try the hybrid setup with two local clients](docs/greenhouse.md#19-mix-virtual-and-physical-devices) and leave equipment disconnected. The console shows requested actions. A physical installation also needs protected broker access, local safeguards and independent feedback.
 
 ## Try it
 

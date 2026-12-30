@@ -1,10 +1,16 @@
 # AI-Driven MQTT Greenhouse
 
-**A working MQTT application with a virtual greenhouse.** Move a slider, publish a measurement and follow it into a model conversation. Watch the roof open, see which bed needs light and find out why a humid room can still have a dry pot.
+**The live Greenhouse Console is an MQTT client.** The browser publishes measurements over WebSocket. MQTTBroker delivers them to MQTTMCP. When the agent replies, the console receives the assessment and animates the commands on eight actuator topics. A physical sensor or controller can use the same topics and payloads.
+
+| Setup | Who sends readings? | Who receives commands? |
+| --- | --- | --- |
+| Virtual | Browser sliders | The 2D and 3D console |
+| Hybrid | A soil probe and seven browser inputs | The console and a valve controller |
+| Physical | Sensors | Equipment controllers and, optionally, the console |
 
 **Codex is the agent harness.** It manages the conversation, instructions and tools. OpenAI is the default inference provider. A compatible endpoint can also serve a different model, including a local Qwen model. Claude uses AISuite’s Responses adapter. Model choice and sensor wiring are independent.
 
-This handbook follows one installation from the first experiment to the MQTT and provisioning contracts. You can try the controls without an account. Live turns send data to the chosen provider and may incur charges. Keep real equipment disconnected.
+Try the controls offline or follow section 19 to replace a slider with a second MQTT client. The live demo uses a local broker and sends observations to the chosen provider. Model turns may incur charges. Keep equipment disconnected during the exercises.
 
 ![Dark day in the 3D view. Each bed has three lamps and a separate shade.](figures/dark-day.png)
 
@@ -34,7 +40,7 @@ Now start the demonstration.
 ./start.sh
 ```
 
-On first use, follow the sign-in instructions below. Setup prepares a separate profile, opens one conversation, sends the opening instructions and records its ID. It registers the MQTT tools. Wait for readiness and the CodexUI connection before sending a measurement. Subsequent launches use the saved conversation.
+Sign in on first use. Setup creates a private profile and conversation, sends the opening instructions and registers the MQTT tools. Wait for readiness and CodexUI before publishing. Restarts reuse the conversation.
 
 | Open in the browser | What to look for |
 | --- | --- |
@@ -98,11 +104,11 @@ The agent can choose different shade percentages. Evaluate the direction, the me
 
 ## 5. Read the console
 
-**Sensor inputs** are drafts. Drag a slider or focus it and use the arrow keys. Choose **Day** or **Night** for daylight. A row’s **Send** button publishes just that value. **Publish all sensors** includes all eight current drafts in one message. Loading a preset, changing the camera and switching views publish nothing.
+**Sensor inputs** are local drafts. Readings published by other clients do not move the sliders. Drag a slider or focus it and use the arrow keys. Choose **Day** or **Night** for daylight. A row’s **Send** button publishes just that value. **Publish all sensors** includes all eight current drafts in one message. Loading a preset, changing the camera and switching views publish nothing.
 
-**2D** shows the equipment in a flat drawing. **3D** lets you drag or use the arrow keys to orbit at constant scale. Zoom explicitly with the wheel, pinch or plus and minus. Reset restores the opening camera. At large magnification the edges can leave the frame. Use **Vent detail** to inspect the fabric on the moving glass. Both views use the same targets.
+**2D** shows the equipment in a flat drawing. **3D** lets you drag or use the arrow keys to orbit at constant scale. Zoom explicitly with the wheel, pinch or plus and minus. Reset restores the opening camera. At large magnification the edges can leave the frame. Both views use the same targets.
 
-**Agent assessment** contains the agent’s explanation. **MQTT activity** shows the topics and payloads that actually arrived. A dash means no value has been seen. A prior value can stay visible when the latest turn omits a command. Look at the log before interpreting an unchanged position.
+**Agent assessment** contains the agent’s explanation. **MQTT activity** shows the console’s own publications and the replies it receives. A dash means no value has been seen. A prior value can stay visible when the latest turn omits a command. Look at the log before interpreting an unchanged position.
 
 ## 6. Explore the nine presets
 
@@ -126,7 +132,7 @@ After **Dark day**, change only **Daylight** to **Night** and send that row. All
 
 ![MQTT traffic flows both ways. MQTTMCP owns the bridge. CodexUI observes the conversation. The app-server calls the selected provider and the MCP tools.](figures/architecture.svg)
 
-The browser runs an MQTT client over WebSocket at `ws://127.0.0.1:18080/ws`. MQTTBroker serves the files and routes publications. A native MQTT device can publish to the same broker on port 18883. MQTTMCP admits commissioned observations and sends them through the bridge to the selected conversation.
+The browser runs an MQTT client over WebSocket at `ws://127.0.0.1:18080/ws`. MQTTBroker serves the files and routes publications. A local MQTT client can publish over TCP to the same broker on port 18883. Both listeners are bound to loopback. MQTTMCP admits commissioned observations and sends them through the bridge to the selected conversation.
 
 Codex assembles the turn and invokes the chosen model. The app-server calls the MQTT MCP tools over HTTP on port 13337. MQTTMCP checks each destination before publishing to the broker. The browser subscribes to the replies independently of CodexUI.
 
@@ -311,10 +317,37 @@ If a turn was interrupted, first inspect the conversation and broker evidence. A
 | No light despite a dark room | Send daylight, cloud cover and both solar readings. Night always requests zero. |
 | Previous dose still visible | Look for a fresh soil observation and a new water command. Avoid resending an uncertain dose. |
 
-## 19. Replace one virtual sensor
+## 19. Mix virtual and physical devices
 
-![A publisher can supply the same measurement contract while an independent controller observes requests.](figures/equipment.svg)
+**One publisher per reading, several subscribers per command.** The agent handles the same MQTT messages whether they come from a browser or a device. Try both sides with the optional Mosquitto clients. Use the running local demonstration with no equipment attached.
 
-An ESP32 can supply the same numeric payload as a browser row. Start on an isolated bench with a subscriber recording commands. Calibrate the sensor, verify units and publish one field at a time. Stop publishing that field from the browser, including through **Publish all sensors**. Check what happens when the device goes quiet.
+### Hand the soil reading to a second client
 
-A real controller needs independent validation, timeouts, feedback, physical limits, manual override and safe behavior after reconnects. A water valve also needs protection against duplicate or uncertain doses. This demonstration has no such device protections. Keep it separate from production equipment.
+1. In the connected console publish **Morning** once. Wait for the assessment and the 50 mL request. The soil slider reads 24%.
+2. In a terminal on the same computer, start a subscriber in the role of the valve controller. Leave it listening.
+
+```bash
+mosquitto_sub -h 127.0.0.1 -p 18883 -q 1 -v \
+  -t greenhouse/water/pot/set
+```
+
+3. In another terminal, take the place of the soil probe. Send a fresh 38% reading at QoS 1 with retain off.
+
+```bash
+mosquitto_pub -h 127.0.0.1 -p 18883 -q 1 \
+  -t greenhouse/sensor/soil_moisture -m 38
+```
+
+4. Look for `greenhouse/water/pot/set 0` in the first terminal and **0 mL** in the console. Both clients received the same command. Check the assessment for the new soil reading. The slider still shows the local draft of 24%. Stop the subscriber with Ctrl+C.
+
+Use **Send** for the other seven inputs while the probe owns soil moisture. **Publish all sensors** would also resend the browser’s old soil value and could trigger another dose.
+
+### Move from the bench to devices
+
+![A single measurement can lead to a command that both the console and a controller receive.](figures/equipment.svg)
+
+The demo broker accepts local connections only. Give devices access to a protected broker. An ESP32 can use the topics, units and payloads in sections 10–12 without changing the agent instructions.
+
+Controllers can subscribe alongside the console. Once hardware handles all inputs and outputs, the browser is optional. Keep the services running. Confirm physical movement or delivery with separate feedback.
+
+Physical controllers need local validation, timeouts, limits, manual override and safe recovery after reconnects. Protect valves against repeated doses. The demo supplies none of these safeguards.

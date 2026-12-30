@@ -13,6 +13,7 @@ export function makeModel(plot) {
   plot.append(canvas)
 
   const front = new T.OrthographicCamera(-1,1,1,-1,.1,65)
+  front.position.set(0,2.555,20)
   const orbit = front.clone()
   const controls = new OrbitControls(orbit,canvas)
   controls.enablePan = false
@@ -21,7 +22,6 @@ export function makeModel(plot) {
   controls.minZoom = .65
   controls.maxZoom = 3.5
   let camera = orbit
-  let detail = false
 
   function draw() {
     renderer.render(scene,camera)
@@ -31,7 +31,7 @@ export function makeModel(plot) {
     const {clientWidth:w,clientHeight:h} = plot
     if (w && h) {
       // The overview keeps the home view's scale at every orbit angle.
-      const frames = detail ? [[orbit,3.9,4.4],[front,3.9,3.9]] : [[orbit,11.8,9.01246],[front,10.1,6.32]]
+      const frames = [[orbit,11.8,9.01246],[front,10.1,6.32]]
       for (const [view,width,height] of frames) {
         const halfH = Math.max(height,width*h/w)/2
         const halfW = halfH*w/h
@@ -49,11 +49,9 @@ export function makeModel(plot) {
     draw()
   }
 
-  function reset(closeup) {
-    detail = closeup
-    front.position.set(0,detail ? 4.76 : 2.555,20)
-    controls.target.set(0,detail ? 4.61 : 2.33,0)
-    orbit.position.set(detail ? 1.6 : -3.5,detail ? 9.6 : 9.2,17).add(controls.target)
+  function reset() {
+    controls.target.set(0,2.33,0)
+    orbit.position.set(-3.5,9.2,17).add(controls.target)
     orbit.zoom = 1
     frame()
     controls.update()
@@ -89,7 +87,7 @@ export function makeModel(plot) {
     frame()
     draw()
   }).observe(plot)
-  reset(false)
+  reset()
 
   return {select,reset,zoom,update}
 }

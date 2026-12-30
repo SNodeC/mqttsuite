@@ -72,7 +72,6 @@ export function setTarget(key,value,instant = false) {
 function view(spatial) {
   spatial = spatial && !el('three').disabled
   active.select?.(spatial)
-  el('detail').hidden = !active.select
   el('three').setAttribute('aria-pressed',String(spatial))
   el('two').setAttribute('aria-pressed',String(!spatial))
   el('stage').classList.toggle('flat',!spatial)
@@ -89,17 +88,11 @@ function expand() {
   paintIcons()
 }
 
-function detail(enabled) {
-  el('detail').setAttribute('aria-pressed',String(enabled))
-  active.reset(enabled)
-}
-
 el('two').onclick = () => { view(false) }
 el('three').onclick = () => { view(true) }
 el('plus').onclick = () => { active.zoom(1.15) }
 el('minus').onclick = () => { active.zoom(1/1.15) }
-el('detail').onclick = () => { detail(el('detail').getAttribute('aria-pressed') !== 'true') }
-el('home').onclick = () => { detail(false) }
+el('home').onclick = active.reset
 el('expand').onclick = expand
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && el('stage').classList.contains('full')) {

@@ -26,7 +26,9 @@ MQTTMCP connects the world of sensors and machines with the world of AI agents. 
 
 ### AI-Driven MQTT Greenhouse
 
-**Where artificial intelligence and the Internet of Things meet in practice.** In the [reference application](examples/greenhouse/README.md), send one soil reading or all eight measurements. Watch the requested changes in the 2D and 3D views, then ask why the agent chose them in CodexUI.
+**Where AI and IoT meet in practice.** The [Greenhouse Console](examples/greenhouse/README.md) is a live MQTT client. It connects to MQTTBroker over WebSocket, publishes one reading or all eight and subscribes to the agent’s assessment and eight actuator commands. The 2D and 3D views move as commands arrive.
+
+**Replace one device at a time.** An ESP32 soil probe can publish `38` on `greenhouse/sensor/soil_moisture` while the browser supplies the other seven readings individually. A valve controller and the browser can both subscribe to `greenhouse/water/pot/set`. The console displays the requested dose. Only independent feedback can confirm delivery. [Try the exchange with two terminals](examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) on the local broker before connecting hardware.
 
 **Codex is the agent harness.** It manages conversations, tools and turns. MQTTMCP receives the observations and checks publication permissions. AISuite’s `codex-bridge` starts the Codex app-server and connects the agent and CodexUI to the same conversation. The model performs inference. Changing the model leaves device topics and MQTTMCP binaries intact.
 

@@ -108,7 +108,7 @@ main.shell {
 .tabs, #zoom { padding: 4px; border-radius: 12px; gap: 1px }
 #stage button { border: none }
 .tabs button { height: 33px; border-radius: 9px; padding: 0 14px; color: var(--soft) }
-#detail[aria-pressed=true], .tabs button[aria-pressed=true] { background: #195e49; color: #fff }
+.tabs button[aria-pressed=true] { background: #195e49; color: #fff }
 #zoom { position: absolute; right: 18px; bottom: 18px; padding: 2px }
 #zoom button { display: flex; width: 36px; height: 35px }
 #zoom button + button { border-top: 1px solid var(--rule); border-radius: 0 0 10px 10px }
@@ -231,7 +231,6 @@ dialog label { font-size: .88rem; font-weight: 600 }
   #zoom button + button { border: 0; border-left: 1px solid var(--rule) }
   .tabs button { height: 28px; padding: 0 9px; font-size: .81rem }
   .buttons button, #zoom button { width: 33px; height: 33px }
-  #detail { width: auto; font-size: .73rem; padding: 0 7px }
   .buttons { gap: 5px }
   #hint { font-size: .76rem; bottom: 15px; left: 14px }
   #dose { font-size: .76rem; padding: 4px 8px; bottom: 13px }

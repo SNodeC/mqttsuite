@@ -6,7 +6,9 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Mara sees a request for water even though the air is humid. Follow the reading from the soil probe to the agent and back to the dripper. Then change just one measurement and watch what happens.
 
-You can try the controls offline. The live exercise uses a private desktop installation and a configured inference provider. Model turns can incur charges. Keep physical devices disconnected.
+**The live console is an MQTT client.** The browser publishes sensor readings to MQTTBroker over WebSocket. It subscribes to actuator commands and the agent’s assessment. An ESP32 can take over one sensor topic. A device controller can subscribe alongside the browser. The agent uses the same topics whether the devices are virtual, physical or a mix of both.
+
+Try the controls offline first. The live exercise uses a private desktop and a configured inference provider. Model turns can incur charges. Keep equipment disconnected during this exercise.
 
 ## 1. A morning among the tomatoes
 
@@ -126,6 +128,8 @@ Press **Publish all sensors** once. Expect one JSON object on `greenhouse/measur
 ### Did the water reach the pot?
 
 The animation shows the requested amount. Only feedback could establish actual delivery. Change **Soil moisture** to 38% and press its **Send** button. Expect the numeric payload `38` on `greenhouse/sensor/soil_moisture` and a water request of zero. Do not repeat a dose to diagnose a missing reply.
+
+To try a hybrid setup without a board, follow the [two-terminal exercise](../examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) after this tour. One client takes over the soil reading. A second client receives the water command alongside the browser.
 
 ## 10. Follow the moving shadow
 

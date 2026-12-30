@@ -4,9 +4,9 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Mara’s greenhouse asks for 50 mL of water on a morning when the air is already humid. She wants to ask why, then take her laptop home. What must stay running in the nursery for the next measurement to reach the same conversation?
+Why did Mara’s greenhouse request 50 mL of water on a humid morning? Who will receive the next request when she closes the browser?
 
-That question is the starting point for deployment. We will follow each connection, describe one installation in JSON and see how `bootstrap.sh` turns it into ordinary commands. Then we will start the same installation by hand. The later exercises build on these choices.
+The live console publishes readings and receives actuator commands over MQTT. Physical sensors and controllers can share those topics or replace the browser. Follow the connections, then deploy the system with `bootstrap.sh` and by hand.
 
 > **Where would you like to begin?** To run the greenhouse, open [A day in the tomato greenhouse](quickstart.md). To follow a reading with no model or login, turn to [chapter 13](#13-making-information-accessible). If a colleague already runs the service, [chapter 19](#19-operating-in-a-distributed-world) helps you identify the connection you were given.
 
@@ -231,7 +231,9 @@ The generic Bootstrap launcher resolves the deployment beside the private case. 
 ./start.sh --dry-run
 ```
 
-Check the HTTP address used by the app-server, the broker and the two ends of the bridge socket. The broker serves the original dashboard on its own path. The console connects over WebSockets and never receives credentials for inference.
+Check the HTTP address used by the app-server, the broker and the two ends of the bridge socket. The broker serves the original dashboard on its own path. The console connects over WebSocket and never receives credentials for inference.
+
+In a hybrid installation, give each reading one publisher. If a probe supplies soil moisture, use **Send** on the remaining rows. **Publish all sensors** includes the browser’s soil value too. The sliders hold local drafts. To see the probe’s own messages, use a separate subscriber. The [handbook exercise](../examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) demonstrates the handover on the loopback broker.
 
 ### Prepare once, run many times
 
