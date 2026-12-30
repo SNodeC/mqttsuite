@@ -434,9 +434,9 @@ export function greenhouse() {
 
     // Cutaway beams are attached to the same physical fixtures seen by both cameras.
     function fixture(x,y,z,length,heating) {
-        const color = heating?0xff8226:0xf6ffff
+        const color = heating?0xff8226:0xffedb5
         const base = new T.MeshBasicMaterial()
-        const lamp = new T.PointLight(color,0,heating?2.36:2.1,1.4)
+        const lamp = new T.PointLight(color,0,heating?2.36:2.65,1.4)
         lamp.position.set(x,y-.182,z)
         scene.add(lamp)
         if (heating) {
@@ -463,19 +463,21 @@ export function greenhouse() {
             part(soft,pine,x,y,z,length,.131,.361)
             part(soft,steel,x,y+.066,z,length-.087,.018,.324)
             for (let j=-8;j<=8;j++) {
-                part(soft,0xffffff,x+j*.126,y-.061,z+.072,.093,.046,.242,scene,base)
+                part(soft,0xffffff,x+j*.126,y-.077,z+.048,.093,.068,.36,scene,base)
             }
         }
 
+        // Blend the near face of each expanding beam over the foliage. Opaque frame members still occlude it.
         const light = new T.ShaderMaterial({
-            transparent:true,depthWrite:false,side:T.DoubleSide,
+            transparent:true,depthWrite:false,side:heating ? T.DoubleSide : T.FrontSide,
 
             uniforms:{power:{value:0},tint:{value:new T.Color(color)}},
             vertexShader:`
                 varying vec2 tex;
                 void main() {
-                    tex=uv;
+                    tex=normal.y==0.0 ? uv : vec2(0.);
                     vec3 p=position;
+                    p.z*=1.0+4.5*(1.0-uv.y);
                     p.x*=1.0+.43*(1.0-uv.y);
                     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
                 }
@@ -490,14 +492,19 @@ export function greenhouse() {
                 }
             `
         })
-        const height = heating?1.24:1.48
-        sheet(scene,length,height,light,x,y-height/2-(heating ? .16 : .062),z+.16)
+        if (heating) {
+            sheet(scene,length,1.24,light,x,y-.78,z+.16)
+        } else {
+            const beam = new T.Mesh(new T.BoxGeometry(length,1.84,.36),light)
+            beam.position.set(x,y-1,z)
+            scene.add(beam)
+        }
 
         return level => {
             const power = level/100
             base.color.setHex(0x415853).lerp(new T.Color(heating?0xff8216:0xffffff),Math.min(1,power*1.6))
-            light.uniforms.power.value = heating ? power : power*.5
-            lamp.intensity = power*(heating?2.4:3.1)
+            light.uniforms.power.value = power
+            lamp.intensity = power*(heating?2.4:6.2)
         }
     }
 

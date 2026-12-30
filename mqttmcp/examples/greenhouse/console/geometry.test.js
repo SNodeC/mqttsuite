@@ -52,7 +52,7 @@ for (const [eastLED,westLED] of [[100,0],[0,100],[45,85],[100,100],[0,0]]) {
     for (const [side,bed] of beds.entries()) {
         const level = side===0 ? eastLED : westLED
         for (const light of bed) {
-            near('bed power',light.intensity-3.1*level/100)
+            near('bed power',light.intensity-6.2*level/100)
         }
     }
     near('independent heater',heater.intensity-2.4*.7)

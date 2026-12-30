@@ -100,6 +100,11 @@ export function makeIllustration(plot) {
   section.id = 'section'
   section.innerHTML = landscape() + `<svg viewBox="0 0 1000 590" role="img" aria-label="Front section of the tomato greenhouse">
   <defs>
+    <linearGradient id="grow-beam" x2="0" y2="1">
+      <stop stop-color="#ffed9d" stop-opacity=".92"/>
+      <stop offset=".5" stop-color="#ffda64" stop-opacity=".47"/>
+      <stop offset="1" stop-color="#ffda64" stop-opacity="0"/>
+    </linearGradient>
     <radialGradient id="tomato" cx=".35" cy=".29" r=".8"><stop stop-color="#ff7540"/><stop offset=".58" stop-color="#ec3820"/><stop offset="1" stop-color="#ae2717"/></radialGradient>
     <linearGradient id="panes" x2="0" y2="1"><stop stop-color="#effaff"/><stop offset=".7" stop-color="#ccede6"/><stop offset="1" stop-color="#a1ceb0"/></linearGradient>
     <pattern id="stripes" width="26" height="10" patternUnits="userSpaceOnUse"><rect width="26" height="10" fill="#ffaf26"/><rect width="13" height="10" fill="#ffe59a"/></pattern>
@@ -126,15 +131,15 @@ export function makeIllustration(plot) {
     <path d="M246 223V488M374 182V488M500 143V487M626 182V488M754 223V488" stroke="#f3fcf4" opacity=".86" stroke-width="3"/>
     <path d="M120 278H880" stroke="#527b74" stroke-width="9"/>
     <path d="M120 276H880" stroke="#e9f4e9" stroke-width="5"/>
-    ${['eastLED','westLED'].map((key,i)=>`<g transform="translate(${270+i*460} 257)">
-      <path d="M-65 -24V0 M65 -60V0" stroke="#487267" stroke-width="3"/>
-      <rect x="-104" y="-10" width="208" height="13" rx="4" fill="#204b49"/>
-      <g id="${key}"><path d="M-94 3 H94 L145 148 H-145Z" fill="#fffedd" opacity=".65"/>
-        <path d="M-96 2 H96" stroke="#fff" stroke-dasharray="9 3" stroke-width="6"/></g></g>`).join('')}
     <rect x="433" y="239" width="134" height="34" rx="6" fill="#294847"/>
     <g id="heater"><path d="M438 273H562L594 345H406Z" fill="#ffb053" opacity=".42"/>
       <path d="M445 249H555 M445 262H555" stroke="#ff8f2f" stroke-width="6" stroke-dasharray="8 3"/></g>
     ${repeat(6,plant)}
+    ${['eastLED','westLED'].map((key,i)=>`<g transform="translate(${270+i*460} 257)">
+      <path d="M-65 -24V0 M65 -60V0" stroke="#487267" stroke-width="3"/>
+      <rect x="-104" y="-10" width="208" height="13" rx="4" fill="#204b49"/>
+      <g id="${key}"><path d="M-94 3 H94 L145 172 H-145Z" fill="url(#grow-beam)"/>
+        <path d="M-96 2 H96" stroke="#fff" stroke-dasharray="9 3" stroke-width="8"/></g></g>`).join('')}
     ${bed(141,'EAST')}${bed(599,'WEST')}
     <path d="M581 460V329H505V348" fill="none" stroke="#205269" stroke-width="8" stroke-linejoin="round"/>
     <rect x="492" y="342" width="26" height="11" rx="4" fill="#147ba1"/>
