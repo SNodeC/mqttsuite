@@ -29,7 +29,7 @@ const braceHeight = ridge-.65
 const pinX = paneWidth-.074
 const pinY = -.039
 export const lift = {
-    x:foot-hingeX, y:braceHeight-seat,
+    x:foot-hingeX, y:braceHeight-seat, spacing:2*foot,
     pinDiameter:.098, pinColor:charcoal,
     footDiameter:.123, footColor:pine,
     length:.706,
@@ -194,8 +194,6 @@ export function greenhouse() {
             const outside = Math.abs(z)===half
             rail([base,ridge,z],[x,eave,z],outside ? .114 : .042,outside?pine:trim)
             if (Math.abs(z)===truss) {
-                const end = rollerX+(ridge-braceHeight)/Math.tan(slope)
-                rail([side*foot,braceHeight,z],[side*end,braceHeight,z],.05,trim)
                 rail([side*foot,braceHeight,z],[side*.625,ridge,z],.056,pine)
             }
             if (!outside) {
@@ -249,8 +247,10 @@ export function greenhouse() {
     mountShade(cover,'ventShade',paneWidth-inset,.38)
 
     const lifts = []
+    const braceEnd = rollerX+(ridge-braceHeight)/Math.tan(slope)
     const {length,stages,pinDiameter,footDiameter} = lift
     for (const z of [-truss,truss]) {
+        rail([-braceEnd,braceHeight,z],[braceEnd,braceHeight,z],.05)
         tube([hingeX,seat,z-.097],[hingeX,seat,z+.097],.146,steel)
         const pin = group('Lift attachment',pinX,pinY,z,hatch)
         part(fruit,lift.pinColor,0,0,0,pinDiameter,pinDiameter,pinDiameter,pin)

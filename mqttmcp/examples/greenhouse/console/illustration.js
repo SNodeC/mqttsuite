@@ -170,7 +170,7 @@ export function makeIllustration(plot) {
       <rect id="vent-fabric" x="6" y="-13" width="101" height="6" fill="url(#stripes)"/>
       <circle cx="6" cy="-10" r="6" fill="#d78a1c"/></g>
     <g transform="scale(${ventScale} ${-ventScale}) translate(${lift.x} ${lift.y})">
-      <path d="M.09 .49L0 0H1.63" fill="none" stroke="#315953" stroke-width=".054"/>
+      <path d="M1.63 0H${-lift.spacing-1.63}M.09 .49L0 0M${-lift.spacing} 0l-.09 .49" fill="none" stroke="#315953" stroke-width=".054"/>
       <g id="strut" stroke="#243f42" stroke-width=".008">
         <g id="piston">${piston}
           <circle cy="${lift.length/2}" r="${lift.pinDiameter/2}" fill="#${lift.pinColor.toString(16)}"/>

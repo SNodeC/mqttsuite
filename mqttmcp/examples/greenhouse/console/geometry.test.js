@@ -1,4 +1,4 @@
-import {Vector3, Plane} from 'three'
+import {Vector3, Plane, Raycaster} from 'three'
 import {greenhouse} from './model.js'
 
 const {scene,hatch,pose} = greenhouse()
@@ -149,6 +149,17 @@ for (let i=0;i<=100;i++) {
         combinations++
     }
 }
+
+for (const {position} of rams) {
+    for (const x of [-.4,0,.4]) {
+        const above = new Vector3(x,position.y+.1,position.z)
+        const probe = new Raycaster(above,new Vector3(0,-1,0),0,.1)
+        if (!probe.intersectObject(scene).length) {
+            throw new Error('Gap in the horizontal support below the vent')
+        }
+    }
+}
+
 if (clearance<=0) {
     throw new Error('Vent roller contacts a roof roller')
 }

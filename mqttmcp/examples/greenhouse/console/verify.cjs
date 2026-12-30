@@ -100,6 +100,11 @@ async function measureLift(page) {
   const view = await page.locator('#strut').evaluate(strut => {
     const pane = document.querySelector('#hatch path')
     const foot = new DOMPoint().matrixTransform(strut.getCTM())
+    const brace = strut.parentElement.querySelector('path')
+    const hinge = new DOMPoint().matrixTransform(pane.getCTM())
+    const midpoint = new DOMPoint((foot.x+hinge.x)/2,foot.y)
+    const supported = brace.isPointInStroke(midpoint.matrixTransform(brace.getCTM().inverse()))
+
     const ends = [...strut.querySelectorAll('rect')].map(stage => {
       const box = stage.getBBox()
 
@@ -108,9 +113,10 @@ async function measureLift(page) {
     const contact = pane.isPointInStroke(ends[0].matrixTransform(pane.getCTM().inverse()))
     const spans = ends.map(tip => Math.hypot(tip.x-foot.x,tip.y-foot.y))
 
-    return {contact,foot:[foot.x,foot.y],spans}
+    return {contact,supported,foot:[foot.x,foot.y],spans}
   })
   assert(view.contact,'The rod must reach the vent pane')
+  assert(view.supported,'The horizontal brace must span the gap below the vent')
   assert.equal(view.spans.length,3)
 
   return view
