@@ -51,7 +51,7 @@ Start with a broker and a command-line client. Add a translator when devices dis
 
 Run the [first exchange](#first-success) with two programs. In [Mara’s greenhouse](docs/guides/greenhouse.md#banner), follow a sensor report through MQTTBroker, inspect it with MQTTCLI, translate it with MQTTIntegrator, forward it with MQTTBridge, record it with MQTTStore and interpret it with MQTTMCP.
 
-In the [AI-Driven MQTT Greenhouse](mqttmcp/examples/greenhouse/README.md), the browser publishes sensor readings and subscribes to actuator commands over MQTT. Physical sensors and controllers can use the same topics alongside the console or take its place. Codex is the agent harness. It uses OpenAI by default and supports [other providers and local models such as Qwen](mqttmcp/README.md#ai-driven-mqtt-greenhouse).
+In the [AI-Driven MQTT Greenhouse](mqttmcp/examples/greenhouse/README.md), the browser publishes sensor readings and subscribes to actuator commands over MQTT. Physical sensors and controllers can use the same topics alongside the console or take its place. [Five text files](mqttmcp/examples/greenhouse/README.md#provision-the-greenhouse-agent-with-text) give the agent its greenhouse instructions. Codex is the agent harness. It uses OpenAI by default and supports [other providers and local models such as Qwen](mqttmcp/README.md#ai-driven-mqtt-greenhouse).
 
 ## Choose an application
 

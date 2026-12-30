@@ -1,4 +1,4 @@
-"""Keep the Operator’s Guide examples and option tables tied to the launcher inputs."""
+"""Check the guides and greenhouse handbook against the files used by the launcher."""
 
 import argparse
 import json
@@ -10,7 +10,6 @@ from jsonschema import Draft202012Validator
 docs = Path(__file__).resolve().parents[1]
 bootstrap = docs.parent / "bootstrap"
 schema = json.loads((bootstrap / "deployment.schema.json").read_text())
-guide = docs / "operator-guide.md"
 
 
 def fields(node):
@@ -80,19 +79,14 @@ def check_gallery(book):
         raise SystemExit(f"Review {book} gallery order and chapter placement")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh", action="store_true", help="Update embedded examples from bootstrap/")
-    args = parser.parse_args()
-    Draft202012Validator.check_schema(schema)
-    validator = Draft202012Validator(schema)
+def check_listings(guide, directory, required, validator, refresh):
     text = guide.read_text()
     sources = set()
 
     def include(match):
-        source = bootstrap / match["path"]
-        if not source.resolve().is_relative_to(bootstrap.resolve()):
-            raise ValueError(f"Expected a bootstrap source: {source}")
+        source = directory / match["path"]
+        if source not in required or not source.resolve().is_relative_to(directory.resolve()):
+            raise ValueError(f"Unexpected example source: {source}")
 
         sources.add(source)
         literal = source.read_text().rstrip()
@@ -115,30 +109,45 @@ def main():
 
     listing = r"(?P<opening><!-- (?P<kind>file|quote): (?P<path>[\w./-]+) -->\n(?:```\w*\n)?).*?(?=\n```|\n<!-- end -->)"
     updated = re.sub(listing, include, text, flags=re.S)
+    if required - sources:
+        raise SystemExit(f"Missing examples in {guide}: {sorted(required - sources)}")
+
+    if updated != text:
+        if not refresh:
+            raise SystemExit(f"Stale examples in {guide}. Run mqttmcp/docs/src/check_examples.py --refresh with Python.")
+
+        guide.write_text(updated)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh", action="store_true", help="Update embedded examples from the launcher and greenhouse templates")
+    args = parser.parse_args()
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema)
+
+    operator = docs / "operator-guide.md"
     required = set(bootstrap.glob("deployment*.json"))
     required.update((bootstrap / "scenarios/common/agent").glob("*.md"))
     required.update((bootstrap / "scenarios/09/agent").glob("*.json"))
-    if required - sources:
-        raise SystemExit(f"Missing deployment examples: {sorted(required - sources)}")
-
-    check_tables(updated)
+    required.add(bootstrap / "scenarios/09/agent/01-mqttmcp.sh")
+    check_tables(operator.read_text())
+    check_listings(operator, bootstrap, required, validator, args.refresh)
     for name in ("user", "operator", "system"):
         check_gallery(name)
 
     example = docs.parent / "examples/greenhouse/provisioning"
+    templates = {example / name for name in (
+        "base.md", "developer.md", "AGENTS.md", "SKILL.md", "first-turn.md",
+        "agent.json", "deployment.json", "mqttmcp.conf",
+    )}
+    check_listings(example.parent / "docs/greenhouse.md", example, templates, validator, args.refresh)
     deployment = (example / "deployment.json").read_text()
-    validator.validate(json.loads(deployment))
     if deployment.strip() not in (docs / "user-guide.md").read_text():
         raise SystemExit("Review the reference deployment in the User Guide")
     for book in ("operator", "system"):
         if "greenhouse" in (docs / f"{book}-guide.md").read_text().lower():
             raise SystemExit(f"Use application-neutral examples in the {book} guide")
-
-    if updated != text:
-        if not args.refresh:
-            raise SystemExit("Stale deployment examples. Run mqttmcp/docs/src/check_examples.py --refresh with Python.")
-
-        guide.write_text(updated)
 
 
 if __name__ == "__main__":

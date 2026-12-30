@@ -28,6 +28,8 @@ MQTTMCP connects the world of sensors and machines with the world of AI agents. 
 
 **Where AI and IoT meet in practice.** The [Greenhouse Console](examples/greenhouse/README.md) is a live MQTT client. It connects to MQTTBroker over WebSocket, publishes one reading or all eight and subscribes to the agent’s assessment and eight actuator commands. The 2D and 3D views move as commands arrive.
 
+**Provision the agent with text.** A rule in [SKILL.md](examples/greenhouse/provisioning/SKILL.md) tells the agent when to request 50 mL for the test pot. The same MQTTMCP executable serves other applications. Follow [the five instruction files](#configuration) from a new conversation to the first watering decision.
+
 **Replace one device at a time.** An ESP32 soil probe can publish `38` on `greenhouse/sensor/soil_moisture` and the console will show 38% on the soil slider. Use **Send** on another row to publish just that field. **Publish all sensors** always includes all eight displayed values. A valve controller and the browser can both subscribe to `greenhouse/water/pot/set`. The console displays the requested dose. Only independent feedback can confirm delivery. [Try the exchange with two terminals](examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) on the local broker before connecting hardware.
 
 **Codex is the agent harness.** It manages conversations, tools and turns. MQTTMCP receives the observations and checks publication permissions. AISuite’s `codex-bridge` starts the Codex app-server and connects the agent and CodexUI to the same conversation. The model performs inference. Changing the model leaves device topics and MQTTMCP binaries intact.
@@ -212,7 +214,7 @@ In CodexUI, **Claim control** lets you type a question or respond to a prompt. T
 
 Suppose Mara wants to change the watering threshold. Which file should she open? The broker still receives the same report, and the dripper still listens on the same topic. The decision belongs in the [greenhouse skill](examples/greenhouse/provisioning/SKILL.md), where the agent learns how to interpret the soil reading.
 
-Open the [greenhouse folder](examples/greenhouse/provisioning/) to follow the other decisions. These files prepare a new exercise. Setup copies instructions into the private workspace, so editing the example files alone will not change a running conversation.
+Open the [greenhouse folder](examples/greenhouse/provisioning/) to follow the other decisions. These files prepare a new exercise. Setup prepares a private profile and workspace before sending the opening prompt. A restart resumes the saved conversation.
 
 | Question | File to open |
 | --- | --- |
@@ -222,6 +224,16 @@ Open the [greenhouse folder](examples/greenhouse/provisioning/) to follow the ot
 | What is the agent’s job? | [base.md](examples/greenhouse/provisioning/base.md) sets its role. [developer.md](examples/greenhouse/provisioning/developer.md) explains when to publish and how to answer a question from Mara. |
 | What does the agent know about this greenhouse? | [AGENTS.md](examples/greenhouse/provisioning/AGENTS.md) describes the two beds and the single test pot. [SKILL.md](examples/greenhouse/provisioning/SKILL.md) explains how to turn observations into supported requests. |
 | How does the conversation begin? | [first-turn.md](examples/greenhouse/provisioning/first-turn.md) gives the opening task. Expect a short readiness reply before you send a measurement. |
+
+### Follow the text into the conversation
+
+The [setup script](bootstrap/scenarios/common/setup.bash) takes the instructions from the directory named by `setup.instructions`. In the greenhouse this is `provisioning/`. Inside the private `case/`, `profile/config.toml` points to `base.md` through `model_instructions_file` and holds the text of `developer.md` in `developer_instructions`. The conversation starts in `work/` with its own `AGENTS.md` and the skill at `.agents/skills/mqtt-reading/SKILL.md`.
+
+The [setup client](bootstrap/scenarios/common/thread.py) sends `first-turn.md` once as a user message. The expected reply is `Ready`. All eight readings are unknown. After the turn completes, setup binds the saved thread to the commissions in `case/run/agent.json` and registers the MQTT tools. In CodexUI compare the conversation ID with `case/thread-id`.
+
+**What changes when the same number arrives over MQTT?** Ask “What if the soil reads 24%?” in CodexUI. The developer instructions call for a conversational answer. Send `24` on `greenhouse/sensor/soil_moisture` and commission 11 can start a turn. The skill calls for `50` on `greenhouse/water/pot/set` and one assessment. A later humidity reading alone cannot justify a second dose. MQTTMCP checks each destination. The model applies the watering rule.
+
+To test a policy change, preserve the original case and [change one threshold in a fresh installation](examples/greenhouse/docs/greenhouse.md#change-one-rule). The [complete provisioning walkthrough](examples/greenhouse/README.md#provision-the-greenhouse-agent-with-text) maps every text to its destination. Changing a rule needs no rebuild. Adding a new MQTT input or output also requires the corresponding subscription and commission or publication grant.
 
 The [launcher](bootstrap/bootstrap.sh) reads the deployment each time you start a role. To see the available settings, open the [deployment schema](bootstrap/deployment.schema.json). To see the resulting commands for other ways of starting the programs, open the [command-line reference](docs/bootstrap/MQTTMCP-command-lines.md).
 
@@ -237,7 +249,7 @@ If Mara wants to review yesterday’s decisions, [MQTTStore](../mqttstore/docs/q
 
 When the demonstration ends, stop sending readings and run the [greenhouse check](docs/quickstart.md#11-check-all-nine-replies). Wait until the agent has finished its work. Keep the private directory and record the conversation ID. Follow [Stop, return and diagnose](docs/quickstart.md#12-stop-return-and-diagnose) to shut down and reopen the same conversation. Running setup again could create a different one.
 
-If readings arrive faster than the agent can assess them, a newer report may replace a waiting one. The greenhouse leaves room for one pending reading. The agent also limits how large a reading may be, how long it may wait and how soon another can be submitted. See [Limits and accounting](docs/reference/agent.md#limits-and-accounting) before relying on a particular sampling rate.
+If readings arrive faster than the agent can assess them, a newer report may replace a waiting one. The greenhouse configures eight pending places shared by all nine sources. When they fill up, a new observation displaces the oldest waiting one. The agent also limits how large a reading may be, how long it may wait and how soon another can be submitted. See [Limits and accounting](docs/reference/agent.md#limits-and-accounting) before relying on a particular sampling rate.
 
 After a connection failure, check the conversation and the independent subscriber before sending more data. Asking twice for the same shade position may have little effect. Asking twice for 50 mL could deliver two doses. Never replay an uncertain watering request to see whether it worked.
 

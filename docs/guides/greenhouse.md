@@ -187,6 +187,8 @@ SELECT topic, payload_text FROM mqttsuite_demo.mqtt_messages
 ORDER BY id DESC LIMIT 6;
 ```
 
+The greenhouse agent gets its role, publishing instructions, workspace description, decision procedure and first prompt from [five text files](../../mqttmcp/examples/greenhouse/README.md#provision-the-greenhouse-agent-with-text). The skill explains why 24% means a 50 mL request for one test pot. A later air temperature reading alone cannot authorize another dose.
+
 With the agent enabled, compare each receipt against [the decision procedure](../../mqttmcp/examples/greenhouse/provisioning/SKILL.md). The translator supplies five of the eight fields. Expect assessment, water, ventilation, heating and three shade targets. With no daylight history the agent leaves lighting alone. A prior daylight and cloud reading can change that result.
 
 ## Follow the afternoon

@@ -1,6 +1,8 @@
 """Offline regression checks for the bootstrap guide. Run with Python 3 and Node.js."""
 
+import html
 import json
+import re
 import shlex
 import subprocess
 import tarfile
@@ -132,7 +134,13 @@ class StartupScripts(unittest.TestCase):
         for dashboard in (MQTTMCP.parent / "mqttbroker/html").iterdir():
             self.assertEqual(files[Path("static") / dashboard.name], dashboard.read_bytes())
         self.assertIn(b'href="documentation.html"', files[Path("static/greenhouse/index.html")])
-        self.assertIn(b'href="documentation.pdf"', files[Path("static/greenhouse/documentation.html")])
+        handbook = files[Path("static/greenhouse/documentation.html")].decode()
+        self.assertIn('href="documentation.pdf"', handbook)
+        listings = [html.unescape(code) for code in re.findall(r"<pre[^>]*><code[^>]*>(.*?)</code></pre>", handbook, re.S)]
+        for path, contents in files.items():
+            if path.parts[0] == "provisioning":
+                with self.subTest(template=path):
+                    self.assertIn(contents.decode().rstrip(), listings)
 
     def test_interactive_application_examples(self):
         html = (GUIDE / "MQTTMCP-bootstrap.html").read_text()

@@ -29,7 +29,7 @@ Choose topology **9** and the agent mode for the unit converter. MQTTMCP starts 
 
 For the other arrangements, the [command lines](bootstrap/MQTTMCP-command-lines.md) and [ready-made scripts](bootstrap/README.md#terminal-order) follow the numbers in the guide.
 
-The [AI-Driven MQTT Greenhouse](../examples/greenhouse/README.md) uses the same process ownership. Its application package contains the console, the handbook and the tailored provisioning.
+The [AI-Driven MQTT Greenhouse](../examples/greenhouse/README.md) uses the same process ownership. Its application package contains the console and a handbook with [the five instruction files, opening turn and MQTT permissions](../examples/greenhouse/docs/greenhouse.md#16-provision-the-greenhouse-agent-with-text).
 
 Compare [reading a meter in CodexUI](user-guide.md#ask-the-evening-question) with [publishing a report for an operator](user-guide.md#report-a-power-shortfall-to-an-operator). The second exercise uses an independent MQTTCLI subscriber and checks that the gateway refuses a simulated equipment command.
 
@@ -67,13 +67,13 @@ In shell examples, keep short arguments such as `--arguments '{"timeoutMs":0}'` 
 
 ### Keep the deployment examples current
 
-The shared builder verifies figure descriptions, chapter placement and order against the galleries. For MQTTMCP it runs [the example check](src/check_examples.py) with Python 3 and `jsonschema` supporting Draft 2020-12. It compares the field tables with the launcher schema, validates the complete embedded deployments and checks the marked examples against the files under `mqttmcp/bootstrap/`. It validates the reference deployment in the User’s Guide against the application file and checks that the Operator and System Guides stay independent of the greenhouse. Review the Quickstart walkthrough when the inputs change. The Markdown contains one complete schema listing. The Operator’s Guide layout divides that listing into numbered panels only for print.
+The shared builder verifies figure descriptions, chapter placement and order against the galleries. For MQTTMCP it runs [the example check](src/check_examples.py) with Python 3 and `jsonschema` supporting Draft 2020-12. It compares the field tables with the launcher schema, validates the complete embedded deployments and checks the marked examples against the files under `mqttmcp/bootstrap/`. The same checker refreshes and verifies the eight listings in the [greenhouse handbook](../examples/greenhouse/docs/greenhouse.md#16-provision-the-greenhouse-agent-with-text) from the shipped provisioning templates. It validates the reference deployment in the User’s Guide against the application file and checks that the Operator and System Guides stay independent of the greenhouse. Review the Quickstart walkthrough when the inputs change. The Markdown contains one complete schema listing. The Operator’s Guide layout divides that listing into numbered panels only for print.
 
 When an input changes, update the explanations and table entries, then refresh the marked listings from the repository root. Read the resulting diff before rebuilding. Run without the switch for a read-only check.
 
 ```bash
 python3 -B mqttmcp/docs/src/check_examples.py --refresh
-git diff -- mqttmcp/docs/operator-guide.md
+git diff -- mqttmcp/docs/operator-guide.md mqttmcp/examples/greenhouse/docs/greenhouse.md
 ```
 
 ### What to check

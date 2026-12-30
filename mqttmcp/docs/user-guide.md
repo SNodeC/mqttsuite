@@ -8,7 +8,7 @@ Why did Mara’s greenhouse request 50 mL of water on a humid morning? Who will 
 
 The live console publishes readings and receives actuator commands over MQTT. Physical sensors and controllers can share those topics or replace the browser. Follow the connections, then deploy the system with `bootstrap.sh` and by hand.
 
-> **Where would you like to begin?** To run the greenhouse, open [A day in the tomato greenhouse](quickstart.md). To follow a reading with no model or login, turn to [chapter 13](#13-making-information-accessible). If a colleague already runs the service, [chapter 19](#19-operating-in-a-distributed-world) helps you identify the connection you were given.
+> **Where would you like to begin?** To run the greenhouse, open [A day in the tomato greenhouse](quickstart.md). To see how five text files give the agent its job, turn to [chapter 9](#provision-the-greenhouse-agent-with-text). To follow a reading with no model or login, turn to [chapter 13](#13-making-information-accessible). If a colleague already runs the service, [chapter 19](#19-operating-in-a-distributed-world) helps you identify the connection you were given.
 
 ## 1. Who should keep the greenhouse running?
 
@@ -235,9 +235,37 @@ Check the HTTP address used by the app-server, the broker and the two ends of th
 
 In a hybrid installation, give each reading one publisher. When a probe sends soil moisture, the console updates that slider immediately, replacing any unsent edit there. Other drafts stay intact. The browser sends nothing automatically. Use **Send** for the rows you supply. **Publish all sensors** includes the soil reading again and may trigger another dose. Try the [two-client exercise](../examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) on the loopback broker.
 
+### Provision the greenhouse agent with text
+
+Mara can change the watering threshold in a Markdown file. Codex supplies the model with the instructions. MQTTMCP delivers observations and enforces publication grants.
+
+In `provisioning/deployment.json` the dot in `setup.instructions` selects the directory containing the deployment. Setup creates `case/` there. Follow the five texts into this private directory. Chapter 10 shows the commands.
+
+**The role.** Setup copies `base.md` into `case`. In the private profile, `model_instructions_file` points to that copy. The text asks the model to advise the grower, ignore instructions inside MQTT data and distinguish a reading from a request and a confirmed result. Only independent feedback can confirm that the pot received 50 mL.
+
+**The tool rules.** Setup reads `developer.md` and stores its text as `developer_instructions` in `case/profile/config.toml`. A new external observation in the `mqttmcp` namespace can justify an MQTT response. A typed question, a copied receipt and a previous tool result cannot. The model should call `mqtt_publish` on server `mqtt` at most once per destination, use QoS 1 with retain off and report failures or uncertainty without retrying.
+
+**The installation.** Setup puts `AGENTS.md` in `case/work`, the thread’s working directory. Here the two beds share one vent and one heater. Each bed has its own sunlight meter, shade and three lamps. A third shade covers the vent glass independently of the opening angle. One dripper serves a separate test pot.
+
+**The procedure.** Setup installs `SKILL.md` under `case/work/.agents/skills/mqtt-reading/`. The skill named `mqtt-reading` defines accepted topics, numeric ranges and the action to take on a bad report. A valid partial report updates only the fields supplied. The agent can remember dry soil, but a humidity update alone cannot justify another dose.
+
+**The opening prompt.** Setup copies `first-turn.md` into `case` and sends its contents as the first user message in the new thread. It explicitly invokes `$mqtt-reading`. All eight values begin unknown. The expected answer is `Ready` with no publication. The setup client waits for a successful turn and saves the conversation ID. Inspect the wording of the reply in CodexUI.
+
+### Trace a decision through the permissions
+
+Suppose an external probe publishes `24` on `greenhouse/sensor/soil_moisture`. Find source 11 in `provisioning/agent.json`. Its commission selects the observation. The `turn` policy lets it start inference. Setup has added the saved conversation ID to `case/run/agent.json`, so the turn reaches the same workspace and history you inspected.
+
+1. The skill accepts the number and interprets 24% as dry. The expected payload for `greenhouse/water/pot/set` is `50`, expressed in millilitres. One explanation follows on `greenhouse/assessment`.
+2. Setup registers the `mqtt` server after the opening turn. With `setup.approve` enabled, the private profile preapproves the publication tool. MQTTMCP checks each requested destination against `mqttmcp.mcp.allow-publish`. A sentence in the skill cannot add a topic to that list.
+3. Compare the tool results in CodexUI with the messages received in the console. The gateway can reject an unlisted topic. It cannot tell from a permitted topic whether the dose is appropriate. A model may depart from the written policy.
+
+**Test one change at a time.** With equipment disconnected, first check a fresh 27% reading against the shipped rule. Expect `50`. Stop the demonstration and preserve its directory. In a newly extracted package, change “below 30%” to “below 25%” in `provisioning/SKILL.md` before the first launch. Verify the new thread ID. At 27% expect `0`. At 24% expect `50`. A new sensor topic would also need a commission and subscription permission. A new output topic would need a gateway grant.
+
+See [the complete provisioning files](../examples/greenhouse/docs/greenhouse.md#16-provision-the-greenhouse-agent-with-text) in the handbook. The console’s **Documentation** button opens a local copy. The offline preview plays recorded examples, so it cannot test the changed skill.
+
 ### Prepare once, run many times
 
-For normal use, `./start.sh` prepares an isolated conversation on the first launch. Choose ChatGPT browser login, device sign-in, a Platform API key or an eligible Codex workspace token. The [sign-in instructions](../examples/greenhouse/docs/greenhouse.md#3-choose-how-to-sign-in) walk through credential creation. Reuse the private profile on later starts. A changed input template alone cannot update an existing thread. Preserve the old directory if the task changes.
+For normal use, `./start.sh` prepares an isolated conversation on the first launch. Choose ChatGPT browser login, device sign-in, a Platform API key or an eligible Codex workspace token. The [sign-in instructions](../examples/greenhouse/docs/greenhouse.md#3-choose-how-to-sign-in) walk through credential creation. Reuse the private profile on later starts. The launcher compares the saved instructions and agent binding with the templates. It stops on a mismatch. A restart cannot replace an opening prompt in the conversation’s history.
 
 To own the processes separately, use `./setup.sh` for a fresh case, then start `./01-mqttbroker.sh` and `./02-mqttmcp.sh` in separate terminals. Wait for the nine active commissions in `./check.sh`. Start `./03-codex-ui.sh` and compare the selected thread with the saved ID. Follow [Send a sunny morning](quickstart.md#9-send-a-sunny-morning).
 
@@ -1750,6 +1778,8 @@ The greenhouse technician and the grower can look at the same observation and as
 A **prompt** expresses the current request. A decision such as “a guest is staying tonight” belongs in the relevant conversation while it applies. A rule such as “always mention an open window on departure” belongs with the application’s standing instructions.
 
 A **workspace** supplies the working directory for a thread. In these examples Codex finds an `AGENTS.md` there when it starts the conversation. Other applicable instructions, including those from the selected profile, can also affect the result. Create instructions before starting the thread. After editing a file, use a fresh thread to check the revised behavior.
+
+The [greenhouse example](#provision-the-greenhouse-agent-with-text) used these same distinctions to decide when to water a plant. Compare its five files with the five below. Both applications use the same MQTTMCP program and the same Bootstrap arrangement.
 
 ### Check a temperature conversion
 

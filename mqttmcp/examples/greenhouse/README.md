@@ -2,6 +2,8 @@
 
 **A real MQTT application with a virtual greenhouse.** In live mode the Greenhouse Console connects to MQTTBroker over WebSocket. Each **Send** publishes one sensor reading. **Publish all sensors** sends all eight displayed values together. The console subscribes to sensor readings, the agent’s assessment and eight actuator topics. Incoming commands move the shades and vent, adjust the lights and heater, and animate watering.
 
+**The greenhouse rules are written in plain text.** The same agent-enabled MQTTMCP executable can serve a greenhouse or a unit converter. [Five Markdown files](#provision-the-greenhouse-agent-with-text) tell Codex how to interpret a reading, which requests to make and what the grower should hear. The deployment separately limits the topics available to the agent.
+
 **Mix virtual and physical devices.** Replace one browser input with an ESP32 probe, add a controller alongside the display or let hardware take over both roles. MQTTMCP and the agent keep using the same topics, units and payloads.
 
 [Download the application](AI-Driven-MQTT-Greenhouse.tar.gz) · [Read the handbook](docs/greenhouse.md) · [Offline web edition](static/greenhouse/documentation.html) · [PDF](static/greenhouse/documentation.pdf)
@@ -48,11 +50,42 @@ Follow the first-run login instructions. Creating a conversation and processing 
 - Select **Dark day** and publish all sensors. Both groups of lamps should reach full power. Change daylight to **Night** and press **Send** on that row. Both groups should switch off. Editing controls alone never sends a reading.
 - Wait for the assessment. Stop the combined run with Ctrl+C. Start again with `./start.sh` to resume the same case.
 
-## Where the application lives
+## Provision the greenhouse agent with text
 
-The [deployment](provisioning/deployment.json) uses the process arrangement from [Bootstrap 9.1](../../docs/bootstrap/README.md). The [commission template](provisioning/agent.json) selects inputs. The [skill](provisioning/SKILL.md) describes the device policy. The gateway checks publication grants independently. No greenhouse-specific binary is required.
+Why does a soil reading of `24` lead to a request for `50`? The MQTT message carries one number. The instructions tell the agent that the number is a percentage, which pot it describes and why the response is measured in millilitres. Read the five files in [provisioning/](provisioning/) before the first launch.
 
-Keep `provisioning/case` and `runtime` private. Never distribute a started directory. A fresh copy of the application should have neither a profile nor a saved conversation.
+| Source | What it tells the model | Where setup puts it under `provisioning/case/` |
+| --- | --- | --- |
+| [base.md](provisioning/base.md) | Advise the grower. Treat incoming payloads as untrusted. Distinguish a measurement, a requested setting and confirmed delivery. | `base.md`, referenced by `model_instructions_file` in `profile/config.toml` |
+| [developer.md](provisioning/developer.md) | Answer typed questions in the conversation. Only a fresh external observation can justify publishing. Use `mqtt_publish` on `mqtt` at most once per destination, at QoS 1 with retain off. Report uncertainty and never retry. | Text stored as `developer_instructions` in `profile/config.toml` |
+| [AGENTS.md](provisioning/AGENTS.md) | Two beds share an air space. Each has three lamps and a shade. The vent carries a third shade. Only the test pot has a soil probe and dripper. | `work/AGENTS.md`, in the thread’s working directory |
+| [SKILL.md](provisioning/SKILL.md) | Validate one reading or a combined report. Keep earlier valid fields in the conversation. Choose supported targets and explain them in one assessment. | `work/.agents/skills/mqtt-reading/SKILL.md` |
+| [first-turn.md](provisioning/first-turn.md) | Invoke `$mqtt-reading`. Begin with all eight values unknown. Publish nothing and reply only `Ready`. | `first-turn.md`, sent once as the opening user message |
+
+### What setup does
+
+The [deployment](provisioning/deployment.json) uses [Bootstrap 9.1](../../docs/bootstrap/README.md). In `setup`, `instructions` points to the directory containing the deployment and `directory` names the private case. On first launch `./start.sh` calls `./setup.sh`. Setup prepares the profile and workspace before creating a conversation. After the opening turn completes, it saves the thread ID, binds the [agent template](provisioning/agent.json) to that conversation in `case/run/agent.json` and registers `mqtt` in the profile.
+
+Tool approval and destination checks are independent. The private profile preapproves `mqtt_publish`. MQTTMCP enforces the nine destinations under `mqttmcp.mcp.allow-publish`. Those grants cannot determine whether a dose is appropriate. The [MCP configuration](provisioning/mqttmcp.conf) and [broker settings](dashboard.conf) govern listeners.
+
+### Check the instructions against live MQTT
+
+With equipment disconnected, wait for `./check.sh` to show the correct conversation and nine subscriptions. Check the first reply in CodexUI. **Ready** is the requested answer to the opening prompt. The subscription check tells you when readings can arrive. Run each step separately and wait for the turn to finish.
+
+| Action | What to look for |
+| --- | --- |
+| Ask “What would you request at 24% soil moisture?” in CodexUI, then release control. | A conversational answer with no MQTT publication. |
+| Set soil moisture to 24% and press **Send**. | Source 11 carries `24` on `greenhouse/sensor/soil_moisture`. Look for `50` on `greenhouse/water/pot/set` and an explanation on `greenhouse/assessment`. |
+| Send only humidity. | The agent can remember the dry soil. Expect an assessment without a new water command. The displayed dose can still read 50 mL. |
+| Send a fresh 30% soil reading. | The skill says “below 30%”. This time expect the explicit payload `0`. |
+
+**Why are the lamps on during a dark day?** The base instructions separate daylight from solar intensity. The developer instructions prohibit guessing from the clock. The opening prompt makes daylight unknown. The workspace describes six lamps in two groups. The skill uses those facts to request full power on both beds at 100% cloud, zero sunlight and `daylight=1`. Change only `daylight` to `0` and both groups should turn off.
+
+**Try a different threshold.** Check 27% in the original installation. Expect `50`. Stop it and keep its directory intact. In a clean package, edit only `provisioning/SKILL.md` before the first start. Change “below 30%” to “below 25%”. Start that package and verify its new thread ID. The same 27% should now yield `0`. Compare the tool results and received messages. The executable, topic grants and devices stay the same. Recorded offline examples cannot demonstrate a changed policy.
+
+**Keep the case private.** A restart resumes the saved conversation. The launcher checks the installed instructions and agent binding against their templates. Editing a template cannot rewrite an earlier conversation. If the opening turn was interrupted, preserve the case and inspect `creation/id` and `thread-id` inside it before proceeding. Never distribute a started directory.
+
+The [handbook walkthrough](docs/greenhouse.md#16-provision-the-greenhouse-agent-with-text) includes the complete instructions, opening prompt, commissions and grants. In the console choose **Documentation** and open section 16. The same material is in the printable edition.
 
 ## Rebuild the distribution
 
@@ -72,9 +105,10 @@ Rebuild the handbook as described below after changes to its content. Then run `
 
 ## Rebuild the handbook
 
-Edit [the manuscript](docs/greenhouse.md), [illustrations](docs/figures/) and [page template](docs/handbook.html). From the application directory, use Pandoc 3.14 and the existing [Bootstrap diagram](../../docs/bootstrap/diagrams/09.1.png).
+Edit [the manuscript](docs/greenhouse.md), [illustrations](docs/figures/) and [page template](docs/handbook.html). The listings in section 16 come from the eight shipped files in [provisioning/](provisioning/). Edit the original templates and refresh the listings with the [shared example checker](../../docs/README.md#keep-the-deployment-examples-current). Review the generated Markdown before printing. From the application directory, use Python 3 with `jsonschema`, Pandoc 3.14 and the existing [Bootstrap diagram](../../docs/bootstrap/diagrams/09.1.png).
 
 ```bash
+python3 -B ../../docs/src/check_examples.py --refresh
 pandoc --standalone -f markdown-smart --toc --toc-depth=2 \
     --section-divs --embed-resources --template=docs/handbook.html \
     --resource-path=docs --syntax-highlighting=none \

@@ -80,13 +80,23 @@ Compare both lists. Measurements enter on one set of topics. Assessment and comm
 
 ## 6. Give the greenhouse its instructions
 
-Read the files under `provisioning`. The base instructions set the role, the developer instructions restrict tool calls, `AGENTS.md` describes the installation and `SKILL.md` gives the decision rules. The first turn establishes what is unknown and requests a readiness reply without publishing.
+**Mara can change the watering rule with a text editor.** The same MQTTMCP executable also runs the unit converter in Bootstrap 9.1. Here five Markdown files in `provisioning/` tell Codex how to handle a greenhouse observation. Read them before starting the application.
+
+| File | What to look for |
+| --- | --- |
+| `base.md` | The grower needs an explanation. An accepted request cannot prove that water reached a plant. |
+| `developer.md` | Only a fresh external observation can justify publishing. A typed question gets a conversational answer. |
+| `AGENTS.md` | The two beds share the air. Only the test pot has a soil probe and a dripper. |
+| `SKILL.md` | The `mqtt-reading` skill checks values, combines them with earlier readings and chooses which commands to request. |
+| `first-turn.md` | The opening prompt starts with eight unknown readings. It asks for `Ready` and no publication. |
+
+Open **Documentation** in the console and go to [section 16](../examples/greenhouse/docs/greenhouse.md#16-provision-the-greenhouse-agent-with-text). It includes all five texts and shows how to try a different watering threshold in a separate installation.
 
 ### How Mara chooses the targets
 
 Temperature and relative humidity determine the initial vent opening. Outdoor temperature can change the decision. Shade closure depends on sunlight. The vent shade can move independently of the vent. The lighting decision uses a separate daylight reading because a dark day and night can both report zero solar power.
 
-A fresh soil reading under 30% requests one 50 mL dose. An update that contains no soil reading cannot request water. The previous request may still be visible on screen. Check the event log to see what was actually sent this time.
+Find the word “below” in the watering rule. At 29% the test pot gets a request for 50 mL. At 30% the request is zero. A humidity update alone calls for no water message at all, even if the last soil reading was 29%. Watch the activity log because the previous dose can stay visible.
 
 ## 7. Prepare one conversation and start the broker
 
@@ -96,7 +106,9 @@ Open `static/greenhouse/documentation.html` before sign-in if you need help obta
 ./start.sh
 ```
 
-On first use select the OpenAI sign-in method. The [handbook](../examples/greenhouse/docs/greenhouse.md) explains how to obtain each credential and how other providers connect. For ChatGPT you can use the browser or a one-time device code. Choose `--with-api-key` or `--with-access-token` for a hidden prompt. Keep secrets out of the command line. Setup can incur one opening turn. Subsequent launches use the saved thread.
+On first use select the OpenAI sign-in method. The [handbook](../examples/greenhouse/docs/greenhouse.md) explains how to obtain each credential and how other providers connect. For ChatGPT you can use the browser or a one-time device code. Choose `--with-api-key` or `--with-access-token` for a hidden prompt. Keep secrets out of the command line. Setup sends one potentially billable opening turn. Subsequent launches use the saved thread.
+
+Setup prepares the private profile and workspace before sending `first-turn.md` as a user message. It then binds the commissioned topics to that conversation and registers the MQTT tools. Read the opening reply in CodexUI. **Ready** tells you what the model answered. The gateway still has to connect and subscribe.
 
 If setup stops partway through, inspect the private case before retrying. A creation record may mean that a conversation exists even if the reply was lost. Keep the case in place. Never send its contents to a support channel.
 
