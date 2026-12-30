@@ -1,3 +1,5 @@
+import {lift,paneWidth,ventPose} from './model.js'
+
 const leaf = `<g id="sprig">
   <path d="M0 0Q-16-29-44-22Q-42 6 0 0" fill="#28754a"/>
   <path d="M0 0Q-13-17-44-22Q-13-5 0 0" fill="#6fb743"/>
@@ -96,6 +98,10 @@ function roof(side, name) {
 }
 
 export function makeIllustration(plot) {
+  const ventScale = 107/paneWidth
+  const [barrel,sleeve,piston] = lift.stages.map(({diameter,color}) =>
+    `<rect x="${-diameter/2}" y="${-lift.length/2}" width="${diameter}" height="${lift.length}" fill="#${color.toString(16)}"/>`)
+
   const section = document.createElement('div')
   section.id = 'section'
   section.innerHTML = landscape() + `<svg viewBox="0 0 1000 590" role="img" aria-label="Front section of the tomato greenhouse">
@@ -157,10 +163,22 @@ export function makeIllustration(plot) {
   <path d="M120 487V277L500 146 880 277V487" stroke="#eef8ee" fill="none" stroke-width="7"/>
   <path d="M111 475h18m742 0h18" stroke="#355954" stroke-width="21"/>
   ${roof(-1,'east')}${roof(1,'west')}
-  <path id="strut" stroke="#467b75" stroke-width="5"/>
-  <g id="hatch"><path d="M0 0H107" stroke="#28544e" stroke-width="12" stroke-linecap="round"/><path d="M1 -2H106" stroke="#a1edee" stroke-width="4"/>
-    <rect id="vent-fabric" x="6" y="-13" width="101" height="6" fill="url(#stripes)"/>
-    <circle cx="6" cy="-10" r="6" fill="#d78a1c"/></g>
+  <g transform="translate(447 140)">
+    <g id="hatch"><path d="M0 0H107" stroke="#28544e" stroke-width="12" stroke-linecap="round"/><path d="M1 -2H106" stroke="#a1edee" stroke-width="4"/>
+      <rect id="vent-fabric" x="6" y="-13" width="101" height="6" fill="url(#stripes)"/>
+      <circle cx="6" cy="-10" r="6" fill="#d78a1c"/></g>
+    <g transform="scale(${ventScale} ${-ventScale}) translate(${lift.x} ${lift.y})">
+      <path d="M.09 .49L0 0H1.63" fill="none" stroke="#315953" stroke-width=".054"/>
+      <g id="strut" stroke="#243f42" stroke-width=".008">
+        <g id="piston">${piston}
+          <circle cy="${lift.length/2}" r="${lift.pinDiameter/2}" fill="#${lift.pinColor.toString(16)}"/>
+        </g>
+        <g id="sleeve">${sleeve}</g>
+        <g transform="translate(0 ${lift.length/2})">${barrel}</g>
+        <circle r="${lift.footDiameter/2}" fill="#${lift.footColor.toString(16)}"/>
+      </g>
+    </g>
+  </g>
   </svg>`
   plot.append(section)
 
@@ -189,10 +207,14 @@ export function makeIllustration(plot) {
     for (const key of ['eastLED','westLED','heater']) {
       find(key).setAttribute('opacity',data[key]/100)
     }
+
     find('vent-fabric').setAttribute('width',101*data.ventShade/100)
-    const angle = data.roof*.011
-    find('hatch').setAttribute('transform',`translate(447 140) rotate(${-angle*180/Math.PI})`)
-    find('strut').setAttribute('d',`M546 147L${447+99*Math.cos(angle)} ${140-99*Math.sin(angle)}`)
+    const vent = ventPose(data.roof)
+    find('hatch').setAttribute('transform',`rotate(${-vent.angle*180/Math.PI})`)
+    find('strut').setAttribute('transform',`rotate(${vent.tilt*180/Math.PI})`)
+    find('sleeve').setAttribute('transform',`translate(0 ${vent.middle})`)
+    find('piston').setAttribute('transform',`translate(0 ${vent.inner})`)
+
     const sun = find('sky-sun')
     sun.setAttribute('transform',`translate(${data.solar_east >= data.solar_west ? 150 : 850} 145)`)
     sun.setAttribute('opacity', Math.min(1,Math.max(data.solar_east,data.solar_west)/450))

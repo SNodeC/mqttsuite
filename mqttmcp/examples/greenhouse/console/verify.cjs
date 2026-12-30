@@ -96,6 +96,26 @@ async function hybrid(browser,peer) {
   }
 }
 
+async function measureLift(page) {
+  const view = await page.locator('#strut').evaluate(strut => {
+    const pane = document.querySelector('#hatch path')
+    const foot = new DOMPoint().matrixTransform(strut.getCTM())
+    const ends = [...strut.querySelectorAll('rect')].map(stage => {
+      const box = stage.getBBox()
+
+      return new DOMPoint(0,box.y+box.height).matrixTransform(stage.getCTM())
+    })
+    const contact = pane.isPointInStroke(ends[0].matrixTransform(pane.getCTM().inverse()))
+    const spans = ends.map(tip => Math.hypot(tip.x-foot.x,tip.y-foot.y))
+
+    return {contact,foot:[foot.x,foot.y],spans}
+  })
+  assert(view.contact,'The rod must reach the vent pane')
+  assert.equal(view.spans.length,3)
+
+  return view
+}
+
 async function test(browser,peer) {
   const page = await browser.newPage({viewport:{width:1366,height:840}})
   await page.addInitScript(() => {
@@ -142,6 +162,7 @@ async function test(browser,peer) {
     assert((await section.boundingBox()).width>home.width)
     await page.click('#home')
     assert.deepEqual(await section.boundingBox(),home)
+    const open = await measureLift(page)
     await page.click('#connection')
     await page.fill('#endpoint',endpoint)
     await page.click('#connectNow')
@@ -149,6 +170,7 @@ async function test(browser,peer) {
     await page.waitForFunction(() => document.getElementById('events').textContent.includes('Retained'))
     assert.equal(await value('water-request'),'—')
     assert.equal(await page.isVisible('#dose'),false)
+    const closed = await measureLift(page)
     await reply('water/pot/set','',true)
 
     await page.click('#presets')
@@ -215,7 +237,17 @@ async function test(browser,peer) {
     for (const [id,v] of [['eastLED',35],['westLED',42],['heater',89]]) {
       assert.equal(await page.getAttribute('#'+id,'opacity'),String(v/100))
     }
-    console.log('PASS  Out-of-order feedback, invalid input rejection, plain text, SVG movement and watering.')
+    const partial = await measureLift(page)
+    for (const pose of [partial,open]) {
+      const [rod,sleeve,barrel] = pose.spans
+      assert.deepEqual(pose.foot,closed.foot)
+      assert(Math.abs(barrel-closed.spans[2])<.01)
+      assert(rod>sleeve+5 && sleeve>barrel+5,'Both stages should be exposed')
+    }
+    for (const stage of [0,1]) {
+      assert(closed.spans[stage]<partial.spans[stage] && partial.spans[stage]<open.spans[stage])
+    }
+    console.log('PASS  Out-of-order feedback, invalid input rejection, plain text, SVG telescope contact and travel, shade and watering.')
 
     await page.click('#all')
     await page.waitForFunction(() => document.getElementById('events').textContent.split('PUBACK').length === 4)

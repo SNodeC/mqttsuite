@@ -17,7 +17,7 @@ const rollerX = .83
 const slope = Math.atan2(ridge-eave, width/2-rollerX)
 const run = Math.hypot(width/2-rollerX, ridge-eave)
 const hingeX = -.625
-const paneWidth = 1.25
+export const paneWidth = 1.25
 const seat = ridge+.12
 const truss = 1.54
 const rows = [-truss,0,truss]
@@ -26,6 +26,31 @@ const slabDepth = 6.29
 const underside = -.328
 const foot = .49
 const braceHeight = ridge-.65
+const pinX = paneWidth-.074
+const pinY = -.039
+export const lift = {
+    x:foot-hingeX, y:braceHeight-seat,
+    pinDiameter:.098, pinColor:charcoal,
+    footDiameter:.123, footColor:pine,
+    length:.706,
+    stages:[
+        {diameter:.084,color:0x526669},
+        {diameter:.063,color:0x9dacae},
+        {diameter:.046,color:0xe7eeed}
+    ]
+}
+
+// The two telescopes have the same section through the hinge, brace and moving pin.
+export function ventPose(opening) {
+    const angle = opening*.011
+    const cos = Math.cos(angle)
+    const sin = Math.sin(angle)
+    const dx = pinX*cos-pinY*sin-lift.x
+    const dy = pinX*sin+pinY*cos-lift.y
+    const span = Math.hypot(dx,dy)
+
+    return {angle,tilt:Math.atan2(-dx,dy),middle:span/2,inner:span-lift.length/2}
+}
 
 export function greenhouse() {
     const scene = new T.Scene()
@@ -219,21 +244,21 @@ export function greenhouse() {
     mountShade(cover,'ventShade',paneWidth-inset,.38)
 
     const lifts = []
+    const {length,stages,pinDiameter,footDiameter} = lift
     for (const z of [-truss,truss]) {
         tube([hingeX,seat,z-.097],[hingeX,seat,z+.097],.146,steel)
-        const pin = group('Lift attachment',paneWidth-.074,-.039,z,hatch)
-        part(fruit,charcoal,0,0,0,.098,.098,.098,pin)
+        const pin = group('Lift attachment',pinX,pinY,z,hatch)
+        part(fruit,lift.pinColor,0,0,0,pinDiameter,pinDiameter,pinDiameter,pin)
         const ram = group('Lift strut',foot,braceHeight,z)
-        const length = .706
-        part(rod,0x526669,0,length/2,0,.084,length,.084,ram)
-        const middle = part(rod,0x9dacae,0,0,0,.063,length,.063,ram)
-        const inner = part(rod,0xe7eeed,0,0,0,.046,length,.046,ram)
-        part(fruit,pine,foot,braceHeight,z,.123,.123,.123)
-        lifts.push({ram,pin,middle,inner})
+        const [,middle,inner] = stages.map(({diameter,color}) =>
+            part(rod,color,0,length/2,0,diameter,length,diameter,ram))
+        part(fruit,lift.footColor,foot,braceHeight,z,footDiameter,footDiameter,footDiameter)
+        lifts.push({ram,middle,inner})
     }
 
     function roof(state) {
-        let changed = hatch.rotation.z!==state.roof*.011
+        const vent = ventPose(state.roof)
+        let changed = hatch.rotation.z!==vent.angle
         for (const {key,cloth,batten,reach} of shades) {
             const extension = state[key]/100
             changed ||= cloth.scale.x!==extension
@@ -242,12 +267,11 @@ export function greenhouse() {
             batten.position.x = reach*extension
         }
 
-        hatch.rotation.z = state.roof*.011
-        for (const {ram,pin,middle,inner} of lifts) {
-            const axis = pin.getWorldPosition(new V()).sub(ram.position)
-            middle.position.y = axis.length()/2
-            inner.position.y = axis.length()-inner.scale.y/2
-            ram.quaternion.setFromUnitVectors(up,axis.normalize())
+        hatch.rotation.z = vent.angle
+        for (const {ram,middle,inner} of lifts) {
+            ram.rotation.z = vent.tilt
+            middle.position.y = vent.middle
+            inner.position.y = vent.inner
         }
 
         return changed
