@@ -107,9 +107,14 @@ add_subdirectory(mqttcli)
 add_subdirectory(mqttstore)
 add_subdirectory(mqttmcp)
 
-option(BUILD_TESTING "Build MQTTSuite smoke tests" OFF)
-include(CTest)
-if(BUILD_TESTING)
+option(BUILD_PACKAGING_TESTS "Build functional tests for distribution packages"
+       OFF
+)
+option(BUILD_DEVELOPMENT_TESTS
+       "Build additional development and qualification tests" OFF
+)
+enable_testing()
+if(BUILD_PACKAGING_TESTS OR BUILD_DEVELOPMENT_TESTS)
     add_subdirectory(tests)
 endif()
 

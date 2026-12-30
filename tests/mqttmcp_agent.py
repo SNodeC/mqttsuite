@@ -87,12 +87,14 @@ def bridge(listener, shared=False):
     return stream, turn
 
 
-class Distribution(unittest.TestCase):
+class Fixture(unittest.TestCase):
     def setUp(self):
         work = socket_directory()
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
 
+
+class Distribution(Fixture):
     def test_stdio_agent(self):
         for revision in (LEGACY, MODERN):
             with self.subTest(revision=revision), tempfile.TemporaryDirectory(dir=self.root) as work:
@@ -440,7 +442,7 @@ class Distribution(unittest.TestCase):
                 saved = root / "state.commissions"
                 args = options(root, stdio=transport == "stdio", startupMs=-1, commissions=[], allowSubscribe=["dynamic", "in"])
                 args[args.index("--subscribe")] = "--allow-subscribe"
-                args[0:0] = ["--ack-timeout-ms", "250"]
+                args[0:0] = ["--ack-timeout-ms", "1500"]
                 args += ["session", "--retain-session", "--session-store", str(session)]
                 with socket.socket() as listener, socket.socket(socket.AF_UNIX) as control:
                     listener.bind(("127.0.0.1", 0))
@@ -519,7 +521,7 @@ class Distribution(unittest.TestCase):
     def test_operations(self):
         args = options(self.root, startupMs=0, allowSubscribe=["in", "dynamic"],
                        commissions=[dict(source=1, name="source", filter="in", qos=2)])
-        args[0:0] = ["--ack-timeout-ms", "120"]
+        args[0:0] = ["--ack-timeout-ms", "1500"]
         args += ["session", "--retain-session", "--session-store", str(self.root / "session")]
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
@@ -697,6 +699,28 @@ class Distribution(unittest.TestCase):
                         finally:
                             proc.terminate()
 
+    def test_intersection(self):
+        for first, second, overlap in (("a/#", "a", True), ("a/+", "a/", True), ("a/+", "a", False),
+                                      ("#", "$SYS/#", False), ("+/x", "a/+", True), ("a/#", "b/#", False),
+                                      ("+", "/#", False), ("/#", "+/#", True)):
+            with self.subTest(first=first, second=second):
+                args = options(self.root, allowSubscribe=[first, second], commissions=[
+                    dict(filter=first, name="one", source=1), dict(filter=second, name="two", source=2)])
+                del args[4:6]
+                if overlap:
+                    token = self.root / "token"
+                    token.write_text("fixture")
+                    proc = subprocess.run([sys.argv[2], "--config-file", "/dev/null", "mcp", "--transport", "http",
+                                           "--token-file", str(token), *args], cwd=self.root, timeout=4, capture_output=True)
+                    assert proc.returncode == 1 and f"Overlapping commissions {second} and {first}".encode() in proc.stderr + proc.stdout
+                else:
+                    with socket.socket() as offline:
+                        offline.bind(("127.0.0.1", 0))
+                        with application(self.root, offline.getsockname()[1], "http", MODERN, args) as client:
+                            assert not client.tool("mqtt_status")["connected"]
+
+
+class Qualification(Fixture):
     def test_two_listeners_start_once(self):
         # Resolve one HTTP host to two loopback addresses only in this process.
         hosts = self.root / "hosts"
@@ -745,24 +769,6 @@ class Distribution(unittest.TestCase):
                 send(publisher, 0x30, text("in") + b"waiting")
                 assert client.tool("mqtt_wait")["message"]["payload"] == "waiting"
                 assert client.tool("mqtt_status")["agent"]["rejected"] == 1
-
-    def test_intersection(self):
-        for first, second, overlap in (("a/#", "a", True), ("a/+", "a/", True), ("a/+", "a", False),
-                                      ("#", "$SYS/#", False), ("+/x", "a/+", True), ("a/#", "b/#", False),
-                                      ("+", "/#", False), ("/#", "+/#", True)):
-            with self.subTest(first=first, second=second):
-                args = options(self.root, allowSubscribe=[first, second], commissions=[
-                    dict(filter=first, name="one", source=1), dict(filter=second, name="two", source=2)])
-                del args[4:6]
-                if overlap:
-                    token = self.root / "token"
-                    token.write_text("fixture")
-                    proc = subprocess.run([sys.argv[2], "--config-file", "/dev/null", "mcp", "--transport", "http",
-                                           "--token-file", str(token), *args], cwd=self.root, timeout=4, capture_output=True)
-                    assert proc.returncode == 1 and f"Overlapping commissions {second} and {first}".encode() in proc.stderr + proc.stdout
-                else:
-                    with application(self.root, 1, "http", MODERN, args) as client:
-                        assert not client.tool("mqtt_status")["connected"]
 
 
 if __name__ == "__main__":

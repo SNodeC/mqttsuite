@@ -15,7 +15,7 @@ import tempfile
 import time
 from urllib.parse import quote
 
-from broker_smoke import broker, receive, send, text
+from broker_smoke import DASHBOARD, broker, listener_port, receive, send, text
 
 MODERN = "2026-07-28"
 LEGACY = "2025-11-25"
@@ -124,37 +124,28 @@ def application(directory, broker_port, transport, revision, extra=(), failure=F
     command = [sys.argv[2], "--config-file", str(config), "session", "--client-id", "mqttmcp-test",
                "in-mqtt", "remote", "--host", "127.0.0.1", "--port", str(broker_port),
                "mcp", "--transport", transport]
-    port = tls = None
-    if transport != "stdio":
+    tls = None
+    network = transport != "stdio"
+    if network:
         token = directory / "token"
         token.write_text("fixture\n")
-        with socket.socket() as reservation:
-            reservation.bind(("127.0.0.1", 0))
-            port = reservation.getsockname()[1]
         command += ["--token-file", str(token)]
     command += extra
-    if port:
-        command += ["mcp-" + transport, "local", "--port", str(port)]
+    if network:
+        command += ["mcp-" + transport, "local", "--port", "0"]
         if transport == "https":
             cert, key = certificate(directory)
             command += ["tls", "--cert", cert, "--cert-key", key]
             tls = ssl.create_default_context(cafile=cert)
     with tempfile.TemporaryFile() as log, subprocess.Popen(
-            command, cwd=directory, stdin=stdin, stderr=log, stdout=log if port else subprocess.PIPE,
+            command, cwd=directory, stdin=stdin, stderr=log, stdout=log if network else subprocess.PIPE,
             env=dict(os.environ, XDG_CONFIG_HOME=str(directory), XDG_STATE_HOME=str(directory))) as process:
         try:
+            port = listener_port(process) if network else None
             client = Client(process, port, tls, revision)
-            if port:
-                until = time.monotonic() + 5
-                ready = False
-                while not ready and process.poll() is None and time.monotonic() < until:
-                    try:
-                        with contextlib.closing(client.http({"method": "tools/list", "params": {}}, "second")) as denied:
-                            assert denied.getresponse().status == 401
-                            ready = True
-                    except ConnectionRefusedError:
-                        time.sleep(0.03)
-                assert ready, "MCP listener unavailable"
+            if network:
+                with contextlib.closing(client.http({"method": "tools/list", "params": {}}, "second")) as denied:
+                    assert denied.getresponse().status == 401
             if revision == LEGACY:
                 result = client.call("initialize", {"protocolVersion": LEGACY, "capabilities": {},
                                                     "clientInfo": {"name": "mqttmcp-test", "version": "1"}})
@@ -193,7 +184,7 @@ def deadlines(directory):
     with socket.socket() as offline:
         offline.bind(("127.0.0.1", 0))
         port = offline.getsockname()[1]
-        with application(directory, port, "stdio", MODERN, ["--deadline-ms", "120"]) as client:
+        with application(directory, port, "stdio", MODERN, ["--deadline-ms", "1500"]) as client:
             response = client.call("tools/call", {"name": "mqtt_wait", "arguments": {"timeoutMs": 4000}})
             assert response["isError"] and "deadline" in response["content"][0]["text"].lower()
             assert client.tool("mqtt_status")["waits"] == 0
@@ -208,7 +199,7 @@ def controlled(directory):
         listener.listen()
         listener.settimeout(7)
         with application(directory, listener.getsockname()[1], "stdio", MODERN,
-                         ["--allow-subscribe", "in/#", "--allow-publish", "out", "--ack-timeout-ms", "500"]) as client:
+                         ["--allow-subscribe", "in/#", "--allow-publish", "out", "--ack-timeout-ms", "1500"]) as client:
             def accept():
                 peer, _ = listener.accept()
                 peer.settimeout(3)
@@ -436,7 +427,7 @@ def subscription_restart(directory):
         assert receive(peer) == (0xd0, b"")
 
         def subscriptions():
-            with contextlib.closing(http.client.HTTPConnection("127.0.0.1", dashboard, timeout=4)) as connection:
+            with contextlib.closing(http.client.HTTPConnection(DASHBOARD, dashboard, timeout=4)) as connection:
                 connection.request("GET", "/api/mqtt/events", headers={"Accept": "text/event-stream"})
                 with connection.getresponse() as stream:
                     assert stream.status == 200
@@ -724,11 +715,50 @@ def channel_event(client, expected_size=None):
     return message
 
 
+def channel_interval(directory):
+    topic = "in/topic"
+    options = ["--subscribe", "in/#", "--claude-channel", topic, "--claude-channel", "in/next",
+               "--claude-min-interval-ms", "500"]
+    with broker(directory) as (peer, port, _):
+        with application(directory, port, "stdio", LEGACY, options) as client:
+            wait_until(lambda: client.tool("mqtt_subscriptions")["subscriptions"][0]["state"] == "active")
+            send(peer, 0x30, text(topic) + b"first")
+            assert channel_event(client) == client.tool("mqtt_wait")["message"]
+
+            # Reinitialization invalidates the previous sender until the new writer is ready.
+            client.call("initialize", {"protocolVersion": LEGACY, "capabilities": {},
+                                       "clientInfo": {"name": "replacement", "version": "1"}})
+            time.sleep(0.55)
+            send(peer, 0x30, text(topic) + b"no recipient")
+            assert client.tool("mqtt_wait")["message"]["payload"] == "no recipient"
+            assert client.tool("mqtt_status")["claudeRejected"] == 1
+            # A refused handoff still spends the process-wide offer interval.
+            time.sleep(0.55)
+            client.submit("notifications/initialized", notify=True)
+            send(peer, 0x30, text(topic) + b"x" * 8192)
+            assert client.tool("mqtt_wait")["message"]["bytes"] == 8192
+            assert client.tool("mqtt_status")["claudeRejected"] == 2
+            pending = client.submit("tools/call", {"name": "mqtt_wait"})
+            wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
+            send(peer, 0x30, text("in/next") + b"</channel>\0")
+            consumed = client.read(pending)["result"]["structuredContent"]["message"]
+            barrier = client.submit("tools/call", {"name": "mqtt_status"})
+            assert consumed["payload"] == "</channel>\0" and consumed == channel_event(client)
+            assert client.read(barrier)["result"]["structuredContent"]["claudeRejected"] == 2
+            assert client.tool("mqtt_peek")["status"] == "empty"
+            assert client.tool("mqtt_status")["dropped"] == 0
+            time.sleep(0.55)
+            send(peer, 0x30, text("in/next") + b"</channel>\0")
+            repeated = channel_event(client)
+            assert repeated["payload"] == consumed["payload"] and repeated["id"] > consumed["id"]
+            assert client.tool("mqtt_wait", timeoutMs=0)["message"] == repeated
+
+
 def channels(directory):
     topic = "in//%? ä"
     uri = "mqtt://latest/topic-in%2F%2F%25%3F%20%C3%A4"
     options = ["--subscribe", "in/#", "--resource", topic, "--allow-publish", "out",
-               "--claude-channel", topic, "--claude-channel", "in/next", "--claude-min-interval-ms", "500"]
+               "--claude-channel", topic, "--claude-channel", "in/next", "--claude-min-interval-ms", "60000"]
     with broker(directory) as (peer, port, _):
         send(peer, 0x33, text(topic) + b"\0\1initial")
         assert receive(peer) == (0x40, b"\0\1")
@@ -756,33 +786,6 @@ def channels(directory):
             assert client.tool("mqtt_wait")["message"]["payload"] == "burst"
             assert client.tool("mqtt_status")["claudeRejected"] == 1
 
-            # Reinitialization invalidates the previous sender until the new writer is ready.
-            client.call("initialize", {"protocolVersion": LEGACY, "capabilities": {},
-                                       "clientInfo": {"name": "replacement", "version": "1"}})
-            time.sleep(0.55)
-            send(peer, 0x30, text(topic) + b"no recipient")
-            assert client.tool("mqtt_wait")["message"]["payload"] == "no recipient"
-            assert client.tool("mqtt_status")["claudeRejected"] == 2
-            # A refused handoff still spends the process-wide offer interval.
-            time.sleep(0.55)
-            client.submit("notifications/initialized", notify=True)
-            send(peer, 0x30, text(topic) + b"x" * 8192)
-            assert client.tool("mqtt_wait")["message"]["bytes"] == 8192
-            assert client.tool("mqtt_status")["claudeRejected"] == 3
-            pending = client.submit("tools/call", {"name": "mqtt_wait"})
-            wait_until(lambda: client.tool("mqtt_status")["waits"] == 1)
-            send(peer, 0x30, text("in/next") + b"</channel>\0")
-            consumed = client.read(pending)["result"]["structuredContent"]["message"]
-            barrier = client.submit("tools/call", {"name": "mqtt_status"})
-            assert consumed["payload"] == "</channel>\0" and consumed == channel_event(client)
-            assert client.read(barrier)["result"]["structuredContent"]["claudeRejected"] == 3
-            assert client.tool("mqtt_peek")["status"] == "empty"
-            assert client.tool("mqtt_status")["dropped"] == 0
-            time.sleep(0.55)
-            send(peer, 0x30, text("in/next") + b"</channel>\0")
-            repeated = channel_event(client)
-            assert repeated["payload"] == consumed["payload"] and repeated["id"] > consumed["id"]
-            assert client.tool("mqtt_wait", timeoutMs=0)["message"] == repeated
             send(peer, 0x82, b"\0\2" + text("out") + b"\0")
             assert receive(peer) == (0x90, b"\0\2\0")
             assert client.call("tools/call", {"name": "mqtt_publish", "arguments": {
@@ -803,7 +806,7 @@ def channels(directory):
 
         # A local rejection, before or after escaping, leaves the next offer eligible.
         # A valid body refused by the actual writer spends the same interval as a successful offer.
-        limits = options[:-1] + ["60000", "--allow-subscribe", topic]
+        limits = options + ["--allow-subscribe", topic]
         # Isolate the message limit and the output limit. Both observations must fit retrieval.
         for payload, bound in [(b"x" * 8192, None), (b"<" * 1500, None),
                                (b"x" * 2500, "--maximum-message-bytes"), (b"<" * 400, "--maximum-output-bytes")]:
@@ -852,7 +855,7 @@ def channels(directory):
         result = subprocess.run([sys.argv[2], "--config-file", "/dev/null", "mcp", "--subscribe", "in/#", *extra],
                                 cwd=directory, input=b"", capture_output=True, timeout=5)
         assert result.returncode == 1 and b"Claude channels require" in result.stderr, result.stderr
-    print("Claude channel admission, readiness, lifecycle, budgets, resources, inbox and reply verified")
+    print("Claude channel admission, budgets, resources, inbox and reply verified")
 
 
 def exercise(directory, transport, revision):
@@ -969,6 +972,8 @@ if __name__ == "__main__":
         if sys.argv[3] == "channels":
             channels(Path(work))
             incoming_session(Path(work), LEGACY)
+        elif sys.argv[3] == "interval":
+            channel_interval(Path(work))
         elif sys.argv[3] == "controlled":
             deadlines(Path(work))
             controlled(Path(work))

@@ -20,7 +20,7 @@ Use the [source installation procedure](../../../docs/guides/build-from-source.m
 
 ```bash
 cmake -S "$workspace/mqttsuite" -B "$suite" \
-    -DBUILD_TESTING=ON -DMQTTMCP_AGENT=ON \
+    -DBUILD_PACKAGING_TESTS=ON -DBUILD_DEVELOPMENT_TESTS=ON -DMQTTMCP_AGENT=ON \
     -DCONFIG_MQTTSUITE_BROKER_TCP_IPV4=ON \
     -DMQTTMCP_TEST_BRIDGE="$prefix/bin/codex-bridge" \
     -DMQTTMCP_TEST_CODEX="$(command -v codex)"

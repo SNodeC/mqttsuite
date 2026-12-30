@@ -4,14 +4,13 @@ import http.client
 import json
 from pathlib import Path
 import re
-import socket
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
 
-from broker_smoke import isolated, owns
+from broker_smoke import isolated, listener_port
 
 AUTH = {"Authorization": "Basic YWRtaW46YWRtaW4="}
 
@@ -27,9 +26,6 @@ def server(executable, application, directory, html_dir=None, configured_dir=Non
                            help_result.stdout, re.M)
     listener = "admin-legacy" if application == "bridge" else "in-http"
     assert listener in instances, help_result.stdout
-    with socket.socket() as reservation:
-        reservation.bind(("127.0.0.1", 0))
-        port = reservation.getsockname()[1]
     command = [str(executable), "--config-file", str(configuration), "--log-level", "0", application]
     if html_dir is not None:
         command += ["--html-dir", str(html_dir)]
@@ -43,16 +39,11 @@ def server(executable, application, directory, html_dir=None, configured_dir=Non
     for instance in instances:
         if instance != listener:
             command += [instance, "--disabled=true"]
-    command += [listener, "local", "--host", "127.0.0.1", "--port", str(port)]
+    command += [listener, "local", "--host", "127.0.0.1", "--port", "0"]
     with tempfile.TemporaryFile() as log:
         process = subprocess.Popen(command, cwd=directory, env=isolated(directory), stdout=log, stderr=log)
         try:
-            deadline = time.monotonic() + 10
-            while not owns(process, {port}):
-                assert process.poll() is None, "application exited before listening"
-                assert time.monotonic() < deadline, "application did not acquire the private listener"
-                time.sleep(0.05)
-            yield port
+            yield listener_port(process)
         finally:
             process.terminate()
             try:

@@ -49,6 +49,10 @@ If you already have the sources, set `workspace` to their parent and skip clonin
 
 The commands follow `master`. For a release, replace `master` with the matching release tag and use the examples from that checkout. Record the exact commit so you can reproduce the build after the branch advances. Expect validator `f032e8fb00000e22856a0c945115d7e315506e94` under `mqttsuite/lib` and `733e91ee2f0e24af6e3888ff14d98387ed2292f0` under `snode.c/src/mcp`. Resolve a missing or modified checkout before compiling.
 
+The pinned dependency revisions below use their original test switches.
+When using current sources, configure each with `-DBUILD_PACKAGING_TESTS=ON`
+for the functional suite. Leave `BUILD_DEVELOPMENT_TESTS` off for that run.
+
 ### Install the framework
 
 ```bash
@@ -114,12 +118,18 @@ Choose `agent=OFF` for ordinary tools. Set `agent=ON` instead after installing A
 agent=OFF
 suite=$build/suite-$agent
 cmake -S mqttsuite -B "$suite" "${common[@]}" \
-    -DBUILD_TESTING=ON -DMQTTMCP_AGENT="$agent"
+    -DBUILD_PACKAGING_TESTS=ON -DMQTTMCP_AGENT="$agent"
 cmake --build "$suite" --parallel 4
 cmake --install "$suite"
 ctest --test-dir "$suite" -N
-ctest --test-dir "$suite" -LE mariadb --no-tests=error --output-on-failure
+ctest --test-dir "$suite" --no-tests=error --output-on-failure
 ```
+
+Both MQTTSuite test switches default to `OFF`. Enable
+`-DBUILD_DEVELOPMENT_TESTS=ON` for checks of the guide examples, scheduled
+delivery, channel timing and agent startup. Enable both switches for their union.
+The [optional controller fixtures](../../mqttmcp/docs/reference/agent.md#build-and-stage)
+require explicit bridge and Codex paths.
 
 Install into the disposable SDK **before the WebSocket checks**. A Release build of SNode.C loads each MQTT subprotocol from its installation directory. The environment override for a development build has no effect on that Release loader. A passing TCP test alongside a failed `broker_cli` WebSocket exchange is a reason to check that the broker and CLI plugins are installed in the same private prefix as the framework. Keep this installation isolated until the checks pass.
 

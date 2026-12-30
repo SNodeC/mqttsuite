@@ -49,7 +49,7 @@ aisuite="$build_root/AISuite/mqttmcp-operator"
 suite="$build_root/mqttsuite/mqttmcp-operator"
 
 cmake -S ../snode.c -B "$framework" -G Ninja \
-  -DSNODEC_BUILD_APPS=ON -DSNODEC_BUILD_TESTS=OFF \
+  -DSNODEC_BUILD_APPS=ON \
   -DCMAKE_INSTALL_PREFIX="$framework/stage"
 cmake --build "$framework" --parallel 4
 cmake --install "$framework"
@@ -60,7 +60,7 @@ cmake -S ../AISuite -B "$aisuite" -G Ninja \
 cmake --build "$aisuite" --parallel 4
 cmake --install "$aisuite"
 
-cmake -S . -B "$suite" -G Ninja -DMQTTMCP_AGENT=ON -DBUILD_TESTING=ON \
+cmake -S . -B "$suite" -G Ninja -DMQTTMCP_AGENT=ON -DBUILD_PACKAGING_TESTS=ON -DBUILD_DEVELOPMENT_TESTS=ON \
   -DCMAKE_PREFIX_PATH="$aisuite/stage;$framework/stage" \
   -DCMAKE_INSTALL_PREFIX="$suite/stage"
 cmake --build "$suite" --parallel 4

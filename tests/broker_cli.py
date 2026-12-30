@@ -14,7 +14,7 @@ import tempfile
 import time
 import traceback
 
-from broker_smoke import TOPIC, broker, connect, dashboard, event, isolated, receive, retained, send, subscribe, text, websocket_env
+from broker_smoke import DASHBOARD, TOPIC, broker, connect, dashboard, event, isolated, receive, retained, send, subscribe, text, websocket_env
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -26,7 +26,7 @@ def admin(port, action, data, status=200, origin=""):
     headers = {"Content-Type": "application/json"}
     if origin:
         headers["Origin"] = origin
-    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=3)) as connection:
+    with contextlib.closing(http.client.HTTPConnection(DASHBOARD, port, timeout=3)) as connection:
         connection.request("POST", "/api/mqtt/" + action, json.dumps(data), headers)
         with connection.getresponse() as result:
             assert result.status == status, (action, result.status)
@@ -41,7 +41,7 @@ def administration(root):
         send(publisher, 0xc0, b"")
         assert receive(publisher) == (0xd0, b"")
         for path in ("/api/mqtt/events", "/sse"):
-            with contextlib.closing(http.client.HTTPConnection("127.0.0.1", web_port, timeout=3)) as connection:
+            with contextlib.closing(http.client.HTTPConnection(DASHBOARD, web_port, timeout=3)) as connection:
                 connection.request("GET", path, headers={"Accept": "text/event-stream", "Origin": "https://other.invalid"})
                 with connection.getresponse() as result:
                     assert result.status == 403 and "Access-Control-Allow-Origin" not in result.headers
@@ -58,7 +58,7 @@ def administration(root):
 
             send(client, 0xc0, b"")
             assert receive(client) == (0xd0, b"")
-            admin(web_port, "subscribe", data, origin=f"http://127.0.0.1:{web_port}")
+            admin(web_port, "subscribe", data, origin=f"http://{DASHBOARD}:{web_port}")
             assert receive(client) == (0x31, TOPIC + b"held")
             admin(web_port, "unsubscribe", data)
             admin(web_port, "release", data)
@@ -145,8 +145,10 @@ def archive(root):
 
 
 def command(port, *options, transport="in-mqtt", log_format="text", config=""):
+    host = DASHBOARD if transport in ("in-wsmqtt", "in-mqtts") else "127.0.0.1"
+
     return [str(CLI), "--config-file", str(config), "--log-level", "5", "--log-format", log_format,
-            transport, "--disabled=false", "remote", "--host", "127.0.0.1", "--port", str(port),
+            transport, "--disabled=false", "remote", "--host", host, "--port", str(port),
             "socket", "--retry=false", "--reconnect=false", *options]
 
 
@@ -354,9 +356,13 @@ def diagnostics(root):
     print("Broker CONNECT fields private at default Info, all markers private with documented Debug limits")
 
 
-def validation(root):
+def documentation(root):
     script = EXAMPLES / "publish-reading.sh"
     assert script.read_text().split("\n", 1)[1] in (EXAMPLES.parent / "user-guide.md").read_text()
+
+
+def validation(root):
+    script = EXAMPLES / "publish-reading.sh"
     approved = json.loads((EXAMPLES / "morning.json").read_text())
     stub = root / "mqttcli"
     stub.write_text('#!/bin/sh\nprintf "%s" "$@" > arguments\nexit "${RESULT:-0}"\n')
@@ -386,11 +392,17 @@ def validation(root):
         topic = text("greenhouse/measurements")
         send(observer, 0x82, b"\x00\x01" + topic + b"\x00")
         assert receive(observer) == (0x90, b"\x00\x01\x00")
-        executable = script.read_text().replace("--port 18883", f"--port {port}")
-        assert f"--port {port}" in executable
-        env["PATH"] = str(CLI.parent) + os.pathsep + os.environ["PATH"]
-        result = subprocess.run(["bash", "-s", "--", sample], input=executable.encode(), cwd=root, env=env,
-                                capture_output=True, timeout=15)
+        stub.write_text("""#!/usr/bin/env bash
+args=("$@")
+for ((i=0; i < $#; ++i)); do
+    if [[ ${args[i]} == --port && ${args[i+1]} == 18883 ]]; then
+        args[i+1]=$BROKER_PORT
+    fi
+done
+exec "$MQTTCLI" "${args[@]}"
+""")
+        result = subprocess.run(["bash", script, sample], cwd=root,
+                                env=dict(env, BROKER_PORT=str(port), MQTTCLI=str(CLI)), capture_output=True, timeout=15)
         assert result.returncode == 0 and b"PUBACK received" in result.stderr + result.stdout
         header, payload = receive(observer)
         assert header == 0x30 and payload.startswith(topic) and json.loads(payload[len(topic):]) == approved
@@ -401,7 +413,10 @@ if __name__ == "__main__":
     if hasattr(signal, "pthread_sigmask"):
         signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM, signal.SIGINT})
     failures = []
-    for case in (administration, availability, archive, submissions, session_policy, acknowledgments, scheduled, diagnostics, validation):
+    packaging = (administration, availability, archive, submissions, session_policy, acknowledgments, diagnostics, validation)
+    development = (scheduled, documentation)
+    cases = {"packaging": packaging, "development": development}
+    for case in cases[sys.argv[3]] if len(sys.argv) > 3 else packaging + development:
         try:
             with tempfile.TemporaryDirectory() as test_dir:
                 case(Path(test_dir))

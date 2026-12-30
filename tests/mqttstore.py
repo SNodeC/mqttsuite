@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 
-from broker_smoke import owns, receive, send, text
+from broker_smoke import listeners, receive, send, text
 from socket_directory import socket_directory
 
 
@@ -69,7 +69,7 @@ class Database:
             pid, uid, _ = struct.unpack("3i", peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
             if (pid, uid) != (self.child.pid, os.getuid()):
                 raise AssertionError("Foreign database socket")
-        if self.port and not owns(self.child, {self.port}):
+        if self.port and ("127.0.0.1", self.port) not in listeners(self.child):
             raise AssertionError("Foreign TCP listener")
 
     def options(self, user=ADMIN):

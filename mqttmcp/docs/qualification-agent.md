@@ -18,7 +18,7 @@ ctest --test-dir "$suite" -R mqttmcp --no-tests=error --output-on-failure
 python3 -B tests/mqttmcp_scenarios.py
 ```
 
-Configure with `-DBUILD_TESTING=ON`. Keep the MQTTMCP and broker targets and `CONFIG_MQTTSUITE_BROKER_TCP_IPV4=ON`. Look for `mqttmcp_stdio_2025-11-25`, the HTTP and HTTPS pairs and `mqttmcp_acknowledgements`. With `-DMQTTMCP_AGENT=ON` also require `mqttmcp_agent`. For `mqttmcp_controllers` and `mqttmcp_specialization` set both `MQTTMCP_TEST_BRIDGE` and `MQTTMCP_TEST_CODEX` to the executable paths as in [Build and stage](reference/agent.md#build-and-stage). Check each expected name before counting a pass. A nonempty subset can still omit the intended fixture.
+Configure with `-DBUILD_PACKAGING_TESTS=ON -DBUILD_DEVELOPMENT_TESTS=ON`. Keep the MQTTMCP and broker targets and `CONFIG_MQTTSUITE_BROKER_TCP_IPV4=ON`. Look for `mqttmcp_stdio_2025-11-25`, the HTTP and HTTPS pairs and `mqttmcp_acknowledgements`. With `-DMQTTMCP_AGENT=ON` also require `mqttmcp_agent`. For `mqttmcp_controllers` and `mqttmcp_specialization` set both `MQTTMCP_TEST_BRIDGE` and `MQTTMCP_TEST_CODEX` to the executable paths as in [Build and stage](reference/agent.md#build-and-stage). Check each expected name before counting a pass. A nonempty subset can still omit the intended fixture.
 
 ### Watch a busy conversation
 

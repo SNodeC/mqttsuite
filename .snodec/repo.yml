@@ -3,10 +3,14 @@ ci:
   profile: cpp
   deps:
   - snode.c@source
+  - AISuite@source
   cmake_options:
   - -DCMAKE_BUILD_TYPE=Debug
-  - -DBUILD_TESTING=ON
+  - -DMQTTMCP_AGENT=ON
+  - -DBUILD_PACKAGING_TESTS=ON
+  - -DBUILD_DEVELOPMENT_TESTS=OFF
   ctest_args:
+  - --no-tests=error
   - --output-on-failure
   ipv6: true
   runtime_dirs: true

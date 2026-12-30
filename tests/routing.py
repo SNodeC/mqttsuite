@@ -5,14 +5,13 @@ import copy
 import http.client
 import json
 from pathlib import Path
-import socket
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
 
-from broker_smoke import broker, isolated, owns, receive, send, text
+from broker_smoke import broker, isolated, listener_port, receive, send, text
 from web_ui_smoke import AUTH
 
 
@@ -36,17 +35,8 @@ def api(port, path, body=None, status=200, method=None):
     return document
 
 
-def free_port():
-    with socket.socket() as reservation:
-        reservation.bind(("127.0.0.1", 0))
-        port = reservation.getsockname()[1]
-
-    return port
-
-
 @contextlib.contextmanager
 def route(root, app, filename, mqtt=None, *, reject=False):
-    port = free_port()
     executable = getattr(args, app)
     command = [executable, "--config-file", "", "--log-level", "5", app, "--html-dir", ROOT / f"mqtt{app}/html"]
     if app == "bridge":
@@ -55,7 +45,7 @@ def route(root, app, filename, mqtt=None, *, reject=False):
         if filename:
             command += ["--mqtt-mapping-file", filename]
         command += ["in-https", "--disabled=true", "in-http"]
-    command += ["local", "--port", str(port), "socket", "--retry=false"]
+    command += ["local", "--host", "127.0.0.1", "--port", "0", "socket", "--retry=false"]
     if mqtt:
         command += ["in-mqtt", "--disabled=false", "remote", "--host", "127.0.0.1", "--port", str(mqtt)]
 
@@ -66,12 +56,7 @@ def route(root, app, filename, mqtt=None, *, reject=False):
         try:
             if reject:
                 assert process.wait(timeout=4) > 0, "bad input accepted or process crashed"
-            else:
-                deadline = time.monotonic() + 6
-                while not owns(process, {port}):
-                    assert process.poll() is None and time.monotonic() < deadline, "private administration failed to start"
-                    time.sleep(0.03)
-            yield port
+            yield None if reject else listener_port(process)
             if not reject:
                 assert process.poll() is None, "unexpected service exit"
         finally:

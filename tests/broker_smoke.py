@@ -93,32 +93,47 @@ def websocket_env(directory, executable):
     return env
 
 
-def owns(process, ports):
+# Distinct loopback addresses identify the broker's two ephemeral listeners.
+DASHBOARD = "127.0.0.2"
+
+
+def listeners(process):
     descriptors = Path(f"/proc/{process.pid}/fd")
     if descriptors.exists():
         links = set()
         for descriptor in descriptors.iterdir():
             with contextlib.suppress(FileNotFoundError):
                 links.add(os.readlink(descriptor))
-        rows = [line.split() for line in Path("/proc/net/tcp").read_text().splitlines()[1:]]
-        owned = {int(row[1].split(":")[1], 16) for row in rows
-                 if row[3] == "0A" and row[1].startswith("0100007F:") and f"socket:[{row[9]}]" in links}
+        owned = set()
+        for line in Path("/proc/net/tcp").read_text().splitlines()[1:]:
+            row = line.split()
+            if row[3] == "0A" and f"socket:[{row[9]}]" in links:
+                host, port = row[1].split(":")
+                owned.add((socket.inet_ntoa(struct.pack("=I", int(host, 16))), int(port, 16)))
     else:
         listing = subprocess.run(["lsof", "-nP", "-a", "-p", str(process.pid), "-iTCP", "-sTCP:LISTEN"],
                                  text=True, capture_output=True, timeout=3)
-        owned = {int(port) for port in re.findall(r"127[.]0[.]0[.]1:(\d+)", listing.stdout)}
+        owned = {(host, int(port)) for host, port in re.findall(r"(127[.]0[.]0[.]\d+):(\d+)", listing.stdout)}
 
-    return ports <= owned
+    return owned
+
+
+def listener_port(process, host="127.0.0.1"):
+    deadline = time.monotonic() + 10
+    ports = []
+    while not ports:
+        assert process.poll() is None and time.monotonic() < deadline, f"private listener unavailable on {host}"
+        ports = [port for address, port in listeners(process) if address == host]
+        if not ports:
+            time.sleep(0.03)
+    port, = ports
+
+    return port
 
 
 @contextlib.contextmanager
 def broker(directory, *, mapping=None, log_options=("--log-level", "0"), output=None):
     executable = str(Path(sys.argv[1]).resolve())
-    with socket.socket() as reservation, socket.socket() as web:
-        reservation.bind(("127.0.0.1", 0))
-        port = reservation.getsockname()[1]
-        web.bind(("127.0.0.1", 0))
-        http_port = web.getsockname()[1]
     with tempfile.TemporaryFile() as log:
         # Isolate configuration, session persistence and all other listeners.
         configuration = Path(directory) / "broker.conf"
@@ -138,15 +153,12 @@ def broker(directory, *, mapping=None, log_options=("--log-level", "0"), output=
         for instance in instances:
             if instance not in ("in-mqtt", "in-http"):
                 command += [instance, "--disabled=true"]
-        command += ["in-mqtt", "local", "--host", "127.0.0.1", "--port", str(port), "socket", "--retry=false"]
-        command += ["in-http", "local", "--host", "127.0.0.1", "--port", str(http_port), "socket", "--retry=false"]
+        command += ["in-mqtt", "local", "--host", "127.0.0.1", "--port", "0", "socket", "--retry=false"]
+        command += ["in-http", "local", "--host", DASHBOARD, "--port", "0", "socket", "--retry=false"]
         process = subprocess.Popen(command, cwd=directory, env=env, stdout=log, stderr=log)
         try:
-            deadline = time.monotonic() + 10
-            while not owns(process, {port, http_port}):
-                if process.poll() is not None or time.monotonic() >= deadline:
-                    raise AssertionError("broker failed to acquire both private listeners")
-                time.sleep(0.03)
+            port = listener_port(process)
+            http_port = listener_port(process, DASHBOARD)
             with connect(port, "snodec-ci-publisher") as client:
                 yield client, port, http_port
             assert process.poll() is None, "broker died during publish/subscribe"
@@ -166,7 +178,7 @@ def broker(directory, *, mapping=None, log_options=("--log-level", "0"), output=
 
 @contextlib.contextmanager
 def dashboard(port, path="/api/mqtt/events"):
-    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", port, timeout=4)) as http_client:
+    with contextlib.closing(http.client.HTTPConnection(DASHBOARD, port, timeout=4)) as http_client:
         http_client.request("GET", "/clients/index.html")
         page = http_client.getresponse()
         assert page.status == 200 and b"mqtt-dashboard.js" in page.read()
@@ -248,7 +260,7 @@ def display(directory):
             send(client, 0x31, TOPIC + b"restored")
             assert receive(client) == (0x30, TOPIC + b"restored")
             retained(stream, b"restored")
-            with contextlib.closing(http.client.HTTPConnection("127.0.0.1", http_port, timeout=4)) as admin:
+            with contextlib.closing(http.client.HTTPConnection(DASHBOARD, http_port, timeout=4)) as admin:
                 admin.request("POST", "/api/mqtt/release", json.dumps({"topic": "snodec/ci/smoke"}),
                               {"Content-Type": "application/json"})
                 result = admin.getresponse()
@@ -266,7 +278,7 @@ def main():
         with broker(directory) as (client, port, http_port):
             if sys.argv[2:] == ["OFF"]:
                 for path in ("/", "/mqtt", "/ws"):
-                    with contextlib.closing(http.client.HTTPConnection("127.0.0.1", http_port, timeout=3)) as connection:
+                    with contextlib.closing(http.client.HTTPConnection(DASHBOARD, http_port, timeout=3)) as connection:
                         headers = {"Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Protocol": "mqtt",
                                    "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ=="}
                         connection.request("GET", path, headers=headers)
