@@ -1,7 +1,6 @@
 """Generate the guide and executable presets in an empty TMPDIR. See mqttmcp/docs/README.md."""
 
 import json
-import re
 import os
 import subprocess
 import textwrap
@@ -25,11 +24,6 @@ shared = {
     if p.is_file() and p.suffix in (".md", ".py", ".bash")
 }
 launcher = {name: (scenarios.parent / name).read_text() for name in ("bootstrap.sh", "deployment.jq", "deployment.schema.json")}
-greenhouse = {
-    "greenhouse/" + name: (scenarios.parent / "greenhouse" / name).read_bytes()
-    for name in ("deployment.json", "agent.json", "mqttbroker.conf", "mqttmcp.conf", "AGENTS.md", "SKILL.md",
-                 "base.md", "developer.md", "first-turn.md")
-}
 program = "const launcher = " + json.dumps(launcher) + ";\nconst shared = " + json.dumps(shared, ensure_ascii=False) + ";\n" + (src / "recipes.js").read_text()
 catalog = """
 const recipes=[];
@@ -58,6 +52,7 @@ html = (
     (src / "page.html")
     .read_text()
     .replace("@distribution@", distribution)
+    .replace("@reference@", f"https://github.com/SNodeC/mqttsuite/tree/{ref}/mqttmcp/examples/greenhouse")
     .replace("/* SOURCE */", (program + (src / "editor.js").read_text()).replace("</script", "<\\/script"))
 )
 (out / "diagrams").mkdir(exist_ok=True)
@@ -79,70 +74,6 @@ def bash(title, cmd):
     subprocess.run(["bash", "--noprofile", "--norc", "-n"], input=cmd + "\n", text=True, check=True)
 
     return block("bash", title, cmd)
-
-
-# Keep the sensor inputs identical across the three editions.
-quickstart = (src.parents[1] / "quickstart.md").read_text()
-quickstart_commands = re.findall(r"^```bash\n(.*?)\n```$", quickstart, re.M | re.S)
-monitor, morning, recheck, afternoon, cloud, cool, drier = [
-    cmd for cmd in quickstart_commands if "--topic 'greenhouse/#'" in cmd or 'publish_roof "$' in cmd
-]
-example = "Quickstart in the tomato greenhouse"
-exercise = [
-    paragraph("Mara gets a request for 50 mL of water while the air in her greenhouse is already humid. You will send the measurements, follow the decision in CodexUI and listen for the messages that reach her screen and four simulated controllers. Keep the broker isolated from equipment."),
-    heading("Which files do I open?"),
-    paragraph("Create a private folder named mqtt-work. Extract the complete ZIP there or copy the contents of mqttmcp/bootstrap/ into it. Find bootstrap.sh and greenhouse/. Open greenhouse/deployment.json in an editor. The unit converter in scenarios/09/agent uses the same startup order for the AI programs but has a different job."),
-    paragraph("If you used Download scenario ZIP in the browser editor, open START.txt in that download instead. It gives the commands for the private paths and ports you selected. Use Checks in the browser for the matching sensor commands."),
-    paragraph("Open agent.json beside the deployment. The sensor commission selects greenhouse/measurements. Read SKILL.md for the watering rule. The two .conf files let the listeners reuse their addresses on restart."),
-    heading("Prepare the greenhouse"),
-    paragraph("For the supplied files use a Linux desktop with Bash, jq, OpenSSL and Python 3.11 or later. Check that the shell can find mqttbroker, mqttcli, an agent-enabled mqttmcp, snodec-mcp-client, codex-bridge, codex and codex-ui. Reserve local ports 18883 and 13337."),
-    paragraph("Setup creates greenhouse/case beside the deployment. The bridge and CodexUI use case/run/bridge.sock there. Open five Bash terminals in mqtt-work. Keep the first one for setup and sensor readings."),
-    block("warn", "One real opening turn", "Use a dedicated account. Setup signs in, sends the opening turn to the provider and registers mqtt in a private profile. Charges may apply. If interrupted, check creation/id and the account before retrying. Never repeat an uncertain creation."),
-    paragraph("Preview with --dry-run. The resolved socket path must fit in 107 bytes on Linux. On restart use the saved profile and skip setup."),
-    bash("Setup terminal   /   create MQTT Greenhouse once", "./bootstrap.sh setup greenhouse/deployment.json"),
-    heading("Which copy should I check?"),
-    paragraph("In your private directory, compare thread-id with the conversation in run/agent.json. Both should name the new thread. The agent reads this prepared copy on restart. A change to the original agent.json alone will leave the prepared copy intact."),
-    paragraph("Setup copies SKILL.md to work/.agents/skills/mqtt-reading/SKILL.md. Check the soil threshold there. The dose depends on the probe in one test pot. The air humidity controls a different decision."),
-]
-start_garden = [
-    heading("Start the services in order"),
-    paragraph("Use the five terminals you opened beside bootstrap.sh. Leave the setup terminal free for status checks and for the sensor. Start each numbered terminal only after the previous step has reached its stated condition."),
-    bash("Terminal 1   /   wait for the broker on 18883", "./bootstrap.sh mqttbroker greenhouse/deployment.json --verbose"),
-    bash("Terminal 2   /   wait for HTTP on 13337 and the Unix listener", "./bootstrap.sh mqttmcp greenhouse/deployment.json --verbose"),
-    paragraph("Leave both commands running. MQTTMCP starts the bridge, which starts the app-server. Closing the graphical window later will leave those programs available for the next measurement."),
-    paragraph("If the gateway exits, read its last diagnostic first. A missing env.bash points to the chosen setup directory. A missing socket can mean the bridge never started. Confirm the saved paths and program names before repeating any setup step."),
-    bash("Back in setup   /   find the saved conversation", "./bootstrap.sh check greenhouse/deployment.json"),
-    paragraph("Look for connected, controller, providerReady and bindingReady to be true. Find greenhouse/measurements in the active subscriptions. Keep the conversation ID for the next step."),
-    bash("Terminal 3   /   join the conversation in CodexUI", "./bootstrap.sh codex-ui greenhouse/deployment.json"),
-    paragraph("Right-click MQTT Greenhouse in the sidebar and choose Copy thread ID. Compare it with the check result. Open that row and leave the message box empty. The next turn should come from the greenhouse."),
-]
-listening = [
-    paragraph("Mara can read the advice in CodexUI. How will she know what a controller actually received? Use a second MQTT client to listen to the broker. It will play the part of all five recipients."),
-    bash("Terminal 4   /   start the independent MQTTCLI subscriber", monitor),
-    paragraph("Wait for the broker to accept the subscription. Leave this terminal open. Use the setup terminal for the readings that follow. You should see your report on greenhouse/measurements here before the replies arrive."),
-    heading("Read the topic beside each value"),
-    paragraph("On greenhouse/assessment, look for a short explanation for Mara. The other four messages carry numbers. Each shade receives the percentage to close on greenhouse/shade/east/set or greenhouse/shade/west/set. The roof vent reads greenhouse/vent/roof/set as the percentage to open."),
-    paragraph("The test pot receives a dose in millilitres on greenhouse/water/pot/set. A value of 50 tells you that the subscriber saw a request for 50 mL. Only a separate measurement could tell Mara how much water reached the roots."),
-    heading("If a message is missing"),
-    paragraph("Wait for the turn to finish and compare all five replies with the current reading. Look for each mqtt_publish result in CodexUI. A missing message and a zero request mean different things. Never repeat an uncertain dose."),
-]
-morning_trials = [
-    bash("1   Setup terminal   /   send the morning report", morning),
-    paragraph("The east bed gets the stronger sunlight. Look for more shade in the east, a vent request of 80 and a dose of 50 mL. The probe reads 24%, below Mara’s threshold of 30%."),
-    bash("2   Change only the soil reading", recheck),
-    paragraph("At 38% soil moisture, expect a dose of 0. The air is still hot and humid, so the vent request should stay at 80."),
-]
-later_trials = [
-    bash("3   Move the sunlight to the west bed", afternoon),
-    paragraph("The west shade should now receive the larger number. The air and soil readings have stayed the same."),
-    bash("4   Bring a cloud over both beds", cloud),
-    paragraph("Both shades should receive 0. Look for 80 on the vent topic. The air under the glass is still hot and humid."),
-    bash("5   Let the air cool to 21 °C", cool),
-    paragraph("The humidity is still high. Mara expects the vent to stay partly open at 40%."),
-    bash("6   Lower the humidity to 72%", drier),
-    paragraph("Look for four explicit zeroes. They ask for open shades, a closed vent and no new water."),
-    block("note", "Finish the shift", "In CodexUI choose Claim control. Ask why the agent requested water on a humid morning and ask it to answer without tools. Release control, then close the window. Stop the gateway, subscriber and broker in that order."),
-]
 
 
 def make_pages(recipe):
@@ -258,7 +189,7 @@ def make_pages(recipe):
     runtime.extend([
         bash("Back in setup", here + "bootstrap.sh check deployment.json"),
         paragraph("Use --verbose to see the launch. Use --dry-run to inspect the plan without starting anything. Close the UI first, then stop the remaining foreground roles in reverse order. Keep the profile. On restart skip setup."),
-        paragraph("For device sign-in add --device-auth to setup. After a successful login but before any thread creation you can use --signed-in. Preserve any creation record and investigate an interrupted opening turn."),
+        paragraph("Use --device-auth for a device code. With --with-api-key or --with-access-token, supply the secret on stdin. Use --signed-in only before thread creation. Preserve any creation record."),
     ])
     groups.append(("Launch directly with bootstrap.sh", runtime))
     recipe["groups"] = groups
@@ -296,15 +227,6 @@ for recipe in recipes:
             assert target.read_text() == body
     make_pages(recipe)
     sections.append(recipe)
-    if config["key"] == "09.1":
-        garden = dict(recipe, variant="Tomato greenhouse", groups=[
-            (example, exercise),
-            ("Bring the greenhouse online", start_garden),
-            ("Listen for the five replies", listening),
-            ("Why water a plant in humid air?", morning_trials),
-            ("Follow the moving shadow", later_trials),
-        ])
-        sections.append(garden)
 
 
 def reference_pages():
@@ -495,27 +417,25 @@ def markdown(name, blocks, level="###"):
 intro = [
     "# MQTTMCP bootstrap",
     "[Interactive guide and script generator](" + stem + ".html) · [A4 guide](" + stem + ".pdf)",
-    "For your first agent, open [Quickstart in the tomato greenhouse](#quickstart-in-the-tomato-greenhouse). You will send a sensor reading and see why a pot can need water even when the air is humid. The other application under 9.1 is a unit converter with its own conversation and broker settings.",
-    "To explore the drawings offline, open `MQTTMCP-bootstrap.html` beside this file in a browser. On GitHub, choose **Download raw file** first. Select **9** under **Startup topology**, then **Tomato greenhouse** under **Application example**. The heading should show **9.1** and the name of the greenhouse. Open **Checks** below the diagram to find the readings.",
+    f"Start with the [9.1 unit converter](#start-09-1-default). For the complete [AI-Driven MQTT Greenhouse](https://github.com/SNodeC/mqttsuite/tree/{ref}/mqttmcp/examples/greenhouse) use the separate application package.",
+    "For an offline preview open `MQTTMCP-bootstrap.html`. On GitHub choose **Download raw file** first. Select topology 9 and the autonomous agent to inspect the unit converter.",
     "For a different arrangement, first decide which program should keep running when you close the window. Choose that startup arrangement below. Use a number ending in `.1` to let an agent respond to incoming readings. Choose `.2` where available to ask for a reading yourself. The transport choices under each entry describe how the programs connect.",
 ]
 index = []
 readme = [
     "# MQTTMCP bootstrap scenarios",
     "[Interactive guide and script generator](MQTTMCP-bootstrap.html) · [PDF](MQTTMCP-bootstrap.pdf) · [Markdown](MQTTMCP-bootstrap.md) · [Download all scripts and guides](MQTTMCP-bootstrap.zip)",
-    "Which example would you like to try? In the greenhouse, a reading can prompt the agent to recommend water for a plant. In the unit converter, you send a pressure reading and listen for its equivalent in bar. Both are in section 9.1 because MQTTMCP starts the bridge and the bridge starts the app-server in each case.",
+    "Run the unit converter to see how a pressure reading starts a turn, then compare the same connection arrangement in the [AI-Driven MQTT Greenhouse](../../examples/greenhouse/README.md).",
     "To open the creator on GitHub, follow the interactive guide link above and choose **Download raw file**. Open the saved `MQTTMCP-bootstrap.html` in a browser. If you downloaded the complete ZIP, extract it and open the HTML file beside `bootstrap.sh`. You can explore the choices offline.",
-    "For an explanation of every field open [the deployment tables](../operator-guide.md#which-settings-belong-together). To trace the settings into a running conversation open [the greenhouse files](../operator-guide.md#take-over-maras-installation).",
-    "## Greenhouse Quickstart · 9.1",
-    "For a guided first run open [A day in the tomato greenhouse](../quickstart.md). The [greenhouse commands](MQTTMCP-bootstrap.md#quickstart-in-the-tomato-greenhouse) use [greenhouse/deployment.json](../../bootstrap/greenhouse/deployment.json) beside the instructions. The private broker listens on 18883, the tool server on 13337. Look for **MQTT Greenhouse** in CodexUI.",
-    "To prepare your own paths, select **9** under **Startup topology** and **Tomato greenhouse** under **Application example**. Choose **Generate scripts**, open **Conversation and paths** and check the private directory and executables. Select **Download scenario ZIP**. Extract this smaller archive and open `START.txt` for your commands. Return to **Checks** in the browser to follow the six readings.",
-    "## Try the unit converter instead",
-    "For this exercise select **Unit converter** in 9.1. Open `scenarios/09/agent/deployment.json` under `mqttmcp/bootstrap/` or in the complete ZIP. Check the executable paths. You need a Linux desktop, Bash, Python 3.11+, jq, OpenSSL, an agent-enabled MQTTMCP, Codex, the bridge, CodexUI, MQTTCLI, snodec-mcp-client and a test broker at `127.0.0.1:1883`.",
+    "For the fields and their effects, see the [deployment tables](../operator-guide.md#which-settings-belong-together).",
+    "## Unit converter · 9.1",
+    "### Prepare the example",
+    "For this exercise select topology 9 in agent mode. Open `scenarios/09/agent/deployment.json` under `mqttmcp/bootstrap/` or in the complete ZIP. Check the executable paths. You need a Linux desktop, Bash, Python 3.11+, jq, OpenSSL, an agent-enabled MQTTMCP, Codex, the bridge, CodexUI, MQTTCLI, snodec-mcp-client and a test broker at `127.0.0.1:1883`.",
     "Extract the complete ZIP into a private `mqtt-work` directory or copy the contents of `mqttmcp/bootstrap/` there. Start each terminal beside `bootstrap.sh`. Reserve the setup terminal for the scenario folder and checks.",
     "On the isolated host check `ss -H -ltn 'sport = :1883'`. If a service is already listening, stop here unless you started it as your private test broker.",
     "In the **setup terminal**, first run `cd scenarios/09/agent`.",
     "Preview `./setup.sh --dry-run` after extraction. On Linux the resolved socket name must fit in 107 bytes. Use a short private directory. Use a dedicated test account. The provider may charge for the opening turn. If setup is interrupted, inspect `creation/id` and the account before retrying. Never repeat an uncertain creation.",
-    "Run setup.sh once. It creates a private profile, signs in, sends one opening turn, saves the new thread ID and registers mqtt. The first turn says Ready without publishing. For device login use --device-auth. Never repeat an uncertain thread creation. Keep the saved directory and skip setup on restart.",
+    "Run setup.sh once. It creates a private profile, signs in, sends one opening turn, saves the new thread ID and registers mqtt. The first turn says Ready without publishing. For device login use --device-auth. With --with-api-key or --with-access-token, pass the secret on standard input. Never repeat an uncertain thread creation. Keep the saved directory and skip setup on restart.",
     "```bash\n./setup.sh\n```",
     "If you need a broker, now run the following in a separate **broker terminal** beside `bootstrap.sh`. This deployment uses the saved setup directory, so the launcher checks the conversation even for the broker role. Leave the broker running until the clients have stopped.",
     "```bash\n./bootstrap.sh mqttbroker scenarios/09/agent/deployment.json\n```",
@@ -570,10 +490,10 @@ commands = []
 for recipe in sections:
     c = recipe["c"]
     name = c["key"]
-    link = "start-" + name.replace(".", "-") + ("-greenhouse" if recipe is garden else "")
+    link = "start-" + name.replace(".", "-")
     variant = recipe["variant"]
     head = ""
-    if name == c["id"] and recipe is not garden:
+    if name == c["id"]:
         title = name.removeprefix("0") + " · " + c["title"]
         index.append(f"- [{title}](#{link})")
         head = f'<a id="{link}"></a>\n\n## {title}\n\n'
@@ -589,7 +509,7 @@ for recipe in sections:
     for section, blocks in recipe["groups"]:
         content = markdown(section, blocks, "####" if variant else "###")
         guide.append(content)
-        if recipe is garden or recipe is reference:
+        if recipe is reference:
             commands.append(content)
         elif section == recipe["groups"][0][0]:
             commands.append(content)
@@ -639,21 +559,12 @@ readme.extend(
 def package(destination, files):
     # Fixed archive metadata keeps the downloads independent of date and umask.
     with zipfile.ZipFile(destination, "w") as archive:
-        for name, body in {**launcher, **greenhouse, **files}.items():
+        for name, body in {**launcher, **files}.items():
             entry = zipfile.ZipInfo(name)
             entry.external_attr = (0o100755 if name.endswith(".sh") else 0o100644) << 16
             archive.writestr(entry, body, compress_type=zipfile.ZIP_DEFLATED)
 
 
-# The interactive recipe consumes the same instructions and readings as the printed exercise.
-garden_files = {Path(name).name: body.decode() for name, body in greenhouse.items()}
-garden_data = {
-    "plan": json.loads(garden_files.pop("deployment.json")),
-    "agent": json.loads(garden_files.pop("agent.json")),
-    "files": garden_files,
-    "checks": [part for kind, title, value in listening + morning_trials + later_trials for part in (title, value) if part],
-}
-html = html.replace("/* EXAMPLE */", "const garden = " + json.dumps(garden_data, ensure_ascii=False).replace("</", "<\\/") + ";")
 (out / (stem + ".html")).write_text(html)
 publications = [out / (stem + ext) for ext in (".pdf", ".html", ".md")]
 publications.append(out / "MQTTMCP-command-lines.md")

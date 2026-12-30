@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="name description">
+<title id="name">Follow one new observation</title>
+<desc id="description">Send publishes the soil value. The agent requests one 50 mL dose. The subscriber observes a request.</desc>
+<rect width="1200" height="420" rx="24" fill="#f3f8f6"/>
+<style>text{font-family:Arimo,Arial,sans-serif}</style>
+<text x="600" y="60" text-anchor="middle" fill="#16324a" font-weight="700" font-size="31">Follow one new observation</text>
+<rect x="38" y="142" width="344" height="120" rx="14" fill="#076c61"/>
+<text x="210" y="198" text-anchor="middle" fill="white" font-weight="700" font-size="25">Send</text>
+<text x="210" y="226" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Soil moisture · 24%</text>
+<polyline fill="none" stroke="#076c61" stroke-linejoin="round" stroke-width="3.5" points="383,202 427,202"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(427 202) rotate(0)"/>
+<rect x="428" y="142" width="344" height="120" rx="14" fill="#a54e12"/>
+<text x="600" y="198" text-anchor="middle" fill="white" font-weight="700" font-size="25">Agent decision</text>
+<text x="600" y="226" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Below the 30% threshold</text>
+<polyline fill="none" stroke="#076c61" stroke-linejoin="round" stroke-width="3.5" points="773,202 817,202"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(817 202) rotate(0)"/>
+<rect x="818" y="142" width="344" height="120" rx="14" fill="#1b5b95"/>
+<text x="990" y="198" text-anchor="middle" fill="white" font-weight="700" font-size="25">MQTT request</text>
+<text x="990" y="226" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">water/pot/set · 50</text>
+<text x="600" y="343" text-anchor="middle" fill="#16324a" font-weight="400" font-size="24">A fresh observation authorizes one decision. Only feedback can confirm actual delivery.</text>
+</svg>

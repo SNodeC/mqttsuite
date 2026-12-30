@@ -10,9 +10,7 @@ columnWidth = 0.37
 
 widths = {
   ["figures/greenhouse-climate.svg"] = 91,
-  ["figures/greenhouse-rounds.svg"] = 88,
   ["figures/local-deployment.svg"] = 88,
   ["figures/observation.svg"] = 74,
   ["figures/greenhouse-shade-targets.svg"] = 91,
-  ["figures/startup.svg"] = 76,
 }

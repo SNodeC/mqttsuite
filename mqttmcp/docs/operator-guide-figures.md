@@ -136,9 +136,9 @@ Check tool access and channel eligibility independently.
 
 ## Operation
 
-### 21 · The greenhouse inputs and output grants
+### 21 · The installation inputs and output grants
 
-![Ordinary readers follow sensor reports. A commission selects the combined measurement for the agent. The broker grants the subscription. Each output must match an independent publication grant.](figures/greenhouse-grants.svg)
+![Ordinary readers follow sensor reports. A commission selects the combined measurement for the agent. The broker grants the subscription. Each output must match an independent publication grant.](figures/topic-grants.svg)
 
 Test intended inputs and keep replies outside the commissioned filters.
 
@@ -182,7 +182,7 @@ Record counters before and after the test in the same process lifetime.
 
 ### 28 · MQTT-triggered inference and response publication
 
-![A commissioned reading starts a turn through the bridge. Codex calls mqtt_publish on MQTTMCP separately for the assessment and each shade target. The diagram shows one of the three exchanges. A subscriber sees the three outputs independently.](figures/measurement-turn.svg)
+![A commissioned reading starts a turn through the bridge. Codex calls mqtt_publish on MQTTMCP separately for the assessment and each channel target. The diagram shows one of the three exchanges. A subscriber sees the three outputs independently.](figures/measurement-turn.svg)
 
 Check each publication separately even when one turn requested all three.
 
@@ -200,4 +200,4 @@ Inspect the thread and the subscriber before considering another action.
 
 ### 31 · Which copy will a restart use?
 
-![A solid arrow marks setup. Dashed arrows show which files a later launch reads. The example uses a new profile and HTTP tools.](figures/prepared-case.svg)
+![Setup reads the input folder once to prepare the case. The launcher continues to read the deployment and native settings on later launches. The gateway uses the prepared binding, while the app-server uses the profile and workspace.](figures/prepared-case.svg)

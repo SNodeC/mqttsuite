@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greenhouse Console · AI-Driven MQTT Greenhouse</title>
+<link rel="icon" href="data:,">
+<style>/*stylesheet*/</style>
+</head>
+<body>
+<header>
+  <div class="shell mast">
+    <div class="brand">
+      <svg viewBox="0 0 42 42" width="40" height="40" fill="none" aria-hidden="true">
+        <rect width="42" height="42" rx="13" fill="#14694e"/>
+        <path d="M7.5 31V17L21 7l13.5 10v14H7.5Z" stroke="#f4fff1" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M21 31q0-14 9-14-1 8-8 9M21 30q-9-1-9-10 9 1 9 10" fill="#c6f892"/>
+      </svg>
+      <h1>Greenhouse <span>Console</span></h1>
+    </div>
+    <div class="tools">
+      <span class="status" id="status">Offline preview</span>
+      <button id="connection"><i data-icon="plug"></i><span>Connect MQTT</span></button>
+      <a href="documentation.html" target="_blank" rel="noopener" title="Documentation" aria-label="Documentation"><i data-icon="book"></i><span>Documentation</span></a>
+      <button id="theme" class="square" title="Switch color theme" aria-label="Switch color theme"><i data-icon="moon"></i></button>
+    </div>
+  </div>
+</header>
+<main class="shell">
+  <article class="card greenhouse">
+    <div id="stage">
+      <div id="plot" aria-label="Tomato greenhouse with three shades, a roof vent, three grow lights over each of two beds, an infrared heater and a test pot"></div>
+      <div class="overlay">
+        <div class="tabs" role="group" aria-label="Greenhouse view">
+          <button id="two" aria-pressed="false"><i data-icon="flat"></i>2D</button>
+          <button id="three" aria-pressed="true"><i data-icon="cube"></i>3D</button>
+        </div>
+        <div class="buttons">
+          <button id="detail" aria-pressed="false">Vent detail</button>
+          <button class="square" id="home" aria-label="Reset camera" title="Reset camera"><i data-icon="reset"></i></button>
+          <button class="square" id="expand" aria-label="Expand greenhouse" title="Expand greenhouse"><i data-icon="expand"></i></button>
+        </div>
+      </div>
+      <div id="zoom"><button class="square" id="plus" aria-label="Zoom in"><i data-icon="plus"></i></button><button class="square" id="minus" aria-label="Zoom out"><i data-icon="minus"></i></button></div>
+      <span id="hint"><i data-icon="orbit"></i>Drag to rotate</span>
+      <span id="dose" hidden></span>
+    </div>
+    <div id="actuators" aria-label="Actuator requests"></div>
+  </article>
+  <section class="card sensors" aria-labelledby="sensorTitle">
+    <div class="bar">
+      <h2 id="sensorTitle">Sensor inputs</h2>
+      <button id="presets"><i data-icon="layers"></i>Presets<i data-icon="chev"></i></button>
+    </div>
+    <div id="inputs"></div>
+    <button class="primary" id="all"><i data-icon="radio"></i>Publish all sensors</button>
+    <div id="feedback" aria-live="polite"></div>
+  </section>
+  <section class="card response" aria-labelledby="responseTitle" aria-live="polite">
+    <div class="bar">
+      <h2 id="responseTitle"><i data-icon="spark"></i>Agent assessment</h2>
+      <span id="stamp"></span>
+    </div>
+    <p id="assessment"></p>
+    <div id="progress"></div>
+  </section>
+  <details class="card log">
+    <summary><i data-icon="activity"></i>MQTT activity <span id="count">0</span><i data-icon="chev"></i></summary>
+    <div id="events">No messages yet.</div>
+  </details>
+</main>
+<dialog id="connectDialog">
+  <div class="bar"><h2>MQTT connection</h2><button class="square close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>Use a private simulation broker with MQTT 3.1.1 over WebSocket. Sending a measurement can start a real agent turn.</p>
+  <form id="connectForm">
+    <label for="endpoint">WebSocket URL</label>
+    <input required id="endpoint" type="url" autocomplete="off" spellcheck="false" value="ws://127.0.0.1:18080/ws">
+    <p id="alert" role="alert"></p>
+    <button class="primary" id="connectNow"><i data-icon="plug"></i>Connect</button>
+  </form>
+  <button id="disconnect">Disconnect</button>
+  <button id="preview">Return to offline preview</button>
+</dialog>
+<dialog id="samples">
+  <div class="bar"><h2>Sensor presets</h2><button class="square close" aria-label="Close"><i data-icon="close"></i></button></div>
+  <p>Choose a set of readings, then select Publish all sensors. Offline responses are illustrative examples.</p>
+  <div id="choices"></div>
+</dialog>
+<script>/*app*/</script>
+</body>
+</html>

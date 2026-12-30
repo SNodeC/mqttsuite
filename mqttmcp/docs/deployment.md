@@ -6,9 +6,9 @@
 
 # Who starts the Codex bridge?
 
-Imagine closing CodexUI to take your laptop home. Should the next greenhouse reading still reach the agent? The answer depends on which program started the bridge. A bridge that belongs to the window goes away with it. In Mara’s installation, MQTTMCP stays in the nursery and keeps the bridge running.
+The lifetime of a bridge follows its owner. In the greenhouse the gateway owns the bridge. The application launcher supervises all three top-level processes and stops them together. Use the independent scripts when you want to close and reopen the observer.
 
-Open `mqttmcp/bootstrap/greenhouse/deployment.json` in the checkout. In the `bridge` object, `owner` tells you who starts the bridge. The `transport` and `path` fields tell a second program, such as CodexUI, how to join it. Now look at `app-server`. Its transport describes a different connection, between the bridge and Codex. The [deployment schema](../bootstrap/deployment.schema.json) lists the available settings.
+Open `mqttmcp/examples/greenhouse/provisioning/deployment.json` in the checkout. In the `bridge` object, `owner` tells you who starts the bridge. The `transport` and `path` fields tell a second program, such as CodexUI, how to join it. Now look at `app-server`. Its transport describes a different connection, between the bridge and Codex. The [deployment schema](../bootstrap/deployment.schema.json) lists the available settings.
 
 The examples below are alternatives. For a first greenhouse installation follow [A day in the tomato greenhouse](quickstart.md). To try another arrangement, open the corresponding deployment file in the first column and keep it beside its configuration files.
 
@@ -19,15 +19,15 @@ The examples below are alternatives. For a first greenhouse installation follow 
 | [CodexUI-owned private bridge](../bootstrap/deployment.codexui.json) | CodexUI starts the bridge and owns the pipes and child process. | There is no listener for a separate controller. Use this profile for interactive work. |
 | [Local TCP and TLS](../bootstrap/deployment.local.json) | A listening bridge starts its app-server. | The [four local files](operator-guide.md#prepare-the-four-local-files) connect the terminal to the bridge and the gateway to the broker. |
 | [Distributed hosts](../bootstrap/deployment.distributed.json) | Each service starts separately. | [Place the files](operator-guide.md#place-the-distributed-files) on the hosts that use them. |
-| [Greenhouse](../bootstrap/greenhouse/deployment.json) | MQTTMCP owns the bridge and the bridge starts the app-server. | CodexUI uses the Unix listener while the agent uses private pipes. |
+| [Greenhouse](../examples/greenhouse/provisioning/deployment.json) | MQTTMCP owns the bridge and the bridge starts the app-server. | CodexUI uses the Unix listener while the agent uses private pipes. |
 
 By default a private deployment with a `controller` object gives that terminal process ownership of the bridge. Omitting the object selects CodexUI. A listener requires `controller` or `codex-ui`. Give the bridge an explicit owner to add a private pipe alongside the listener. Without an owner the listener runs independently.
 
-For a complete example open [Reading a deployment description](operator-guide.md#reading-a-deployment-description). Chapter 3 of the Operator’s Guide walks through the controller file and the schema together, then explains [each available field](operator-guide.md#which-settings-belong-together). Chapter 4 follows the [nine greenhouse files](operator-guide.md#take-over-maras-installation) through setup. To check a field in the formal definition, open the [complete schema](operator-guide.md#complete-deploymentschemajson).
+For a complete example open [Reading a deployment description](operator-guide.md#reading-a-deployment-description). Chapter 3 of the Operator’s Guide walks through the controller file and the schema together, then explains [each available field](operator-guide.md#which-settings-belong-together). Chapter 4 follows the [prepared deployment](operator-guide.md#take-over-an-installation) through setup. To check a field in the formal definition, open the [complete schema](operator-guide.md#complete-deploymentschemajson).
 
 ## Select a role
 
-Prepare the [private working copy](quickstart.md#3-prepare-the-desktop) and open a Bash terminal in `mqtt-work`. A relative `path` on a Unix bridge or app-server starts in the folder containing its deployment. A `bridge.path` of `case/run/bridge.sock` in `greenhouse/deployment.json` therefore points to `greenhouse/case/run/bridge.sock` from this terminal. A **role** is the part of the installation you want the launcher to start. Use `./bootstrap.sh ROLE [deployment.json] [options]` with `mqttbroker`, `mqttmcp`, `app-server`, `bridge`, `codex-ui` or `controller` in place of `ROLE`. If you leave out the file, the launcher reads `deployment.json` beside the script. The [Operator’s Guide](operator-guide.md#4-bootstrap-reference) also describes `setup`, `check`, `session` and `certificates`.
+Extract the [generic collection](bootstrap/MQTTMCP-bootstrap.zip) into a private `mqtt-work` folder. Relative socket paths resolve beside the deployment. Run `./bootstrap.sh ROLE [deployment.json] [options]` with the role described in the [Operator’s Guide](operator-guide.md#4-bootstrap-reference). Without a file, the launcher reads `deployment.json` beside the script.
 
 The default `deployment.json` selects a listening bridge and three independently started roles. The private terminal example uses `deployment.controller.json` and starts two roles. The [numbered scenarios](bootstrap/MQTTMCP-bootstrap.md) use short scripts that invoke this launcher with their own deployment files. Use `--verbose` during startup to inspect native options. Preview the default deployment with the same broker port override on the listener and its client.
 
@@ -131,14 +131,14 @@ Codex Manager translates the selected bridge endpoint into a named SNode.C clien
 
 ### Connect to a listening bridge
 
-The Unix command assumes the greenhouse bridge is listening. Start in `mqtt-work`. The existing instances use the `remote` section for the address and the `tls` section for trust settings. The WebSocket path belongs to the `codex-ui` application subcommand. Closing the frontend leaves the listening bridge running.
+For the Unix example start in the [greenhouse application](../examples/greenhouse/README.md) with the independently launched bridge running. The other examples assume separately configured listeners.
 
 ```bash
 codex-ui \
     --config-file "" \
     codex-ui-unix \
         remote \
-            --sun-path "$PWD/greenhouse/case/run/bridge.sock"
+            --sun-path "$PWD/provisioning/case/run/bridge.sock"
 
 codex-ui \
     --config-file "" \

@@ -18,7 +18,7 @@
   <rect width="600" height="354" rx="12" class="paper"/>
   <rect x="14" y="14" width="572" height="51" rx="8" class="white"/>
   <use xlink:href="#sensor" transform="translate(40 40)" class="blue"/>
-  <text x="66" y="46" class="blue b">Greenhouse reading · 26.4 °C</text>
+  <text x="66" y="46" class="blue b">Incoming reading · 26.4 °C</text>
   <text x="568" y="46" class="teal mono" text-anchor="end">Commission</text>
   <text x="15" y="96" class="ink b">Policy</text>
   <text x="121" y="96" class="ink b">On arrival</text>

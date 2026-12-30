@@ -3,6 +3,7 @@
 import json
 import shlex
 import subprocess
+import tarfile
 import unittest
 import zipfile
 from pathlib import Path
@@ -65,7 +66,8 @@ class StartupScripts(unittest.TestCase):
                 self.assertEqual(bundle.read(name), (SCENARIOS.parent / name).read_bytes())
 
     def test_greenhouse_quickstart(self):
-        plan = self.root / "greenhouse/deployment.json"
+        example = MQTTMCP / "examples/greenhouse"
+        plan = example / "provisioning/deployment.json"
         preview = subprocess.check_output([self.root / "bootstrap.sh", "mqttmcp", plan, "--dry-run"], text=True)
         topics = [arg.split("=", 1)[1] for arg in shlex.split(preview) if arg.startswith("--allow-publish=")]
         self.assertCountEqual(topics, [
@@ -73,14 +75,64 @@ class StartupScripts(unittest.TestCase):
             "greenhouse/shade/east/set",
             "greenhouse/shade/west/set",
             "greenhouse/vent/roof/set",
+            "greenhouse/shade/vent/set",
+            "greenhouse/light/east/set",
+            "greenhouse/light/west/set",
+            "greenhouse/heating/infrared/set",
             "greenhouse/water/pot/set",
         ])
 
         with zipfile.ZipFile(GUIDE / "MQTTMCP-bootstrap.zip") as bundle:
-            for name in ("deployment.json", "agent.json", "mqttbroker.conf", "mqttmcp.conf", "base.md",
-                         "developer.md", "AGENTS.md", "SKILL.md", "first-turn.md"):
-                with self.subTest(file=name):
-                    self.assertEqual(bundle.read("greenhouse/" + name), (SCENARIOS.parent / "greenhouse" / name).read_bytes())
+            self.assertFalse(any("greenhouse/" in name for name in bundle.namelist()))
+        inputs = json.loads(plan.with_name("agent.json").read_text())
+        fields = ("temperature", "temperature_outside", "humidity", "soil_moisture",
+                  "solar_east", "solar_west", "cloud_cover", "daylight")
+        expected = ["greenhouse/measurements", *("greenhouse/sensor/" + field for field in fields)]
+        self.assertCountEqual(inputs["allowSubscribe"], expected)
+        self.assertCountEqual([c["filter"] for c in inputs["commissions"]], expected)
+        self.assertEqual(len({c["source"] for c in inputs["commissions"]}), len(expected))
+        self.assertTrue(all(c["qos"] == 1 and not c["retained"] for c in inputs["commissions"]))
+        self.assertIn("mqttmcp/examples/greenhouse", (GUIDE / "MQTTMCP-bootstrap.html").read_text())
+
+    def test_reference_archive(self):
+        example = MQTTMCP / "examples/greenhouse"
+        name = "AI-Driven-MQTT-Greenhouse"
+        with tarfile.open(example / (name + ".tar.gz")) as archive:
+            files = {}
+            for entry in archive:
+                path = Path(entry.name).relative_to(name)
+                self.assertTrue(entry.isfile())
+                self.assertNotIn("..", path.parts)
+                self.assertNotIn(path, files)
+                self.assertFalse({"runtime", "case", "node_modules"}.intersection(path.parts))
+                self.assertFalse(entry.mode & 0o077)
+                files[path] = archive.extractfile(entry).read()
+                if path.suffix == ".sh":
+                    self.assertTrue(entry.mode & 0o100)
+
+        for path, contents in files.items():
+            base = example
+            if path.parts[0] == "bootstrap":
+                base = MQTTMCP
+            elif path.parts[0] in ("LICENSE-MIT", "mqttbroker"):
+                base = MQTTMCP.parent
+            with self.subTest(file=path):
+                self.assertEqual(contents, (base / path).read_bytes())
+
+        for file in ("start.sh", "setup.sh", "check.sh", "01-mqttbroker.sh", "02-mqttmcp.sh", "03-codex-ui.sh",
+                     "environment.bash", "dashboard.conf", "bootstrap/bootstrap.sh", "bootstrap/deployment.jq",
+                     "bootstrap/deployment.schema.json", "bootstrap/scenarios/common/thread.py",
+                     "bootstrap/scenarios/common/session.bash", "bootstrap/scenarios/common/setup.bash",
+                     "provisioning/base.md", "provisioning/developer.md", "provisioning/first-turn.md",
+                     "provisioning/AGENTS.md", "provisioning/SKILL.md", "provisioning/agent.json",
+                     "provisioning/deployment.json", "provisioning/mqttmcp.conf", "static/greenhouse/index.html",
+                     "static/greenhouse/documentation.html", "static/greenhouse/documentation.pdf"):
+            self.assertIn(Path(file), files)
+
+        for dashboard in (MQTTMCP.parent / "mqttbroker/html").iterdir():
+            self.assertEqual(files[Path("static") / dashboard.name], dashboard.read_bytes())
+        self.assertIn(b'href="documentation.html"', files[Path("static/greenhouse/index.html")])
+        self.assertIn(b'href="documentation.pdf"', files[Path("static/greenhouse/documentation.html")])
 
     def test_interactive_application_examples(self):
         html = (GUIDE / "MQTTMCP-bootstrap.html").read_text()
@@ -88,13 +140,10 @@ class StartupScripts(unittest.TestCase):
         checks = r"""
 const assert = require("node:assert/strict");
 const unit = defaults("09.1");
-const tomato = defaults("09.1", "", "greenhouse");
-assert.notEqual(unit.key, tomato.key);
-assert.notEqual(unit.root, tomato.root);
-assert.equal(tomato.root, "case");
+assert.equal(unit.root, "case-09.1");
 assert.ok(!unit.root.startsWith("/"));
-assert.ok(problems({...tomato,root:"../escape"}).length);
-assert.ok(problems({...tomato,root:""}).length);
+assert.ok(problems({...unit,root:"../escape"}).length);
+assert.ok(problems({...unit,root:""}).length);
 assert.equal(unit.output, "test/out/#");
 for (const [policy, counter] of [["turn","started"], ["context","inserted"], ["display","displayed"]]) {
     const quiet = {...unit, policy, publish:false, edits:{"developer.md":"publish an answer"}};
@@ -107,46 +156,42 @@ for (const [policy, counter] of [["turn","started"], ["context","inserted"], ["d
     assert.ok(steps.includes("705 kPa to test/in/line1/pressure") && steps.includes(counter));
     assert.equal(instructions({...quiet,publish:true})["developer.md"], "publish an answer");
 }
-const persistent = {...tomato, persistent: true};
+const persistent = {...unit, persistent: true};
 const saved = config => JSON.parse(makeRecipe(config).files[config.directory + "/deployment.json"]).mqttmcp.session;
 assert.equal(saved(persistent)["session-store"], "../protocol");
-assert.equal(saved({...persistent,existing:true})["session-store"], "protocol-" + tomato.key);
+assert.equal(saved({...persistent,existing:true})["session-store"], "protocol-" + unit.key);
 assert.equal(saved({...persistent,root:"/case"})["session-store"], "/case/protocol");
-assert.deepEqual(problems(tomato), []);
-const simulation = makeRecipe(tomato);
+assert.deepEqual(problems(unit), []);
+const simulation = makeRecipe(unit);
 assert.deepEqual(simulation.order.map(step => step.file),
-    ["01-mqttbroker.sh", "02-mqttmcp.sh", "check.sh", "03-codex-ui.sh"]);
+    ["01-mqttmcp.sh", "02-codex-ui.sh", "check.sh"]);
+assert.ok(checkGuide(unit).join("\n").includes("test/in/line1/pressure"));
 assert.ok(!checkGuide(unit).join("\n").includes("greenhouse/"));
-assert.ok(checkGuide(tomato).join("\n").includes("publish_roof"));
-tomato.port = 28883;
-tomato.mqtts = true;
-assert.ok(problems(tomato).length);
-tomato.brokerConfig = "/private/broker.conf";
-assert.deepEqual(problems(tomato), []);
-const tls = checkGuide(tomato).filter(row => row.includes("mqttcli "));
-assert.equal(tls.length, 2);
-assert.ok(tls.every(command => command.includes("scenarios/" + tomato.directory + "/broker-ca.pem")));
-console.log(JSON.stringify({files:simulation.files, tls}));
+unit.port = 28883;
+unit.mqtts = true;
+assert.ok(problems({...unit,brokerCA:""}).length);
+assert.deepEqual(problems(unit), []);
+const secured = makeRecipe(unit);
+const mapped = JSON.parse(secured.files[unit.directory + "/deployment.json"]);
+assert.equal(mapped.mqttbroker.security, "tls");
+assert.equal(mapped.mqttbroker.sni, "localhost");
+assert.equal(mapped.mqttbroker.ca, "broker-ca.pem");
+assert.equal(mapped.mqttbroker.port, 28883);
+console.log(JSON.stringify({files:simulation.files}));
 """
         result = json.loads(subprocess.check_output(["node"], input=program + checks, text=True))
         files = result["files"]
-        sample = SCENARIOS.parent / "greenhouse"
-        plan = json.loads(files["09/agent/greenhouse/deployment.json"])
+        sample = SCENARIOS / "09/agent"
+        plan = json.loads(files["09/agent/deployment.json"])
         expected = json.loads((sample / "deployment.json").read_text())
         Draft202012Validator(json.loads((SCENARIOS.parent / "deployment.schema.json").read_text())).validate(plan)
         self.assertEqual(plan["mqttbroker"]["port"], expected["mqttbroker"]["port"])
         self.assertEqual(plan["mqttmcp"]["mcp"]["allow-publish"], expected["mqttmcp"]["mcp"]["allow-publish"])
-        self.assertEqual(plan["mqttmcp"]["session"]["client-id"], "greenhouse-agent")
-        agent = json.loads(files["09/agent/greenhouse/agent.json"])
-        self.assertEqual(agent["allowSubscribe"], ["greenhouse/measurements"])
+        self.assertEqual(plan["mqttmcp"]["session"]["client-id"], "mm-09.1")
+        agent = json.loads(files["09/agent/agent.json"])
+        self.assertEqual(agent["allowSubscribe"], ["test/in/#"])
         for name in ("base.md", "developer.md", "AGENTS.md", "SKILL.md", "first-turn.md"):
-            self.assertEqual(files["common/greenhouse/" + name].strip(), (sample / name).read_text().strip())
-        for command in result["tls"]:
-            subprocess.run(["bash", "-n"], input=command, text=True, check=True)
-            words = shlex.split(command.replace("\\\n", " "))
-            self.assertIn("in-mqtts", words)
-            self.assertEqual(words[words.index("--port") + 1], "28883")
-            self.assertEqual(words[words.index("--sni") + 1:words.index("--sni") + 3], ["localhost", "session"])
+            self.assertEqual(files["common/agent/" + name].strip(), (SCENARIOS / "common/agent" / name).read_text().strip())
 
     def test_generated_settings(self):
         common = SCENARIOS / "common"

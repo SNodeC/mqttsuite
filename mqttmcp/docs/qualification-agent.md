@@ -54,4 +54,4 @@ For immediate local refusal, run `test_local_refusal` in [the agent fixture](../
 
 ## Observe the complete path
 
-For an authorized live exercise use the [greenhouse](quickstart.md). Check the saved ID against CodexUI, start the independent MQTTCLI subscriber, then send one sample. Record broker coverage, the new observation on the selected conversation, tool results and each of the five publications. The simulated requests establish no physical action. After an uncertain handoff inspect the actual thread and subscriber log before deciding how to proceed. Never automatically repeat a dose.
+For an authorized live exercise use the [greenhouse](quickstart.md). Check the saved ID against CodexUI, start the independent MQTTCLI subscriber, then publish all eight sensor readings together. Record broker coverage, the new observation on the selected conversation, tool results and each of the nine publications. The simulated requests establish no physical action. After an uncertain handoff inspect the actual thread and subscriber log before deciding how to proceed. Never automatically repeat a dose.

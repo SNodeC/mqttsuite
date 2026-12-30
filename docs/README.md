@@ -42,7 +42,7 @@ Each collection includes Markdown, PDFs, original figures, examples and referenc
 | [MQTTStore](../mqttstore/README.md#banner) | [Query an archive](../mqttstore/docs/quickstart.md) | [Collection](../mqttstore/docs/README.md#banner) |
 | [MQTTMCP](../mqttmcp/README.md#banner) | [Share an agent conversation](../mqttmcp/docs/quickstart.md) | [Collection](../mqttmcp/docs/README.md#banner) |
 
-[Explore the greenhouse in the MQTTMCP scenario creator](../mqttmcp/README.md#open-the-greenhouse-in-the-scenario-creator). GitHub previews the source. Save the raw HTML and open it in a browser to compare arrangements offline. Extract the complete ZIP for the PDF and scripts, or download a single customised scenario from the creator.
+Explore the [AI-Driven MQTT Greenhouse](../mqttmcp/examples/greenhouse/README.md) or use the [Bootstrap creator](../mqttmcp/docs/bootstrap/README.md) to compare generic deployment arrangements.
 
 ## Shared tasks
 

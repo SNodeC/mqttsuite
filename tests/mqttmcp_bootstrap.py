@@ -12,6 +12,7 @@ from socket_directory import socket_directory
 
 BOOTSTRAP = Path(__file__).resolve().parents[1] / "mqttmcp/bootstrap"
 SCHEMA = BOOTSTRAP / "deployment.schema.json"
+GREENHOUSE = BOOTSTRAP.parent / "examples/greenhouse/provisioning/deployment.json"
 
 
 class Bootstrap(unittest.TestCase):
@@ -85,9 +86,28 @@ class Bootstrap(unittest.TestCase):
                             self.assertNotIn("--exec", args)
                             self.assertIn("codex-bridge", shlex.split(bridge.splitlines()[-1]))
 
+    def test_sign_in_only_during_setup(self):
+        plan = json.loads(GREENHOUSE.read_text())
+        plan["setup"]["directory"] = str(self.root / "private")
+        self.normalize(plan)
+        for option in ("--device-auth", "--signed-in", "--with-api-key", "--with-access-token"):
+            for role, extra, success in (("setup", [], True), ("setup", ["--signed-in"], False),
+                                         ("mqttmcp", [], False), ("check", [], False)):
+                with self.subTest(role=role, option=option, extra=extra):
+                    result = subprocess.run([BOOTSTRAP / "bootstrap.sh", role, self.path, "--dry-run", option, *extra],
+                                            input="private-test-input", capture_output=True, text=True, timeout=5)
+                    self.assertEqual(result.returncode == 0, success, result.stderr)
+                    self.assertNotIn("private-test-input", result.stdout + result.stderr)
+                    self.assertFalse((self.root / "private").exists())
+
+        result = subprocess.run([BOOTSTRAP / "bootstrap.sh", "setup", self.path, "--dry-run",
+                                 "--with-api-key=unsafe-inline-value"], capture_output=True, text=True, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("unsafe-inline-value", result.stdout + result.stderr)
+
     def test_expanded_socket_limit_before_setup(self):
         for role in ("bridge", "app-server"):
-            plan = json.loads((BOOTSTRAP / "greenhouse/deployment.json").read_text())
+            plan = json.loads(GREENHOUSE.read_text())
             # A regression in rejection must never launch an installed provider.
             for component in ("mqttmcp", "bridge", "app-server", "codex-ui"):
                 plan[component]["command"] = "/bin/false"
@@ -110,7 +130,7 @@ class Bootstrap(unittest.TestCase):
                     self.assertEqual(list(self.root.iterdir()), [self.path])
 
     def test_existing_thread_never_falls_back_to_creation(self):
-        plan = json.loads((BOOTSTRAP / "greenhouse/deployment.json").read_text())
+        plan = json.loads(GREENHOUSE.read_text())
         plan["app-server"]["codex-home"] = "dedicated"
         plan["setup"].update(workspace="work", thread="thread-01")
         self.normalize(plan)
@@ -145,7 +165,7 @@ class Bootstrap(unittest.TestCase):
                     self.assertIn("codex-bridge-app-server-", encoded)
 
     def test_greenhouse_ownership_and_trace(self):
-        plan = json.loads((BOOTSTRAP / "greenhouse/deployment.json").read_text())
+        plan = json.loads(GREENHOUSE.read_text())
         plan["setup"]["directory"] = str(self.root / "private")
         self.normalize(plan)
         gateway = shlex.split(self.preview("mqttmcp"))

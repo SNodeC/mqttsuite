@@ -1,0 +1,114 @@
+import {makeModel} from './cameras.js'
+import {actuators} from './readings.js'
+import {makeIllustration} from './illustration.js'
+import {paintIcons} from './icons.js'
+
+const el = id => document.getElementById(id)
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
+
+let active
+try {
+  active = makeModel(el('plot'))
+} catch (error) {
+  active = makeIllustration(el('plot'))
+  el('three').disabled = true
+  el('three').title = '3D requires WebGL 2'
+  el('three').textContent = '3D unavailable'
+  console.warn('Using 2D because WebGL could not start',error)
+}
+
+let frame
+let irrigation
+const position = Object.fromEntries(Object.keys(actuators).map(key => [key,0]))
+Object.assign(position,{solar_east:0,solar_west:0,flow:1})
+const moves = {}
+
+function animate(time) {
+  for (const [key,move] of Object.entries(moves)) {
+    const t = Math.max(0, Math.min(1,(time-move.start)/1100))
+    position[key] = move.from+(move.to-move.from)*t*t*(3-2*t)
+    if (t >= 1) {
+      delete moves[key]
+    }
+  }
+
+  if (irrigation) {
+    position.flow = Math.min(1,Math.max(0,(time-irrigation.start)/irrigation.duration))
+    const volume = Math.ceil(position.flow*position.water)
+    el('dose').textContent = `${volume} / ${position.water} mL`
+    if (position.flow >= 1) {
+      irrigation = null
+      el('dose').hidden = true
+    }
+  }
+
+  active.update(position)
+  frame = irrigation || Object.keys(moves).length ? requestAnimationFrame(animate) : null
+}
+
+export function lights(readings) {
+  position.solar_east = readings.solar_east ?? 0
+  position.solar_west = readings.solar_west ?? 0
+  frame ??= requestAnimationFrame(animate)
+}
+
+export function setTarget(key,value,instant = false) {
+  if (key === 'water') {
+    position.water = value
+    const play = value && !instant && !motion.matches
+    irrigation = play ? {start:performance.now(),duration:2000+value*72} : null
+    position.flow = play ? 0 : 1
+    el('dose').hidden = !play
+  } else if (instant || motion.matches || position[key] === value) {
+    position[key] = value
+    delete moves[key]
+  } else {
+    moves[key] = {from:position[key],to:value,start:performance.now()}
+  }
+
+  frame ??= requestAnimationFrame(animate)
+}
+
+function view(spatial) {
+  spatial = spatial && !el('three').disabled
+  active.select?.(spatial)
+  el('detail').hidden = !active.select
+  el('three').setAttribute('aria-pressed',String(spatial))
+  el('two').setAttribute('aria-pressed',String(!spatial))
+  el('stage').classList.toggle('flat',!spatial)
+}
+
+function expand() {
+  const full = el('stage').classList.toggle('full')
+  el('expand').firstElementChild.dataset.icon = full ? 'close' : 'expand'
+  el('expand').title = full ? 'Exit expanded view' : 'Expand greenhouse'
+  el('expand').setAttribute('aria-label',el('expand').title)
+  for (const selector of ['header','.sensors','.response','.log','#actuators']) {
+    document.querySelector(selector).inert = full
+  }
+  paintIcons()
+}
+
+function detail(enabled) {
+  el('detail').setAttribute('aria-pressed',String(enabled))
+  active.reset(enabled)
+}
+
+el('two').onclick = () => { view(false) }
+el('three').onclick = () => { view(true) }
+el('plus').onclick = () => { active.zoom(1.15) }
+el('minus').onclick = () => { active.zoom(1/1.15) }
+el('detail').onclick = () => { detail(el('detail').getAttribute('aria-pressed') !== 'true') }
+el('home').onclick = () => { detail(false) }
+el('expand').onclick = expand
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && el('stage').classList.contains('full')) {
+    expand()
+  }
+})
+el('theme').onclick = () => {
+  const dark = document.documentElement.classList.toggle('dark')
+  el('theme').firstElementChild.dataset.icon = dark ? 'sun' : 'moon'
+  paintIcons()
+}
+view(location.hash !== '#2d')

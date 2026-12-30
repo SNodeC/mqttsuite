@@ -1,0 +1,81 @@
+{
+    "allowSubscribe": [
+        "greenhouse/measurements",
+        "greenhouse/sensor/temperature",
+        "greenhouse/sensor/temperature_outside",
+        "greenhouse/sensor/humidity",
+        "greenhouse/sensor/soil_moisture",
+        "greenhouse/sensor/solar_east",
+        "greenhouse/sensor/solar_west",
+        "greenhouse/sensor/cloud_cover",
+        "greenhouse/sensor/daylight"
+    ],
+    "capacity": 8,
+    "commissions": [
+        {
+            "filter": "greenhouse/measurements",
+            "name": "sensor",
+            "qos": 1,
+            "retained": false,
+            "source": 7
+        },
+        {
+            "filter": "greenhouse/sensor/temperature",
+            "name": "temperature",
+            "qos": 1,
+            "retained": false,
+            "source": 8
+        },
+        {
+            "filter": "greenhouse/sensor/temperature_outside",
+            "name": "temperature_outside",
+            "qos": 1,
+            "retained": false,
+            "source": 9
+        },
+        {
+            "filter": "greenhouse/sensor/humidity",
+            "name": "humidity",
+            "qos": 1,
+            "retained": false,
+            "source": 10
+        },
+        {
+            "filter": "greenhouse/sensor/soil_moisture",
+            "name": "soil_moisture",
+            "qos": 1,
+            "retained": false,
+            "source": 11
+        },
+        {
+            "filter": "greenhouse/sensor/solar_east",
+            "name": "solar_east",
+            "qos": 1,
+            "retained": false,
+            "source": 12
+        },
+        {
+            "filter": "greenhouse/sensor/solar_west",
+            "name": "solar_west",
+            "qos": 1,
+            "retained": false,
+            "source": 13
+        },
+        {
+            "filter": "greenhouse/sensor/cloud_cover",
+            "name": "cloud_cover",
+            "qos": 1,
+            "retained": false,
+            "source": 14
+        },
+        {
+            "filter": "greenhouse/sensor/daylight",
+            "name": "daylight",
+            "qos": 1,
+            "retained": false,
+            "source": 15
+        }
+    ],
+    "policy": "turn",
+    "startupMs": -1
+}

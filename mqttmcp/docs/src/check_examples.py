@@ -116,7 +116,6 @@ def main():
     listing = r"(?P<opening><!-- (?P<kind>file|quote): (?P<path>[\w./-]+) -->\n(?:```\w*\n)?).*?(?=\n```|\n<!-- end -->)"
     updated = re.sub(listing, include, text, flags=re.S)
     required = set(bootstrap.glob("deployment*.json"))
-    required.update(path for path in (bootstrap / "greenhouse").iterdir() if path.is_file())
     required.update((bootstrap / "scenarios/common/agent").glob("*.md"))
     required.update((bootstrap / "scenarios/09/agent").glob("*.json"))
     if required - sources:
@@ -125,14 +124,15 @@ def main():
     check_tables(updated)
     for name in ("user", "operator", "system"):
         check_gallery(name)
-    for book, names in {
-        "quickstart.md": ("deployment.json", "agent.json", "mqttbroker.conf", "mqttmcp.conf"),
-        "user-guide.md": ("deployment.json",),
-    }.items():
-        manuscript = (docs / book).read_text()
-        for name in names:
-            if (bootstrap / "greenhouse" / name).read_text() not in manuscript:
-                raise SystemExit(f"Review greenhouse/{name} in {book}")
+
+    example = docs.parent / "examples/greenhouse/provisioning"
+    deployment = (example / "deployment.json").read_text()
+    validator.validate(json.loads(deployment))
+    if deployment.strip() not in (docs / "user-guide.md").read_text():
+        raise SystemExit("Review the reference deployment in the User Guide")
+    for book in ("operator", "system"):
+        if "greenhouse" in (docs / f"{book}-guide.md").read_text().lower():
+            raise SystemExit(f"Use application-neutral examples in the {book} guide")
 
     if updated != text:
         if not args.refresh:

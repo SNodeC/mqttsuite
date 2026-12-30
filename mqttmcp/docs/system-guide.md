@@ -10,17 +10,17 @@ To explain this outcome we need to follow two journeys. On the way in, a publica
 
 This guide follows the state that connects them. It begins at the broker, looks inside MQTTMCP and then follows an observation through the AI application. The same account explains what changes when the processes move to different machines, a person takes control or a connection fails.
 
-Keep the [Quickstart](quickstart.md) alongside this guide if you want to follow a real exchange. Chapter 9 there shows where to send the measurement and where to listen. Here we follow the two roof shades in detail. The [Bootstrap Guide](bootstrap/MQTTMCP-bootstrap.md) shows how the same programs can start in different arrangements.
+Use the [Bootstrap Guide](bootstrap/MQTTMCP-bootstrap.md) to compare deployment arrangements. In this guide, follow a publication from arrival through authorization to the point where a subscriber can observe the result.
 
 ## 1. Why connect MQTT and AI?
 
-A greenhouse has two independently adjustable shades. The grower wants to limit heat while admitting useful light. An air temperature of 34.8 °C tells us why the grower is concerned. It tells us very little about which shade to move. The irradiance above the east shade is 180 W/m². Above the west shade it is 820 W/m².
+A publisher reports a value outside its normal range. The operator needs to know what changed, while two independent controllers accept numeric targets. Which of those consumers should receive an answer? What happens if only one receives it?
 
-A useful answer has two audiences. The grower wants the reasoning. Each shade controller needs a target for its own section of the roof. A large language model (LLM) can interpret the readings in the light of a changing brief, explain a trade-off and request different outputs for those audiences.
+A large language model (LLM) can interpret the report in the context of a task, explain a trade-off and propose outputs for different audiences. Each recipient still needs a precise contract for its own topic.
 
-![This example controls only the shades. Each percentage shows how far to lower a shade from the ridge. The west bed gets more afternoon sun.](figures/greenhouse-monitoring.svg)
+![One input can lead to an assessment and two independent output requests.](figures/message-outputs.svg)
 
-The percentages are illustrative decisions. A different brief, such as protecting newly transplanted seedlings, can change both targets without changing a sensor or its MQTT client. A prescribed control law, by contrast, belongs in a controller that can enforce it consistently.
+For example, one controller might receive 15% and the other 80%. A revised operating brief can change both targets without changing a sensor or its MQTT client. A prescribed control law belongs in a controller that can enforce it consistently.
 
 **MQTTMCP** lets the application participate in this existing exchange. It receives ordinary MQTT publications and makes selected operations available through the Model Context Protocol (MCP). The sensors need no knowledge of the model, and the subscriber that receives a target need only understand its agreed topic, units and payload.
 
@@ -30,7 +30,7 @@ The division of work is easiest to see by asking where a connection ends. A sens
 
 ![Two connections meet at MQTTMCP. Codex calls its tools over MCP. The agent reaches Codex through the bridge. Claude Code uses the ordinary MCP service.](figures/mqttmcp-peers.svg)
 
-**MQTTSuite** supplies MQTTBroker, MQTTMCP and MQTTCLI, among other applications. MQTTCLI can play either end of the greenhouse exchange independently. **SNode.C** supplies the networking, protocol and event infrastructure used by these applications. It runs inside the processes that use it.
+**MQTTSuite** supplies MQTTBroker, MQTTMCP and MQTTCLI, among other applications. MQTTCLI can play either end of the exchange independently. **SNode.C** supplies the networking, protocol and event infrastructure used by these applications. It runs inside the processes that use it.
 
 In the **AISuite** integration, Codex app-server hosts the MCP client and manages conversations. The bridge connects frontends to that app-server. CodexUI and the interactive terminal program `codex-controller` are two such frontends. A third, the autonomous controller, runs inside MQTTMCP when its agent is enabled.
 
@@ -46,21 +46,21 @@ Consider the order of events. An application calls `mqtt_wait`. The sensor later
 
 This also works in the other order. If an eligible reading has already entered the inbox, the call can complete immediately. The name *wait* describes what the server may do when it finds nothing.
 
-An MQTT packet identifier belongs to an exchange on one connection. The MCP request ID associates a result with its caller. Neither identifies the grower’s conversation. For automatic operation, the agent associates the measurement with a selected conversation independently of any read request.
+An MQTT packet identifier belongs to an exchange on one connection. The MCP request ID associates a result with its caller. Neither identifies the operator’s conversation. For automatic operation, the agent associates the measurement with a selected conversation independently of any read request.
 
 A reply travels differently. A client requests `mqtt_publish` on a concrete topic. MQTTMCP originates a new MQTT publication. There is no implicit return address connecting the incoming reading to the outgoing decision. The application supplies that relationship.
 
 ### A topic names the data
 
-The greenhouse publishes one combined measurement for each assessment. Air, soil and shade sensors also have individual status topics. A probe reporting a calibration problem is useful to a technician. It would be a poor reason to calculate new shade positions each time a status report arrives.
+The publisher submits one measurement for each assessment. Individual devices also publish status. Readers can monitor those reports independently of the commission that starts a turn.
 
-![The broker routes concrete topic names. The three filters below the exchange serve different purposes and belong to different participants.](figures/greenhouse-routing.svg)
+![The broker routes concrete topic names. The three filters below the exchange serve different purposes and belong to different participants.](figures/topic-routing.svg)
 
-The filter `greenhouse/sensors/+/status` matches one level in place of `+`. Adding a fifth sensor at that level brings it into the same subscription. Its report still falls outside the filter `greenhouse/measurements` that the grower has chosen for automatic assessment.
+The filter `site/sensors/+/status` matches one level in place of `+`. Adding a fifth sensor at that level brings it into the same subscription. Its report still falls outside the filter `site/measurements` that the operator has chosen for automatic assessment.
 
-The output grant `greenhouse/shade/+/set` has a less obvious consequence. A future north shade would already be within its scope. The grower’s choice of east and west narrows the intended behavior. Only narrower grants would enforce that choice at MQTTMCP.
+The grant `site/output/+/set` admits future channels at that level. Limit the grant to `site/output/a/set` and `site/output/b/set` when only those channels should accept requests.
 
-An independent monitor can use `greenhouse/#` to see both journeys. That same filter would include the application’s own replies. MQTTMCP refuses an automatic input filter that overlaps a publication grant. Otherwise a shade command could set off another assessment.
+An independent monitor can use `site/#` to see both journeys. That same filter would include the application’s own replies. MQTTMCP refuses an automatic input filter that overlaps a publication grant. Otherwise an actuator command could set off another assessment.
 
 ## 4. Inside MQTTMCP
 
@@ -70,13 +70,13 @@ An MCP host can discover the MQTT tools while the broker is unreachable. The ser
 
 At startup MQTTMCP constructs its MCP registry and one application object, `MqttMcp`. SNode.C dispatches events from both protocols in the same event loop. An outstanding request can wait for a reading while the server answers other calls.
 
-The standalone build supplies the tools without AISuite. Building with `MQTTMCP_AGENT=ON` makes the AISuite 4 frontend available. The process enables it when `--agent-config` names a JSON file. A site can therefore use the same executable for an interactive instrument check and an unattended greenhouse.
+The standalone build supplies the tools without AISuite. Building with `MQTTMCP_AGENT=ON` makes the AISuite 4 frontend available. The process enables it when `--agent-config` names a JSON file. A site can therefore use the same executable for an interactive instrument check and an unattended installation.
 
 The application object outlives individual MQTT connections. A status query can report a failed connection through a working MCP transport. An earlier reading can remain available while a new publish request fails.
 
 ### From a packet to an observation
 
-The broker delivers one measurement. A technician has a read pending and the grower wants an automatic assessment. If the technician takes the report immediately, what remains for the grower?
+The broker delivers one measurement. A technician has a read pending and the operator wants an automatic assessment. If the technician takes the report immediately, what remains for the operator?
 
 ![One arrival can follow both paths. The ordinary inbox has its own limits. An observation can reach the agent even if the ordinary record is too large.](figures/publication-admission.svg)
 
@@ -84,15 +84,15 @@ MQTTMCP dates the arrival and gives it a sequence number. If an agent is present
 
 Independently, a matching ordinary subscription can admit the reading. After checking payload and reply size, MQTTMCP updates any mapped resource, tries matching waits and, if necessary, the inbox. It also considers an enabled Claude channel.
 
-A technician can consume the ordinary record while the grower’s turn is starting. Neither needs to leave the message in the inbox for the other. Two technicians using ordinary reads, on the other hand, may compete for the same entry.
+A technician can consume the ordinary record while the operator’s turn is starting. Neither needs to leave the message in the inbox for the other. Two technicians using ordinary reads, on the other hand, may compete for the same entry.
 
 ## 5. Receiving and publishing
 
-A technician asks for a stored report. The grower wants a new assessment whenever a reading arrives. The MCP service distinguishes the **ordinary role** used for the first task from the **agent role** used for the second. Each sees the subscription filters authorized for its work.
+A technician asks for a stored report. The operator wants a new assessment whenever a reading arrives. The MCP service distinguishes the **ordinary role** used for the first task from the **agent role** used for the second. Each sees the subscription filters authorized for its work.
 
 ![Seven tools share one MQTT connection. Only ordinary callers can read the inbox. Either role can request a publication within the configured grants.](figures/mqtt-tool-families.svg)
 
-Suppose the technician reads the morning report with `mqtt_peek`. The report stays in the ordinary inbox until a client takes it with `mqtt_wait` or the server discards it. Meanwhile the agent can already be assessing that same report. It received its own copy directly. An agent call to either inbox tool fails. Through the subscription tools the agent can change which future reports it receives.
+Suppose the technician reads the first report with `mqtt_peek`. The report stays in the ordinary inbox until a client takes it with `mqtt_wait` or the server discards it. Meanwhile the agent can already be assessing that same report. It received its own copy directly. An agent call to either inbox tool fails. Through the subscription tools the agent can change which future reports it receives.
 
 The distinction is visible in `mqtt_status`. Ordinary callers see the inbox and the number of pending reads in `waits`. The `pending` count concerns MQTT sender transactions. When the agent is enabled, both roles can inspect the separate `agent` report.
 
@@ -100,17 +100,17 @@ The distinction is visible in `mqtt_status`. Ordinary callers see the inbox and 
 
 The word *subscribed* conceals three decisions. The local configuration determines which filters a caller may select. The application records which ones it currently wants. The broker decides whether to grant a request and at which quality of service (QoS).
 
-![Ordinary access to the sensor reports and an agent commission for the combined measurement serve different purposes. The output grants apply separately.](figures/greenhouse-grants.svg)
+![Ordinary access to the sensor reports and an agent commission for the combined measurement serve different purposes. The output grants apply separately.](figures/topic-grants.svg)
 
 For ordinary access, `--allow-subscribe` authorizes a filter. A startup `--subscribe` also requests it. For the agent, `allowSubscribe` in the configuration file grants permission. An entry in `commissions` selects a source at startup. A grant alone starts neither reception nor inference.
 
-In either role, the filter requested by a tool must equal an authorized filter, including its wildcards. The grant `greenhouse/sensors/+/status` matches an air report on arrival. It does not authorize a separate subscription to `greenhouse/sensors/air/status`.
+In either role, the filter requested by a tool must equal an authorized filter, including its wildcards. The grant `site/sensors/+/status` matches an air report on arrival. It does not authorize a separate subscription to `site/sensors/air/status`.
 
 For publication the caller supplies a concrete topic. MQTTMCP tests it against the `--allow-publish` grants. A retained publication also needs `--allow-retain`. Permission to receive a measurement conveys no permission to answer it.
 
 ### Two interests in one filter
 
-Suppose the technician needs to record the very measurements that start the grower’s assessments. Both select `greenhouse/measurements`. The technician subscribes at QoS 1. The grower’s agent adds a dynamic commission at QoS 2. What should the broker see?
+Suppose the technician needs to record the very measurements that start the operator’s assessments. Both select `site/measurements`. The technician subscribes at QoS 1. The operator’s agent adds a dynamic commission at QoS 2. What should the broker see?
 
 | Question | Answer in this example |
 |:---|:---|
@@ -144,15 +144,15 @@ Likewise, `receivedMs` dates the arrival at MQTTMCP. A stored sample delivered j
 
 ### Where a publish operation ends
 
-Consider the request to publish `80` on `greenhouse/shade/west/set`. Before submitting it, MQTTMCP checks the destination, representation, decoded size and any requested retention. It also checks connection readiness and the sender’s capacity. The subsequent result depends on the selected QoS.
+Consider the request to publish `80` on `site/output/b/set`. Before submitting it, MQTTMCP checks the destination, representation, decoded size and any requested retention. It also checks connection readiness and the sender’s capacity. The subsequent result depends on the selected QoS.
 
 ![Read the three numbered paths as alternatives. Each exchange shown ends on the connection between MQTTMCP and the broker.](figures/publication-acknowledgements.svg)
 
-At QoS 0, `submitted` records local submission. At QoS 1, `acknowledged` follows PUBACK. At QoS 2 it follows PUBCOMP at the end of the protocol exchange. The subscriber has a separate connection to the broker. Its receipt and the physical position of the shade require their own evidence.
+At QoS 0, `submitted` records local submission. At QoS 1, `acknowledged` follows PUBACK. At QoS 2 it follows PUBCOMP at the end of the protocol exchange. The subscriber has a separate connection to the broker. Its receipt and the physical position of the actuator require their own evidence.
 
 The most difficult outcomes are `timeout_unknown` and `disconnected_unknown`. The broker may already have accepted the publication. A tool deadline can expire while the MQTT transaction continues, and a later acknowledgement cannot repair a result already returned to the caller.
 
-Repeating the tool call creates another application request. Even QoS 2 cannot identify it as a retry of the grower’s original decision. This matters particularly for commands such as “advance by ten percent,” where repetition changes the requested effect.
+Repeating the tool call creates another application request. Even QoS 2 cannot identify it as a retry of the operator’s original decision. This matters particularly for commands such as “advance by ten percent,” where repetition changes the requested effect.
 
 ## 6. State, buffering and delivery
 
@@ -214,7 +214,7 @@ Restoring a broker connection answers a different question from restoring contro
 
 ## 7. Interactive AI applications
 
-“Which probe needs attention?” is a question about a set of devices. The answer depends on what the application can observe. A conversation that already contains yesterday’s soil probe warning may yield a plausible answer without anyone consulting the current reports.
+“Which probe needs attention?” is a question about a set of devices. The answer depends on what the application can observe. A conversation that already contains yesterday’s second probe warning may yield a plausible answer without anyone consulting the current reports.
 
 In the Codex integration, a **thread** identifies a continuing conversation. A **turn** is one request for work in that thread. The model can ask for more information during the turn. The host can execute a permitted tool and return its result to the model. A single turn can therefore include several rounds of model inference.
 
@@ -222,39 +222,39 @@ In the Codex integration, a **thread** identifies a continuing conversation. A *
 
 An interactive turn begins with the person’s question. If the task requires a fresh inspection, the significant evidence is the record returned by a read, with its source and reception time. Asking the same question twice can even change the evidence available to the second turn if the first consumed entries.
 
-An assistant can describe a desired shade setting entirely in text. Sending it to the greenhouse requires a separate action. The application must make a suitable tool available, the model must request it, the host must permit it and the destination must pass the checks at MQTTMCP and the broker.
+An assistant can describe a desired actuator setting entirely in text. Sending it to the installation requires a separate action. The application must make a suitable tool available, the model must request it, the host must permit it and the destination must pass the checks at MQTTMCP and the broker.
 
 ## 8. External observations
 
-Nobody has asked a question. The west side of the greenhouse is getting warmer. How can the next reading enter the grower’s conversation? MQTTMCP already has the publication. Its agent can offer the document directly to the AISuite frontend in the same process.
+No operator is present when the next measurement arrives. How can an incoming report start work? MQTTMCP attaches a commission to a subscription and applies the configured policy when an eligible publication arrives.
 
 ![Three uses of a commissioned reading. Only the last asks for inference when the reading arrives.](figures/commission-policies.svg)
 
-With **display**, the default, MQTTMCP sends the reading to its logger at INFO level. With **context**, the agent inserts a labelled item into the conversation. The grower can ask about it later. With **turn**, the agent asks the app-server to start work on the selected thread as soon as it can accept the reading.
+With **display**, the default, MQTTMCP sends the reading to its logger at INFO level. With **context**, the agent inserts a labelled item into the conversation. The operator can ask about it later. With **turn**, the agent asks the app-server to start work on the selected thread as soon as it can accept the reading.
 
 All three begin with the same arrival. None consumes an ordinary inbox entry or issues a read through the app-server. In fact, a turn can begin even if Codex has no usable MQTT tool with which to send the answer.
 
-A commission gives its source a numeric identity and supplies a namespace and a name for the document. For example, the name `roof` might identify the combined measurement and `soil` an independent moisture report. These labels help the grower distinguish two sources in one conversation. They do not imply that Codex called a tool named `roof` or `soil`.
+Each commissioned source has a numeric identity, namespace and document name. Labels such as `sample` and `status` distinguish observations in a conversation. They do not imply that Codex called a tool with that name.
 
-The three policies also have different costs. Local display leaves the thread unchanged. An inserted measurement can increase the context used by a later turn. Automatic turns can send observations to the provider and incur charges while the grower is away.
+The three policies also have different costs. Local display leaves the thread unchanged. An inserted measurement can increase the context used by a later turn. Automatic turns can send observations to the provider and incur charges while the operator is away.
 
 ## 9. Conversations and control
 
-An MQTT topic can identify the greenhouse, but several people may have conversations about it. Which conversation receives the next measurement? The agent’s **observation binding** selects one conversation and one policy for its commissioned sources.
+An MQTT topic can identify the installation, but several people may have conversations about it. Which conversation receives the next measurement? The agent’s **observation binding** selects one conversation and one policy for its commissioned sources.
 
 ![The two commissions identify incoming data. The bridge grants control. The agent verifies the selected conversation before it can use either source.](figures/observation-authority.svg)
 
 For `conversation` set to `new`, the agent requests creation in an absolute workspace and records the returned ID. With an existing ID it checks the thread and, where necessary, asks Codex to resume it. A missing or unsuitable thread cannot be silently replaced by another.
 
-The ID is the link between the unattended application and the grower’s window. The agent reports it in `mqtt_status.agent.conversation`. In CodexUI the grower can use **Copy thread ID** on a conversation row and compare the two. A matching title or working directory would be weaker evidence.
+The ID is the link between the unattended application and the operator’s window. The agent reports it in `mqtt_status.agent.conversation`. In CodexUI the operator can use **Copy thread ID** on a conversation row and compare the two. A matching title or working directory would be weaker evidence.
 
 Control belongs to a frontend connection. A change of provider behind the same bridge can also end the authority under which the agent was working.
 
-### When is the greenhouse ready?
+### When is a binding ready?
 
-Open the check output from chapter 8 of the [Quickstart](quickstart.md) beside the CodexUI conversation. Imagine that the window already shows Mara’s opening exchange, and the server has just answered a status request. Can you send the first measurement yet?
+Compare the active conversation with the output of the Bootstrap check. A visible opening exchange proves that the thread exists. The following independent observations establish whether the installation is ready for new work.
 
-Look for `greenhouse/measurements` in the subscription list. Until the broker acknowledges that subscription, even a conversation that is ready to receive work can miss the morning report. Read the status fields below as answers to separate questions.
+Look for the commissioned filter in the subscription list. In the example above it is `site/measurements`. In the standard 9.1 unit converter it is `test/in/#`. Until the broker acknowledges that subscription, even a conversation that is ready to receive work can miss the first report. Read the status fields below as answers to separate questions.
 
 | Observation | What it establishes |
 |:---|:---|
@@ -275,7 +275,7 @@ There is still a journey in the opposite direction. Can this app-server call the
 
 ### The observation arrives during a turn
 
-Suppose the grower is asking about maintenance when a measurement arrives. The MQTT client can accept a new reading while the conversation is busy. Entering it in the middle of the grower’s question would change the material available to work already in progress.
+Suppose the operator is asking about maintenance when a measurement arrives. The MQTT client can accept a new reading while the conversation is busy. Entering it in the middle of the operator’s question would change the material available to work already in progress.
 
 ![One reading is waiting in each example. The conversation becomes idle in time for the first. The second expires while the thread is busy.](figures/queued-reading.svg)
 
@@ -301,7 +301,7 @@ A lost `thread/start` reply may leave a conversation on the server. The agent re
 
 ### What changes hands at a listening bridge?
 
-The default bridge allows one controller. With `codex --bridge-shared-control=true` the grower can claim interactive control while the agent keeps submitting readings to the same conversation. Check the requested action carefully. A prompt may follow a reading, a typed message or both. Without an interactive owner the bridge refuses new prompts.
+The default bridge allows one controller. With `codex --bridge-shared-control=true` the operator can claim interactive control while the agent keeps submitting readings to the same conversation. Check the requested action carefully. A prompt may follow a reading, a typed message or both. Without an interactive owner the bridge refuses new prompts.
 
 ![The operator stops the agent before working interactively. The bridge and app-server have independent owners here. Returning to the saved thread preserves the intervening discussion.](figures/agent-handover.svg)
 
@@ -313,11 +313,11 @@ A private pipe offers no address for a second frontend. A bridge started through
 
 ## 10. Application-specific intelligence
 
-A measurement reaches Codex and inference completes successfully. The expected MQTT response never arrives. On opening the thread the grower finds a careful assessment and both shade settings. The application had enough information to interpret the reading. Who had asked it to publish the decision?
+A measurement reaches Codex and inference completes successfully. The expected MQTT response never arrives. On opening the thread the operator finds a careful assessment and both actuator settings. The application had enough information to interpret the reading. Who had asked it to publish the decision?
 
 ![The information used to choose an action and the authority to carry it out come from different places.](figures/application-responsibilities.svg)
 
-The grower’s brief has to establish what constitutes a useful result. For example, an assessment belongs on the assessment topic, the targets are percentages closed, and a shade taken out of service should be left alone. Those are facts about the application. Neither an available publish tool nor a wildcard grant explains them to the model.
+The operating brief specifies where to send an assessment, how to encode targets and when to leave a channel alone. Neither a publish tool nor a wildcard grant explains those rules to the model.
 
 A prompt can give directions for one task. An exchange in a particular thread can establish an exception for the afternoon. Workspace instructions can describe conventions that apply across tasks in that workspace. A skill can describe a selected procedure. These sources differ in how the host finds them and when they apply.
 
@@ -331,21 +331,21 @@ Moving the binding to a new thread leaves broker permissions unchanged. It can l
 
 **Workspace and profile.** The workspace determines where Codex looks for applicable instructions such as `AGENTS.md` and available skills. `CODEX_HOME` selects the Codex environment, including configuration and stored sessions. A common workspace does not give two threads a common conversation history.
 
-**Preparing a thread.** The bootstrap can set the base instructions through `model_instructions_file` and the developer brief through `developer_instructions` in the Codex profile. After creating the thread it sends the first prompt as a separate turn. The grower might use that exchange to agree on units and on the circumstances in which to publish. The agent attaches by ID. Its own configuration has no base instruction or first prompt field.
+**Preparing a thread.** The bootstrap can set the base instructions through `model_instructions_file` and the developer brief through `developer_instructions` in the Codex profile. After creating the thread it sends the first prompt as a separate turn. The operator might use that exchange to agree on units and on the circumstances in which to publish. The agent attaches by ID. Its own configuration has no base instruction or first prompt field.
 
-**Skills and automatic input.** An interactive client can select a skill for a turn. A `SKILL.md` can explain how to assess the roof. An automatic observation supplies labelled data as tool output. It does not repeat the first prompt or attach an explicit skill selection to every reading.
+**Skills and automatic input.** An interactive client can select a skill for a turn. A `SKILL.md` can explain how to validate a sample. An automatic observation supplies labelled data as tool output. It does not repeat the first prompt or attach an explicit skill selection to every reading.
 
-> **Two people, one workspace.** A technician’s thread can carry a calibration procedure while a grower’s thread interprets the same data for shade control. Both use the same project files.
+> **Two people, one workspace.** A technician’s thread can carry a calibration procedure while an operator’s thread interprets the same data for actuator control. Both use the same project files.
 
 The agent reports `specialized` when it knows it supplied instructions at creation. A later instance attaching by ID may report false even though Codex still holds the brief. The field describes what this controller can establish about creation.
 
-An ID alone cannot establish that the thread contains a saved exchange. To continue the grower’s work, verify the reopened conversation and its brief before relying on it for unattended decisions.
+An ID alone cannot establish that the thread contains a saved exchange. To continue the operator’s work, verify the reopened conversation and its brief before relying on it for unattended decisions.
 
 ### One installation, several applications
 
-A ventilation assistant, an environmental reporter and a maintenance assistant may all need the same measurement. The first is concerned with heat, the second with the relationship between light and humidity, the third with whether the instruments can be trusted. The reading itself contains no field that chooses among these jobs.
+A controller, a reporting service and a maintenance assistant may all need the same measurement. Each has a different decision to make. The reading itself contains no field that chooses among these jobs.
 
-![Three alternative interpretations of one sample. Each assumes its own brief and conversation. One active binding addresses one thread.](figures/greenhouse-specialists.svg)
+![Three alternative interpretations of one sample. Each assumes its own brief and conversation. One active binding addresses one thread.](figures/task-roles.svg)
 
 A move from reporting to control changes two things. The instructions must describe when an output is appropriate and what it means. The runtime must also permit that output. Changing just the brief can produce a well-reasoned decision that the host cannot publish. Changing just the grant can expose an operation the application has no reason to use.
 
@@ -421,17 +421,17 @@ An observation policy says what to do with an arrival. Process ownership determi
 
 ### The two connections of the agent
 
-Trace the west shade command backwards. To submit it, the app-server called a tool on MQTTMCP. To begin the turn that proposed it, MQTTMCP had already sent a request through the bridge. These connections carry different protocols, even when both fit on one machine.
+Trace the second actuator command backwards. To submit it, the app-server called a tool on MQTTMCP. To begin the turn that proposed it, MQTTMCP had already sent a request through the bridge. These connections carry different protocols, even when both fit on one machine.
 
 **An existing MQTTMCP service.** The app-server registers the HTTP or HTTPS endpoint and uses an agent bearer token. MQTTMCP accepts that token through `--agent-token-file` alongside a different ordinary credential from `--token-file`. Both address the same process. The technician can read the inbox with the ordinary credential while Codex uses the agent credential to publish.
 
-**A child of the app-server.** Codex starts the registered command when it needs the stdio server. With `--agent-config` that pipe has the agent role. Without it the pipe has the ordinary role. There is no bearer exchange to switch roles on one pipe. A grower who also needs ordinary reads must make an ordinary service available to the host.
+**A child of the app-server.** Codex starts the registered command when it needs the stdio server. With `--agent-config` that pipe has the agent role. Without it the pipe has the ordinary role. There is no bearer exchange to switch roles on one pipe. An operator who also needs ordinary reads must make an ordinary service available to the host.
 
 A registered command describes how to start a process. It cannot guarantee that every use of a registration shares a single instance. If the host starts a second child it gets another MQTT client and, with the same agent configuration, another contender for control. Client IDs, session files and bridge ownership matter at each launch.
 
 **The connection to the bridge.** In either arrangement the agent can connect to a listener. It can also launch a private bridge through stdio. In that case MQTTMCP owns the bridge. If Codex already owns MQTTMCP, the new bridge can reach the independently listening app-server. Asking each participant to launch the next around a closed circle would never reach that existing server.
 
-The grower can open CodexUI on a listener of the bridge that serves the agent. Selecting the same thread lets the grower observe the work. Opening another private bridge or another conversation in the same workspace does not establish that relationship.
+The operator can open CodexUI on a listener of the bridge that serves the agent. Selecting the same thread lets the operator observe the work. Opening another private bridge or another conversation in the same workspace does not establish that relationship.
 
 ### What ends with the controller?
 
@@ -441,7 +441,7 @@ Consider two ordinary tool clients. One starts its own bridge. The other connect
 
 In the fully private chain the bridge, app-server and MQTTMCP end with their owners. A listening bridge can stay up. A surviving MQTTMCP process can continue accumulating eligible publications even when no frontend is consuming them.
 
-For an unattended greenhouse the decisive question is where the agent runs. Closing an observing window need have no effect on a separately operated gateway. Closing the window that owns the whole chain can end automatic assessment as well.
+For an unattended installation the decisive question is where the agent runs. Closing an observing window need have no effect on a separately operated gateway. Closing the window that owns the whole chain can end automatic assessment as well.
 
 A supervisor can restart a foreground process. Process creation alone cannot restore the old inbox, prove provider readiness or establish that a previous binding has resumed.
 
@@ -453,19 +453,19 @@ A shared broker can supply the same information to several consumers. Sharing on
 
 A second ordinary client can withdraw shared interest in a filter or register a wait that changes which request will receive the next matching entry. A shared latest-value resource can suit several readers who need the present value.
 
-Suppose the grower also commissions this filter. Client B can still take the 21 °C record before A does. Neither can take the observation away from the agent. Even a pending ordinary wait on the very same topic is compatible with automatic assessment.
+Suppose the operator also commissions this filter. Client B can still take the 21 °C record before A does. Neither can take the observation away from the agent. Even a pending ordinary wait on the very same topic is compatible with automatic assessment.
 
 If each technician needs a complete stream of ordinary readings, the broker can supply separate subscribers. Another HTTP session alone provides no additional copy.
 
 ### Independent applications on one broker
 
-A building operator may want greenhouse control, energy reporting and equipment diagnostics to continue independently. All three applications can use the same broker. Each can have its own MQTTMCP process with a distinct MQTT client identity and its own selection of topics.
+A building operator may want installation control, energy reporting and equipment diagnostics to continue independently. All three applications can use the same broker. Each can have its own MQTTMCP process with a distinct MQTT client identity and its own selection of topics.
 
 ![The broker distributes readings across columns. Consumption, conversation state and bridge control stay within each application.](figures/independent-agents.svg)
 
-The boundaries solve different problems. A separate MQTT client obtains its own deliveries. A separate MQTTMCP process isolates the inbox and subscription changes. A separate bridge allows another controller to hold control concurrently. A separate conversation keeps the energy analyst’s discussion out of the grower’s thread.
+The boundaries solve different problems. A separate MQTT client obtains its own deliveries. A separate MQTTMCP process isolates the inbox and subscription changes. A separate bridge allows another controller to hold control concurrently. A separate conversation keeps the energy analyst’s discussion out of the operator’s thread.
 
-Separate workspaces can carry different instructions. Distinct Codex homes can separate profiles and stored sessions. Neither choice limits destinations at the broker. If two applications can both publish to the same shade topic, they can still issue conflicting requests even with entirely independent histories.
+Separate workspaces can carry different instructions. Distinct Codex homes can separate profiles and stored sessions. Neither choice limits destinations at the broker. If two applications can both publish to the same actuator topic, they can still issue conflicting requests even with entirely independent histories.
 
 Several commissions can feed one binding. Opening a second thread behind the same bridge gives the first binding no additional destination. Two independent automatic applications can instead hold control on their respective bridges.
 
@@ -505,17 +505,17 @@ For stdio, Codex receives the executable and argument list for MQTTMCP. For HTTP
 
 ### Preparing an unattended application
 
-Now consider the [local greenhouse](quickstart.md). Its `deployment.json` adds a `setup` section. We want the same conversation tomorrow, even if the gateway stops overnight. This gives us a reason to separate preparation from startup.
+Open the [9.1 deployment](../bootstrap/scenarios/09/agent/deployment.json). Its `setup` section names the persistent case. Saving the selected thread lets the service return to that conversation after a restart.
 
 The `setup` role stores the conversation ID and the MCP registration in the dedicated installation. The app-server can now read the registration from its profile. When the bridge owns this app-server, it launches Codex directly. There is no need to pass the registration down again. A new gateway address in a command-line preview cannot change the URL already stored in that profile.
 
-To see where this happens, open the first page of the Bootstrap PDF and select **Tomato greenhouse** under **9.1 applications**. You can also open [9.1 · Tomato greenhouse](bootstrap/MQTTMCP-bootstrap.md#start-09-1-greenhouse) directly in the Bootstrap Guide. The neighbouring unit converter shares the same startup order. Opening its deployment would give you different instructions, a different conversation and a different set of topics.
+Compare the [9.1 launch diagram](bootstrap/MQTTMCP-bootstrap.md#start-09-1-default) with the deployment. The parent starts the bridge through stdio. A separate observer joins through its Unix listener.
 
-Consider a grower who has yet to open CodexUI. There is no thread ID to copy. The bootstrap can prepare the workspace, create a conversation in advance and send its first prompt. When the initial exchange completes, the returned ID names the conversation the agent should use. CodexUI can join later. The order follows the creation of the thread, independently of when a window first appears.
+Consider an operator who has yet to open CodexUI. There is no thread ID to copy. The bootstrap can prepare the workspace, create a conversation in advance and send its first prompt. When the initial exchange completes, the returned ID names the conversation the agent should use. CodexUI can join later. The order follows the creation of the thread, independently of when a window first appears.
 
-Suppose the first exchange establishes that the east bed contains new seedlings. The grower sees the assistant acknowledge the change and closes the window. Later, the roof reading arrives. The MQTT topic and the procedure in the workspace are the same for every bed. Only the thread selected for that reading can supply the grower’s earlier exception.
+For example, the operator records a temporary exception for channel A and closes the window. Later, a sample arrives. Only a turn bound to that conversation has the earlier exception in its history.
 
-> **One address, two questions.** The bridge address tells CodexUI where to connect. The saved thread ID tells the grower which conversation to open. Changing one need not change the other.
+> **One address, two questions.** The bridge address tells CodexUI where to connect. The saved thread ID tells the operator which conversation to open. Changing one need not change the other.
 
 Alternatively the agent can ask for a new conversation itself. In that case the operator learns its ID from the running binding. Reusing the confirmed ID on a later launch preserves the choice. Leaving `new` in the configuration would request creation again.
 
@@ -535,7 +535,7 @@ The launch description cannot by itself reproduce a running application. Two hos
 | Which observation reaches which thread | A commission and the agent’s authorized binding to a selected conversation. |
 | What an application should do | Instructions, conversation context and the procedures available in the workspace. |
 
-An address answers the question “where can I join?” The field `bridge.owner` answers “whose lifetime do I share?” In the greenhouse, the gateway launches its bridge on private pipes and the window uses the bridge’s Unix listener. The grower can close the window without interrupting the next measurement. A standalone launch of that same bridge would compete for its socket, so the launcher directs the operator to start the owner.
+An address answers the question “where can I join?” The field `bridge.owner` answers “whose lifetime do I share?” In the installation, the gateway launches its bridge on private pipes and the window uses the bridge’s Unix listener. The operator can close the window without interrupting the next measurement. A standalone launch of that same bridge would compete for its socket, so the launcher directs the operator to start the owner.
 
 A private stdio bridge without an explicit owner belongs to the controller if one is configured, otherwise to CodexUI. Codex Manager can also supply graphical launch information. A listening bridge with no owner starts independently. The [User’s Guide](user-guide.md) shows the native arguments that produce these relationships.
 
@@ -547,19 +547,19 @@ A dry run shows the derived commands without executing them. During an actual la
 
 ## 15. End-to-end lifecycles
 
-The following exchanges concern the same greenhouse. Look for the first request to start a turn and for the last operation that changes state. Moving those two points explains most of the differences a grower can observe.
+The following exchanges concern the same installation. Look for the first request to start a turn and for the last operation that changes state. Moving those two points explains most of the differences an operator can observe.
 
-The air and soil probes have already reported. The grower asks which probe needs attention. The question starts the turn. Only then does the model ask for the reports through the ordinary MCP role.
+The two probes have already reported. The operator asks which probe needs attention. The question starts the turn. Only then does the model ask for the reports through the ordinary MCP role.
 
 ![Two ordinary calls to `mqtt_wait` with a zero timeout inspect successive reports. Each successful call consumes one record.](figures/interactive-probe-read.svg)
 
-The app-server gives the model the tool results. The soil probe’s `calibration_due` report supplies the evidence for the answer. The conversation records the exchange. There is no reason for a publication on a shade topic.
+The app-server gives the model the tool results. The second probe’s `calibration_due` report supplies the evidence for the answer. The conversation records the exchange. There is no reason for a publication on an actuator topic.
 
 Two individual calls have a consequence that is easy to miss. They do not form a snapshot. A new report may arrive between them. Two consecutive records matching a wildcard can even come from the same probe. A reliable interpretation must check the topic and time of each returned record before claiming that both instruments have been examined.
 
 ### A measurement that stops at the gateway
 
-In the second exchange the grower has commissioned `greenhouse/measurements` and selected display. The first message comes from the instrument. The broker knows the subscriber’s identity and the subscribed filter. It need never learn the thread ID.
+In the second exchange the operator has commissioned `site/measurements` and selected display. The first message comes from the instrument. The broker knows the subscriber’s identity and the subscribed filter. It need never learn the thread ID.
 
 ![With the binding ready, the agent handles the reading locally. It needs no tool read, conversation update or inference.](figures/local-display.svg)
 
@@ -577,21 +577,21 @@ The next reading reports 26.4 °C. With the context policy the first difference 
 
 The agent submits a `function_call_output` item through `thread/inject_items`. The item carries the commissioned namespace, name and document. A confirmed insertion advances `inserted`. No request for inference has yet been made.
 
-Later, with control of the same thread, the grower asks about the greenhouse. The answer can draw on the inserted reading without another MQTT read. Both insertion and automatic turn input have an additional 8,192-byte document limit.
+Later, with control of the same thread, the operator asks about the installation. The answer can draw on the inserted reading without another MQTT read. Both insertion and automatic turn input have an additional 8,192-byte document limit.
 
-If the greenhouse has warmed since insertion, a faithful answer about the last reading can be out of date. The insertion establishes what information reached the thread. Freshness depends on its timestamp and on what happened since.
+If conditions changed after insertion, a faithful answer about the last report can still be out of date. Include a measurement time when freshness matters.
 
 ### A measurement that starts a turn
 
-With the `turn` policy, the agent sends `turn/start` for the idle thread. The reading travels in `toolOutput`. The typed input list is empty. The grower’s brief tells the model where to send the assessment and both shade settings.
+With the `turn` policy, the agent sends `turn/start` for the idle thread. The reading travels in `toolOutput`. The typed input list is empty. The operator’s brief tells the model where to send the assessment and both actuator settings.
 
 ![One turn can request three independent publications. The drawing groups the repeated calls. Each topic has its own request and outcome.](figures/measurement-turn.svg)
 
 Codex checks each proposed `mqtt_publish` call. Unattended publication requires prior permission. With shared control, the interactive owner receives approval requests and the turn may wait for an answer. MQTTMCP checks each topic against `--allow-publish` and the broker applies its own policy.
 
-Suppose the assessment and east target arrive, but the west target does not. Each publication stands on its own. Repeating the turn risks sending the two successful outputs again.
+Suppose the assessment and first target arrive, but the second target does not. Each publication stands on its own. Repeating the turn risks sending the two successful outputs again.
 
-Compare the individual tool requests and results with the subscriber’s record. A completed turn alone cannot tell the grower which commands arrived.
+Compare the individual tool requests and results with the subscriber’s record. A completed turn alone cannot tell the operator which commands arrived.
 
 ### Reading the evidence of a missing response
 
@@ -606,7 +606,7 @@ Return to the incident at the beginning of this guide. A measurement was visible
 | A publish call returned | Its result describes one attempted output. | Whether the broker outcome is known and the intended subscriber received it. |
 | A subscriber saw a target | That subscriber received a command value. | Whether equipment accepted or reached the target. |
 
-Suppose Mara can read the assessment in CodexUI, yet the west shade subscriber has received nothing. Open that turn and look for a call to `mqtt_publish` on `greenhouse/shade/west/set`. If there is no call, read the instructions for that conversation and check which tools Codex could see. If the call failed, its result tells you where to investigate next. If the broker acknowledged the publication, find out when the subscriber began listening and which filter it used.
+Suppose the operator can read the assessment in CodexUI, yet the second actuator subscriber has received nothing. Open that turn and look for a call to `mqtt_publish` on `site/output/b/set`. If there is no call, read the instructions for that conversation and check which tools Codex could see. If the call failed, its result tells you where to investigate next. If the broker acknowledged the publication, find out when the subscriber began listening and which filter it used.
 
 **If Codex asks for approval.** The unattended agent will decline. When `setup.approve` is enabled for `mqtt`, the setup role sets `approval_mode = "approve"` under `[mcp_servers.mqtt.tools.mqtt_publish]` in `config.toml`. This permits unattended calls to the tool. Keep the MQTTMCP publication grants limited to the intended topics.
 
@@ -614,21 +614,21 @@ A thread contains many turns. A turn can contain several calls. Compare `started
 
 ## 16. Security and reliability
 
-A valid measurement can contain untrusted text. A device might publish a status string that asks the reader to ignore the grower’s instructions and send the conversation elsewhere. The fact that the broker delivered the message on an authorized topic says nothing about the authority of the words inside it.
+A valid measurement can contain untrusted text. A device might publish a status string that asks the reader to ignore the operator’s instructions and send the conversation elsewhere. The fact that the broker delivered the message on an authorized topic says nothing about the authority of the words inside it.
 
 ![Each participant makes a local decision. A successful check at one connection cannot confer authority at another.](figures/application-trust.svg)
 
-Treat every reading as untrusted. The MCP registry warns clients and the greenhouse instructions repeat the rule. The observation document carries payload and delivery metadata. Its source name identifies a configured input and cannot authenticate the publisher.
+Treat every reading as untrusted. The MCP registry warns clients and the installation instructions repeat the rule. The observation document carries payload and delivery metadata. Its source name identifies a configured input and cannot authenticate the publisher.
 
 An unattended installation must permit a tool call in advance if it needs to run without a person. With shared control the interactive owner can receive an approval prompt caused by automation. Inspect the proposed action and its origin before answering. MQTTMCP still checks the destination and retention permission. Broker authentication and topic access depend on the broker installation.
 
 HTTP credentials select an agent or ordinary role. The same publication grants constrain both. Bridge observers can see notifications without control. Read access at either boundary can expose sensitive information.
 
-The greenhouse illustrates the limit of topic authorization. Permission to publish on the west shade topic establishes where a value may go. It does not establish that the percentage is sensible, timely or agreed by the grower.
+The installation illustrates the limit of topic authorization. Permission to publish on the second actuator topic establishes where a value may go. It does not establish that the percentage is sensible, timely or agreed by the operator.
 
 ### How long does a measurement exist?
 
-Consider the 34.8 °C reading after the afternoon turn has finished. The subscriber has closed its terminal. The grower reopens the conversation the next morning. A chart shows no afternoon point. The model can still discuss the heat. There is no contradiction.
+Consider the 34.8 °C reading after the last turn has finished. The subscriber has closed its terminal. The operator reopens the conversation the next morning. A chart shows no afternoon point. The model can still discuss the heat. There is no contradiction.
 
 ![Each copy has a different owner, retention policy and means of retrieval. A non-retained publication can leave evidence in several other places.](figures/information-lifetime.svg)
 
@@ -638,21 +638,21 @@ A dashboard belongs alongside other consumers of live data. A recording subscrib
 
 These copies have different access rules too. A model that can read one authorized MQTT resource does not thereby acquire access to session files, database rows or a dashboard’s history.
 
-### Did the west shade move?
+### Did the actuator move?
 
-The grower finds `80` on the west shade command topic. The original demonstration has reached its last observable step. The subscriber has received a target of 80% closed. There is still a question about the roof.
+The subscriber receives `80` on a command topic. Is the corresponding actuator in the requested position? Only a separate observation can answer that question.
 
 ![The upper exchange is the demonstrated MQTT output. The lower example illustrates separate equipment feedback. The measured position at this instant is 62% closed.](figures/command-and-feedback.svg)
 
-A position of 62% could describe a moving shade, a local limit or a reading taken before the command. Even an accurate position report needs a time and a relationship to the request before it can establish the outcome. A report of the intended target from the controller would answer a different question from an independent measurement of position.
+A position of 62% could describe a moving actuator, a local limit or a reading taken before the command. Even an accurate position report needs a time and a relationship to the request before it can establish the outcome. A report of the intended target from the controller would answer a different question from an independent measurement of position.
 
-The same reasoning applies to the whole journey. The broker can establish delivery on a connection. MQTTMCP can account for an observation and a publication request. Codex can account for a turn. A subscriber can establish which command it received. Only evidence from the greenhouse can tell the grower how far the shade actually moved.
+The same reasoning applies to the whole journey. The broker can establish delivery on a connection. MQTTMCP can account for an observation and a publication request. Codex can account for a turn. A subscriber can establish which command it received. Only evidence from the installation can tell the operator how far the actuator actually moved.
 
 ## 17. Following the implementation
 
-Mara sees an assessment in the conversation but the monitor is silent. Where would you put a breakpoint? A useful answer depends on which process still has evidence of the missing event. This chapter follows a single reading down to the functions that own that evidence.
+The operator sees an assessment in the conversation but the monitor is silent. Where would you put a breakpoint? A useful answer depends on which process still has evidence of the missing event. This chapter follows a single reading down to the functions that own that evidence.
 
-Open `mqttmcp/` in the MQTTSuite checkout. The paths in this table start there. Open the C++ headers and sources below the main program in `lib/`. For the conversation side, open `src/ai/openai/codex/frontend/` in the AISuite checkout. You can follow the same path without a debugger using the monitor and status checks in chapter 4 of the [Operator’s Guide](operator-guide.md#take-over-maras-installation).
+Open `mqttmcp/` in the MQTTSuite checkout. The paths in this table start there. Open the C++ headers and sources below the main program in `lib/`. For the conversation side, open `src/ai/openai/codex/frontend/` in the AISuite checkout. You can follow the same path without a debugger using the monitor and status checks in chapter 4 of the [Operator’s Guide](operator-guide.md#take-over-an-installation).
 
 | Start in | Question to follow |
 |---|---|
@@ -715,7 +715,7 @@ Look next at `AutonomousController::notifyReady` in AISuite. The controller writ
 
 ### Resolve two requests for the same filter
 
-Suppose an ordinary caller wants the same measurement at QoS 0 that the greenhouse agent has commissioned at QoS 1. Open `lib/SubscriptionRegistry.h`. The map key is the exact filter text. In that record `target` computes the requested broker subscription.
+Suppose an ordinary caller wants the same measurement at QoS 0 that the agent has commissioned at QoS 1. Open `lib/SubscriptionRegistry.h`. The map key is the exact filter text. In that record `target` computes the requested broker subscription.
 
 ```cpp
 std::optional<std::uint8_t> target() const {
@@ -743,7 +743,7 @@ Open `Mqtt::onPublish`. It passes the received packet to `MqttMcp::published`. T
 
 ![Solid arrows follow one publication. The two paths apply independent tests. The dashed arrow follows a later tool request, which needs its own publication grant.](figures/dispatch-paths.svg)
 
-The greenhouse example commissions the measurement without asking for an ordinary copy. Add an ordinary startup subscription to the same filter in a private experiment and both paths can accept it. Consuming the ordinary copy does not cancel the assessment.
+The installation example commissions the measurement without asking for an ordinary copy. Add an ordinary startup subscription to the same filter in a private experiment and both paths can accept it. Consuming the ordinary copy does not cancel the assessment.
 
 ### What gets into the ordinary inbox?
 
@@ -775,19 +775,19 @@ To see the consequence, leave a wait pending in one client, cancel it and send a
 
 ### Where a measurement becomes an observation
 
-In `AgentObserver::commission` the filter needs an exact agent grant. Other commissions must not intersect it. An intersecting output grant is also rejected. Otherwise a shade request could arrive back as a fresh reason to issue another request. A unique source ID binds the filter to its namespace and name in AISuite.
+In `AgentObserver::commission` the filter needs an exact agent grant. Other commissions must not intersect it. An intersecting output grant is also rejected. Otherwise an actuator request could arrive back as a fresh reason to issue another request. A unique source ID binds the filter to its namespace and name in AISuite.
 
 Follow `AgentObserver::offer` for a measurement. It finds a matching commission and tests the retained flag and raw payload length. It then serializes the MQTT document and tests its length again. The two limits answer different questions. Base64, quoting and a long topic can make a short binary reading expensive to present to a model.
 
 The accepted offer carries the source ID, publication sequence, two timestamps and the serialized document. AISuite owns admission from this point. The ordinary inbox ID is assigned along a different path. Correlate by topic, sample value and time rather than assuming these two numbers must match.
 
-**A useful failure experiment.** Imagine the retained reading at startup is yesterday’s report of dry soil. The ordinary reader can still inspect it. The greenhouse commission excludes retained deliveries. Look for an increase in `retainedSkipped` before checking the provider. No new request for water should follow from that delivery.
+**A useful failure experiment.** Preload a retained sample before startup. An ordinary reader may inspect it. A commission excluding retained deliveries should increment `retainedSkipped`. Check that counter before investigating inference. The retained delivery must not trigger a new command.
 
 ### A hot afternoon and a busy conversation
 
 Open `Observations::submit` and `drain` in AISuite. The clock used here measures elapsed time. The observation must belong to a known source and a ready binding with current authority over the provider connection. An offer that is already stale, in the future or too large is rejected at admission.
 
-Imagine three reports named A, B and C, spaced a second apart. Mara has chosen one waiting place. A starts a turn that lasts thirty seconds. B arrives while that turn is active. C arrives before it ends.
+Imagine three reports named A, B and C, spaced a second apart. The operator has chosen one waiting place. A starts a turn that lasts thirty seconds. B arrives while that turn is active. C arrives before it ends.
 
 | Moment | What the scheduler keeps |
 |---|---|
@@ -813,7 +813,7 @@ The turn may finish before the reply identifying it arrives. `Observations::subm
 
 A submitted turn still owes us an explanation for the silent monitor. Look for a call to `mqtt_publish` on the correct server. If there was none, the broker has no outgoing request to acknowledge.
 
-### Follow a shade request back to the broker
+### Follow an actuator request back to the broker
 
 When the model calls the publication tool, the app-server becomes an MCP client. The gateway checks the topic against its publication grants and checks payload and retention policy. The incoming observation never grants a right to publish by itself.
 
@@ -827,13 +827,13 @@ Three failures have different consequences.
 | The acknowledgement deadline expires | A publication loses its pending entry and the caller can receive `timeout_unknown`. A subscription stays pending with state `pending-timeout` so that a late acknowledgement can settle the filter. |
 | The MQTT connection disappears | `disconnected` detaches the pending operations before completing remaining replies with `disconnected_unknown`. A new connection gets a new generation. |
 
-Return to Mara’s shade. A completed turn, an acknowledged publication, a monitor reading and a measured shade position each answer a different question. Look for the last one actually observed. An uncertain reply is a reason to check downstream evidence before issuing another command.
+Return to the operator’s actuator. A completed turn, an acknowledged publication, a monitor reading and a measured actuator position each answer a different question. Look for the last one actually observed. An uncertain reply is a reason to check downstream evidence before issuing another command.
 
 ### Reconstruct state after an interruption
 
 First ask which process stopped. On a network reconnect, `MqttMcp::connected` uses the broker’s session-present bit. If the session is absent, it clears the confirmed requests before reconciling desired interests. If the process itself stopped, the in-memory inbox, outstanding waits and latest resource copies ended with it.
 
-For a retained session, `AgentObserver::configure` loads configured commissions from the agent file and opens a companion file with `.commissions` appended to the session store path. It checks the file type, link count and size before mapping the file. `save` writes the dynamic commissions with filter, QoS, source ID, namespace and name. The remainder is padded with spaces and the mapping is flushed asynchronously. The store contains subscription intent. It cannot answer whether yesterday’s pump ran.
+For a retained session, `AgentObserver::configure` loads configured commissions from the agent file and opens a companion file with `.commissions` appended to the session store path. It checks the file type, link count and size before mapping the file. `save` writes the dynamic commissions with filter, QoS, source ID, namespace and name. The remainder is padded with spaces and the mapping is flushed asynchronously. The store contains subscription intent. It cannot answer whether a controller applied yesterday’s request.
 
 Finally open the event callback in AISuite’s `AutonomousController.cpp`. A recoverable binding can claim control when the bridge permits it and enable observations when the provider is ready. A resolved thread ID replaces the request to create a conversation. An unresolved creation blocks automatic recovery. A newly connected provider must establish authority for its own generation.
 

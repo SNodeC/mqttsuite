@@ -43,15 +43,13 @@ const setupTexts = {
     "first-turn.md": "The setup client sends this once, before registering mqtt. No tool call is needed yet. Later agent turns use the new observation."
 };
 
-function defaults(id, variant = "", application = "") {
+function defaults(id, variant = "") {
     const topology = topologies.find(t => t.number === id.split(".")[0]);
     const agent = id.endsWith(".1");
-    const greenhouse = id === "09.1" && application === "greenhouse";
-    const key = id + (greenhouse ? "-greenhouse" : variant ? "-" + variant : "");
+    const key = id + (variant ? "-" + variant : "");
     const directory = topology.number + "/" + (agent ? "agent" : "tools") + (variant ? "/" + variant : "");
     const settings = {
         ...topology,
-        greenhouse,
         agent,
         id,
         key,
@@ -107,23 +105,6 @@ function defaults(id, variant = "", application = "") {
         edits: {}
     };
 
-    if (greenhouse) {
-        const {setup, mqttbroker, mqttmcp} = garden.plan;
-        Object.assign(settings, {
-            root: setup.directory,
-            directory: directory + "/greenhouse",
-            port: mqttbroker.port,
-            httpPort: mqttmcp.port,
-            client: mqttmcp.session["client-id"],
-            output: mqttmcp.mcp["allow-publish"],
-            policy: garden.agent.policy,
-            startupMs: garden.agent.startupMs,
-            capacity: garden.agent.capacity,
-            commissions: garden.agent.commissions.map(source => ({...defaultSource, ...source})),
-            brokerConfig: ""
-        });
-    }
-
     return settings;
 }
 
@@ -131,12 +112,12 @@ function instructions(c) {
     const files = {};
     if (!c.existing) {
         for (const file of Object.keys(setupTexts)) {
-            const text = c.greenhouse ? garden.files[file] : shared[(c.agent ? "agent/" : "tools/") + file];
+            const text = shared[(c.agent ? "agent/" : "tools/") + file];
             if (text) {
                 files[file] = text;
             }
         }
-        if (c.agent && !c.greenhouse) {
+        if (c.agent) {
             const first = c.commissions[0];
             const filters = c.commissions.map(s => s.filter).join(", ");
             if (!c.publish) {
@@ -181,9 +162,6 @@ function problems(c) {
     }
     if (c.mqtts) {
         paths.push(c.brokerCA);
-        if (c.greenhouse) {
-            paths.push(c.brokerConfig);
-        }
     }
     if (c.existing) {
         paths.push(c.profile, c.work);
@@ -276,7 +254,7 @@ function makeRecipe(c) {
     const link = links(c);
     const files = {};
     const steps = [];
-    const mode = c.greenhouse ? "greenhouse" : c.agent ? "agent" : "tools";
+    const mode = c.agent ? "agent" : "tools";
     const owner = c.owner === "mqtt";
     const ui = c.owner === "ui";
     const short = c.directory.split("/").map(() => "..").join("/");
@@ -357,7 +335,7 @@ function makeRecipe(c) {
         }
     }
     const deployment = {
-        setup: {name: c.greenhouse ? garden.plan.setup.name : c.key, directory: c.root, instructions: short + "/common/" + mode,
+        setup: {name: c.key, directory: c.root, instructions: short + "/common/" + mode,
             ...(c.existing && {thread: c.thread, workspace: c.work}),
             ...(c.agent && c.publish && c.approve && {approve: true})},
         mqttbroker: {command: c.broker, host: c.host, port: c.port, security: c.mqtts ? "tls" : "legacy",
@@ -369,18 +347,6 @@ function makeRecipe(c) {
         bridge,
         "codex-ui": {command: c.ui}
     };
-    if (c.greenhouse) {
-        provider.transport = garden.plan["app-server"].transport;
-        deployment.mqttbroker.config = c.mqtts ? c.brokerConfig : garden.plan.mqttbroker.config;
-        deployment.mqttmcp.config = c.credentials || garden.plan.mqttmcp.config;
-        for (const role of ["mqttbroker", "mqttmcp"]) {
-            const file = deployment[role].config;
-            if (file === garden.plan[role].config) {
-                add(file, garden.files[file].replace("mcp-http.", c.https ? "mcp-https." : "mcp-http."));
-            }
-        }
-        terminal("mqttbroker", "Start the isolated simulation broker.", "mqttbroker", "Wait for the loopback listener on port " + c.port + ".");
-    }
     add("deployment.json", configurationJSON(deployment));
     if (c.agent) {
         add("agent.json", configurationJSON({
@@ -413,7 +379,7 @@ function makeRecipe(c) {
     terminal("codex-ui", ui ? "Start CodexUI and launch the bridge." : "Join the bridge from CodexUI.", "codex-ui", selection);
 
     const order = steps.map((step, index) => ({...step, terminal: index + 1}));
-    order.splice(order.length - Number(c.greenhouse), 0, {
+    order.push({
         file: "check.sh", action: "Compare the saved thread ID.", wait: "Verify binding and broker coverage in Checks."
     });
 
@@ -534,32 +500,19 @@ function checkGuide(c) {
         if (!c.http) {
             rows.push("Let the app-server launch its child. Each child has its own subscriptions. Several sessions on the same filter can each handle a publication.");
         }
-        if (c.greenhouse) {
-            rows.push("Keep equipment disconnected. If you reused a conversation, review its instructions first. In the setup terminal, send one reading at a time. Wait for an explanation and four requests before continuing.");
-            for (const step of garden.checks) {
-                let text = step.replaceAll("--port 18883", "--port " + c.port);
-                if (c.mqtts) {
-                    const ca = c.brokerCA.startsWith("/") ? c.brokerCA : "scenarios/" + c.directory + "/" + c.brokerCA;
-                    const trust = "tls \\\n    --ca-cert " + ca + " \\\n    --sni " + c.sni + " \\\n";
-                    text = text.replace("in-mqtt ", "in-mqtts ").replace(/^( +)session /m, (line, indent) => indent + trust.replaceAll("\n", "\n" + indent) + "session ");
-                }
-                rows.push(text);
-            }
+        if (c.policy === "turn" && c.publish) {
+            rows.push("Subscribe to " + c.output + " first. A model turn alone cannot prove delivery.");
+        }
+        const target = input.split('/').map(part => part === '+' ? 'line1' : part === '#' ? 'line1/pressure' : part).join('/');
+        rows.push("Read the agent counters in mqtt_status. Send one fresh 705 kPa to " + target + " at QoS 1 without retain. Keep other publishers quiet.");
+        if (c.policy === "display") {
+            rows.push("Expect displayed to increase by one. Inspect the protected local information log. History, inserted and started stay unchanged. If displayed is flat, check the active filter and binding.");
+        } else if (c.policy === "context") {
+            rows.push("Expect inserted to increase by one. Reload the selected history to see the reading without a turn. If started increases, inspect the active policy.");
         } else {
-            if (c.policy === "turn" && c.publish) {
-                rows.push("Subscribe to " + c.output + " first. A model turn alone cannot prove delivery.");
-            }
-            const target = input.split('/').map(part => part === '+' ? 'line1' : part === '#' ? 'line1/pressure' : part).join('/');
-            rows.push("Read the agent counters in mqtt_status. Send one fresh 705 kPa to " + target + " at QoS 1 without retain. Keep other publishers quiet.");
-            if (c.policy === "display") {
-                rows.push("Expect displayed to increase by one. Inspect the protected local information log. History, inserted and started stay unchanged. If displayed is flat, check the active filter and binding.");
-            } else if (c.policy === "context") {
-                rows.push("Expect inserted to increase by one. Reload the selected history to see the reading without a turn. If started increases, inspect the active policy.");
-            } else {
-                rows.push("Expect a new turn. If started stays flat, inspect the binding, queued and refused.");
-                if (!c.existing && c.publish && input === "test/in/#" && c.output === "test/out/#" && !Object.keys(c.edits).length) {
-                    rows.push("Compare the payload on test/out/line1/pressure with the skill example. Confirm the tool result and the subscriber receipt.", pressureReply);
-                }
+            rows.push("Expect a new turn. If started stays flat, inspect the binding, queued and refused.");
+            if (!c.existing && c.publish && input === "test/in/#" && c.output === "test/out/#" && !Object.keys(c.edits).length) {
+                rows.push("Compare the payload on test/out/line1/pressure with the skill example. Confirm the tool result and the subscriber receipt.", pressureReply);
             }
         }
     } else {

@@ -150,7 +150,7 @@ def paper(sections, output, distribution):
     line(
         margin,
         91,
-        "For a first visit, select Tomato greenhouse under 9.1 applications below the table.",
+        "Try the unit converter in 9.1. The AI-Driven MQTT Greenhouse uses the same topology.",
         10.8,
         muted,
     )
@@ -203,11 +203,7 @@ def paper(sections, output, distribution):
                     links.append((0, (x - 6, PAGE_H - y - 37, x + 68, PAGE_H - y - 2), match["page"]))
                 else:
                     line(x, y + 24, "—", 10, muted)
-    line(margin, 640, "9.1 applications", 12, teal, True)
-    for i, recipe in enumerate(chapters["9"]):
-        x = margin + 181 + i * 165
-        line(x, 640, recipe["variant"] + "   /   " + str(recipe["page"] + 1), 10, blue, True)
-        links.append((0, (x, PAGE_H - 645, x + 165, PAGE_H - 625), recipe["page"]))
+    line(margin, 640, "Reference application   /   mqttmcp/examples/greenhouse", 11, teal, True)
     line(margin, 664, "Transport examples", 12, teal, True)
     options = [r for r in sections if r["c"]["id"] != r["c"]["key"]]
     for i, recipe in enumerate(options):

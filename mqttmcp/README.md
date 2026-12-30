@@ -24,13 +24,28 @@
 
 MQTTMCP connects the world of sensors and machines with the world of AI agents. Either side can start the exchange.
 
+### AI-Driven MQTT Greenhouse
+
+**Where artificial intelligence and the Internet of Things meet in practice.** In the [reference application](examples/greenhouse/README.md), send one soil reading or all eight measurements. Watch the requested changes in the 2D and 3D views, then ask why the agent chose them in CodexUI.
+
+**Codex is the agent harness.** It manages conversations, tools and turns. MQTTMCP receives the observations and checks publication permissions. AISuite’s `codex-bridge` starts the Codex app-server and connects the agent and CodexUI to the same conversation. The model performs inference. Changing the model leaves device topics and MQTTMCP binaries intact.
+
+![MQTT traffic flows both ways. The bridge connects monitoring and agent turns to the app-server, which calls MCP tools and selects an inference provider.](examples/greenhouse/docs/figures/architecture.svg)
+
+| Inference option | Connection |
+| --- | --- |
+| OpenAI (default) | Codex with ChatGPT sign-in, an API key or an eligible Codex access token |
+| Microsoft Azure OpenAI, Amazon Bedrock, Google Cloud Vertex AI | [Codex provider settings](https://learn.chatgpt.com/docs/config-file/config-advanced) for supported models |
+| Ollama, LM Studio | Local inference with a tool-capable model such as Qwen or GPT-OSS |
+| Anthropic Claude | [AISuite Responses adapter](https://github.com/SNodeC/AISuite/blob/master/docs/guides/agent-providers.md) and native Anthropic Messages |
+
+Provider support alone does not establish that a model can use the tools correctly. Check the [handbook](examples/greenhouse/docs/greenhouse.md) for configuration and verification before relying on a model.
+
 Imagine asking an assistant, “Which side of the greenhouse needs more shade?” Through the Model Context Protocol (MCP), the assistant can use MQTTMCP to read the latest measurements from the greenhouse. It can explain what the readings mean and, with permission, send a request to each shade controller over MQTT.
 
 Now imagine the sun reaching the other side of the roof while you are away. With **autonomous operation** enabled, the next sensor report can start the work you would otherwise have to ask for. The agent follows the instructions you gave it, considers the new readings and can publish its recommendations on the topics you have allowed. When you return, you can open the same conversation in CodexUI and ask why it chose those settings.
 
-**[Read the greenhouse example](#practical-example)** · [Open the interactive scenario creator](docs/bootstrap/MQTTMCP-bootstrap.html#09.1-greenhouse) · [Download the offline collection](docs/bootstrap/MQTTMCP-bootstrap.zip) · [Bootstrap PDF](docs/bootstrap/MQTTMCP-bootstrap.pdf) · [Markdown](docs/bootstrap/MQTTMCP-bootstrap.md) · [Individual deployments](docs/bootstrap/README.md#terminal-order)
-
-**Reading on GitHub?** GitHub displays the HTML source. Follow [Open the greenhouse in the scenario creator](#open-the-greenhouse-in-the-scenario-creator) below to open the working page in your browser. You can explore it without installing anything.
+[Try the console](examples/greenhouse/README.md) · [Download the application](examples/greenhouse/AI-Driven-MQTT-Greenhouse.tar.gz) · [Handbook PDF](examples/greenhouse/static/greenhouse/documentation.pdf) · [Compare Bootstrap topologies](docs/bootstrap/README.md) · [Download generic scripts](docs/bootstrap/MQTTMCP-bootstrap.zip)
 
 ## Motivation
 
@@ -50,33 +65,17 @@ Mara is packing the morning’s tomato orders when a message arrives from the gr
 
 The humidity sensor hangs above the leaves. Only the probe in the pot tells Mara about the soil around the roots. For this simulation she has asked the agent to request 50 mL whenever the probe reads below 30%. This morning it reads 24%.
 
-Here is how that recommendation reaches her. In the [greenhouse Quickstart](docs/quickstart.md), you play the part of the sensors. You use MQTTCLI to send one report to `greenhouse/measurements`. That name is an MQTT **topic**. MQTTBroker delivers the report to programs that have subscribed to the topic, including MQTTMCP.
+In the [Quickstart](docs/quickstart.md) you play the part of the sensors. The console sends one report to the MQTT topic `greenhouse/measurements`. MQTTBroker delivers it to subscribers, including MQTTMCP.
 
-Leave the message box in CodexUI empty. When the report arrives, MQTTMCP asks the agent to work on it in Mara’s saved conversation. You can watch the answer take shape in CodexUI. In a second terminal, MQTTCLI listens for the messages that come back through the broker.
+Leave the message box in CodexUI empty. MQTTMCP submits the new report to Mara’s saved conversation. You can follow the turn there and see the replies in the console.
 
-Look for two messages in particular. On `greenhouse/assessment` you should see an explanation for Mara. On `greenhouse/water/pot/set` you should see just `50`, the number of millilitres requested. Three more messages give the two shade positions and the opening of the roof vent.
+Read the explanation on `greenhouse/assessment` and compare it with `50` on `greenhouse/water/pot/set`. The number is a request in millilitres. The other seven targets cover three shades, ventilation, two lighting groups and heating.
 
 Now change only the soil reading to 38%. The air is just as hot and humid. This time the water request should be `0`. Ask the agent in CodexUI, “How much water actually reached the pot?” Neither message can tell you. You supplied the second reading yourself, and there is no flow meter in the simulation.
 
-### Open the greenhouse in the scenario creator
-
-The **Quickstart** tells the story and gives you six readings to try. The **scenario creator** shows how the programs fit together and prepares the scripts for your computer. You can explore the creator offline before deciding whether to run the experiment.
-
-1. **On GitHub**, open [MQTTMCP-bootstrap.html](docs/bootstrap/MQTTMCP-bootstrap.html) and choose **Download raw file**. Open the saved `MQTTMCP-bootstrap.html` in your browser. If you downloaded the [complete ZIP](docs/bootstrap/MQTTMCP-bootstrap.zip), extract it and open the HTML file beside `bootstrap.sh`. In a local checkout, open `mqttmcp/docs/bootstrap/MQTTMCP-bootstrap.html`.
-2. At the top of **MQTTMCP Bootstrap**, open **Startup topology** and choose **9 · MQTTMCP starts the bridge and app-server**. This arrangement lets the greenhouse keep working when Mara closes CodexUI. **Operating mode** should now read **Autonomous agent**.
-3. In **Application example**, choose **Tomato greenhouse**. Leave **Transport preset** at **Default · local** so the programs communicate on your computer. Look for **9.1** above the diagram and **Tomato greenhouse** in its title.
-4. Below the diagram, find **Startup scripts**. Open **Checks** to see how to listen for a reading and send the morning report. Open **Files** to inspect `09/agent/greenhouse/deployment.json`. Compare its five permitted destinations with the messages you expect to see.
-
-If the instructions mention a pressure reading on `test/in/line1/pressure`, you have opened the **Unit converter**. It uses the same startup arrangement with its own conversation, instructions and permissions. Change **Application example** to **Tomato greenhouse** to return to Mara’s experiment.
-
 ### Run the experiment
 
-For your first run, open [A day in the tomato greenhouse](docs/quickstart.md) or its [PDF edition](docs/quickstart.pdf). Start with [Prepare the desktop](docs/quickstart.md#3-prepare-the-desktop) when you are ready to use the terminals. The guide uses the [greenhouse files in this repository](bootstrap/greenhouse/) and explains each command. You do not need to generate a second set of scripts.
-
-If you prefer the creator to prepare the commands for you, select **Generate scripts**. Under **Conversation and paths**, check the program names against your PATH. Keep `case` to create a private directory beside the generated deployment. Select **Download scenario ZIP** and extract `mqttmcp-09.1-greenhouse.zip` into a fresh private `mqtt-work` folder. Open `START.txt` in the extracted folder. It lists the commands for your settings in the same order as **Startup order** in the browser. Run them from the folder containing `START.txt` and `bootstrap.sh`.
-
-Use an isolated test broker with no equipment attached. Running setup signs you in to a dedicated profile and sends a real request to the model. Your provider may charge for that request and the readings you send afterwards.
-
+From the checkout, enter `mqttmcp/examples/greenhouse`. Open `static/greenhouse/index.html` directly for an offline preview, or run `./start.sh` for the live exercise. The [handbook](examples/greenhouse/docs/greenhouse.md) explains sign-in before the first turn. For a minimal exercise using the same launch topology, choose the [9.1 unit converter](docs/bootstrap/README.md).
 ## Architecture
 
 Who receives the answer? That depends on the job you give the agent. Follow the arrows in the illustration from each source to MQTTBroker and then back through the broker to the intended reader.
@@ -85,7 +84,7 @@ Who receives the answer? That depends on the job you give the agent. Follow the 
 
 In the [energy example](docs/user-guide.md#report-a-power-shortfall-to-an-operator), the meter reports generation and demand. When demand exceeds generation, the agent can publish the shortfall on `building/energy/assessment`. An operator can read it on an MQTT display without opening CodexUI. The meter receives no command. In the [pump example](docs/user-guide.md#16-a-low-flow-alarm), a technician receives an assessment of a low-flow alarm and decides what to inspect.
 
-The greenhouse has a second audience. Alongside the explanation for Mara, the agent can publish [four requests for the controllers](docs/quickstart.md#11-check-all-five-recipients). A controller decides whether it can carry out a request. To know whether a shade moved, Mara needs a position reading from the roof.
+A full greenhouse report can yield eight controller requests and an assessment. A partial update may leave some targets unchanged. Only a fresh soil observation can request water. To know whether a shade moved, Mara needs a position reading from the roof.
 
 ### How a reading reaches a conversation
 
@@ -95,7 +94,7 @@ MQTTMCP plays two roles. It is an MQTT client of the broker and an MCP server fo
 
 In the greenhouse, MQTTMCP starts the AISuite bridge. The bridge starts the Codex app-server, which manages the conversation. When a measurement arrives, the agent sends it through the bridge to that conversation. When the model asks to publish a result, the app-server calls the `mqtt_publish` tool on MQTTMCP. MQTTMCP checks the destination before sending the message to the broker.
 
-CodexUI joins the same conversation through the bridge. You can close the window and return later because MQTTMCP keeps the bridge running. The [User’s Guide](docs/user-guide.md#1-who-should-keep-the-greenhouse-running) introduces the programs one at a time.
+CodexUI joins the same conversation through the bridge. With the application launcher, closing CodexUI stops the group. With the [separate terminals](examples/greenhouse/README.md), MQTTMCP keeps the bridge running when the observer closes.
 
 ## Communication possibilities
 
@@ -143,21 +142,14 @@ Choose one exercise at a time. Both use a private MQTT broker on port 18883. Sta
 
 ### Preview the greenhouse without signing in
 
-You can see what the supplied deployment will start before you create a conversation. With Bash and jq installed, run these two previews in one terminal.
+Inspect the broker, agent and monitoring commands before creating a conversation.
 
 ```bash
-(
-    cd mqttmcp/bootstrap || exit 1
-    ./bootstrap.sh mqttbroker greenhouse/deployment.json --dry-run
-    ./bootstrap.sh mqttmcp greenhouse/deployment.json --dry-run
-)
+cd mqttmcp/examples/greenhouse
+./start.sh --dry-run
 ```
 
-The first command prints the broker’s listening address. Look for `127.0.0.1` and port `18883`. The second shows how the client `greenhouse-agent` connects to that broker. Farther along the same command you will find the five topics it may publish to and the HTTP port `13337` where the app-server can call its tools. Neither preview starts a service.
-
-To see the agent respond, open [the Quickstart Guide](docs/quickstart.md) alongside your terminal. Chapters 3 to 6 show how to prepare a private directory, check the program paths and read the instructions the agent will receive. In [chapter 7](docs/quickstart.md#7-prepare-one-conversation-and-start-the-broker) you create the conversation once and start the broker. Keep it running while you open the remaining terminals.
-
-In [chapter 8](docs/quickstart.md#8-start-the-agent-and-join-the-conversation) you start MQTTMCP and open **MQTT Greenhouse** in CodexUI. Once the saved conversation ID matches the running agent’s ID, [listen for the replies and send the morning report](docs/quickstart.md#9-send-a-sunny-morning). You can now follow the same reading in the conversation and on the broker.
+Look for the MQTT port 18883, the browser port 18080 and the HTTP MCP port 13337. Follow the [Quickstart](docs/quickstart.md) to publish a report. Return to the top-level checkout before the separate tools exercise.
 
 ### Read a measurement with ordinary tools
 
@@ -216,32 +208,32 @@ In CodexUI, **Claim control** lets you type a question or respond to a prompt. T
 
 ## Configuration
 
-Suppose Mara wants to change the watering threshold. Which file should she open? The broker still receives the same report, and the dripper still listens on the same topic. The decision belongs in the [greenhouse skill](bootstrap/greenhouse/SKILL.md), where the agent learns how to interpret the soil reading.
+Suppose Mara wants to change the watering threshold. Which file should she open? The broker still receives the same report, and the dripper still listens on the same topic. The decision belongs in the [greenhouse skill](examples/greenhouse/provisioning/SKILL.md), where the agent learns how to interpret the soil reading.
 
-Open the [greenhouse folder](bootstrap/greenhouse/) to follow the other decisions. These files prepare a new exercise. Setup copies instructions into the private workspace, so editing the example files alone will not change a running conversation.
+Open the [greenhouse folder](examples/greenhouse/provisioning/) to follow the other decisions. These files prepare a new exercise. Setup copies instructions into the private workspace, so editing the example files alone will not change a running conversation.
 
 | Question | File to open |
 | --- | --- |
-| Which programs run, where do they connect and where may the agent publish? | [deployment.json](bootstrap/greenhouse/deployment.json) names the private directory, the socket, the ports and the five output topics. |
-| Which local listeners use address reuse? | [mqttbroker.conf](bootstrap/greenhouse/mqttbroker.conf) sets it for the MQTT listener and [mqttmcp.conf](bootstrap/greenhouse/mqttmcp.conf) for the HTTP tool service. The deployment supplies both ports. |
-| Which messages can start work? | [agent.json](bootstrap/greenhouse/agent.json) selects `greenhouse/measurements`. Each entry under `commissions` describes an observation the agent should watch for. |
-| What is the agent’s job? | [base.md](bootstrap/greenhouse/base.md) sets its role. [developer.md](bootstrap/greenhouse/developer.md) explains when to publish and how to answer a question from Mara. |
-| What does the agent know about this greenhouse? | [AGENTS.md](bootstrap/greenhouse/AGENTS.md) describes the two beds and the single test pot. [SKILL.md](bootstrap/greenhouse/SKILL.md) explains how to turn one report into five replies. |
-| How does the conversation begin? | [first-turn.md](bootstrap/greenhouse/first-turn.md) gives the opening task. Expect a short readiness reply before you send a measurement. |
+| Which programs run, where do they connect and where may the agent publish? | [deployment.json](examples/greenhouse/provisioning/deployment.json) names the private directory, the socket, the ports and the nine output topics. |
+| Which listeners use address reuse? | [dashboard.conf](examples/greenhouse/dashboard.conf) sets the two broker listeners. [mqttmcp.conf](examples/greenhouse/provisioning/mqttmcp.conf) sets the MCP listener. |
+| Which messages can start work? | [agent.json](examples/greenhouse/provisioning/agent.json) commissions one combined input and eight individual sensors. |
+| What is the agent’s job? | [base.md](examples/greenhouse/provisioning/base.md) sets its role. [developer.md](examples/greenhouse/provisioning/developer.md) explains when to publish and how to answer a question from Mara. |
+| What does the agent know about this greenhouse? | [AGENTS.md](examples/greenhouse/provisioning/AGENTS.md) describes the two beds and the single test pot. [SKILL.md](examples/greenhouse/provisioning/SKILL.md) explains how to turn observations into supported requests. |
+| How does the conversation begin? | [first-turn.md](examples/greenhouse/provisioning/first-turn.md) gives the opening task. Expect a short readiness reply before you send a measurement. |
 
 The [launcher](bootstrap/bootstrap.sh) reads the deployment each time you start a role. To see the available settings, open the [deployment schema](bootstrap/deployment.schema.json). To see the resulting commands for other ways of starting the programs, open the [command-line reference](docs/bootstrap/MQTTMCP-command-lines.md).
 
 ## Integration with other applications
 
-A new roof sensor may label the temperature `t` and humidity `rh`. [MQTTIntegrator](../mqttintegrator/docs/quickstart.md) can translate the manufacturer’s report into the five fields the agent already understands. [MQTTCLI](../mqttcli/docs/quickstart.md) lets you compare the translated report with a known sample before you let it start a conversation.
+A new roof sensor may label the temperature `t` and humidity `rh`. [MQTTIntegrator](../mqttintegrator/docs/quickstart.md) can translate the manufacturer’s report into a five-field subset of the eight readings. [MQTTCLI](../mqttcli/docs/quickstart.md) lets you compare the translated report with a known sample before you let it start a conversation.
 
 If Mara wants to review yesterday’s decisions, [MQTTStore](../mqttstore/docs/quickstart.md) can record the measurements and the replies as they pass through the broker. The [suite greenhouse walkthrough](../docs/guides/greenhouse.md) shows where each program fits. For a comparison with other ways of connecting MQTT and AI, open the [engineering study](docs/comparative-study/README.md).
 
 ## Operation and maintenance
 
-**Taking over an installation?** Open the [worked terminal deployment](docs/operator-guide.md#reading-a-deployment-description) beside the [field tables](docs/operator-guide.md#which-settings-belong-together). To trace a real application, follow [Mara’s input files](docs/operator-guide.md#take-over-maras-installation) into the prepared profile. If the broker received a measurement but the answer never appeared, [follow the implementation](docs/system-guide.md#17-following-the-implementation) from the MQTT callback to the model and back.
+**Taking over an installation?** Open the [worked terminal deployment](docs/operator-guide.md#reading-a-deployment-description) beside the [field tables](docs/operator-guide.md#which-settings-belong-together). Follow [the input files](docs/operator-guide.md#take-over-an-installation) into the prepared profile. If the broker received a measurement but the answer never appeared, [follow the implementation](docs/system-guide.md#17-following-the-implementation) from the MQTT callback to the model and back.
 
-When the demonstration ends, stop sending readings and run the [greenhouse check](docs/quickstart.md#11-check-all-five-recipients). Wait until the agent has finished its work. Keep the private directory and record the conversation ID. Follow [Stop, return and diagnose](docs/quickstart.md#12-stop-return-and-diagnose) to shut down and reopen the same conversation. Running setup again could create a different one.
+When the demonstration ends, stop sending readings and run the [greenhouse check](docs/quickstart.md#11-check-all-nine-replies). Wait until the agent has finished its work. Keep the private directory and record the conversation ID. Follow [Stop, return and diagnose](docs/quickstart.md#12-stop-return-and-diagnose) to shut down and reopen the same conversation. Running setup again could create a different one.
 
 If readings arrive faster than the agent can assess them, a newer report may replace a waiting one. The greenhouse leaves room for one pending reading. The agent also limits how large a reading may be, how long it may wait and how soon another can be submitted. See [Limits and accounting](docs/reference/agent.md#limits-and-accounting) before relying on a particular sampling rate.
 
@@ -257,10 +249,10 @@ In the HTTP example, ordinary clients and the agent use different tokens. Keep t
 
 If Mara’s screen stays blank, start with the measurement and follow it one step at a time.
 
-1. **Did the broker receive the report?** Open the [subscriber terminal](docs/quickstart.md#9-send-a-sunny-morning) before publishing. If you cannot see `greenhouse/measurements`, check the broker address, port and subscription acknowledgement at both ends.
+1. **Did the broker receive the report?** Open the [subscriber terminal](docs/quickstart.md#9-send-a-sunny-morning) before publishing. If you cannot see the combined topic `greenhouse/measurements` or the selected individual sensor topic, check the broker address, port and subscription acknowledgement at both ends.
 2. **Did the report reach the right conversation?** In the setup terminal, run [the check in chapter 8](docs/quickstart.md#8-start-the-agent-and-join-the-conversation). Compare the conversation ID with **Copy thread ID** in CodexUI. Check whether the agent can contact the provider and has permission to use this conversation. The example skips retained reports.
-3. **Did the agent ask to publish?** Open that conversation and inspect the results of `mqtt_publish`. Check each topic against the five permitted destinations. A written recommendation alone leaves the MQTT display blank.
-4. **Did an independent reader receive the reply?** Look for `greenhouse/assessment` and the four numeric requests in the subscriber terminal. If a number is missing, check the exact topic and the time the subscriber started. A subscriber that joins late can miss a request.
+3. **Did the agent ask to publish?** Open that conversation and inspect the results of `mqtt_publish`. Check each topic against the nine permitted destinations. A written recommendation alone leaves the MQTT display blank.
+4. **Did an independent reader receive the reply?** For a complete report, look for `greenhouse/assessment` and eight numeric requests in the subscriber terminal. An individual reading can produce fewer commands. If a number is missing, check the exact topic and the time the subscriber started. A subscriber that joins late can miss a request.
 
 For a service you operate, use [Monitoring and diagnosis](docs/operator-guide.md#13-monitoring-and-diagnosis) and [Recovery and return to service](docs/operator-guide.md#14-recovery-and-return-to-service). The [agent reference](docs/reference/agent.md), [qualification checklist](docs/qualification-agent.md) and [design notes](docs/design/README.md) explain the checks in more detail.
 
@@ -276,15 +268,9 @@ For a service you operate, use [Monitoring and diagnosis](docs/operator-guide.md
 
 The [documentation index](docs/README.md#banner) also lists the figure galleries and rebuild instructions. The [shared deployment guide](../docs/guides/deployment.md#banner) covers service supervision, security and backups.
 
-### Preview the creator over HTTP
+### Preview the creator
 
-If you want a browser link that opens directly on the greenhouse, start a local preview from the top-level MQTTSuite directory.
-
-```bash
-python3 -m http.server 8765 --bind 127.0.0.1 --directory mqttmcp/docs/bootstrap
-```
-
-Leave the terminal open and follow [Tomato greenhouse in the local creator](http://127.0.0.1:8765/MQTTMCP-bootstrap.html#09.1-greenhouse). Stop the preview with Ctrl+C. A project maintainer can serve the same static HTML file on [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) after publication approval.
+Save the [Bootstrap creator](docs/bootstrap/MQTTMCP-bootstrap.html) as raw HTML and open it locally. Select topology 9 and the agent mode for the unit converter. The [greenhouse](examples/greenhouse/README.md) uses the same ownership arrangement with its own inputs and permissions.
 
 <!-- snodec:begin footer -->
 Copyright © Volker Christian and contributors. MQTTSuite is dual-licensed under **[MIT](../LICENSE-MIT) OR [GPL-3.0-or-later](../LICENSE-GPL-3.0-or-later)**. SNode.C and bundled dependencies retain their own licensing terms.

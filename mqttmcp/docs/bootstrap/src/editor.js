@@ -134,17 +134,10 @@ function fields() {
         el(transports, "p", "Setup creates and verifies a 30-day loopback certificate and private CA with OpenSSL. The ZIP contains no keys.", "hint");
     }
     const mqtt = section("MQTT broker and session", open[2]);
-    if (c.greenhouse) {
-        el(mqtt, "p", "Start a dedicated broker on 127.0.0.1. Use a free port, never a broker connected to equipment.", "hint");
-    } else {
-        field(mqtt, "host", "Broker host", "An existing MQTT broker, reachable by IPv4.");
-    }
+    field(mqtt, "host", "Broker host", "An existing MQTT broker, reachable by IPv4.");
     field(mqtt, "port", "Broker port", "", [1, 65535]);
     field(mqtt, "mqtts", "Use TLS for MQTT", "Independent of HTTPS and bridge encryption.");
     if (c.mqtts) {
-        if (c.greenhouse) {
-            field(mqtt, "brokerConfig", "Private broker TLS configuration", "Choose a file beside deployment.json. Set in-mqtts.tls.cert and in-mqtts.tls.cert-key for your test identity.");
-        }
         field(mqtt, "brokerCA", "Trusted broker CA file", "Put this file beside deployment.json. Run the MQTTCLI checks from mqtt-work.");
         field(mqtt, "sni", "Broker TLS server name");
     }
@@ -154,7 +147,7 @@ function fields() {
     field(mqtt, "qos", "Session QoS", "Default subscription QoS.", [0, 2]);
     field(mqtt, "persistent", "Retain the MQTT session", "Choose a stable client ID. New profiles store protocol beside work/. For an existing conversation with a relative setup directory, look for protocol- followed by the scenario key in its private workspace. Back up the file with its .commissions companion.");
     const topics = section(c.agent ? "Inputs and publication rights" : "Ordinary tools", open[3]);
-    if (c.agent && !c.greenhouse) {
+    if (c.agent) {
         for (const [index, source] of c.commissions.entries()) {
             const row = el(topics, "div", "", "row");
             el(row, "h3", "Commission " + (index + 1), "space");
@@ -189,22 +182,16 @@ function fields() {
             field(topics, "approve", "Preapprove mqtt_publish", "Writes an approval entry for this tool only in the selected profile.");
             field(topics, "retain", "Permit retained publication", "The default prompt still requests non-retained reports.");
         }
-    } else if (c.greenhouse) {
-        el(topics, "p", "Fresh readings on " + c.commissions[0].filter + " · QoS " + c.commissions[0].qos, "hint");
-        el(topics, "pre", c.output.join("\n"), "wide");
-        field(topics, "approve", "Preapprove mqtt_publish", "Only the five simulation topics are granted.");
     } else {
         field(topics, "topic", "Subscribed resource topic", "An exact topic for --subscribe and --resource. Use mqtt_peek on request.");
     }
     const limits = section("Policies and limits", open[4]);
     if (c.agent) {
-        if (!c.greenhouse) {
-            field(limits, "policy", "Observation policy", "Turn starts inference. Context inserts observations into history. Display writes to the local log.", [
-                ["turn", "Start a turn"],
-                ["context", "Add context"],
-                ["display", "Display only"]
-            ]);
-        }
+        field(limits, "policy", "Observation policy", "Turn starts inference. Context inserts observations into history. Display writes to the local log.", [
+            ["turn", "Start a turn"],
+            ["context", "Add context"],
+            ["display", "Display only"]
+        ]);
         field(limits, "startupMs", "Startup (ms)", "−1 waits for binding readiness. 0 connects to MQTT immediately. Positive values bound the wait.", [-1, 3600000]);
         field(limits, "capacity", "Capacity", "Pending observations.", [0, 1024]);
         field(limits, "intervalMs", "Minimum interval (ms)", "", [100, 3600000]);
@@ -379,7 +366,7 @@ function showGuide() {
     el(target, "div", "Bootstrap guide", "kicker");
     el(target, "h2", "Before you start");
     el(target, "p", "You can explore this page offline. Choose Generate scripts and open Conversation and paths. Check the program locations and choose a private directory. Return to Guide when you are ready.");
-    el(target, "p", c.greenhouse ? "For the greenhouse, terminal 1 starts a private broker. Keep it separate from real equipment." : "Have a test broker running at the address under Generate scripts before starting the programs.");
+    el(target, "p", "Start your test broker at the address under Generate scripts before starting the programs.");
     el(target, "p", "Under Generate scripts, choose Files. Open " + c.directory + "/deployment.json in the file selector. Read the bridge entry to find who starts it. Look under setup for the private directory that will hold the conversation ID.");
     if (c.agent) {
         el(target, "p", "Open " + c.directory + "/agent.json next. Compare the incoming filters with the publication grants in the deployment. After setup, open run/agent.json in the private directory to check the conversation ID against thread-id.");
@@ -407,7 +394,7 @@ function refresh() {
     recipe = makeRecipe(c);
     byId("figure").innerHTML = figure(recipe);
     byId("kicker").textContent = c.id.replace(/^0/, "") + "   /   " + byId("mode").selectedOptions[0].textContent + "   /   MCP " + recipe.link.mcp.toUpperCase();
-    byId("title").textContent = c.title + " · " + byId("application").selectedOptions[0].textContent;
+    byId("title").textContent = c.title + (c.agent ? " · Unit converter" : " · Read a measurement");
     byId("terminals").textContent = recipe.steps.length + (recipe.steps.length === 1 ? " runtime terminal" : " runtime terminals");
     byId("description").textContent = describe(recipe);
     byId("modeNote").textContent = c.owner === "mqtt" ? "In this arrangement MQTTMCP starts the bridge. Leave MQTTMCP running when you close CodexUI." : c.agent ? "MQTTMCP can send readings to the conversation. To answer a prompt, choose Claim control in CodexUI." : "Open the conversation in CodexUI and ask Codex to read a message with the MQTT tools.";
@@ -447,18 +434,12 @@ function view(edit) {
     byId("edit").setAttribute("aria-pressed", String(edit));
 }
 
-function choose(id, preset = "", application = "") {
+function choose(id, preset = "") {
     variant = preset;
-    const settings = defaults(id, preset, application);
+    const settings = defaults(id, preset);
     c = drafts.get(settings.key) || settings;
     drafts.set(c.key, c);
     byId("topology").value = c.number;
-    const examples = [["", c.agent ? "Unit converter" : "Read a measurement"]];
-    if (id === "09.1") {
-        examples.push(["greenhouse", "Tomato greenhouse"]);
-    }
-    selectOptions(byId("application"), examples, application);
-    byId("application").disabled = examples.length === 1;
     const modes = [
         [c.number + ".1", "Autonomous agent"]
     ];
@@ -499,7 +480,7 @@ byId("download").onclick = () => {
             describe(recipe),
             "",
             ...prerequisites(),
-            c.greenhouse ? "Terminal 1 starts MQTTBroker. Disconnect all equipment." : "Prepare your own test broker on " + c.host + " port " + c.port + " first.",
+            "Prepare your own test broker on " + c.host + " port " + c.port + " first.",
             "Extract into a private mqtt-work directory. Run from there in separate Bash terminals.",
             setupNotice(c),
             "",
@@ -535,12 +516,11 @@ byId("topology").onchange = () => {
     choose(number + (c.agent || Number(number) > 8 ? ".1" : ".2"));
 };
 byId("mode").onchange = () => choose(byId("mode").value);
-byId("application").onchange = () => choose(c.id, variant, byId("application").value);
-byId("preset").onchange = () => choose(c.id, byId("preset").value, byId("application").value);
+byId("preset").onchange = () => choose(c.id, byId("preset").value);
 byId("reset").onclick = () => {
     drafts.delete(c.key);
-    choose(c.id, variant, byId("application").value);
+    choose(c.id, variant);
 };
 const [initial, transport] = location.hash.slice(1).split("-");
 view(false);
-choose(/^(0[1-8]\.[12]|(09|10|11)\.1)$/.test(initial) ? initial : "01.1", presets[initial]?.includes(transport) ? transport : "", initial === "09.1" && transport === "greenhouse" ? transport : "");
+choose(/^(0[1-8]\.[12]|(09|10|11)\.1)$/.test(initial) ? initial : "01.1", presets[initial]?.includes(transport) ? transport : "");
