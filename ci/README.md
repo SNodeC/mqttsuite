@@ -1,6 +1,6 @@
 # Repository-owned package builds
 
-[Schema 2](packages.json) requires SNode.C 7.x and AISuite 4.x for distribution builds starting with MQTTSuite 2.0.0, the first release with the agent option. Core-ci freezes the compatible releases and revisions for each target. Build SNode.C first, then AISuite, then MQTTSuite. The worker installs the exact native closure or registers and stages the corresponding SDK recipes. Each hook consumes the tagged source (including submodules) from `SOURCE_DIR` and the selected CI tree from `CI_DIR`.
+[Schema 2](packages.json) requires SNode.C 7.x and AISuite 4.x newer than 4.0.0 for distribution builds after MQTTSuite 2.0.0. The original 2.0.0 sources predate the component packaging changes. The agent requires the observation API added after AISuite 4.0.0. Core-ci freezes the compatible releases and revisions for each target. Build SNode.C first, then AISuite, then MQTTSuite. The worker installs the exact native closure or registers and stages the corresponding SDK recipes. Each hook consumes the tagged source (including submodules) from `SOURCE_DIR` and the selected CI tree from `CI_DIR`.
 
 The native and [OpenWrt](openwrt/README.md) hooks enable the agent, all six programs, all supported transports and both mapping plugins. A package check compares the emitted requirements with the installed ELF files and WebSocket upgrade modules. Only the complete `mqttsuite` package selects the entire collection. The agent links the AISuite C++ SDK statically. Running a bridge on the same system is optional.
 

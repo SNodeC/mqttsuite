@@ -28,6 +28,10 @@ def unpack(path, root):
         fmt = "%{NAME} %{VERSION}-%{RELEASE} %{ARCH}"
         name, version, arch = subprocess.check_output(["rpm", "-qp", "--qf", fmt, path], text=True).split()
         requires = subprocess.check_output(["rpm", "-qp", "--requires", path], text=True).splitlines()
+        modes = subprocess.check_output(["rpm", "-qp", "--qf", "[%{FILEMODES:perms} %{FILENAMES}\n]", path], text=True)
+        for entry in modes.splitlines():
+            if entry.startswith("d") and (entry[5] == "w" or entry[8] == "w"):
+                raise SystemExit(f"Unexpected writable package directory: {entry}")
         data = subprocess.check_output(["rpm2cpio", path])
         subprocess.run(["cpio", "--quiet", "-id", "--no-absolute-filenames"], cwd=root, input=data, check=True)
     else:
@@ -37,7 +41,8 @@ def unpack(path, root):
         requires = info["depends"]
         subprocess.run([apk, "extract", "--allow-untrusted", "--no-chown", "--destination", root, path], check=True)
 
-    if version != expected_version or arch not in {target["arch"], "all", "noarch"}:
+    universal = name == "mqttsuite" and arch in {"all", "noarch"}
+    if version != expected_version or (arch != target["arch"] and not universal):
         raise SystemExit(f"Unexpected package identity: {name} {version} {arch}")
 
     return name, requires
@@ -52,7 +57,14 @@ if sdk:
     pin = f"={framework['version']}-r{framework['revision']}"
 else:
     pin = f"={version}~{target['codename']}" if family == "deb" else f"={version}.{target['disttag']}"
-    cache = (Path(sys.argv[1]) / "CMakeCache.txt").read_text().splitlines()
+
+cache = sdk / "tmp/mqttsuite.cache" if sdk else Path(sys.argv[1]) / "CMakeCache.txt"
+enabled = {line.split(":", 1)[0] for line in cache.read_text().splitlines() if line.endswith(":BOOL=ON")}
+options = (Path(__file__).parents[1] / "openwrt/Config.in").read_text()
+required = set(re.findall(r"^config (\w+)", options, re.MULTILINE))
+required = {"CONFIG_" + name if name.startswith("MQTTSUITE_") else name for name in required}
+if missing := required - enabled:
+    raise SystemExit(f"Missing distribution features in {cache}: {sorted(missing)}")
 
 expected_version = os.environ["PACKAGE_VERSION"] + ("-r" if sdk else "-") + os.environ["PACKAGE_RELEASE"]
 packages = {}
@@ -67,14 +79,19 @@ for path in Path(os.environ["OUTPUT_DIR"]).glob("*." + family):
         if sdk and any(os.fsencode(sdk) in file.read_bytes() for file in files):
             raise SystemExit(f"{name} embeds the SDK path")
         modules = set(re.findall(r"\(NEEDED\).*?\[lib(snodec-[-a-z0-9]+)\.so\.", dynamic))
+        if name.startswith("mqttsuite-") and not name.startswith("mqttsuite-mapping-"):
+            app = "mqtt" + name.removeprefix("mqttsuite-")
+            if not os.access(root / "usr/bin" / app, os.X_OK):
+                raise SystemExit(f"Missing executable: {app}")
+
         if name == "mqttsuite-mcp":
             if b"--agent-config" not in (root / "usr/bin/mqttmcp").read_bytes():
                 raise SystemExit("Packaged MQTTMCP lacks agent support")
         elif name.startswith("mqttsuite-mapping-"):
-            if not files or modules:
+            plugin = name.replace("mqttsuite-mapping-", "libmqtt-mapping-plugin-") + ".so"
+            if {file.name for file in files} != {plugin} or modules:
                 raise SystemExit(f"{name} must contain a standalone mapping plugin")
         elif name != "mqttsuite":
-            app = "mqtt" + name.removeprefix("mqttsuite-")
             role = "server" if app == "mqttbroker" else "client"
             abi = framework["version"].rsplit(".", 1)[0]
             soname = f"libsnodec-websocket-mqtt-{role}.so.{abi}"
@@ -97,10 +114,11 @@ if sdk:
                 if line.startswith("CONFIG_PACKAGE_mqttsuite") and line.endswith("=y")}
     if packages.keys() != selected:
         raise SystemExit("The generated packages disagree with the SDK selection")
-elif "MQTTMCP_AGENT:BOOL=ON" not in cache or any(line.startswith("CONFIG_MQTTSUITE_") and ":BOOL=OFF" in line for line in cache):
-    raise SystemExit("The distribution build must enable the agent and all transports")
 
-collection = {dep.split()[0] for dep in packages["mqttsuite"] if dep.startswith("mqttsuite-")}
+collection = [dep for dep in packages["mqttsuite"] if dep.startswith("mqttsuite-")]
 members = {"broker", "cli", "integrator", "bridge", "store", "mcp", "mapping-double", "mapping-storage"}
-if collection != {"mqttsuite-" + member for member in members} or collection != packages.keys() - {"mqttsuite"}:
-    raise SystemExit("The complete package must install every application and mapping plugin")
+expected = {"mqttsuite-" + member for member in members}
+if expected != packages.keys() - {"mqttsuite"}:
+    raise SystemExit("Missing or unexpected application or mapping package")
+if sorted(re.sub(r"[()\s]", "", dep) for dep in collection) != sorted(name + "=" + expected_version for name in expected):
+    raise SystemExit("The collection must pin the exact version and revision of every member")

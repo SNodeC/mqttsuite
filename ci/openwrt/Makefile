@@ -37,6 +37,8 @@ CMAKE_OPTIONS += -Dnlohmann_json_DIR="$(JSON_CMAKE_STAGE)/share/cmake/nlohmann_j
 define Build/Configure
 	sh ./stage-nlohmann-json.sh "$(STAGING_DIR)" "$(JSON_CMAKE_STAGE)"
 	$(call Build/Configure/Default)
+	# The SDK may remove the cache immediately after compilation.
+	$(if $(MQTTSUITE_PACKAGE_VERSION),$(INSTALL_DATA) "$(CMAKE_BINARY_DIR)/CMakeCache.txt" "$(TOPDIR)/tmp/mqttsuite.cache")
 endef
 
 define Build/Prepare
@@ -226,6 +228,10 @@ $(eval $(call BuildPackage,mqttsuite))
 # Both packers consume Package/.../DEPENDS. EXTRA_DEPENDS would leave duplicate
 # unversioned entries in 24.10 IPKs, unlike the 25.12 APK formatter.
 ifndef DUMP
+# Keep the SDK's libc dependency and bind only the collection's own members.
+Package/mqttsuite/DEPENDS := $(shell printf '%s\n' '$(Package/mqttsuite/DEPENDS)' | \
+  sed 's/mqttsuite-[a-z-]*/& (=$(VERSION))/g')
+
 define BindSNodeC
 $(PACK_$(1)) $(PKG_INFO_DIR)/$(1).provides: $(PKG_BUILD_DIR)/.pkgdir/$(1).depends
 $(PKG_BUILD_DIR)/.pkgdir/$(1).depends: $(PKG_BUILD_DIR)/.pkgdir/$(1).installed

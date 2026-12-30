@@ -46,7 +46,7 @@ make menuconfig
 make package/local/mqttsuite/compile V=s
 ```
 
-Select individual applications under Network → MQTTSuite. The agent option requires both MQTTMCP and the AISuite package to be selected for compilation. The recipe maps this selection to `MQTTMCP_AGENT`. Selecting `aisuite` as a module (`m`) stages the SDK and builds the separate bridge package. Select `y` to include the bridge and controller in a firmware image.
+Select individual applications under Network → MQTTSuite. The complete `mqttsuite` package installs all six applications and both mapping plugins at its own version and revision. Upgrade the collection and its members together. The agent option requires both MQTTMCP and the AISuite package to be selected for compilation. The recipe maps this selection to `MQTTMCP_AGENT`. Selecting `aisuite` as a module (`m`) stages the SDK and builds the separate bridge package. Select `y` to include the bridge and controller in a firmware image.
 
 MQTT transport switches are application-specific. MQTTBridge and MQTTIntegrator also need TLS for their administration endpoints. MQTTMCP supports HTTPS independently of those switches. MQTTStore uses the MariaDB client. The `mqttsuite-mapping-storage` plugin keeps values in memory and needs no database package.
 
