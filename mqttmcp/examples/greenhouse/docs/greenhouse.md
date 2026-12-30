@@ -106,7 +106,7 @@ The agent can choose different shade percentages. Evaluate the direction, the me
 
 **Sensor inputs** are local drafts. Readings published by other clients do not move the sliders. Drag a slider or focus it and use the arrow keys. Choose **Day** or **Night** for daylight. A row’s **Send** button publishes just that value. **Publish all sensors** includes all eight current drafts in one message. Loading a preset, changing the camera and switching views publish nothing.
 
-**2D** shows the equipment in a flat drawing. **3D** lets you drag or use the arrow keys to orbit at constant scale. Zoom explicitly with the wheel, pinch or plus and minus. Reset restores the opening camera. At large magnification the edges can leave the frame. Both views use the same targets.
+**Pan and zoom.** In **2D**, drag with one finger or the left mouse button to pan. In **3D**, the same drag rotates at a fixed scale. Pan in 3D with two fingers, right-drag or Shift-drag. Pinch, scroll or use + and − to zoom in either view. With the view focused, arrow keys pan in 2D and rotate in 3D. Each view keeps its own framing. **Reset camera** restores the current view.
 
 **Agent assessment** contains the agent’s explanation. **MQTT activity** shows the console’s own publications and the replies it receives. A dash means no value has been seen. A prior value can stay visible when the latest turn omits a command. Look at the log before interpreting an unchanged position.
 

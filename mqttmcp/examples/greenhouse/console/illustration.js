@@ -158,13 +158,20 @@ export function makeIllustration(plot) {
     <circle cx="6" cy="-10" r="6" fill="#d78a1c"/></g>
   </svg>`
   plot.append(section)
-  new ResizeObserver(() => {
-    const {clientWidth:w,clientHeight:h} = plot
+
+  function resize(w,h) {
     const scale = Math.min(w/1000,h/590)
     const backdrop = section.firstElementChild
     backdrop.style.height = scale*590+'px'
     backdrop.style.top = (h-scale*590)/2+'px'
-  }).observe(plot)
+  }
+
+  function draw(camera) {
+    const x = -50*camera.position.x/camera.right
+    const y = 50*camera.position.y/camera.top
+    section.style.transform = `scale(${camera.zoom}) translate(${x}%,${y}%)`
+  }
+
   const find = id => section.querySelector('#'+id)
 
   function update(data) {
@@ -192,5 +199,5 @@ export function makeIllustration(plot) {
     })
   }
 
-  return {section, update}
+  return {resize,draw,update}
 }

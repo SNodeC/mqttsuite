@@ -6,7 +6,7 @@ const browserOptions = {executablePath:process.env.CHROME || '/usr/bin/google-ch
 const url = pathToFileURL(path.resolve(process.env.PAGE || '../static/greenhouse/index.html')).href
 
 async function check(browser) {
-  const page = await browser.newPage({viewport:{width:1440,height:940}})
+  const page = await browser.newPage({hasTouch:true,viewport:{width:1440,height:940}})
   const errors = []
   page.on('pageerror',err => { errors.push(err.message) })
   page.on('websocket',() => { errors.push('Preview opened a socket') })
@@ -17,10 +17,13 @@ async function check(browser) {
     const locate = gl.getUniformLocation
     const upload = gl.uniformMatrix4fv
     const projection = new WeakSet()
+    const view = new WeakSet()
     gl.getUniformLocation = function(program,name) {
       const handle = locate.call(this,program,name)
       if (handle && name === 'projectionMatrix') {
         projection.add(handle)
+      } else if (handle && name === 'viewMatrix') {
+        view.add(handle)
       }
 
       return handle
@@ -29,6 +32,8 @@ async function check(browser) {
     gl.uniformMatrix4fv = function(handle,...args) {
       if (projection.has(handle) && !this.getParameter(this.FRAMEBUFFER_BINDING)) {
         window.viewHeight = 2/args[1][5]
+      } else if (view.has(handle) && !this.getParameter(this.FRAMEBUFFER_BINDING)) {
+        window.viewMatrix = Array.from(args[1],n => Number(n.toFixed(6)) || 0)
       }
       upload.call(this,handle,...args)
     }
@@ -63,6 +68,47 @@ async function check(browser) {
   const bounds = await canvas.boundingBox()
   const cx = bounds.x + bounds.width/2
   const cy = bounds.y + bounds.height/2
+  const matrix = () => page.evaluate(() => window.viewMatrix)
+  const home = await matrix()
+  const touch = await page.context().newCDPSession(page)
+
+  async function gesture(count,dx,spread=0) {
+    const points = (offset,spacing) => Array.from({length:count},(_,id) => ({
+      id,x:cx+offset+(id-.5)*spacing,y:cy
+    }))
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points(0,120)})
+    await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:points(dx,120+spread)})
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  }
+
+  async function pan(button) {
+    const start = await matrix()
+    const scale = await span()
+    await page.mouse.move(cx,cy)
+    await page.mouse.down({button})
+    await page.mouse.move(cx+60,cy+35,{steps:3})
+    await page.mouse.up({button})
+    const end = await matrix()
+    assert.deepEqual(end.slice(0,12),start.slice(0,12))
+    assert(Math.abs(end[12]-start[12])>.1 && Math.abs(end[13]-start[13])>.1)
+    assert.equal(await span(),scale)
+  }
+
+  await pan('right')
+  await page.click('#home')
+  assert.deepEqual(await matrix(),home)
+
+  await gesture(2,50)
+  const shifted = await matrix()
+  assert(Math.abs(shifted[12]-home[12])>.1)
+  assert(Math.abs(await span()-initial)<.001)
+  await gesture(2,0,60)
+  assert(await span()<initial)
+  await page.click('#home')
+  await gesture(1,60)
+  assert.notDeepEqual((await matrix()).slice(0,12),home.slice(0,12))
+  await page.click('#home')
+
   await page.mouse.move(cx,cy)
   await page.mouse.down()
   await page.mouse.move(cx+160,cy-15,{steps:3})
@@ -97,6 +143,21 @@ async function check(browser) {
 
   await page.click('#two')
   assert.equal(await page.getByRole('button',{name:'Vent detail'}).count(),0)
+  const flatHome = await matrix()
+  await pan('left')
+  const flatShifted = await matrix()
+  await page.click('#three')
+  assert.deepEqual(await matrix(),home)
+  await page.click('#two')
+  assert.deepEqual(await matrix(),flatShifted)
+  await page.click('#home')
+  await gesture(1,50)
+  assert(Math.abs((await matrix())[12]-flatHome[12])>.1)
+  const flatScale = await span()
+  await gesture(2,0,55)
+  assert(await span()<flatScale)
+  await page.click('#home')
+  assert.deepEqual(await matrix(),flatHome)
   await screen('2D')
   assert(!before.equals(await canvas.screenshot()))
   assert.equal(await page.locator('#inputs input').count(),8)
@@ -168,7 +229,7 @@ async function check(browser) {
     assert(await page.locator('.sensor,.overlay,.output').evaluateAll(elements=>elements.every(el=>el.clientWidth>=el.scrollWidth-1)))
   }
   assert.deepEqual(errors,[])
-  console.log('PASS  Fixed orbit scale, explicit zoom, reset, expand, nine presets, day/night, irrigation, responsive layout and offline isolation.')
+  console.log('PASS  Mouse and touch panning, fixed orbit scale, explicit zoom, reset, expand, nine presets, day/night, irrigation, responsive layout and offline isolation.')
   await page.close()
 
   const geometry = await browser.newPage()

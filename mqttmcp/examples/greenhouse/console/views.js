@@ -1,4 +1,4 @@
-import {makeModel} from './cameras.js'
+import {makeModel,makeCameras} from './cameras.js'
 import {actuators} from './readings.js'
 import {makeIllustration} from './illustration.js'
 import {paintIcons} from './icons.js'
@@ -6,16 +6,18 @@ import {paintIcons} from './icons.js'
 const el = id => document.getElementById(id)
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 
-let active
+let model
 try {
-  active = makeModel(el('plot'))
+  model = makeModel(el('plot'))
 } catch (error) {
-  active = makeIllustration(el('plot'))
+  model = makeIllustration(el('plot'))
   el('three').disabled = true
   el('three').title = '3D requires WebGL 2'
   el('three').textContent = '3D unavailable'
   console.warn('Using 2D because WebGL could not start',error)
 }
+
+const cameras = makeCameras(el('plot'),model)
 
 let frame
 let irrigation
@@ -42,7 +44,8 @@ function animate(time) {
     }
   }
 
-  active.update(position)
+  model.update(position)
+  cameras.draw()
   frame = irrigation || Object.keys(moves).length ? requestAnimationFrame(animate) : null
 }
 
@@ -71,7 +74,9 @@ export function setTarget(key,value,instant = false) {
 
 function view(spatial) {
   spatial = spatial && !el('three').disabled
-  active.select?.(spatial)
+  cameras.select(spatial)
+  const pan = matchMedia('(pointer:coarse)').matches ? 'Two fingers to pan' : 'Shift-drag to pan'
+  el('hint').lastElementChild.textContent = spatial ? 'Drag to rotate · '+pan : 'Drag to pan'
   el('three').setAttribute('aria-pressed',String(spatial))
   el('two').setAttribute('aria-pressed',String(!spatial))
   el('stage').classList.toggle('flat',!spatial)
@@ -90,9 +95,9 @@ function expand() {
 
 el('two').onclick = () => { view(false) }
 el('three').onclick = () => { view(true) }
-el('plus').onclick = () => { active.zoom(1.15) }
-el('minus').onclick = () => { active.zoom(1/1.15) }
-el('home').onclick = active.reset
+el('plus').onclick = () => { cameras.zoom(1.15) }
+el('minus').onclick = () => { cameras.zoom(1/1.15) }
+el('home').onclick = cameras.reset
 el('expand').onclick = expand
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && el('stage').classList.contains('full')) {
