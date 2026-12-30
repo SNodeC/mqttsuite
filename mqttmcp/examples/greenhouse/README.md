@@ -1,6 +1,6 @@
 # AI-Driven MQTT Greenhouse
 
-**A real MQTT application with a virtual greenhouse.** In live mode the Greenhouse Console connects to MQTTBroker over WebSocket. Each **Send** publishes one sensor reading. **Publish all sensors** sends all eight together. The browser subscribes to the agent’s assessment and eight actuator topics. Incoming commands move the shades and vent, adjust the lights and heater, and animate watering.
+**A real MQTT application with a virtual greenhouse.** In live mode the Greenhouse Console connects to MQTTBroker over WebSocket. Each **Send** publishes one sensor reading. **Publish all sensors** sends all eight displayed values together. The console subscribes to sensor readings, the agent’s assessment and eight actuator topics. Incoming commands move the shades and vent, adjust the lights and heater, and animate watering.
 
 **Mix virtual and physical devices.** Replace one browser input with an ESP32 probe, add a controller alongside the display or let hardware take over both roles. MQTTMCP and the agent keep using the same topics, units and payloads.
 
@@ -15,8 +15,10 @@ Codex runs the conversation and tools. OpenAI provides inference by default. See
 | Setup | Who publishes readings? | Who receives actuator commands? |
 | --- | --- | --- |
 | Virtual | The browser supplies all eight readings. | The console shows the requests in 2D and 3D. |
-| Hybrid | A soil probe sends moisture. The browser supplies the other seven readings individually. | The console and a valve controller both subscribe to the water command. |
+| Hybrid | A soil probe sends moisture. The browser can send the other seven individually. | The console and a valve controller both subscribe to the water command. |
 | Physical | Sensors publish directly. | Equipment controllers handle the commands. The browser can stay open as a display or close. |
+
+Each slider follows incoming MQTT readings automatically. A new measurement replaces any unsent edit on that row. Other sliders stay where they are. Neither an incoming message nor a slider movement triggers a publication. In a hybrid setup, use **Send** on the rows you supply. Publishing all eight reports the soil reading again and may prompt another dose.
 
 The supplied broker listens on this computer only. [Try the hybrid setup with two local clients](docs/greenhouse.md#19-mix-virtual-and-physical-devices) and leave equipment disconnected. The console shows requested actions. A physical installation also needs protected broker access, local safeguards and independent feedback.
 

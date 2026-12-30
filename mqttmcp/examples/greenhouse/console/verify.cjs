@@ -4,6 +4,98 @@ const {pathToFileURL} = require('node:url')
 const {chromium} = require('playwright-core')
 const mqtt = require('mqtt')
 
+const url = pathToFileURL(path.resolve(process.env.PAGE || '../static/greenhouse/index.html')).href
+
+async function hybrid(browser,peer) {
+  const page = await browser.newPage({viewport:{width:1366,height:840}})
+  page.setDefaultTimeout(7500)
+  const errors = []
+  const frames = []
+  page.on('pageerror',error => { errors.push(error.message) })
+  page.on('websocket',socket => {
+    socket.on('framesent',({payload}) => { frames.push(Buffer.from(payload)) })
+  })
+  const send = (suffix,text,retain=false) => peer.publishAsync('greenhouse/'+suffix,text,{qos:1,retain})
+  const waitValue = (id,value) => page.waitForFunction(([name,v]) => document.getElementById(name).value === v,[id,value])
+  const waitConnected = () => page.waitForSelector('#status:text("Connected")')
+  const soil = page.locator('#soil_moisture')
+  const moisture = 'sensor/soil_moisture'
+  const all = page.locator('#all')
+  const connect = page.locator('#connectNow')
+  try {
+    await send(moisture,'12',true)
+    await page.goto(url)
+    await page.click('#connection')
+    await page.fill('#endpoint','ws://127.0.0.1:'+process.argv[3]+'/ws')
+    await connect.click()
+    await waitConnected()
+    assert.equal(Buffer.concat(frames)[8],0x84)
+    await page.waitForSelector('#events .event b:text("Retained")',{state:'attached'})
+    assert.equal(await soil.inputValue(),'24')
+    await send(moisture,'',true)
+
+    await send(moisture,'38')
+    await waitValue('soil_moisture','38')
+    assert(await page.isEnabled('#send-soil_moisture'))
+    await soil.press('ArrowRight')
+    assert.equal(await soil.inputValue(),'39')
+    await send(moisture,'42.5')
+    await waitValue('soil_moisture','42.5')
+    assert.equal(await page.textContent('#soil_moisture-value'),'42.5%')
+    await page.locator('#solar_east').press('End')
+
+    for (const body of ['null','{','{"humidity":60,"extra":2}','{"humidity":60,"humidity":61}','{"humidity":60,"daylight":0.5}']) {
+      await send('measurements',body)
+    }
+    await send('sensor/humidity','101')
+    await send('sensor/humidity','"60"')
+    await send('measurements','{"temperature_outside":-6.5,"cloud_cover":0,"daylight":0}')
+    await waitValue('temperature_outside','-6.5')
+    assert.equal(await page.inputValue('#humidity'),'82')
+    assert.equal(await page.inputValue('#cloud_cover'),'0')
+    assert.equal(await page.textContent('#daylight-value'),'Night')
+    assert.equal(await page.inputValue('#solar_east'),'1500')
+    assert.equal(await soil.inputValue(),'42.5')
+    assert.equal(await page.locator('#inputs button:visible').count(),8)
+    assert.equal(frames.filter(frame => (frame[0]>>4) === 3).length,0)
+
+    await peer.subscribeAsync('greenhouse/measurements',{qos:1})
+    const published = new Promise(resolve => peer.once('message',(topic,payload) => resolve(JSON.parse(payload))))
+    await all.click()
+    assert.deepEqual(await published,{temperature:34.8,temperature_outside:-6.5,humidity:82,soil_moisture:42.5,solar_east:1500,solar_west:180,cloud_cover:0,daylight:0})
+    await peer.unsubscribeAsync('greenhouse/measurements')
+    await page.waitForSelector('#progress button')
+    await page.click('#progress button')
+    assert.equal(await page.locator('.event').filter({hasText:'Received'}).filter({hasText:'1500'}).count(),0)
+
+    const snapshot = {temperature:26.4,humidity:76,temperature_outside:-8.5,solar_east:14,solar_west:15,soil_moisture:0,cloud_cover:95,daylight:1}
+    await send('measurements',JSON.stringify(snapshot))
+    await waitValue('humidity','76')
+    for (const [name,n] of Object.entries(snapshot)) {
+      assert.equal(await page.inputValue('#'+name),String(n))
+    }
+    assert.equal(await page.textContent('#daylight-value'),'Day')
+    assert.equal(await page.locator('.sensor.draft').count(),0)
+    assert.equal(frames.filter(frame => (frame[0]>>4) === 3).length,1)
+    await page.click('#connection')
+    await page.click('#disconnect')
+    await page.uncheck('#loopPrevention')
+    frames.length = 0
+    await connect.click()
+    await waitConnected()
+    assert.equal(Buffer.concat(frames)[8],4)
+    await send(moisture,'16')
+    await send('assessment','Standard connection')
+    await page.waitForSelector('#assessment:text("Standard connection")')
+    assert.equal(await soil.inputValue(),'16')
+    assert.equal(frames.filter(frame => (frame[0]>>4) === 3).length,0)
+    assert.deepEqual(errors,[])
+    console.log('PASS  Bridge and ordinary CONNECT, automatic slider updates, validation, precise partial and complete readings, no echoes or automatic sends.')
+  } finally {
+    await page.close()
+  }
+}
+
 async function test(browser,peer) {
   const page = await browser.newPage({viewport:{width:1366,height:840}})
   await page.addInitScript(() => {
@@ -15,7 +107,6 @@ async function test(browser,peer) {
   page.setDefaultTimeout(7500)
   const errors = []
   const sent = []
-  const url = pathToFileURL(path.resolve(process.env.PAGE || '../static/greenhouse/index.html')).href
   const endpoint = 'ws://127.0.0.1:'+process.argv[3]+'/ws'
   const value = id => page.locator('#'+id).textContent()
   const wait = (id,expected) => page.waitForFunction(([selector,text]) => document.getElementById(selector).textContent === text,[id,expected])
@@ -183,6 +274,7 @@ async function run() {
   const peer = await mqtt.connectAsync('mqtt://127.0.0.1:'+process.argv[2],{reconnectPeriod:0,connectTimeout:4000})
   const browser = await chromium.launch({executablePath:process.env.CHROME || '/usr/bin/google-chrome',args:['--enable-unsafe-swiftshader']})
   try {
+    await hybrid(browser,peer)
     await test(browser,peer)
   } finally {
     await peer.endAsync(true)

@@ -1,6 +1,6 @@
 # AI-Driven MQTT Greenhouse
 
-**The live Greenhouse Console is an MQTT client.** The browser publishes measurements over WebSocket. MQTTBroker delivers them to MQTTMCP. When the agent replies, the console receives the assessment and animates the commands on eight actuator topics. A physical sensor or controller can use the same topics and payloads.
+**The live Greenhouse Console is an MQTT client.** The browser publishes measurements and follows sensor topics over WebSocket. MQTTBroker delivers them to MQTTMCP. When the agent replies, the console receives the assessment and animates the commands on eight actuator topics. A physical sensor or controller can use the same topics and payloads.
 
 | Setup | Who sends readings? | Who receives commands? |
 | --- | --- | --- |
@@ -104,7 +104,9 @@ The agent can choose different shade percentages. Evaluate the direction, the me
 
 ## 5. Read the console
 
-**Sensor inputs** are local drafts. Readings published by other clients do not move the sliders. Drag a slider or focus it and use the arrow keys. Choose **Day** or **Night** for daylight. A row’s **Send** button publishes just that value. **Publish all sensors** includes all eight current drafts in one message. Loading a preset, changing the camera and switching views publish nothing.
+**Sensor inputs.** Drag a slider or use the arrow keys. **Send** publishes one value. **Publish all sensors** sends all eight displayed values in one message. Presets, edits and camera changes never publish.
+
+Sliders follow MQTT automatically. A valid reading replaces any unsent edit on that row. A combined report updates just the fields it contains. The console never republishes an incoming reading automatically.
 
 **Pan and zoom.** In **2D**, drag with one finger or the left mouse button to pan. In **3D**, the same drag rotates at a fixed scale. Pan in 3D with two fingers, right-drag or Shift-drag. Pinch, scroll or use + and − to zoom in either view. With the view focused, arrow keys pan in 2D and rotate in 3D. Each view keeps its own framing. **Reset camera** restores the current view.
 
@@ -132,9 +134,11 @@ After **Dark day**, change only **Daylight** to **Night** and send that row. All
 
 ![MQTT traffic flows both ways. MQTTMCP owns the bridge. CodexUI observes the conversation. The app-server calls the selected provider and the MCP tools.](figures/architecture.svg)
 
-The browser runs an MQTT client over WebSocket at `ws://127.0.0.1:18080/ws`. MQTTBroker serves the files and routes publications. A local MQTT client can publish over TCP to the same broker on port 18883. Both listeners are bound to loopback. MQTTMCP admits commissioned observations and sends them through the bridge to the selected conversation.
+The browser runs an MQTT client over WebSocket at `ws://127.0.0.1:18080/ws`. MQTTBroker serves the files and routes publications. A local MQTT client can publish over TCP on port 18883. Both listeners use loopback. MQTTMCP forwards commissioned readings to the conversation through the bridge.
 
-Codex assembles the turn and invokes the chosen model. The app-server calls the MQTT MCP tools over HTTP on port 13337. MQTTMCP checks each destination before publishing to the broker. The browser subscribes to the replies independently of CodexUI.
+The console subscribes to the eight sensor topics and the combined report. **Request loop prevention** sets the private bridge bit in CONNECT so the broker suppresses echoes. MQTTBroker and [Mosquitto](https://mosquitto.org/man/mosquitto-conf-5.html) support this extension. Clear it for brokers that require standard MQTT 3.1.1. Sliders still follow readings, including any echoes.
+
+Codex assembles the turn and invokes the chosen model. The app-server calls the MQTT MCP tools over HTTP on port 13337. MQTTMCP checks each destination before publishing to the broker. The browser receives replies independently of CodexUI.
 
 ## 8. Understand the Bootstrap graph
 
@@ -299,7 +303,7 @@ The private `case/` holds the profile, working directory, instructions, conversa
 
 ## 17. Stop and restart
 
-Wait for the current turn to finish. Press Ctrl+C in the startup terminal or close the supervised CodexUI window. Wait for the shell prompt. Restart with `./start.sh` and compare the conversation ID. The previous thread can remember observations. A fresh browser tab has its own draft controls and receives only new publications.
+Wait for the current turn to finish. Press Ctrl+C in the startup terminal or close the supervised CodexUI window. Wait for the shell prompt. Restart with `./start.sh` and compare the conversation ID. The previous thread can remember observations. Reconnecting keeps the tab’s current slider values. A fresh tab only sees new publications. Wait for device readings before publishing.
 
 If a turn was interrupted, first inspect the conversation and broker evidence. A broker acknowledgement proves that the broker received the measurement. It cannot establish that the agent completed a turn, the console received all requests or a physical device moved.
 
@@ -338,9 +342,9 @@ mosquitto_pub -h 127.0.0.1 -p 18883 -q 1 \
   -t greenhouse/sensor/soil_moisture -m 38
 ```
 
-4. Look for `greenhouse/water/pot/set 0` in the first terminal and **0 mL** in the console. Both clients received the same command. Check the assessment for the new soil reading. The slider still shows the local draft of 24%. Stop the subscriber with Ctrl+C.
+4. Look for `greenhouse/water/pot/set 0` in the first terminal and **0 mL** in the console. Both clients received the same command. The soil slider now reads **38%**. The other seven sliders have stayed in place. Stop the subscriber with Ctrl+C.
 
-Use **Send** for the other seven inputs while the probe owns soil moisture. **Publish all sensors** would also resend the browser’s old soil value and could trigger another dose.
+Move the slider to 39% without sending. Repeat the terminal command with `-m 42`. The slider follows the probe to 42% without sending a message. Use **Send** on other rows while a probe supplies soil moisture. **Publish all sensors** includes soil again and could trigger another dose.
 
 ### Move from the bench to devices
 

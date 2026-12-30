@@ -74,6 +74,8 @@
   <form id="connectForm">
     <label for="endpoint">WebSocket URL</label>
     <input required id="endpoint" type="url" autocomplete="off" spellcheck="false" value="ws://127.0.0.1:18080/ws">
+    <label class="loop"><input id="loopPrevention" type="checkbox" checked>Request loop prevention</label>
+    <small>MQTTBroker and Mosquitto support the bridge bit. Clear this for brokers that require standard MQTT 3.1.1.</small>
     <p id="alert" role="alert"></p>
     <button class="primary" id="connectNow"><i data-icon="plug"></i>Connect</button>
   </form>

@@ -5,11 +5,13 @@ import {paintIcons} from './icons.js'
 
 const el = id => document.getElementById(id)
 const dialog = el('connectDialog')
+const topics = Object.fromEntries(sensors.map(([name]) => [name,'greenhouse/sensor/'+name]))
+const subscriptions = [...Object.keys(targets),inputTopic,...Object.values(topics)]
 let mode = 'preview'
 let client
 let broker
 let current = cases[0].readings
-let publishing = false
+let publishing
 let pending
 
 function time() {
@@ -40,8 +42,8 @@ function showValue([key,,unit,min,max,step]) {
   const value = range.valueAsNumber
   range.style.setProperty('--pct',(value-min)*100/(max-min)+'%')
   range.closest('.sensor').classList.toggle('draft',value !== current[key])
-  const format = n => key === 'daylight' ? (n ? 'Day' : 'Night') : n.toFixed(step === .1 ? 1 : 0)
-  range.title = current[key] === undefined ? 'Unsent' : ('Last submitted · '+format(current[key])+' '+unit).trimEnd()
+  const format = n => key === 'daylight' ? (n ? 'Day' : 'Night') : step === .1 && Number.isInteger(n) ? n.toFixed(1) : String(n)
+  range.title = current[key] === undefined ? 'Unsent' : ('Last reading · '+format(current[key])+' '+unit).trimEnd()
   const label = format(value)
   el(key+'-value').innerHTML = label+'<span>'+unit+'</span>'
   range.setAttribute('aria-valuetext',(label+' '+unit).trimEnd())
@@ -49,8 +51,17 @@ function showValue([key,,unit,min,max,step]) {
 
 function edit(readings) {
   for (const sensor of sensors) {
-    el(sensor[0]).value = readings[sensor[0]]
-    showValue(sensor)
+    const [key,,,,,step] = sensor
+    if (Object.hasOwn(readings,key)) {
+      const range = el(key)
+      // Preserve a probe's precision until the next manual edit.
+      range.step = 'any'
+      range.value = readings[key]
+      if (Number.isInteger(readings[key]*(1/step))) {
+        range.step = step
+      }
+      showValue(sensor)
+    }
   }
 }
 
@@ -129,6 +140,40 @@ function progress() {
   }
 }
 
+function receiveReadings(topic,text,packet) {
+  const single = sensors.find(([key]) => topics[key] === topic)
+  let data
+  try {
+    const value = JSON.parse(text)
+    data = single ? {[single[0]]:value} : value
+  } catch {
+    data = null
+  }
+
+  // A valid combined reading is a flat numeric object. Each field has exactly one colon.
+  const entries = Object.entries(data ?? {})
+  const valid = entries.length && (single || (topic === inputTopic && text.split(':').length === entries.length+1)) &&
+    entries.every(([name,value]) => {
+      const row = sensors.find(([key]) => key === name)
+
+      return row && Number.isFinite(value) && value >= row[3] && value <= row[4] && (name !== 'daylight' || Number.isInteger(value))
+    })
+  if (packet.retain || packet.dup || !valid) {
+    record(packet.retain ? 'Retained' : packet.dup ? 'Duplicate' : 'Invalid',topic,text)
+  } else {
+    record('Received',topic,text)
+    // A delayed PUBACK must not overwrite a newer observation.
+    if (publishing) {
+      for (const [name] of entries) {
+        delete publishing[name]
+      }
+    }
+    Object.assign(current,data)
+    edit(data)
+    lights(current)
+  }
+}
+
 function receive(topic,bytes,packet) {
   const key = targets[topic]
   const text = bytes.toString()
@@ -160,7 +205,7 @@ function offline(reason) {
   previous?.end(!previous.connected)
   const uncertain = publishing ? ' Delivery is unknown. Nothing will be resent.' : ''
   mode = 'offline'
-  publishing = false
+  publishing = null
   pending = null
   el('alert').textContent = reason+uncertain
   assess(reason+uncertain,'Disconnected')
@@ -169,16 +214,16 @@ function offline(reason) {
 
 function send(only) {
   const readings = only
-    ? {...current,[only]:el(only).valueAsNumber}
+    ? {[only]:el(only).valueAsNumber}
     : Object.fromEntries(sensors.map(([name]) => [name,el(name).valueAsNumber]))
-  const topic = only ? 'greenhouse/sensor/'+only : inputTopic
+  const topic = only ? topics[only] : inputTopic
   const payload = JSON.stringify(only ? readings[only] : readings)
   if (mode === 'preview') {
     record('Preview',topic,payload)
-    preview(readings,false,only)
+    preview({...current,...readings},false,only)
   } else if (mode === 'live' && client?.connected && !publishing && !pending) {
     const session = client
-    publishing = true
+    publishing = readings
     pending = new Set(only ? ['assessment'] : Object.values(targets))
     assess('Waiting for the agent to assess the new readings. The greenhouse keeps its previous positions until commands arrive.','MQTT')
     progress()
@@ -188,8 +233,8 @@ function send(only) {
         if (error) {
           offline('Publish failed.')
         } else {
-          publishing = false
-          current = readings
+          Object.assign(current,publishing)
+          publishing = null
           sensors.forEach(showValue)
           lights(current)
           record('PUBACK',topic,'Broker acknowledged the measurement.')
@@ -211,15 +256,19 @@ function start(address) {
   for (const key of Object.keys(actuators)) {
     outcome(key,null,true)
   }
-  const session = connect(address,{protocolVersion:4,clean:true,connectTimeout:8000,reconnectPeriod:0,queueQoSZero:false})
+  const session = connect(address,{manualConnect:true,protocolVersion:4,clean:true,connectTimeout:8000,reconnectPeriod:0,queueQoSZero:false})
   client = session
   progress()
   assess('Opening a WebSocket connection to the greenhouse broker…','MQTT')
+  // mqtt-packet reads the private bridge bit from CONNECT itself.
+  session.once('packetsend',packet => {
+    packet.bridgeMode = el('loopPrevention').checked
+  })
   session.on('connect',() => {
-    session.subscribe(Object.keys(targets),{qos:1},(error,grants) => {
+    session.subscribe(subscriptions,{qos:1},(error,grants) => {
       if (client === session) {
-        if (error || grants?.length !== Object.keys(targets).length || grants.some(g => g.qos !== 1)) {
-          offline('Could not subscribe to all agent topics.')
+        if (error || grants?.length !== subscriptions.length || grants.some(g => g.qos !== 1)) {
+          offline('Could not subscribe to all requested greenhouse topics.')
         } else {
           mode = 'live'
           dialog.close()
@@ -231,12 +280,16 @@ function start(address) {
   })
   session.on('message',(topic,payload,packet) => {
     if (session === client) {
-      receive(topic,payload,packet)
+      if (Object.hasOwn(targets,topic)) {
+        receive(topic,payload,packet)
+      } else {
+        receiveReadings(topic,payload.toString(),packet)
+      }
     }
   })
   session.on('error',() => {
     if (session === client) {
-      offline('Connection failed. Check the broker URL and WebSocket listener.')
+      offline('Connection failed. Check the WebSocket URL and broker support for loop prevention.')
     }
   })
   session.on('close',() => {
@@ -244,6 +297,7 @@ function start(address) {
       offline('The broker connection closed. Check the WebSocket listener.')
     }
   })
+  session.connect()
 }
 
 for (const [name,[,label,icon]] of Object.entries(actuators)) {
@@ -258,7 +312,10 @@ for (const sensor of sensors) {
     <output for="${name}" id="${name}-value"></output></div>
     <div class="slide"><input type="range" id="${name}" min="${min}" max="${max}" step="${step}">
     <button id="send-${name}" aria-label="Send ${label.toLowerCase()}"><i data-icon="send"></i>Send</button></div></div>`)
-  el(name).oninput = () => { showValue(sensor) }
+  el(name).oninput = () => {
+    el(name).step = step
+    showValue(sensor)
+  }
   el('send-'+name).onclick = () => { send(name) }
 }
 el('all').onclick = () => { send() }

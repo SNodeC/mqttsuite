@@ -176,6 +176,8 @@ dialog { background: var(--panel); color: var(--fg); width: min(440px, 94vw); bo
 dialog::backdrop { background: #0a201866; backdrop-filter: blur(4px) }
 dialog p { color: var(--soft); margin: 14px 0 22px }
 dialog button:not(.square) { width: 100%; margin-top: 8px }
+.loop { display: flex; align-items: center; gap: 6px; margin: 14px 0 5px }
+#connectForm small { color: var(--soft); line-height: 1.4 }
 dialog label { font-size: .88rem; font-weight: 600 }
 #endpoint { border: 1px solid var(--line); padding: 12px; width: 100%; border-radius: 9px; margin-top: 8px; background: var(--bg) }
 #alert { font-size: .9rem; margin: 8px 0; color: var(--warn) }

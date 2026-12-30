@@ -114,10 +114,11 @@ devices</a></li>
 <article><section id="ai-driven-mqtt-greenhouse" class="level1">
 <h1>AI-Driven MQTT Greenhouse</h1>
 <p><strong>The live Greenhouse Console is an MQTT client.</strong> The
-browser publishes measurements over WebSocket. MQTTBroker delivers them
-to MQTTMCP. When the agent replies, the console receives the assessment
-and animates the commands on eight actuator topics. A physical sensor or
-controller can use the same topics and payloads.</p>
+browser publishes measurements and follows sensor topics over WebSocket.
+MQTTBroker delivers them to MQTTMCP. When the agent replies, the console
+receives the assessment and animates the commands on eight actuator
+topics. A physical sensor or controller can use the same topics and
+payloads.</p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -345,13 +346,14 @@ animation shows requests. It cannot confirm delivery.</p>
 </section>
 <section id="read-the-console" class="level2">
 <h2>5. Read the console</h2>
-<p><strong>Sensor inputs</strong> are local drafts. Readings published
-by other clients do not move the sliders. Drag a slider or focus it and
-use the arrow keys. Choose <strong>Day</strong> or
-<strong>Night</strong> for daylight. A row’s <strong>Send</strong>
-button publishes just that value. <strong>Publish all sensors</strong>
-includes all eight current drafts in one message. Loading a preset,
-changing the camera and switching views publish nothing.</p>
+<p><strong>Sensor inputs.</strong> Drag a slider or use the arrow keys.
+<strong>Send</strong> publishes one value. <strong>Publish all
+sensors</strong> sends all eight displayed values in one message.
+Presets, edits and camera changes never publish.</p>
+<p>Sliders follow MQTT automatically. A valid reading replaces any
+unsent edit on that row. A combined report updates just the fields it
+contains. The console never republishes an incoming reading
+automatically.</p>
 <p><strong>Pan and zoom.</strong> In <strong>2D</strong>, drag with one
 finger or the left mouse button to pan. In <strong>3D</strong>, the same
 drag rotates at a fixed scale. Pan in 3D with two fingers, right-drag or
@@ -447,14 +449,18 @@ the selected provider and the MCP tools.</figcaption>
 </figure>
 <p>The browser runs an MQTT client over WebSocket at
 <code>ws://127.0.0.1:18080/ws</code>. MQTTBroker serves the files and
-routes publications. A local MQTT client can publish over TCP to the
-same broker on port 18883. Both listeners are bound to loopback. MQTTMCP
-admits commissioned observations and sends them through the bridge to
-the selected conversation.</p>
+routes publications. A local MQTT client can publish over TCP on port
+18883. Both listeners use loopback. MQTTMCP forwards commissioned
+readings to the conversation through the bridge.</p>
+<p>The console subscribes to the eight sensor topics and the combined
+report. <strong>Request loop prevention</strong> sets the private bridge
+bit in CONNECT so the broker suppresses echoes. MQTTBroker and <a href="https://mosquitto.org/man/mosquitto-conf-5.html">Mosquitto</a>
+support this extension. Clear it for brokers that require standard MQTT
+3.1.1. Sliders still follow readings, including any echoes.</p>
 <p>Codex assembles the turn and invokes the chosen model. The app-server
 calls the MQTT MCP tools over HTTP on port 13337. MQTTMCP checks each
-destination before publishing to the broker. The browser subscribes to
-the replies independently of CodexUI.</p>
+destination before publishing to the broker. The browser receives
+replies independently of CodexUI.</p>
 </section>
 <section id="understand-the-bootstrap-graph" class="level2">
 <h2>8. Understand the Bootstrap graph</h2>
@@ -840,9 +846,9 @@ files, logs and credentials out of distributions.</p>
 <p>Wait for the current turn to finish. Press Ctrl+C in the startup
 terminal or close the supervised CodexUI window. Wait for the shell
 prompt. Restart with <code>./start.sh</code> and compare the
-conversation ID. The previous thread can remember observations. A fresh
-browser tab has its own draft controls and receives only new
-publications.</p>
+conversation ID. The previous thread can remember observations.
+Reconnecting keeps the tab’s current slider values. A fresh tab only
+sees new publications. Wait for device readings before publishing.</p>
 <p>If a turn was interrupted, first inspect the conversation and broker
 evidence. A broker acknowledgement proves that the broker received the
 measurement. It cannot establish that the agent completed a turn, the
@@ -938,13 +944,15 @@ of the valve controller. Leave it listening.</li>
 <ol start="4" type="1">
 <li>Look for <code>greenhouse/water/pot/set 0</code> in the first
 terminal and <strong>0 mL</strong> in the console. Both clients received
-the same command. Check the assessment for the new soil reading. The
-slider still shows the local draft of 24%. Stop the subscriber with
+the same command. The soil slider now reads <strong>38%</strong>. The
+other seven sliders have stayed in place. Stop the subscriber with
 Ctrl+C.</li>
 </ol>
-<p>Use <strong>Send</strong> for the other seven inputs while the probe
-owns soil moisture. <strong>Publish all sensors</strong> would also
-resend the browser’s old soil value and could trigger another dose.</p>
+<p>Move the slider to 39% without sending. Repeat the terminal command
+with <code>-m 42</code>. The slider follows the probe to 42% without
+sending a message. Use <strong>Send</strong> on other rows while a probe
+supplies soil moisture. <strong>Publish all sensors</strong> includes
+soil again and could trigger another dose.</p>
 </section>
 <section id="move-from-the-bench-to-devices" class="level3">
 <h3>Move from the bench to devices</h3>

@@ -129,7 +129,7 @@ Press **Publish all sensors** once. Expect one JSON object on `greenhouse/measur
 
 The animation shows the requested amount. Only feedback could establish actual delivery. Change **Soil moisture** to 38% and press its **Send** button. Expect the numeric payload `38` on `greenhouse/sensor/soil_moisture` and a water request of zero. Do not repeat a dose to diagnose a missing reply.
 
-To try a hybrid setup without a board, follow the [two-terminal exercise](../examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) after this tour. One client takes over the soil reading. A second client receives the water command alongside the browser.
+To try a hybrid setup without a board, follow the [two-terminal exercise](../examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) after this tour. When a client publishes 38% soil moisture, the slider follows it. The other seven sliders stay in place. Use **Send** for each reading you supply. Publishing all eight would report soil moisture again. A second client receives the water command alongside the browser.
 
 ## 10. Follow the moving shadow
 

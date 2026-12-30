@@ -233,7 +233,7 @@ The generic Bootstrap launcher resolves the deployment beside the private case. 
 
 Check the HTTP address used by the app-server, the broker and the two ends of the bridge socket. The broker serves the original dashboard on its own path. The console connects over WebSocket and never receives credentials for inference.
 
-In a hybrid installation, give each reading one publisher. If a probe supplies soil moisture, use **Send** on the remaining rows. **Publish all sensors** includes the browser’s soil value too. The sliders hold local drafts. To see the probe’s own messages, use a separate subscriber. The [handbook exercise](../examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) demonstrates the handover on the loopback broker.
+In a hybrid installation, give each reading one publisher. When a probe sends soil moisture, the console updates that slider immediately, replacing any unsent edit there. Other drafts stay intact. The browser sends nothing automatically. Use **Send** for the rows you supply. **Publish all sensors** includes the soil reading again and may trigger another dose. Try the [two-client exercise](../examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) on the loopback broker.
 
 ### Prepare once, run many times
 
