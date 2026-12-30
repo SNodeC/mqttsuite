@@ -15,6 +15,8 @@ fi
 if [[ $1 == mqttmcp ]]; then
     python3 -B "$docs/src/check_examples.py"
 fi
+MQTTSUITE_DOC_REF=$("$shared/src/publication-ref")
+export MQTTSUITE_DOC_REF
 mkdir "$output"
 mkdir -p "$output/work/figures"
 cd "$output/work"
@@ -42,7 +44,7 @@ for name in quickstart user-guide operator-guide system-guide; do
     {
         printf '\\newcommand{\\GuideTitle}{%s}\n' "$title"
         printf '\\newcommand{\\GuideSubject}{%s}\n' "$subject"
-        sed "s/@application@/$application/g; s/@series@/$series/g" "$shared/src/header.tex"
+        sed "s/@application@/$application/g; s/@series@/$series/g; s/@ref@/$MQTTSUITE_DOC_REF/g" "$shared/src/header.tex"
     } > header.tex
 
     options=(--from=markdown --standalone --lua-filter="$shared/src/layout.lua" --syntax-highlighting=none)

@@ -14,6 +14,8 @@ from pypdf import PdfReader, PdfWriter
 
 source = Path(__file__).resolve().parent
 study = source.parent
+ref = subprocess.check_output([source.parents[3] / "docs/src/publication-ref"], text=True).strip()
+quickstart = f"https://github.com/SNodeC/mqttsuite/blob/{ref}/mqttmcp/docs/quickstart.md"
 stem = "MQTT-and-AI-Agent-Integration"
 output = Path(sys.argv[1]).resolve()
 output.mkdir()
@@ -111,7 +113,7 @@ for number, page in enumerate(manuscript.strip().split("\n\n---\n\n"), 1):
     titles.append(text.splitlines()[0].lstrip("# "))
     section = sections.get(number, section)
     header = "Distributed AI systems with MQTT and MCP" if number == 1 else section
-    content = markdown.render(text).strip()
+    content = markdown.render(text).strip().replace('href="../quickstart.md"', f'href="{quickstart}"')
     content = re.sub(r'<p><img src="figures/(\w+)\.svg" alt="([^"]*)" /></p>\n<p>(.*?)</p>\n<p>(Source markers.*?)</p>', illustration, content)
     content = re.sub(r"<table>(.*?)</table>", table, content, flags=re.S)
     pages.append(f'<article class="page" id="p{number}"><header><a href="#p3">MQTTMCP</a> '

@@ -44,7 +44,7 @@ The one-point lead depends on what you value. Give more weight to structured out
 
 ### Check the outcome at the right place
 
-The study’s external controller waits for a tool reply and requests three publications. The [MQTTMCP Quickstart](https://github.com/SNodeC/mqttsuite/blob/docs/mqttmcp-bootstrap/mqttmcp/docs/quickstart.md) uses independent observation dispatch and five outputs. A completed model turn tells you very little about which ones reached a subscriber. For a useful acceptance test, record the assessment and both targets and compare them. To confirm that a shade moved, you would also need a position report.
+The study’s external controller waits for a tool reply and requests three publications. The [MQTTMCP Quickstart](../quickstart.md) uses independent observation dispatch and five outputs. A completed model turn tells you very little about which ones reached a subscriber. For a useful acceptance test, record the assessment and both targets and compare them. To confirm that a shade moved, you would also need a position report.
 
 **Scope.** These results describe capabilities found in the selected code and interfaces. We reviewed the code and test fixtures without running a common live trial. The scores cover integration features. They do not measure model accuracy or throughput.
 

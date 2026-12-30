@@ -15,6 +15,9 @@ scenarios = src.parents[2] / "bootstrap/scenarios"
 out = Path(os.environ["TMPDIR"])
 out.mkdir(parents=True, exist_ok=True)
 stem = "MQTTMCP-bootstrap"
+ref = subprocess.check_output([src.parents[3] / "docs/src/publication-ref"], text=True).strip()
+namespace = "tags" if ref.startswith("v") else "heads"
+distribution = f"https://github.com/SNodeC/mqttsuite/raw/refs/{namespace}/{ref}/mqttmcp/docs/bootstrap/{stem}.zip"
 root = "./scenarios"
 shared = {
     p.relative_to(scenarios / "common").as_posix(): p.read_text()
@@ -54,6 +57,7 @@ assert len(recipes) == 31
 html = (
     (src / "page.html")
     .read_text()
+    .replace("@distribution@", distribution)
     .replace("/* SOURCE */", (program + (src / "editor.js").read_text()).replace("</script", "<\\/script"))
 )
 (out / "diagrams").mkdir(exist_ok=True)
@@ -465,7 +469,7 @@ reference = {
     "groups": reference_pages(),
 }
 sections.append(reference)
-paper(sections, out / (stem + ".pdf"))
+paper(sections, out / (stem + ".pdf"), distribution)
 
 
 def markdown(name, blocks, level="###"):

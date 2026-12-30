@@ -132,7 +132,7 @@ def pagebody(r, blocks, sz):
     return y
 
 
-def paper(sections, output):
+def paper(sections, output, distribution):
     global ctx
     pages = []
     chapters = {}
@@ -271,7 +271,7 @@ def paper(sections, output):
             for offset, (title, _) in enumerate(recipe["groups"]):
                 doc.add_outline_item(title, recipe["page"] + offset, parent=target)
     doc.add_annotation(0, Link(rect=(margin, PAGE_H - 784, PAGE_W - margin, PAGE_H - 768),
-                               url="https://github.com/SNodeC/mqttsuite/raw/refs/heads/docs/mqttmcp-bootstrap/mqttmcp/docs/bootstrap/MQTTMCP-bootstrap.zip"))
+                               url=distribution))
     for page, rect, to in links:
         doc.add_annotation(page, Link(rect=rect, target_page_index=to))
     with output.open("wb") as stream:

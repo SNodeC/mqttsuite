@@ -35,6 +35,8 @@ Read an application’s System Guide alongside its source. Use the schema and th
 
 Each application owns its four Markdown manuscripts, examples and original SVGs. Edit the manuscripts, then run [the shared builder](../build.sh) from the repository root. See [tool versions and fonts](../../mqttmcp/docs/README.md#rebuild-all-five-guides). Use a new directory outside the checkout. The MQTTMCP wrapper builds its additional Bootstrap editions and archive.
 
+The builders use `master` for repository links in published editions. To build for a release, use the matching source tree and export `MQTTSUITE_DOC_REF` with its exact `vA.B.C` tag before building the guides and the study. The setting changes link destinations and the printed edition label. It does not check out a revision or change the study’s pinned evidence.
+
 Start by deciding what you want to measure. For an **unchanged checkout**, every comparison should agree in the reference toolchain. After an **intentional edit**, inventory every difference before replacing anything. Run the entire loop in Bash. A build failure is an error in either case. An entry in `changed` is a request to review a file.
 
 ```bash

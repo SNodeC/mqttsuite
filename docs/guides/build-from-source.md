@@ -40,14 +40,14 @@ cd "$workspace"
 git clone https://github.com/SNodeC/snode.c.git
 git -C snode.c checkout --detach 61b453dbe6de809203883853c0fb3333c9fabd04
 git -C snode.c submodule update --init --recursive
-git clone --branch docs/mqttmcp-bootstrap --recurse-submodules https://github.com/SNodeC/mqttsuite.git
+git clone --branch master --recurse-submodules https://github.com/SNodeC/mqttsuite.git
 git -C mqttsuite rev-parse HEAD
 git -C mqttsuite submodule status --recursive
 ```
 
 If you already have the sources, set `workspace` to their parent and skip cloning. Use `git -C mqttsuite submodule update --init --recursive` after selecting the desired revision. The validator under `lib/` is a submodule. Check `cat snode.c/VERSION mqttsuite/VERSION` and `git -C mqttsuite rev-parse HEAD` before continuing. Use sibling build directories and run these blocks in the same Bash shell from `$workspace`.
 
-The suite examples belong to this edition. Use the accompanying working tree if it contains unpublished changes. The branch baseline is `d0f1a76b1ed102216f13c3d682f6012d278bbcb8`. A branch name moves, so compare the recorded revision with the source you actually intend to build. Expect validator `f032e8fb00000e22856a0c945115d7e315506e94` under `mqttsuite/lib` and `733e91ee2f0e24af6e3888ff14d98387ed2292f0` under `snode.c/src/mcp`. Resolve a missing or modified checkout before compiling.
+The commands follow `master`. For a release, replace `master` with the matching release tag and use the examples from that checkout. Record the exact commit so you can reproduce the build after the branch advances. Expect validator `f032e8fb00000e22856a0c945115d7e315506e94` under `mqttsuite/lib` and `733e91ee2f0e24af6e3888ff14d98387ed2292f0` under `snode.c/src/mcp`. Resolve a missing or modified checkout before compiling.
 
 ### Install the framework
 
@@ -164,7 +164,7 @@ The recipes are included in the upstream checkouts. Clone whichever checkout you
 git clone https://github.com/SNodeC/snode.c.git
 git -C snode.c checkout --detach 61b453dbe6de809203883853c0fb3333c9fabd04
 git -C snode.c submodule update --init --recursive
-git clone --branch docs/mqttmcp-bootstrap --recurse-submodules https://github.com/SNodeC/mqttsuite.git
+git clone --branch master --recurse-submodules https://github.com/SNodeC/mqttsuite.git
 git -C mqttsuite rev-parse HEAD
 git -C mqttsuite submodule status --recursive
 ```

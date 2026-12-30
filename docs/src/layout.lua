@@ -1,5 +1,6 @@
 -- Each guide owns its page breaks and illustration sizes.
 local source = pandoc.path.directory(PANDOC_SCRIPT_FILE)
+local ref = assert(os.getenv("MQTTSUITE_DOC_REF"))
 local guide = pandoc.path.filename(PANDOC_STATE.input_files[1]):gsub("%.md$", "")
 local docs = pandoc.path.directory(PANDOC_STATE.input_files[1])
 local application = pandoc.path.filename(pandoc.path.directory(docs))
@@ -94,7 +95,7 @@ function Link(link)
   elseif not path:match("^%a+:") then
     local file = companion(path)
     local kind = path:match("/$") and "tree" or "blob"
-    link.target = "https://github.com/SNodeC/mqttsuite/" .. kind .. "/docs/mqttmcp-bootstrap/" .. file .. fragment
+    link.target = "https://github.com/SNodeC/mqttsuite/" .. kind .. "/" .. ref .. "/" .. file .. fragment
     if FORMAT == "latex" then
       local chapter = fragment:match("^#(%d+)%-")
       local locator = chapter and ", ch. " .. chapter or ""
