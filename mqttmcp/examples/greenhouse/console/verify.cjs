@@ -234,9 +234,11 @@ async function test(browser,peer) {
     assert.match(await page.getAttribute('#hatch','transform'),/rotate\(-25/)
     assert.equal(await page.getAttribute('#rain','visibility'),'visible')
     assert.equal(await page.getAttribute('#hatch #vent-fabric','width'),String(101*.72))
-    for (const [id,v] of [['eastLED',35],['westLED',42],['heater',89]]) {
-      assert.equal(await page.getAttribute('#'+id,'opacity'),String(v/100))
+    for (const [id,level,opacity] of [['eastLED',35,.6180481],['westLED',42,.6794279],['heater',89,.89]]) {
+      assert.equal(await value(id+'-request'),level+'%')
+      assert(Math.abs(Number(await page.getAttribute('#'+id,'opacity'))-opacity)<1e-7)
     }
+
     const partial = await measureLift(page)
     for (const pose of [partial,open]) {
       const [rod,sleeve,barrel] = pose.spans

@@ -47,7 +47,12 @@ for (const bed of beds) {
     }
 }
 
-for (const [eastLED,westLED] of [[100,0],[0,100],[45,85],[100,100],[0,0]]) {
+const beams = scene.children.filter(item=>item.material?.isShaderMaterial)
+if (beams.length!==7) {
+    throw new Error('Missing fixture beam')
+}
+
+for (const [eastLED,westLED] of [[100,0],[0,100],[45,85],[100,100],[0,0],[10,25],[50,75]]) {
     pose({east:0,west:0,roof:0,ventShade:0,water:0,flow:1,eastLED,westLED,heater:70,solar_east:0,solar_west:0})
     for (const [side,bed] of beds.entries()) {
         const level = side===0 ? eastLED : westLED
@@ -56,6 +61,18 @@ for (const [eastLED,westLED] of [[100,0],[0,100],[45,85],[100,100],[0,0]]) {
         }
     }
     near('independent heater',heater.intensity-2.4*.7)
+
+    for (const beam of beams) {
+        const level = beam.position.x<0 ? eastLED : westLED
+        const opacity = beam.material.uniforms.opacity.value
+        if (beam.position.x===0) {
+            near('heater beam',opacity-.7)
+        } else if (level===0 || level===100) {
+            near('grow light endpoints',opacity-level/100)
+        } else if (!(opacity>level/100 && opacity<1)) {
+            throw new Error('Dim grow lights should remain visible without reaching full glow')
+        }
+    }
 }
 
 for (let i=0;i<=100;i++) {

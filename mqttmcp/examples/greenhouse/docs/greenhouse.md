@@ -110,6 +110,8 @@ Sliders follow MQTT automatically. A valid reading replaces any unsent edit on t
 
 **Pan and zoom.** In **2D**, drag with one finger or the left mouse button to pan. In **3D**, the same drag rotates at a fixed scale. Pan in 3D with two fingers, right-drag or Shift-drag. Pinch, scroll or use + and − to zoom in either view. With the view focused, arrow keys pan in 2D and rotate in 3D. Each view keeps its own framing. **Reset camera** restores the current view.
 
+**Grow lights.** The yellow glow uses a logarithmic scale so low settings stay visible. Read the exact power requested for each bed under **East LEDs** and **West LEDs**.
+
 **Agent assessment** contains the agent’s explanation. **MQTT activity** shows the console’s own publications and the replies it receives. A dash means no value has been seen. A prior value can stay visible when the latest turn omits a command. Look at the log before interpreting an unchanged position.
 
 ## 6. Explore the nine presets

@@ -52,6 +52,11 @@ export function ventPose(opening) {
     return {angle,tilt:Math.atan2(-dx,dy),middle:span/2,inner:span-lift.length/2}
 }
 
+// Only the visible grow-light beam gets a logarithmic response at low power.
+export function beamOpacity(power,heating) {
+    return heating ? power : Math.log10(1+9*power)
+}
+
 export function greenhouse() {
     const scene = new T.Scene()
     const block = new T.BoxGeometry()
@@ -495,24 +500,26 @@ export function greenhouse() {
         const light = new T.ShaderMaterial({
             transparent:true,depthWrite:false,side:heating ? T.DoubleSide : T.FrontSide,
 
-            uniforms:{power:{value:0},tint:{value:new T.Color(color)}},
+            uniforms:{opacity:{value:0},tint:{value:new T.Color(color)}},
             vertexShader:`
                 varying vec2 tex;
                 void main() {
                     tex=normal.y==0.0 ? uv : vec2(0.);
                     vec3 p=position;
-                    p.z*=1.0+4.5*(1.0-uv.y);
+                    p.z*=1.0+5.4*(1.0-uv.y);
                     p.x*=1.0+.43*(1.0-uv.y);
                     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
                 }
             `,
             fragmentShader:`
                 varying vec2 tex;
-                uniform float power;
+                uniform float opacity;
                 uniform vec3 tint;
                 void main() {
                     float edge=smoothstep(.0,.20,min(tex.x,1.-tex.x));
-                    gl_FragColor=vec4(tint,power*edge*tex.y*tex.y*.72);
+                    float fade=${heating ? 'tex.y*tex.y*.72' : 'pow(tex.y,.4)'};
+                    vec3 glow=${heating ? 'tint' : 'mix(tint,vec3(1.,1.,.96),smoothstep(.63,.98,tex.y))'};
+                    gl_FragColor=vec4(glow,opacity*edge*fade);
                 }
             `
         })
@@ -526,8 +533,9 @@ export function greenhouse() {
 
         return level => {
             const power = level/100
-            base.color.setHex(0x415853).lerp(new T.Color(heating?0xff8216:0xffffff),Math.min(1,power*1.6))
-            light.uniforms.power.value = power
+            const opacity = beamOpacity(power,heating)
+            base.color.setHex(0x415853).lerp(new T.Color(heating?0xff8216:0xffffff),Math.min(1,opacity*1.6))
+            light.uniforms.opacity.value = opacity
             lamp.intensity = power*(heating?2.4:6.2)
         }
     }

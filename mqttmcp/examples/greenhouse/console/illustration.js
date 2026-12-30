@@ -1,4 +1,4 @@
-import {lift,paneWidth,ventPose} from './model.js'
+import {beamOpacity,lift,paneWidth,ventPose} from './model.js'
 
 const leaf = `<g id="sprig">
   <path d="M0 0Q-16-29-44-22Q-42 6 0 0" fill="#28754a"/>
@@ -107,8 +107,10 @@ export function makeIllustration(plot) {
   section.innerHTML = landscape() + `<svg viewBox="0 0 1000 590" role="img" aria-label="Front section of the tomato greenhouse">
   <defs>
     <linearGradient id="grow-beam" x2="0" y2="1">
-      <stop stop-color="#ffed9d" stop-opacity=".92"/>
-      <stop offset=".5" stop-color="#ffda64" stop-opacity=".47"/>
+      <stop stop-color="#fffff5"/>
+      <stop offset=".32" stop-color="#ffec96" stop-opacity=".87"/>
+      <stop offset=".72" stop-color="#ffda64" stop-opacity=".64"/>
+      <stop offset=".9" stop-color="#ffda64" stop-opacity=".4"/>
       <stop offset="1" stop-color="#ffda64" stop-opacity="0"/>
     </linearGradient>
     <radialGradient id="tomato" cx=".35" cy=".29" r=".8"><stop stop-color="#ff7540"/><stop offset=".58" stop-color="#ec3820"/><stop offset="1" stop-color="#ae2717"/></radialGradient>
@@ -144,7 +146,7 @@ export function makeIllustration(plot) {
     ${['eastLED','westLED'].map((key,i)=>`<g transform="translate(${270+i*460} 257)">
       <path d="M-65 -24V0 M65 -60V0" stroke="#487267" stroke-width="3"/>
       <rect x="-104" y="-10" width="208" height="13" rx="4" fill="#204b49"/>
-      <g id="${key}"><path d="M-94 3 H94 L145 172 H-145Z" fill="url(#grow-beam)"/>
+      <g id="${key}"><path d="M-94 3 H94 L145 172 H-145Z" fill="url(#grow-beam)" filter="blur(4px)"/>
         <path d="M-96 2 H96" stroke="#fff" stroke-dasharray="9 3" stroke-width="8"/></g></g>`).join('')}
     ${bed(141,'EAST')}${bed(599,'WEST')}
     <path d="M581 460V329H505V348" fill="none" stroke="#205269" stroke-width="8" stroke-linejoin="round"/>
@@ -205,7 +207,7 @@ export function makeIllustration(plot) {
       find(name+'-light').setAttribute('opacity', Math.min(1,data['solar_'+name]/1100)*(1-fraction*.8))
     }
     for (const key of ['eastLED','westLED','heater']) {
-      find(key).setAttribute('opacity',data[key]/100)
+      find(key).setAttribute('opacity',beamOpacity(data[key]/100,key==='heater'))
     }
 
     find('vent-fabric').setAttribute('width',101*data.ventShade/100)
