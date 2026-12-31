@@ -1,46 +1,46 @@
 # MQTTIntegrator — Quickstart
 
-*Translate the roof sensor without changing the readers*
+*Translate machine reports without changing the readers*
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Mara replaces the sensor on the roof. Her display expects a field named `temperature`, but the new instrument sends `t`. The numbers are right and the screen is blank. How can she keep the display, the archive and the greenhouse agent working without changing all three?
+MQTTIntegrator translates MQTT messages according to a file of rules called a mapping. A broker delivers messages to subscribers by topic, the name a publisher assigns to its data. MQTTIntegrator subscribes to the input topic and publishes the translated result on another.
 
-You will use MQTTCLI to imitate the new instrument. MQTTIntegrator will read its five measurements and publish them under the names the other programs expect. A second MQTTCLI window will show you exactly what they would receive.
+A workshop machine reports `t` where a display, archive and agent expect `temperature`. Translate the report once and the readers can keep their existing field names. One MQTTCLI terminal will stand in for the machine and another for the display.
 
 ![One report across two topic names](figures/quickstart.svg)
 
 ## 1. Inspect the input
 
-If you installed binaries, open the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite), select the tag or revision matching your installation and choose **Code → Download ZIP**. Extract it and open the folder containing both `mqttbroker` and `mqttintegrator`. Run the commands from that folder.
+For installed binaries select the matching tag or revision in the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the archive and run each terminal from the folder containing `mqttbroker` and `mqttintegrator`. For a source build use that checkout.
 
-Open four terminals in the top-level MQTTSuite folder. You need MQTTBroker, MQTTIntegrator, MQTTCLI, jq and a free local port 18883. Keep this broker separate from equipment. You can try the translation without a database or model.
+Use four terminals on a private host with MQTTBroker, MQTTIntegrator, MQTTCLI, jq and port 18883 free. Keep equipment disconnected. The translation runs without a database or model.
 
-In your editor open [machine.json](examples/machine.json) and [workshop.json](examples/workshop.json) from `mqttintegrator/docs/examples/` side by side. The first is a sensor report. In the second, find `message.t` inside `mapping_template`. That expression supplies the number beside `temperature` in the outgoing message.
+Open [machine.json](examples/machine.json) and [workshop.json](examples/workshop.json) side by side under `mqttintegrator/docs/examples/`. The first is the report below. In the second, `message.t` in `mapping_template` supplies the number for `temperature`.
 
 ```json
 {
-    "sp": 820,
-    "ld": 82,
     "cl": 24,
-    "t": 34.8,
-    "pp": 180
+    "ld": 82,
+    "pp": 180,
+    "sp": 820,
+    "t": 34.8
 }
 ```
 
-Here `t` already means degrees Celsius. The two moisture readings are percentages, and the light readings are in W/m². Renaming a field leaves the units unchanged. If a replacement sensor sent Fahrenheit, you would have to convert the number as well.
+Temperature `t` is already in °C. Load `ld` and coolant level `cl` are percentages. Spindle power `sp` and pump power `pp` are in watts. Renaming leaves units unchanged. A Fahrenheit reading would require a conversion too.
 
-**Terminal 1.** Start the full broker on the local computer and leave it running.
+Start the full broker on loopback in terminal 1 and leave it running.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-In terminal 4 run `jq empty mqttintegrator/docs/examples/workshop.json`. A valid document produces no output. The `connection` section spells out the session settings. Omitting it uses a clean session and a 60-second keepalive. The actual broker address comes from the command in chapter 2. A syntax check cannot catch a misspelled field in the template. You will test that with a real report.
+In terminal 4 check the rule file with `jq empty mqttintegrator/docs/examples/workshop.json`. Valid JSON produces no output. This checks syntax. A test publication will reveal a misspelt field. The `connection` object defines session settings. Omitting it selects a clean session and a 60-second keepalive. The next command supplies the broker address.
 
 ## 2. Start the translator and observer
 
-**Terminal 2.** Start the translator as a separate MQTT client. It reads the names `vendor` and `roof` from the mapping file and subscribes to `vendor/machine` on the broker you started. Leave the two web administration listeners disabled. You will make this test entirely through MQTT.
+In terminal 2 start the translator as a separate client. It joins the levels `vendor` and `machine` to form the input subscription. This exercise needs neither web administration listener.
 
 ```bash
 mqttintegrator \
@@ -59,9 +59,9 @@ mqttintegrator \
             --port 18883
 ```
 
-The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/machine`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
+The extra logging shows the broker’s subscription reply. A grant of `Return codes: 0x01` for `vendor/machine` accepts quality of service (QoS) 1. MQTTCLI prints `r: 1`. A grant of 0 limits delivery to level 0. Stop on refusal (`0x80` or `r: 128`) or a missing grant.
 
-**Terminal 3.** Start a reader on the greenhouse side. Wait for the broker to accept the subscription. If you also want to see the manufacturer’s original message, open another terminal and repeat this command with `vendor/#` as the filter.
+Start the display in terminal 3. Its filter `workshop/#` includes the workshop branch. For the original message repeat this command in an additional terminal with `vendor/#` instead.
 
 ```bash
 mqttcli \
@@ -77,11 +77,11 @@ mqttcli \
             --topic 'workshop/#'
 ```
 
-Check the translator’s grant for `vendor/machine` as well as the reader’s grant for `workshop/#`. A grant is the broker’s acknowledgement that it accepted a requested subscription. If either is missing, check the selected port and filter before sending. A subscriber on `workshop/#` sees no raw vendor topic. Keeping these namespaces separate prevents the output from matching this rule again.
+Check both grants before sending. If either is missing, verify port and filter. The display excludes vendor traffic. Separate names also keep this rule from reading its own output.
 
 ## 3. Exercise both sides
 
-In terminal 4 use `jq -c` to read the five fields from [the sensor file](examples/machine.json) and publish them as one message.
+In terminal 4 compact [the vendor file](examples/machine.json) onto one line with `jq -c` and send the entire object as one argument.
 
 ```bash
 reading=$(jq -c . mqttintegrator/docs/examples/machine.json)
@@ -102,16 +102,43 @@ mqttcli \
             --message "$reading"
 ```
 
-Return to terminal 3. Look for `workshop/measurements` and compare the five values below with the original report. Follow `ld` in the input to `load` in the output. The result should contain the number `82`. A value in quotes would be a string, which can change how a later program evaluates a threshold.
+Compare terminal 3’s `workshop/measurements` with the input. In particular, `ld` becomes `load` with numeric value `82`. Quotes around the number would make it a string, which can affect later threshold checks.
 
 ```json
 {
-    "load": 82,
     "coolant_level": 24,
-    "spindle_power": 820,
+    "load": 82,
     "pump_power": 180,
+    "spindle_power": 820,
     "temperature": 34.8
 }
 ```
 
-Try the same publication on `vendor/other`. It should produce no output. Then restore the exact topic and publish the text `bad-probe`. The JSON rule cannot parse it. Send a valid reading again to distinguish a rejected sample from a stalled service. Stop the publisher, observer, mapper and broker when finished.
+The same publication works with a literal object. This second copy should give you the same five values.
+
+```bash
+reading='{
+    "sp": 820,
+    "ld": 82,
+    "cl": 24,
+    "t": 34.8,
+    "pp": 180
+}'
+
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        socket \
+            --reconnect=false \
+        session \
+            --qos 1 \
+        pub \
+            --topic vendor/machine \
+            --message "$reading"
+```
+
+Repeat the publication on `vendor/other`. No rule matches that name. Restore `vendor/machine` and replace `"$reading"` with `bad-probe`. The rule cannot parse that text as JSON. Neither test should produce a workshop report. Send the original command again and check for a fresh result before concluding that either input was rejected. Stop the publisher, reader and translator before the broker.

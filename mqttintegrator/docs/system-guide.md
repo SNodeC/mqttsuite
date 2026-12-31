@@ -4,46 +4,48 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-The roof sensor sends a perfectly valid report. A subscriber on `vendor/machine` sees it, yet Mara’s display on `workshop/measurements` stays blank. To understand where a report can stop, follow the same input through two decisions. First the broker decides who receives it. Then the mapper decides what to make of it.
+MQTTIntegrator applies a second selection after the broker has routed a publication. The broker decides which subscriptions receive the input. The mapper selects a rule and can produce several outputs or none. A successful subscription to `vendor/machine` alone cannot establish that `workshop/measurements` was published.
 
-Open [the greenhouse mapping](examples/workshop.json) beside [the sensor report](examples/machine.json). The same mapping language works in the standalone MQTTIntegrator client and inside MQTTBroker. The difference is where the new publication begins.
+Compare [the workshop mapping](examples/workshop.json) with [the machine report](examples/machine.json). MQTTBroker and the standalone client share a mapping language. They differ in which component owns the new publication.
 
 ![Transformation responsibilities](figures/system-guide.svg)
 
 ## 1. Build a subscription set
 
-Follow the two `topic_level` entries in the file, first `vendor` and then `roof`. The mapping reader loads the configuration and the mapper follows these nested names to derive the filter `vendor/machine`. That is how the standalone client knows what to ask the broker for.
+The mapping reader loads the document. The mapper traverses nested `topic_level` entries, joining `vendor` and `machine` to derive `vendor/machine` for the standalone client.
 
-The connection settings in the document supply the MQTT CONNECT options. The selected network instance supplies the broker address. After each successful connection the client requests the current filters. A new clean session has no previous subscriptions. A resumed session can also have earlier filters or pending messages. A grant confirms the broker accepted a request. It cannot prove a removed filter is gone. Check the broker’s list separately. The mapper still selects only branches in its current tree.
+The document supplies MQTT CONNECT settings. The network instance supplies the address. After each successful connection the client requests its current filters. A clean session starts without previous subscriptions. A resumed session can also have earlier filters or pending messages. A grant confirms acceptance of one request. To verify removals inspect the broker’s list separately.
 
-A concrete topic reaches the mapper after broker routing. The second match is local. It chooses the rule that describes the payload. Shared prefix, wildcard and terminal nodes determine where traversal stops. A bare terminal hash can cover a parent with zero remaining levels. A rule for several outputs belongs at the selected subscription.
+After delivery, traversal within the current mapping tree selects a local branch for the concrete topic. Shared prefixes, wildcards and terminal nodes determine where matching stops. A terminal `#` can match the parent with zero levels left. Group multiple outputs at the chosen subscription.
 
 ![From vendor keys to a stable topic](figures/translation.svg)
 
-Suppose Mara adds a second display. It subscribes to the same normalised topic and needs no copy of the manufacturer rule. A second standalone translator matching the same device, by contrast, can emit another copy. Select a single mapping owner for each route. If the broker performs the mapping internally, the separate MQTTIntegrator connection is unnecessary.
+Another display can subscribe to the normalised topic without knowing the vendor format. A second translator on the same input can duplicate output. Assign one owner to a transformation. Internal broker mapping removes the need for a separate connection for that rule.
 
 ## 2. Turn one publication into several
 
-Open [alerts.json](examples/alerts.json) and look at the two templates for one room. When the sensor reports 79% load, the display still needs a summary. The alarm has nothing to say. At 80% both recipients should hear from the same sensor report.
+In [alerts.json](examples/alerts.json) a report with 79% room humidity produces a summary. At 80% it produces both a summary and an alert. The [mapper](../../lib/MqttMapper.cpp) can perform a lookup or render templates. JSON rules parse the payload before evaluating fields. Topic and message data can determine both destination and payload. The suppression list is applied to each rendered value, so omitting the alert leaves the summary intact.
 
-The [mapper](../../lib/MqttMapper.cpp) can look up a fixed input or evaluate a template. For a JSON rule it parses the payload before the template can read individual values. It can use the topic and message to form both the output name and the payload. Once it has rendered a result, it tests that value against the suppression list. Suppressing the alarm leaves the summary intact.
+The [MQTT client](../lib/Mqtt.cpp) sends results immediately for negative delays. Nonnegative delays schedule work in memory. Even zero can run after immediate results from the same input. A queued publication already has a name and payload. For example, schedule `workshop/measurements` from `vendor/machine` with a ten-second delay. Change the destination in place to `audit/machine` two seconds later. The first result still uses the original name while that client remains connected.
 
-The [MQTT client](../lib/Mqtt.cpp) can publish a result straight away or keep it in memory until its delay expires. A negative delay selects immediate delivery. Zero still schedules the work, so it can run after an immediate publication from the same report. A pending result already contains its topic and payload. Suppose `vendor/machine` schedules a message to `workshop/measurements` with `delay` set to 10 seconds. An in-place change to `audit/machine` two seconds later leaves the first result in that client’s queue. It still arrives under the original name if the client remains connected. Destroying the client on reconnect or shutdown cancels its timer. The broker’s own mapping path has a separate owner. Its timer can outlive a publishing client, but unsent results do not survive a broker restart.
+Destroying the client on reconnect or shutdown cancels its timer. Internal broker mapping can outlive a publisher’s connection, but pending results disappear on broker restart.
 
-At startup [the application configuration](../../lib/ConfigApplication.cpp) loads only an explicit mapping file, relative to the process working directory when needed. A syntax error or unreadable file stops startup. Without a selected file, the built-in example runs in memory. It cannot tell you whether tomorrow’s report will contain the field a template expects. Check the translator log as you send the first sample. A subscriber to the original topic can receive it even if the transformation fails.
+At startup [the application configuration](../../lib/ConfigApplication.cpp) reads only an explicitly selected file. Relative paths start at the working directory. Unreadable or malformed input stops startup. Without a file, a built-in example runs in memory. Configuration checks cannot establish whether a future message contains the expected fields. Inspect the translator log alongside the first sample. Original traffic can reach other readers even when rendering fails.
 
-To trace a change from the editor, start at the [administration router](../../lib/MappingAdminRouter.cpp). The next chapter follows that path.
+The [administration router](../../lib/MappingAdminRouter.cpp) handles changes from the editor.
 
 ## 3. Replace active rules
 
-Where does a change live between typing it and seeing a different message? In the [mapping editor](../ui/README.md#change-one-output), **Save changes** updates the browser’s copy. **Upload to server** opens a diff. The adapter displays one kind on a mixed subscription, carries the other kinds through the edit and checks the import for lost fields. It blocks a lossy conversion before any server change.
+In the [mapping editor](../ui/README.md#change-one-output), **Save changes** updates a local copy. **Upload to server** opens a comparison. The adapter displays one kind on a mixed subscription, preserves the others and refuses an import that would lose fields before changing the server.
 
-**Deploy reviewed changes** creates a fresh named draft. The editor compares its base with the active revision it loaded. It supplies the draft revision on replacement and checks that validation still describes that version. Deployment checks both revisions. The [mapping reader](../../lib/JsonMappingReader.cpp) reads the draft once, checks the active and base revisions and the draft revision, and validates the same document. Missing preconditions produce 428. Stale values produce 412.
+**Deploy reviewed changes** creates a fresh named draft. The editor compares its base with the active revision originally loaded. It supplies the draft revision on replacement and checks the validated version. At deployment the [mapping reader](../../lib/JsonMappingReader.cpp) reads the draft once, checks active, base and draft revisions and validates that same document. Missing preconditions produce HTTP 428 and stale ones 412.
 
 ![Two editors share a named draft](figures/revision.svg)
 
-A and B both read revision 1. A’s edit creates 2. B’s first patch fails. After reading 2 and reviewing the change, B can successfully edit it to produce 3. Even if the live configuration never changed, A’s deployment of 2 must fail. A must inspect and approve the new draft or prepare another. When the active base changes, create a fresh draft from it and reapply only reviewed edits.
+Both editors read revision 1. A creates 2. B’s first patch fails. B reads and reviews 2 and can then create 3. A’s deployment of 2 must fail even if the active rules never changed. A must review 3 or prepare another draft. If the active base changes, start from that version and reapply only reviewed edits.
 
-The [mapper](../../lib/MqttMapper.cpp) validates a separate candidate and loads its plugin callbacks while the live rules remain usable. A missing library rejects the candidate. Before activation the reader saves a snapshot of the active mapping and, when a file was selected, replaces it with a synchronized temporary file in the same directory. A failed write leaves the old mapping and the draft available. A stop after a successful rename may leave the new file and a draft together. Inspect the active revision, file and history before deciding what to retry.
+The [mapper](../../lib/MqttMapper.cpp) validates a separate candidate and loads plugin callbacks while current rules remain available. A missing library rejects it. The reader saves a snapshot of the active mapping and replaces a selected file via a synchronised temporary file in the same directory. Failed writes preserve the live mapping and draft. A stop after a successful rename may leave both new file and draft. Inspect active revision, disk and history before retrying.
 
-Activation swaps the rules, template environment and library handles together. Existing clients retain their mapper reference. After activation the service removes the draft and requests the necessary MQTT changes. A hot change compares the new filters with the client’s known list. Changing only the destination requests no new subscriptions. Connection parameter changes require reconnection. Reload counts report local requests. The [operator exercise](operator-guide.md#3-deploy-and-measure) checks the selected file, actual grants and a fresh output separately. Without an explicit mapping file, a successful deployment applies only in memory.
+Activation replaces rules, template environment and library handles together. Existing clients keep their mapper reference. The service removes the draft and requests MQTT changes. A hot reload compares filter names and levels with each client’s list. A new destination alone requires no subscriptions. Changing connection parameters requires reconnection.
+
+Reload counts describe local requests. The [operator exercise](operator-guide.md#3-deploy-and-measure) verifies the selected file, broker grants and fresh output independently. With no explicit file a successful deployment applies only in memory.

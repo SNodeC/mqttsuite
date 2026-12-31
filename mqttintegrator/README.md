@@ -22,47 +22,47 @@
 
 ## Introduction
 
-MQTTIntegrator translates messages between MQTT applications. It listens for a report on one topic, applies a rule you supply and publishes the result where the receiving application expects it.
+MQTTIntegrator translates messages between MQTT applications. It connects to a broker, subscribes to the topics named by your rules and publishes the results back through that connection.
 
 ## Motivation
 
-Mara’s replacement roof sensor calls relative load `ld`. The greenhouse display, reporting database and agent all look for `load`. She could change each reader every time she replaces a sensor. With one mapping in MQTTIntegrator she can keep the names those readers already understand.
+When a manufacturer changes its data format, a single translation can preserve the interface used by a display, an archive and an agent. Each reader can continue using the same names.
 
 ## Practical example
 
-Open [the sensor report](docs/examples/machine.json) beside [the roof mapping](docs/examples/workshop.json). Find `ld` in the report and `message.ld` in the template. The [Quickstart](docs/quickstart.md) lets you follow the number `82` from `vendor/machine` to the `load` field on `workshop/measurements`.
+Compare [the machine report](docs/examples/machine.json) with [its mapping](docs/examples/workshop.json). The vendor calls the load `ld`. The expression `message.ld` selects its value. In the [Quickstart](docs/quickstart.md) you can follow the number 82 from `vendor/machine` to the `load` field on `workshop/measurements`.
 
-Sometimes there are only two possible messages. In the [button exercise](docs/user-guide.md#1-make-a-lookup-visible), a switch sends `pressed` or `released` and a lamp expects `on` or `off`. Open the [lookup table](docs/examples/mapping.json) to see how to write that simpler rule.
+For an input with few possible values, a [lookup table](docs/examples/mapping.json) may suffice. The [button exercise](docs/user-guide.md#1-make-a-lookup-visible) maps `pressed` and `released` to `on` and `off` for a lamp.
 
 ## Architecture
 
 ![Mapping a publication](docs/figures/system-guide.svg)
 
-A client receives publications from a broker. The shared mapper selects a topic level and renders zero or more outputs. The client publishes those outputs on its connection. Management uses separate HTTP listeners.
+The broker routes the original publication to the client. A shared mapper follows topic levels to a rule and produces zero or more outputs. The client sends them back to the broker. Separate HTTP listeners serve management requests.
 
 ## Communication possibilities
 
-Choose an IP or Unix connection, native MQTT or WebSocket, with TLS where built. A standalone service works with an existing broker. MQTTBroker can also load a mapping directly.
+The service works with an existing broker over native MQTT or WebSocket, using IP or Unix sockets and TLS where built. MQTTBroker can also load the same rules internally.
 
 ## Capabilities and limitations
 
-Use exact matches, text templates or parsed JSON. Schema validation checks the configuration structure. Only a representative message tests the expression and resulting type. Keep output names outside the input filters.
+Rules can match exact messages, render text or parse JSON. Schema validation checks the configuration structure. Verify expressions and output types with representative input. Keep destination topics outside the input filters to prevent feedback.
 
 ## Installation
 
-Select `mqttsuite-integrator` with `mqttsuite-broker` and `mqttsuite-cli` or build from source. Check `mqttintegrator integrator --help`. Use the repository root in four shells.
+Install `mqttsuite-integrator`, `mqttsuite-broker` and `mqttsuite-cli` or build from source. Inspect `mqttintegrator integrator --help`. Use four shells and jq.
 
-If you installed binaries, open the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite), select the tag or revision matching your installation and choose **Code → Download ZIP**. Extract it and open the folder containing both `mqttbroker` and `mqttintegrator`. Run the commands from that folder.
+For installed binaries select the matching tag or revision in the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the archive and run each terminal from the folder containing `mqttbroker` and `mqttintegrator`. For a source build use that checkout.
 
 ## Quickstart
 
-**Terminal 1.** Start the private broker on port 18883. Keep it running while you open the translator and the two MQTTCLI terminals.
+On a private host with port 18883 free, start the loopback broker in terminal 1. Leave it running.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-Terminal 2 loads the mapping and disables administration.
+In terminal 2 load the workshop rules with both administration listeners disabled.
 
 ```bash
 mqttintegrator \
@@ -81,9 +81,9 @@ mqttintegrator \
             --port 18883
 ```
 
-The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/machine`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
+The extra logging shows the broker’s subscription reply. A grant of `Return codes: 0x01` for `vendor/machine` accepts quality of service (QoS) 1. MQTTCLI prints `r: 1`. A grant of 0 limits delivery to level 0. Stop on refusal (`0x80` or `r: 128`) or a missing grant.
 
-Terminal 3 observes the result. Wait for the grant and the integrator’s subscription.
+Start a separate reader in terminal 3. Wait for its grant on `workshop/#` as well as the translator’s grant.
 
 ```bash
 mqttcli \
@@ -99,7 +99,28 @@ mqttcli \
             --topic 'workshop/#'
 ```
 
-Terminal 4 simulates the roof sensor.
+Use terminal 4 to send the vendor’s five numbers as a single report.
+
+```bash
+reading=$(jq -c . mqttintegrator/docs/examples/machine.json)
+
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        socket \
+            --reconnect=false \
+        session \
+            --qos 1 \
+        pub \
+            --topic vendor/machine \
+            --message "$reading"
+```
+
+Look for `workshop/measurements` carrying temperature 34.8 °C, load 82%, coolant level 24%, spindle power 820 W and pump power 180 W. To check the same input without jq, publish the literal object.
 
 ```bash
 reading='{
@@ -126,31 +147,33 @@ mqttcli \
             --message "$reading"
 ```
 
-Expect `temperature` 34.8 and `load` 82 in the output, along with soil 24 and east and west 820 and 180. Close clients before the broker.
+Repeat the publication on `vendor/other`. No rule matches that name. Restore `vendor/machine` and replace `"$reading"` with `bad-probe`. The rule cannot parse that text as JSON. Neither test should produce a workshop report. Send the original command again and check for a fresh result before concluding that either input was rejected. Stop the publisher, reader and translator before the broker.
 
 ## Operating modes
 
-For a fixed installation, edit the mapping file before you start the service. To try a change while it runs, open the [mapping editor](ui/README.md#banner). **Save changes** keeps your edit in the browser. **Upload to server** opens a comparison with the rules you loaded. Review every field. **Deploy reviewed changes** validates a new named draft and checks the draft and active revisions before switching. A combined subscription shows one rule kind and preserves the others. If the editor cannot represent an extension safely it refuses to load the document. Use the API for those files and for history and rollback. If you want another person to review a named draft before deployment, follow [the API exercise](docs/operator-guide.md#2-inspect-without-changing-traffic).
+Edit the file before startup for fixed installations. For a running service, **Save changes** in the [mapping editor](ui/README.md#banner) updates the browser copy. **Upload to server** compares it with the rules you loaded. Review every field. **Deploy reviewed changes** validates a fresh named draft and checks draft and active revisions before switching.
+
+The editor shows one kind of rule in a mixed subscription and preserves the others. It rejects imports that would lose extensions. Use the API for those documents, history and rollback. For independent review of a named draft see [the API exercise](docs/operator-guide.md#2-inspect-without-changing-traffic).
 
 ## Configuration
 
-The `integrator` section selects a mapping file, web directory and optional session store. Launch from the repository root for these relative names. Only an explicit `--mqtt-mapping-file` selects a file. A missing or malformed selection prevents startup. Without one the built-in `value` example is active and deployments stay in memory. An unrelated `mapping.json` in the working directory is ignored. MQTT connection identity belongs in the JSON `connection` object. Choose broker addresses in named instances. See [field definitions](docs/reference/mapping.md#banner).
+The `integrator` section selects a web directory, optional session store and mapping. Only `--mqtt-mapping-file` selects a file, with relative paths resolved from the working directory. Missing or malformed selections prevent startup. Otherwise, when no file is specified the built-in `value` rule runs and deployments remain in memory. An unrelated local `mapping.json` is ignored. Set identity in the JSON `connection` object and addresses in named instances. See [field definitions](docs/reference/mapping.md#banner).
 
 ## Integration with other applications
 
-[MQTTStore](../mqttstore/README.md#banner) can project normalized values. [MQTTMCP](../mqttmcp/README.md#banner) can interpret the resulting document. Enable one instance of a particular transformation along that path.
+[MQTTStore](../mqttstore/README.md#banner) can project the normalised values into columns and [MQTTMCP](../mqttmcp/README.md#banner) can interpret the document. Enable each transformation only once along the route.
 
 ## Operation and maintenance
 
-Keep the live file and draft storage writable by the service account. Back up the active configuration. After deployment inspect revision, persistence and subscriptions, then test the real output.
+Allow the service account to write the live file and draft storage. Back up the active configuration. After deployment verify revision, persistence and subscriptions, then check a delivered result.
 
 ## Security
 
-The HTTP and HTTPS management listeners default to IPv4 loopback. A local user who can reach them may still be able to read complete settings. The management router uses fixed HTTP Basic credentials `admin` and `admin`. Restrict its reach and protect remote administration independently. A plugin path selects executable code. Allow only trusted local libraries.
+Both HTTP and HTTPS administration listeners default to IPv4 loopback. Local users can still reach sensitive settings. The router uses fixed HTTP Basic credentials `admin` and `admin`. Restrict access and protect remote administration independently. Plugin paths select executable code. Allow only trusted local libraries.
 
 ## Troubleshooting
 
-If the reader sees nothing, first listen on `vendor/machine` with a separate MQTTCLI client. Once you can see the input, follow the matching branch of the mapping. Check the spelling and case of each field and look for parsing or template errors in the translator’s log. If the rule ran, check whether it deliberately suppresses that result or schedules it for later. The [threshold exercise](docs/user-guide.md#5-exercise-a-threshold) shows how a valid input can produce silence on one output.
+If no result arrives, subscribe to `vendor/machine` with another MQTTCLI process. Trace the input through the matching branch, check spelling and case and inspect parsing and template diagnostics. A rule can also suppress the result deliberately or defer delivery. The [threshold exercise](docs/user-guide.md#5-exercise-a-threshold) shows how one output can stay quiet for a valid input.
 
 ## Detailed documentation and downloads
 

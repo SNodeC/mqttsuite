@@ -24,7 +24,7 @@ original_name="$(jq -r '.mapping.mapping.topic_level.name' "${HTTP_BODY_FILE}")"
 original_qos="$(jq -r '.mapping.mapping.topic_level.topic_level.subscription.qos' "${HTTP_BODY_FILE}")"
 
 if [[ "${original_name}" == "null" || "${original_qos}" == "null" ]]; then
-    fail "Could not resolve baseline topic_level fields (name=${original_name}, qos=${original_qos}); greenhouse.json structure may have changed"
+    fail "Could not resolve baseline topic_level fields (name=${original_name}, qos=${original_qos}); workshop.json structure may have changed"
 fi
 
 log "Baseline: mapping.topic_level.name=${original_name}, nested qos=${original_qos}"

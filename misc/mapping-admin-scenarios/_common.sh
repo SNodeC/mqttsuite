@@ -142,8 +142,8 @@ owns_listener() {
 from types import SimpleNamespace
 import sys
 sys.path.insert(0, sys.argv[1])
-from broker_smoke import owns
-sys.exit(not owns(SimpleNamespace(pid=int(sys.argv[2])), {int(sys.argv[3])}))
+from broker_smoke import listeners
+sys.exit(("127.0.0.1", int(sys.argv[3])) not in listeners(SimpleNamespace(pid=int(sys.argv[2]))))
 PYTHON
 }
 

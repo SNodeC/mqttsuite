@@ -8,18 +8,20 @@
 
 [Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
-If you installed binaries, open the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite), select the tag or revision matching your installation and choose **Code → Download ZIP**. Extract it and open the folder containing both `mqttbroker` and `mqttintegrator`. Run the commands from that folder.
+MQTTIntegrator reads one MQTT publication and applies the rules in a mapping file. The Quickstart keeps the originating device and the receiving display independent so you can compare both messages.
+
+For installed binaries select the matching tag or revision in the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the archive and run each terminal from the folder containing `mqttbroker` and `mqttintegrator`. For a source build use that checkout.
 
 | Guide | Task | Edition |
 | --- | --- | --- |
-| [Quickstart](quickstart.md) | Translate the roof sensor without changing the readers | [PDF](quickstart.pdf) |
+| [Quickstart](quickstart.md) | Translate machine reports without changing the readers | [PDF](quickstart.pdf) |
 | [User’s Guide](user-guide.md) | Choose the simplest mapping that fits the message | [PDF](user-guide.pdf) |
 | [Operator’s Guide](operator-guide.md) | Deploy and recover a mapping | [PDF](operator-guide.pdf) |
 | [System Guide](system-guide.md) | Follow a transformation through the shared mapper | [PDF](system-guide.pdf) |
 
 [Mapping fields, button lookup and room summary](reference/mapping.md#banner) · [Browser edit](../ui/README.md#change-one-output) · [Drafts and rollback](reference/README.md#management-api)
 
-Choose a file by the input you have. [Button](examples/mapping.json) matches exact text. [Thermometer](examples/raw.json) copies arbitrary text. [Summary](examples/summary.json) reads two JSON fields. [Threshold](examples/alerts.json) can emit two outputs. [Greenhouse](examples/workshop.json) translates a [sensor report](examples/machine.json). Send the report as a message and load the mapping as configuration.
+Choose the example that fits your input. [Button](examples/mapping.json) looks up exact text and [Thermometer](examples/raw.json) copies an arbitrary value. [Summary](examples/summary.json) reads two JSON fields and [Threshold](examples/alerts.json) can produce two results. For the [workshop](examples/workshop.json), load the mapping as configuration and send the [machine report](examples/machine.json) as data.
 
 ## Figures
 
