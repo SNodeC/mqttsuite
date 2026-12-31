@@ -1,8 +1,8 @@
 // Release builds of SNode.C ignore the subprotocol directory override.
 // Resolve the requested MQTT plugin in the build tree for these test processes.
+#include <core/system/dlfcn.h>
 #include <cstdlib>
 #include <filesystem>
-#include <snode.c/core/system/dlfcn.h>
 #include <string>
 
 namespace core::system {
