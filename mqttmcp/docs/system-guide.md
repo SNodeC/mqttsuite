@@ -2,7 +2,7 @@
 
 *Architecture and behavior of interactive and event-driven AI applications*
 
-[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](../bootstrap/) · [Next · Quickstart](quickstart.md)
+[Guide collection](README.md) · [Install MQTTMCP](../README.md#installation) · [Examples](../bootstrap/) · [Next · Quickstart](quickstart.md)
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 

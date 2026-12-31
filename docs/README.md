@@ -7,20 +7,12 @@
 # MQTTSuite documentation
 
 <!-- snodec:begin menu -->
-<p>
-  <a href="../README.md#quick-start" title="Start"><img src="media/menu/start.svg" alt="Start" width="160" height="28"></a>
-  <a href="../README.md#install" title="Install"><img src="media/menu/install.svg" alt="Install" width="160" height="28"></a>
-  <a href="guides/build-from-source.md#banner" title="Build"><img src="media/menu/build.svg" alt="Build" width="160" height="28"></a>
-  <a href="../README.md#first-success" title="Use"><img src="media/menu/use.svg" alt="Use" width="160" height="28"></a>
-  <a href="../README.md#configuration" title="Configure"><img src="media/menu/configure.svg" alt="Configure" width="160" height="28"></a>
-  <a href="../README.md#architecture" title="Architecture"><img src="media/menu/architecture.svg" alt="Architecture" width="160" height="28"></a>
-  <a href="https://snodec.github.io/mqttsuite-doc/html/namespacemqtt.html" title="API"><img src="media/menu/api.svg" alt="API" width="160" height="28"></a>
-  <a href="../README.md#contributing" title="Contribute"><img src="media/menu/contribute.svg" alt="Contribute" width="160" height="28"></a>
-</p>
+
+**[Send a first message](../README.md#first-success)** · [Install](../README.md#install) · [Application handbooks](#application-handbooks) · [Configure](../README.md#configuration) · [Architecture](../README.md#architecture) · [API](https://snodec.github.io/mqttsuite-doc/html/namespacemqtt.html) · [Contribute](../README.md#contributing)
 
 <!-- snodec:end menu -->
 
-Start with the [first exchange](../README.md#first-success) or follow [Mara’s greenhouse](guides/greenhouse.md#banner) across all six applications. Install [signed packages](guides/packages.md#banner) or [build from source](guides/build-from-source.md#banner).
+For the first exchange you need a broker and a command-line client. Install [signed packages](guides/packages.md#banner) or [build from source](guides/build-from-source.md#banner). Then follow [Mara’s greenhouse](guides/greenhouse.md#banner) across all six applications.
 
 ## Sections
 

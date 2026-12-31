@@ -5,7 +5,7 @@ import io
 import cairo
 from pypdf import PdfReader, PdfWriter
 from pypdf.annotations import Link
-from pypdf.generic import NameObject, TextStringObject
+from pypdf.generic import DictionaryObject, NameObject, NumberObject, TextStringObject
 
 PAGE_W, PAGE_H = 595.276, 841.89
 margin = 29
@@ -270,10 +270,30 @@ def paper(sections, output, distribution, ref):
     doc = PdfWriter(clone_from=PdfReader(data))
     doc.pdf_header = "%PDF-1.7"
     doc.root_object[NameObject("/Lang")] = TextStringObject("en")
-    document = doc.root_object["/StructTreeRoot"]["/K"][0].get_object()
+    structure = doc.root_object["/StructTreeRoot"]
+    document = structure["/K"][0].get_object()
+    numbers = structure["/ParentTree"]["/Nums"]
+    parents = dict(zip(numbers[::2], numbers[1::2], strict=True))
     figures = [node.get_object() for node in document["/K"] if node.get_object()["/S"] == "/Figure"]
     for figure, recipe in zip(figures, sections[:-1], strict=True):
         figure[NameObject("/Alt")] = TextStringObject(recipe["description"])
+
+        # Cairo marks text, but leaves raster paint outside its Figure node.
+        page = doc.pages[recipe["page"]]
+        entries = parents[page["/StructParents"]].get_object()
+        identifier = NumberObject(len(entries))
+        entries.append(figure.indirect_reference)
+        figure[NameObject("/Pg")] = page.indirect_reference
+        figure[NameObject("/K")] = identifier
+
+        content = page.get_contents()
+        operations = content.operations
+        image, = (i for i, (_, op) in enumerate(operations) if op == b"Do")
+        properties = DictionaryObject({NameObject("/MCID"): identifier})
+        operations.insert(image, ([NameObject("/Figure"), properties], b"BDC"))
+        operations.insert(image + 2, ([], b"EMC"))
+        content.operations = operations
+        page.replace_contents(content)
     doc.metadata = None
     doc.add_metadata({"/Title": "MQTTMCP bootstrap | Startup scripts and command lines", "/Author": "SNode.C"})
     doc.page_mode = "/UseOutlines"

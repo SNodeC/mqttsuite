@@ -2,7 +2,7 @@
 
 *Trace membership and fan-out*
 
-[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · Quickstart](quickstart.md)
+[Guide collection](README.md) · [Install MQTTBridge](../README.md#installation) · [Examples](examples/) · [Next · Quickstart](quickstart.md)
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 

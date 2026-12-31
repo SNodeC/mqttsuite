@@ -32,6 +32,30 @@ class ReadingEditions(unittest.TestCase):
                 self.assertTrue(book.pages[-1].extract_text().strip())
                 self.assertNotIn("↪", extract(pdf))
 
+    def test_launch_diagrams_have_accessible_descriptions(self):
+        reader = PdfReader(guides / "bootstrap/MQTTMCP-bootstrap.pdf")
+        tree = reader.root_object["/StructTreeRoot"]
+        figures = 0
+        numbers = tree["/ParentTree"]["/Nums"]
+        parents = dict(zip(numbers[::2], numbers[1::2], strict=True))
+        for page in reader.pages:
+            tags = []
+            for operands, operation in page.get_contents().operations:
+                if operation == b"BDC":
+                    tags.append(operands[1]["/MCID"])
+                elif operation == b"EMC":
+                    tags.pop()
+                elif operation == b"Do":
+                    with self.subTest(page=page.page_number + 1):
+                        self.assertTrue(tags, "Image outside marked content")
+                        node = parents[page["/StructParents"]].get_object()[tags[-1]].get_object()
+                        self.assertEqual(node["/S"], "/Figure")
+                        self.assertEqual(node["/Pg"].indirect_reference, page.indirect_reference)
+                        self.assertEqual(node["/K"], tags[-1])
+                        self.assertIn("codex", node["/Alt"].lower())
+                        figures += 1
+        self.assertEqual(figures, 31)
+
     def test_build_command_survives_copy(self):
         pdf = guides / "operator-guide.pdf"
         book = PdfReader(pdf)

@@ -2,7 +2,7 @@
 
 *Operate a private broker and recover its state*
 
-[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · System Guide](system-guide.md)
+[Guide collection](README.md) · [Install MQTTBroker](../README.md#installation) · [Examples](examples/) · [Next · System Guide](system-guide.md)
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 

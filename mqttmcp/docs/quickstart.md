@@ -2,7 +2,7 @@
 
 *A day in the tomato greenhouse*
 
-[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](../examples/greenhouse/README.md) · [Next · User’s Guide](user-guide.md)
+[Guide collection](README.md) · [Install MQTTMCP](../README.md#installation) · [Examples](../examples/greenhouse/README.md) · [Next · User’s Guide](user-guide.md)
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 

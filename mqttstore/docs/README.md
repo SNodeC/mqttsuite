@@ -6,7 +6,7 @@
 
 # MQTTStore documentation
 
-[Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
+[Install MQTTStore](../README.md#installation) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
 Begin with the Quickstart if you have a disposable MariaDB instance, permission to create a test schema and user, and the matching MQTTSuite checkout. The writer needs a broker and a publisher. You can run all three applications on a single development host.
 

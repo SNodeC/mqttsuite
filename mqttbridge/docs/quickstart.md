@@ -2,7 +2,7 @@
 
 *Carry a report to the office and send a reply*
 
-[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · User’s Guide](user-guide.md)
+[Guide collection](README.md) · [Install MQTTBridge](../README.md#installation) · [Examples](examples/) · [Next · User’s Guide](user-guide.md)
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 

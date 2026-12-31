@@ -2,7 +2,7 @@
 
 *Follow a client from configuration to disconnect*
 
-[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · Quickstart](quickstart.md)
+[Guide collection](README.md) · [Install MQTTCLI](../README.md#installation) · [Examples](examples/) · [Next · Quickstart](quickstart.md)
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 

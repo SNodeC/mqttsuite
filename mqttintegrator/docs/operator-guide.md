@@ -2,7 +2,7 @@
 
 *Deploy and recover a mapping*
 
-[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · System Guide](system-guide.md)
+[Guide collection](README.md) · [Install MQTTIntegrator](../README.md#installation) · [Examples](examples/) · [Next · System Guide](system-guide.md)
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 

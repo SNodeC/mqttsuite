@@ -2,7 +2,7 @@
 
 *Commissioning MQTT tools, autonomous observations and replies*
 
-[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](../bootstrap/) · [Next · System Guide](system-guide.md)
+[Guide collection](README.md) · [Install MQTTMCP](../README.md#installation) · [Examples](../bootstrap/) · [Next · System Guide](system-guide.md)
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
