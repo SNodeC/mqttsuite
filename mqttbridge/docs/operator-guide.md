@@ -4,29 +4,29 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-The office wants greenhouse reports to appear under `audit/` instead of `relay/`. Changing that prefix can briefly disconnect a working bridge. How will you tell the difference between a missed report and a reader that is still listening under the old name?
+MQTTBridge changes can interrupt traffic while connections restart. A successful save, a new connection and a delivered report each verify different parts of the change. Track all three to distinguish an actual gap from a subscriber using the previous name.
 
-Make the edit on a private copy. Keep the old file, watch the connections as you save and follow a fresh reading all the way to the office.
+Use a private definition to replace `relay/` with `audit/`. Preserve the original, watch both connections and verify fresh data in both directions.
 
 ![Change a live route](figures/operator-guide.svg)
 
 ## 1. Establish a maintenance window
 
-Use seven terminals at the top of the repository, jq, curl with `--json`, MQTTBroker, MQTTBridge and MQTTCLI. Keep the exercise on a private host. It opens an unauthenticated administration listener with access to the whole definition and any credentials it contains.
+Use seven terminals at the repository root with jq, curl supporting `--json`, MQTTBroker, MQTTBridge and MQTTCLI. Isolate the host. This exercise opens an unauthenticated listener exposing the entire definition, including any credentials.
 
-Start the two brokers from [MQTTBridge Quickstart, chapter 1](quickstart.md#1-start-two-brokers). In terminal 1 run the site broker.
+Start the brokers from [MQTTBridge Quickstart, chapter 1](quickstart.md#1-start-two-brokers). Use terminal 1 for the site.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-In terminal 2 run the office broker.
+Use terminal 2 for the office.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
 ```
 
-Leave both running. Stop the bridge and pause the publishers. In terminal 3 at the top of the checkout, run the following block. It creates a private copy called `lab.json` and starts the bridge with that copy. Any change you make through the editor will now affect the copy.
+Keep both running. Stop any previous bridge and pause publishers. Terminal 3 makes a private `lab.json` and a backup so edits affect only the working copy.
 
 ```bash
 umask 077
@@ -48,26 +48,26 @@ mqttbridge \
         --disabled=true
 ```
 
-The extra logging shows the broker’s reply to each subscription request. Look in terminal 3 for `Return codes: 0x01` beside each of `workshop+site` and `workshop+office`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
+For both `workshop+site` and `workshop+office` check the subscription acknowledgement (SUBACK) in terminal 3. The extra logging shows `Return codes: 0x01` for quality of service (QoS) 1. MQTTCLI reports `r: 1`. A grant of 0 limits delivery to level 0. Stop on `0x80` or `r: 128`, which indicate refusal.
 
-On the same computer, open `http://127.0.0.1:18081/config/index.html`. Under **Bridges**, find `workshop`. Expand **Broker 1** and **Broker 2** and compare their ports and topics with [the working definition](examples/workshop.json). Leave the fields alone for now. Moving out of an edited field can save a change. Anyone who can reach this listener can change the topology.
+On the same host open `http://127.0.0.1:18081/config/index.html`. Under **Bridges** locate `workshop`. Expand **Broker 1** and **Broker 2** and compare ports and topics with [the working definition](examples/workshop.json). Avoid editing during inspection. Moving focus away from a changed field can save it. Anyone reaching this listener can change routes.
 
-The two levels of naming prevent accidental sharing. Use one name per logical bridge and one instance label per member of a group. If a patch reports duplicate positions, compare both, including disabled entries. Reuse an instance label in a different group only when you intend two distinct clients. Broker-side controls must independently limit traffic.
+Use unique group names and unique instance labels within each group. If a patch reports duplicate positions, compare both, including disabled entries. Reuse an instance label across groups only for distinct clients. Enforce traffic restrictions independently at the brokers.
 
-The [editor exercise](../ui/README.md#trace-a-direction) shows how to narrow the office subscription. Here we will keep both subscriptions and change the name a reader sees at the destination.
+The [editor exercise](../ui/README.md#trace-a-direction) narrows an office subscription. Here retain both subscriptions and change the common prefix.
 
 ## 2. Apply one change
 
-**Terminal 4.** Leave this event stream open so that you can follow both connections as the bridge restarts.
+In terminal 4 follow the server-sent event stream throughout the restart.
 
 ```bash
 curl -N -H 'Accept: text/event-stream' \
     http://127.0.0.1:18081/api/bridge/sse
 ```
 
-**Terminal 5.** The bridge prefix is in the JSON definition. Use the configuration API to change it. Run the first two lines below and check the response. You should see `workshop` with prefix `relay/`. The `0` in the patch means the first bridge in that list. If you see another name, stop and check which service you opened.
+In terminal 5 run just the first two lines below. Index `0` selects the first bridge. Require `workshop` and `relay/` or stop and verify the service.
 
-Note the latest event ID and time in terminal 4. Run the PATCH request once. Its first operation checks the current prefix to prevent overwriting an intervening edit. The second requests the change. Every group will restart, so agree a quiet interval for all of them.
+Record the latest event ID and time in terminal 4. Agree a quiet interval for **all** groups because each will restart. Send the PATCH once. Its first operation checks the current prefix to detect an intervening change before replacement.
 
 ```bash
 url=http://127.0.0.1:18081/api/bridge/config
@@ -86,7 +86,7 @@ curl -i -X PATCH "$url" --json '[
 ]'
 ```
 
-A 200 response with `persisted: true` and `activation: pending` confirms that a checked file replacement succeeded. Active clients may still be closing. Watch terminal 4 for this restart. A reconnect to the event stream can replay previously buffered events. In terminal 5 poll the active definition for a limited time.
+HTTP 200 with `persisted: true` and `activation: pending` confirms a checked file replacement. Connections may still be closing. Follow new events in terminal 4, allowing for replay on stream reconnect. In terminal 5 poll the active configuration for a bounded interval.
 
 ```bash
 for attempt in $(seq 1 15); do
@@ -99,9 +99,9 @@ done
 printf 'Active prefix %s\n' "$prefix"
 ```
 
-Stop if the last line does not show `audit/`. Check whether a client is still closing or the service has exited. A 409 means another restart is pending. A 422 means the test or candidate failed. A 500 while replacing the definition calls for a check of space, file type and permissions. If a response goes missing, inspect both the active document and the saved file before considering a retry.
+Stop unless the final line shows `audit/`. Check for a closing client or stopped service. HTTP 409 means another restart is pending. A 422 indicates a failed test or invalid candidate. For 500 on replacement inspect space, file type and permissions. If a response is lost, inspect active and saved documents before considering a retry.
 
-After both connections return, reload the editor and wait for both brokers to grant the bridge subscriptions. A connected event can arrive before a grant. In terminal 6 run the office reader.
+Reload the editor after both clients return. A connected event can precede a subscription grant. Verify both grants, then run the office reader in terminal 6.
 
 ```bash
 mqttcli \
@@ -117,7 +117,7 @@ mqttcli \
             --topic 'audit/#'
 ```
 
-After the reader’s grant, publish in terminal 5.
+After the reader’s grant, publish at the site from terminal 5.
 
 ```bash
 reading=$(jq -c . mqttcli/docs/examples/reading.json)
@@ -138,7 +138,7 @@ mqttcli \
             --message "$reading"
 ```
 
-Look for `audit/site/office/workshop/measurements` in terminal 6. Check the return route too. Start this site reader in terminal 7.
+Verify `audit/site/office/workshop/measurements` in terminal 6. To check the return path, start a site reader in terminal 7.
 
 ```bash
 mqttcli \
@@ -154,7 +154,7 @@ mqttcli \
             --topic 'audit/#'
 ```
 
-After its grant, send the office reply in terminal 5.
+Wait for its grant. In terminal 5 send the office reply.
 
 ```bash
 mqttcli \
@@ -173,11 +173,13 @@ mqttcli \
             --message checked
 ```
 
-Check for `checked` on `audit/office/site/reports/shift` in terminal 7. Both directions must carry fresh data. For a cold restart stop the bridge with Ctrl+C in terminal 3. Check `jq -r '.bridges[0].prefix' "$TMPDIR/lab.json"` for `audit/`. Run only the `mqttbridge` command from chapter 1 in that same terminal. Repeating the copy commands would replace your working file. After the new grants repeat both checks with distinct markers.
+Check for `checked` on `audit/office/site/reports/shift` in terminal 7. Both directions must carry new data.
+
+In terminal 3 stop the bridge with Ctrl+C. Check that `jq -r '.bridges[0].prefix' "$TMPDIR/lab.json"` prints `audit/`. Repeat only the chapter 1 `mqttbridge` command in that shell. Copying again would replace the working file. After the new grants test both directions with distinct markers.
 
 ## 3. Recover after a link failure
 
-Leave the bridge running. Stop the return-path subscriber in terminal 7 with Ctrl+C. Start this MQTTCLI reader at the site and wait for its grant.
+Leave the bridge and office observer ready. Stop the return reader in terminal 7 and use that terminal to listen directly to site traffic.
 
 ```bash
 mqttcli \
@@ -193,24 +195,24 @@ mqttcli \
             --topic 'workshop/#'
 ```
 
-Keep the office observer ready. Stop the office broker with Ctrl+C in terminal 2. Wait until terminal 4 shows that the office has disconnected.
+Wait for its grant. Stop the office broker with Ctrl+C in terminal 2. Wait for the office disconnect in terminal 4. Repeat the measurement publication in terminal 5 with `--message 'office-offline'` replacing `--message "$reading"`. Terminal 7 should show the marker. No office client is available to forward it.
 
-In terminal 5 repeat the measurement publication with `--message 'office-offline'` in place of `--message "$reading"`. Watch terminal 7. The site still has a working broker, so its reader should see the text. The bridge has no connected office client to send it to.
+Restart the [office broker command](quickstart.md#1-start-two-brokers) in terminal 2. Check bridge reconnection and the subscription in terminal 6, restarting that reader if needed. Send `office-back` from terminal 5. Receipt at both ends verifies recovery but leaves the number of missed reports unknown.
 
-In terminal 2 repeat the [office broker command](quickstart.md#1-start-two-brokers). Wait for the bridge to reconnect. In terminal 6 restart the office reader if needed and check its subscription. Publish `office-back` from terminal 5. Both readers should see that marker. Receiving the second message tells you the route works again. It cannot tell you how many reports the office missed.
+Persistent sessions can preserve protocol work under configured IDs. Retained values can reach later subscribers. To identify gaps keep local history and define a separate backfill procedure that excludes live command filters.
 
-Persistent MQTT sessions can preserve protocol work under the configured IDs. A retained topic can answer a later subscription. Neither is a complete audit trail. Use local storage for gap analysis and establish an explicit backfill procedure for historical records. Keep backfill away from live command filters.
+Before narrowing `reports/#` to `reports/shift`, account for queued messages. The exercise uses clean sessions. A resumed office session may still contain `reports/#`. Inspect the broker’s list and remove obsolete filters there. Agree how to handle pending work before resetting a session. The bridge checks incoming topics against the active filter even if the broker delivers older traffic.
 
-When narrowing `reports/#` to `reports/shift`, first account for messages waiting in any persistent session. The exercise uses clean sessions. A resumed session can still include `reports/#` at the office broker. Inspect that broker’s subscriptions and remove obsolete filters there. If a session reset is necessary, agree how to handle undelivered work first. The bridge checks incoming topics against the active filter even when the broker sends stale traffic. At the office publish `reports/stock` with marker `retired` followed by `reports/shift` with marker `current`. Only `current` should cross to the site. Check with the chapter 2 return reader in terminal 7.
+Use the editor to narrow the office subscription. After reconnection restore the chapter 2 return reader in terminal 7. At the office publish `retired` on `reports/stock` followed by `current` on `reports/shift`. Only `current` should cross.
 
-For a failed configuration stop the bridge, restore the verified definition with `cp "$TMPDIR/backup.json" "$TMPDIR/lab.json"` in terminal 3 and run the same bridge command again. Restore the `relay/#` filters on both readers and repeat the two-direction test. Reconcile retained topics under the previous prefix separately. A configuration change does not erase those values.
+To recover a failed configuration stop the bridge. In terminal 3 restore the verified definition with `cp "$TMPDIR/backup.json" "$TMPDIR/lab.json"` and run the same bridge command again. Restore `relay/#` on both readers and test both directions. Reconcile retained values under previous prefixes separately. A configuration change leaves them intact.
 
 ## 4. Secure a distributed installation
 
-Use one identity per broker connection. Match each certificate to the remote host. Set the transport and encryption in the network object and the trust options on the dynamically named client. Check the [TLS field example](reference/topology.md#encrypted-remote-broker-connection). Test a rejected certificate before opening routing.
+Assign one identity per connection and match each certificate to the remote host. The network object selects transport and encryption. Configure trust on the dynamically named client as in the [TLS field example](reference/topology.md#encrypted-remote-broker-connection). Test rejection of an untrusted certificate before opening routing.
 
-Keep administration listeners off unless required. Put a remote editor behind authenticated access and TLS. Keep the service account’s work directory private. Grant it read access to client keys and write access only where sessions or editor changes require it. A saved definition is a new private file, so review ownership and backups. Never share raw HTTP responses. Rotate any credentials exposed in files, diagnostics or browser sessions.
+Disable unnecessary administration listeners. Require authenticated access and TLS for remote editing. Keep the service account’s work directory private. Grant read access to client keys and restrict writes to sessions and editor changes. Saving produces a new private file. Review ownership and backups. Never share raw HTTP responses. Rotate credentials exposed in files, diagnostics or browser sessions.
 
-Have the supervisor run one foreground process with the same definition and working directory after reboot. Treat a repeated startup error as a reason to stop the retry loop. Monitor both links, refused filters, route latency and unexpected namespace growth. Before upgrading, stop publishers, stop the bridge, back up the definition and session files together and test the new binary against isolated brokers. Keep the preceding executable and backup together until cold restart and both directions pass.
+Supervise one foreground process with a consistent working directory and definition across reboots. Stop retries on repeated startup errors. Monitor links, refusals, route latency and unexpected namespace growth. Before upgrading pause publishers, stop the bridge and back up the definition and session files together. Test the new binary against isolated brokers. Keep the previous binary and backup together until cold restart and both directions pass.
 
-Finish the exercise by stopping the readers in terminals 6 and 7, then the stream in 4, the bridge in 3 and the brokers in 2 and 1. Keep the backup until you have reconciled any retained readings.
+Stop readers in terminals 6 and 7, stream in 4, bridge in 3 and brokers in 2 and 1. Keep the backup until retained readings are reconciled.

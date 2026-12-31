@@ -4,32 +4,32 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-The office can see the greenhouse temperature, but Mara cannot see the office’s reply. Is the bridge broken? It may be working exactly as configured. A measurement and a reply travel in opposite directions, and each needs its own subscription.
+MQTTBridge selects input separately at each broker. Receiving a measurement in one direction establishes only that route. To return a reply you also need a subscription where the reply originates.
 
-Open [the greenhouse definition](examples/workshop.json) beside the diagram. Follow one message from the broker where it begins to the name it will have when it arrives. Then try the return journey.
+Open [the workshop definition](examples/workshop.json) alongside the diagram. Follow the name from the publishing broker through the three prefixes to the receiving subscriber.
 
 ![Build a destination name](figures/user-guide.svg)
 
 ## 1. Work out direction
 
-Take the office example. The site’s topic list contains only `workshop/measurements`. Publishing a measurement on the office broker does not use this route. The office list selects `reports/#`. Neither list is an outbound permission list.
+The site supplies only `workshop/measurements`. Publishing that name at the office cannot use the same route. The office supplies `reports/#`. Each list selects incoming traffic for the bridge. Neither list limits the outputs a member receives.
 
-Read `relay/site/office/workshop/measurements` from left to right. The bridge contributes `relay/`, the sending connection adds `site/` and the receiving connection adds `office/`. The rest is the original topic. The slashes come from the prefixes themselves. Leave one out and the destination can still be valid MQTT, but it will have a different name.
+In `relay/site/office/workshop/measurements` the group supplies `relay/`, the origin adds `site/` and the destination adds `office/`. The original topic follows unchanged. Each slash belongs to the configured prefix. Omitting one can produce a valid but different MQTT name.
 
-A single direction can be useful for monitoring. Keep the receiving side’s subscriptions disjoint from exported traffic. Do not treat a naming convention as access control. Restrict publish and subscribe rights at brokers that support them.
+For one-way monitoring keep receiving subscriptions disjoint from exported names. Enforce publish and subscribe rights at brokers that support them. Naming alone provides no access control.
 
-Open five terminals in the top-level MQTTSuite directory on a test computer with MQTTBroker, MQTTBridge and MQTTCLI installed. Start the private brokers from [MQTTBridge Quickstart, chapter 1](quickstart.md#1-start-two-brokers). Run the first command in terminal 1 and the second in terminal 2.
+Use five terminals in the top-level MQTTSuite directory on a test host with MQTTBroker, MQTTBridge and MQTTCLI. Start the private brokers in [MQTTBridge Quickstart, chapter 1](quickstart.md#1-start-two-brokers). Run the first command in terminal 1 and the second in terminal 2.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
 ```
 
-Leave each broker running. If the greenhouse bridge is still running, stop it in terminal 3. Keep the same brokers for a workshop example. Call port 18883 **A** and port 18884 **B**.
+Keep both brokers. Stop any previous bridge in terminal 3. For this second definition call 18883 **A** and 18884 **B**.
 
 ## 2. Connect a workshop
 
-In terminal 3 open [bridge.json](examples/bridge.json) and compare the prefixes at A and B. Use the private copy below. Reading the definition leaves the file alone. Administration changes replace the selected file. The workshop sends measurements from A to B. You will ask it to turn on a light by sending a command from B to A.
+In terminal 3 compare the prefixes in [bridge.json](examples/bridge.json). A sends measurements to B and B sends a light command to A. Use a private copy because later administration replaces the selected file even though startup leaves it intact.
 
 ```bash
 umask 077
@@ -48,9 +48,9 @@ mqttbridge \
         --disabled=true
 ```
 
-The extra logging lets you see the broker’s answer. Both subscriptions in this exercise request quality of service (QoS) 0. Watch for `Return codes: 0x00` on each bridge connection. A code of `0x80` means the broker refused the request. In MQTTCLI look for `r: 1` when you request QoS 1. The value 128 means refusal.
+The extra logging shows both subscription acknowledgements. Each bridge connection requests quality of service (QoS) 0. Require `Return codes: 0x00` on each. A code of `0x80` is a refusal.
 
-In terminal 4 start a reader at B. Look at the filter and check that the first two connection names are in the order you expect.
+In terminal 4 select the route from A to B by its ordered prefixes.
 
 ```bash
 mqttcli \
@@ -66,13 +66,13 @@ mqttcli \
             --topic 'relay/a/b/#'
 ```
 
-Wait for terminal 4’s subscription grant, the broker’s reply accepting a filter at a particular QoS. The broker replies separately to each client. For a refusal check the filter spelling and access policy.
+Each client receives its own grant. Check for `r: 1` on this reader. On `r: 128` inspect the filter and broker permissions before continuing.
 
-Predict what will reach B. The publisher asks for QoS 1, but A’s bridge subscription in `bridge.json` requests 0. A delivers at the lower level, 0. The bridge republishes at 0. Even a reader requesting 1 at B gets this message at 0. In the greenhouse example both bridge clients request 1. Compare the grants as well as the publication settings when deciding what a link can deliver.
+The publisher will request 1, but A delivers to its bridge client at the lower level 0. The bridge republishes at 0, so B’s reader receives 0 despite its grant of 1. The machine example in the Quickstart requests 1 on both bridge connections. Compare publication levels and actual grants at every step.
 
 ## 3. Check the reverse path
 
-**Terminal 5.** Start by sending a temperature from A. If this succeeds, you know the link to the workshop is up before you test the light switch in the other direction.
+Use terminal 5 to check the forward route with a temperature before testing the switch.
 
 ```bash
 mqttcli \
@@ -91,7 +91,7 @@ mqttcli \
             --message 21.5
 ```
 
-In terminal 4 look for `relay/a/b/telemetry/temperature` with the value `21.5`. Stop this reader with Ctrl+C. Start the new reader below in the same terminal. This time it connects to A on 18883.
+In terminal 4 verify `21.5` on `relay/a/b/telemetry/temperature`. Stop this reader with Ctrl+C and connect to A on 18883.
 
 ```bash
 mqttcli \
@@ -107,7 +107,7 @@ mqttcli \
             --topic 'relay/b/a/#'
 ```
 
-**Terminal 5.** When terminal 4 has its grant, send the switch request to B on 18884.
+After its grant, publish the switch request to B on 18884 from terminal 5.
 
 ```bash
 mqttcli \
@@ -126,13 +126,11 @@ mqttcli \
             --message on
 ```
 
-Terminal 4 should show `relay/b/a/commands/light` carrying `on`. The letters in the prefix changed places when you reversed the journey. The payload travelled unchanged. This confirms delivery to the reader. A physical lamp would need an independent state report before Mara could tell whether it actually lit up. If a lamp expects `1` instead of `on`, use a [mapping rule](../../mqttintegrator/docs/user-guide.md#1-make-a-lookup-visible) to translate it.
+The display receives `on` on `relay/b/a/commands/light`. The prefix order reversed and the data stayed intact. Only separate feedback can confirm that a physical lamp lit. For a lamp expecting `1` use a [mapping rule](../../mqttintegrator/docs/user-guide.md#1-make-a-lookup-visible) to translate `on`.
 
 ## 4. Give a late reader a value
 
-Leave the two brokers and bridge running. Imagine a replacement display at B. It starts after the workshop sent the last temperature. Can B still supply that reading?
-
-Stop the reader in terminal 4. Restart the office reader from chapter 2 on port 18884 with the filter `relay/a/b/#`. Wait for its grant. In terminal 5 publish a new temperature to A and ask the broker to retain it.
+Keep both brokers and the bridge. Restart terminal 4 at B with `relay/a/b/#` as in chapter 2. After its grant publish a temperature from terminal 5 to A with retention enabled so late readers can recover it.
 
 ```bash
 mqttcli \
@@ -153,22 +151,20 @@ mqttcli \
             --retain=true
 ```
 
-Look for `22.5` with `Retain: false` on the existing display. This was a live delivery. Stop that reader and run it again without sending anything. The new reader should see `22.5` with `Retain: true`. The saved copy can arrive before the grant.
+The current display receives `22.5` with `Retain: false`. Restart it without sending again. The saved copy has `Retain: true` and can precede the grant.
 
-How did B get a saved copy? The example enables `loop_prevention`. That asks each broker to recognise a bridge client through a special bit in its connection request. MQTTBroker preserves the sender’s retain flag on live messages delivered to that client. The bridge passes the flag on to B. B stores the reading and delivers it to its ordinary, already connected reader as live traffic.
+This definition enables `loop_prevention`. A special bit in the connection request identifies a bridge to MQTTBroker. It preserves the publisher’s retain flag on live messages to that client. The bridge forwards the flag to B. B stores the reading and delivers it live to an ordinary connected reader.
 
-Try clearing it. Keep the display on. In terminal 5 repeat the command with `--message ""` and keep `--retain=true`. The display should receive an empty message. Restart it and wait for its grant. This time there should be no saved temperature. Send the ordinary temperature from chapter 3 to confirm the reader still works.
+Keep the display running. Repeat with `--message ""` and `--retain=true`. The display receives an empty publication. Restart it and wait for its grant. No saved temperature should arrive. Confirm live delivery with the ordinary chapter 3 temperature.
 
-Other brokers may decline the bridge request or treat it differently. With an ordinary subscription at A, the bridge receives a live reading with the retain flag cleared. B can miss the snapshot or its removal. When the bridge subscribes again, it can receive A’s stored copy and forward it as retained. Always check late readers at **both** sites before relying on an updated target. Stop the reader, bridge and both brokers.
+Other brokers may reject the special request or interpret it differently. An ordinary subscription at A receives live messages with retention cleared. B can miss a snapshot or its removal. A renewed bridge subscription can receive A’s stored copy and forward it as retained. Check late readers at **both** sites before relying on an updated target. Stop reader, bridge and both brokers.
 
 ## 5. Choose a topology
 
-Suppose a maintenance office wants a copy of the workshop temperature. You could add it as a third member of this bridge. When A sends its next reading, both B and the office will receive it. Now follow the switch request in the other direction. The office receives that too, even if its own topic list contains only maintenance reports.
+Adding a maintenance office to this group sends it A’s temperature and B’s switch requests, even if its own list mentions only maintenance reports. For temperature alone create a separate logical bridge with its own selection.
 
-A member’s subscriptions determine what comes **from** it. If the office should receive only temperatures, give it a separate logical bridge with its own selection of topics.
+Give the group a unique name such as `maintenance` and each member a unique `network.instance_name` within the group. Reusing `site` in another group creates distinct instances `workshop+site` and `maintenance+site`. Neither part may contain `+`. Duplicate names invalidate the file even in disabled groups. Give connections distinct client IDs at the remote broker to avoid displacing existing clients.
 
-Give that second bridge its own name, for example `maintenance`. Names must be unique across the file. Within each bridge, give every connection a unique `network.instance_name`. Reusing `site` under different bridges is fine because `workshop+site` and `maintenance+site` identify distinct clients. Neither part can contain `+`. Repeating a name even in a disabled group rejects the definition. Separate client IDs also matter at the remote broker. Reusing one there can disconnect another client.
+A hub can reduce long-distance connections but concentrates failures. A direct pair simplifies fault isolation. Compare every imported namespace with all input filters, including wildcards and transformations that rename topics.
 
-A hub can reduce the number of long-distance connections. It also concentrates failures. A direct pair offers simpler failure isolation. For either design draw every imported namespace and test each against every ingress filter. Include wildcard subscriptions and any transformation that changes a label.
-
-A broker-supported bridge bit can suppress some reflection. It cannot recognize a cycle passing through a third client or a second broker pair. A growing prefix is evidence of a routing problem. Stop the affected route immediately.
+The bridge bit can suppress some reflection. It cannot detect cycles through a third client or another broker pair. Stop the affected route immediately if prefixes grow.

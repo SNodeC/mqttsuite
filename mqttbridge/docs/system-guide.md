@@ -4,52 +4,52 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Two reports leave the greenhouse a second apart. The first reaches the office and the second stays at the site. The definition file has not changed. What else determines where the reports can go?
+MQTTBridge uses a definition to establish possible routes. Delivery depends on which clients are connected to a logical bridge when a message arrives. Two reports a second apart can therefore have different destinations without any configuration change.
 
-Open [workshop.json](examples/workshop.json) and follow its two connections through the diagram. The file names the brokers that could take part. Each time a message arrives, the bridge has to decide which of those brokers it can reach at that moment.
+Follow the connections in [workshop.json](examples/workshop.json) through selection and forwarding.
 
 ![Which peers receive a publication?](figures/system-guide.svg)
 
 ## 1. From document to client
 
-The [bridge store](../lib/BridgeStore.cpp) reads the definition. Each named logical bridge owns routing policy. Each broker entry supplies connection settings, MQTT session options, ingress filters and an optional session file. The store validates the whole candidate before building any group. A group called `workshop` with member `site` produces the SNode.C instance `workshop+site`. Repeated group names could mix traffic from two supposed installations. The store rejects those names and repeated effective instances before changing any routes. Loading leaves the supplied bytes alone. A malformed definition stops startup with an error.
+The [bridge store](../lib/BridgeStore.cpp) validates the entire candidate before constructing groups. A named logical bridge owns routing policy. Its broker entries specify network settings, MQTT session options, input filters and optional session files.
 
-The application selects a compiled client for the network family, encryption and transport. The schema permits IPv4, IPv6 and Unix sockets. Validation also checks availability in this build. Unix clients use `un.path` for streams and WebSockets with either encryption setting. An HTTP upgrade for a broker connection is independent of the web editor’s administration HTTP server.
+The group `workshop` and member `site` form SNode.C instance `workshop+site`. Repeated group names could mix independent routes. The store rejects duplicate groups and effective instances before changing any route. Loading preserves the original file bytes. A malformed definition stops startup with an error.
+
+The application selects a compiled client by family, transport and encryption. The schema accepts IPv4, IPv6 and Unix sockets. Validation also checks availability in this build. Unix streams and WebSockets both use `un.path` with either encryption setting. A broker-side HTTP upgrade is independent of the administration server serving the editor.
 
 ## 2. From acceptance to fan-out
 
-When the office broker accepts the connection, it sends a CONNACK packet. The [client](../lib/Mqtt.cpp) tells the bridge store it is connected and asks the broker for the configured subscriptions.
+When the broker accepts the connection with CONNACK, the [client](../lib/Mqtt.cpp) registers its membership and requests the configured subscriptions.
 
-A resumed session can deliver work queued under an earlier subscription. The client requests the current filters again and tests each incoming name against them before forwarding. Omitted filters can remain on the remote broker, which has no MQTT 3.1.1 operation for listing a client’s earlier subscriptions. Remove them at the broker or retire the old session after accounting for queued work. The bridge has no in-place filter editor. A saved change restarts all groups.
+A resumed session can deliver work queued under a previous subscription. The client requests its current filters again and checks each incoming topic against them. Earlier filters can remain at the broker. MQTT 3.1.1 cannot list a client’s previous subscriptions. Remove them at the broker or retire the session after accounting for queued work. There is no in-place filter editor. Saving a change restarts all groups.
 
-Now a site reading arrives. The [delivery loop](../lib/Bridge.cpp) visits the clients connected to this logical bridge. It skips the one that received the reading and builds the outgoing topic for every other connected client. If the office connection has gone away, there is no office client to send this reading to.
+The [delivery loop](../lib/Bridge.cpp) skips the client that received the input and visits every other connected member of its group. With N members there are at most N minus one immediate destinations. A disconnected member is absent. Only the origin’s filter selects traffic. A destination’s own subscriptions impose no further output filter.
 
-For N connected members there are at most N minus one immediate destinations per input. The input filter belongs to the origin. A destination’s own subscriptions do not provide a second output filter. Topic construction keeps the original name as a suffix. The payload, received QoS and received retain flag pass to the outgoing publish call.
-
-The incoming MQTT exchange can finish independently of any outgoing acknowledgement. A remote consumer’s processing is a further step. Correlate a marker across these boundaries when investigating loss.
+The bridge concatenates group, origin and destination prefixes with the complete original name. It passes the received payload, quality of service (QoS) and retain flag to the outgoing publish call. The incoming exchange can finish independently of any outgoing acknowledgement. Application processing is another step. Trace one marker across all three boundaries.
 
 ![One logical bridge, two distinct inputs](figures/directions.svg)
 
-The subscription lines abbreviate the site filter `workshop/measurements` and the office filter `reports/#`. Concatenation preserves the complete input name. For example, the last output is `relay/office/site/reports/shift`. An office filter of `#` would also see exported measurements and deserves a separate loop analysis.
+The diagram abbreviates the site subscription `workshop/measurements` and office filter `reports/#`. The last delivery uses `relay/office/site/reports/shift`. An office filter of `#` could also accept exported measurements. Check the return path for cycles before widening it.
 
 ## 3. From update to restart
 
-The [administration handler](../mqttbridge.cpp) asks the store to patch a candidate derived from the active document. The same validation used at startup checks every group. A successful write flushes a private temporary file in the same directory and renames it over the definition. On a write error the handler returns 500 and leaves the working groups alone.
+The [administration handler](../mqttbridge.cpp) asks the store to patch a candidate derived from the active document. Startup validation applies to every group. The store flushes a private temporary file in the same directory and renames it over the definition. A write failure returns HTTP 500 and preserves running groups.
 
-A 200 response acknowledges the saved definition. The handler then asks **all** clients to disconnect. The final client controller releases its registered name before the store swaps in the staged definition and creates the replacement clients. With no existing clients this can happen immediately. During the wait GET can still show the old definition and PATCH returns 409. A process stopped after the rename will read the saved file on the next start.
+HTTP 200 acknowledges the saved definition. The handler then requests disconnection of all clients. The final controller releases its registered name before the store installs the staged definition and creates replacement clients. Without existing clients activation can be immediate. While waiting, GET may still show the previous document and PATCH returns 409. A process stopped after rename reads the saved file on restart.
 
-The server-sent event stream reports lifecycle changes. Reconnection replays buffered events since the last start, even with a last-event ID. The connected event and membership count precede the request to subscribe. Inspect each grant, then compare fresh messages in both directions as in the [MQTTBridge Operator’s Guide, chapter 2](operator-guide.md#2-apply-one-change).
+Reconnecting to the server-sent event stream replays buffered events since the last start even with a last-event ID. Connection events and membership counts precede subscription requests. Verify grants and new deliveries both ways as in [MQTTBridge Operator’s Guide, chapter 2](operator-guide.md#2-apply-one-change).
 
 ## 4. Explain a gap
 
-The persisted document describes configuration. An event indicates a state transition. A successful subscriber reading proves data reached one destination. Keep all three observations when qualifying a live change.
+Record the saved definition, lifecycle events and a new observation at the destination. They establish configuration, state changes and receipt respectively.
 
-Back-to-back traffic in a mesh can re-enter as a different client. Skipping the origin object has no global view of that route. Prefix separation, broker policy and topology review remain necessary.
+In a mesh, traffic forwarded by another client can re-enter immediately. Skipping one origin object provides no global cycle detection. Separate prefixes, broker policy and review of all routes remain necessary.
 
 ![Losing one destination](figures/reconnect.svg)
 
-Here B arrives after removal of the office connection. No operation in the diagram queues B for that destination. A retained input or a persistent session can produce later deliveries on a subscribed connection. Count those separately when investigating a gap. To confirm restoration, publish a distinguishable fresh C and check it on the office broker.
+B arrives after the office connection has left. The bridge queues nothing for that missing destination. A retained input or existing session can cause later deliveries on a subscribed connection. Count those separately. Send a distinct C and verify it at the office to confirm restoration.
 
-Check where the route ended. If A reaches the site observer but the bridge received no publication, inspect the site grant and filter. If the bridge accepted A and the office client was present, compare the constructed destination name with the office subscription. A broker acknowledgement for one hop leaves downstream processing unconfirmed.
+If A reaches the site observer alone, inspect the bridge’s site grant and filter. If the bridge received A with the office client present, compare the constructed topic with the office subscription. A broker acknowledgement covers one hop.
 
-A report that appears after reconnection can be a fresh reading, delivery from an existing session or a retained result following the new subscription. Record an application-level sample ID and the observation time at each end. MQTT packet identifiers belong to one protocol exchange and can be reused. Deduplicate replayed measurements by their sample IDs. Review equipment requests separately before any replay.
+After reconnection distinguish new readings from session work and retained copies. Record an application sample ID and the observation time at each end. MQTT packet identifiers can be reused after their exchange. Deduplicate replayed measurements by sample ID. Review equipment requests separately before any replay.
