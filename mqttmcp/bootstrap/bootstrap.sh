@@ -39,6 +39,8 @@ Options
   --tls-dir DIR            Use local test certificates in DIR
   --verbose                Inspect native options and trace launches on stderr
   --device-auth            Use device sign-in during setup
+  --with-api-key           Read an OpenAI API key from stdin during setup
+  --with-access-token      Read a Codex access token from stdin during setup
   --signed-in              Resume setup after sign-in, before thread creation
   --dry-run                Show the launch command without starting services
   -h, --help               Show this help
@@ -70,9 +72,10 @@ load_deployment() {
             -h|--help) usage; exit 0 ;;
             --dry-run) dry_run=true ;;
             --verbose) verbose=true ;;
-            --device-auth|--signed-in)
-                [[ $role == setup ]] || fail "Sign-in options require setup."
-                login+=("$1") ;;
+            --device-auth|--signed-in|--with-api-key|--with-access-token)
+                [[ $role == setup && $1 == "$option" && ${#login[@]} == 0 ]] ||
+                    fail "Choose one setup sign-in method. Never pass credentials as arguments."
+                login+=("$option") ;;
             --*)
                 [[ $option == --tls-dir || $option =~ ^--(mqttbroker|mqttmcp|app-server|bridge)-(host|port|transport|family|security)$ ]] ||
                     fail "Unknown option '$option'. See --help."

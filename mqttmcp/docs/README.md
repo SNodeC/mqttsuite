@@ -12,23 +12,24 @@ To try the tools without signing in to a model provider, go straight to [the pri
 
 | Guide | What it covers | Read | Figures |
 | --- | --- | --- | --- |
-| Quickstart | Start a complete local greenhouse with `bootstrap.sh` | [Markdown](quickstart.md) · [PDF](quickstart.pdf) | In the guide |
+| Quickstart | A day in the AI-Driven MQTT Greenhouse | [Markdown](quickstart.md) · [PDF](quickstart.pdf) | In the guide |
+| Reference application | First sign-in, console, operation and internals | [Handbook](../examples/greenhouse/docs/greenhouse.md) · [PDF](../examples/greenhouse/static/greenhouse/documentation.pdf) | In the handbook |
 | User | Trace deployment settings to native commands, follow a conversation and verify replies | [Markdown](user-guide.md) · [PDF](user-guide.pdf) | [Gallery](user-guide-figures.md) |
 | Operator | Choose a role, configure access and verify an installation | [Markdown](operator-guide.md) · [PDF](operator-guide.pdf) | [Gallery](operator-guide-figures.md) |
 | System | Trace ownership, message flow, permissions and recovery | [Markdown](system-guide.md) · [PDF](system-guide.pdf) | [Gallery](system-guide-figures.md) |
 | Bootstrap | Choose a topology, configure the conversation and start processes in order | [Markdown](bootstrap/MQTTMCP-bootstrap.md) · [PDF](bootstrap/MQTTMCP-bootstrap.pdf) | [Interactive edition](bootstrap/MQTTMCP-bootstrap.html) |
 
-If someone handed you a `deployment.json` file, open [Reading a deployment description](operator-guide.md#reading-a-deployment-description) with the file beside you. Use the [field tables](operator-guide.md#which-settings-belong-together) to make a change, then follow [the greenhouse installation](operator-guide.md#take-over-maras-installation) to see which files setup writes. The [complete schema](operator-guide.md#complete-deploymentschemajson) closes the Operator’s Guide. For a reading that never produced a reply, [follow the implementation](system-guide.md#17-following-the-implementation) through MQTTMCP and AISuite.
+If someone handed you a `deployment.json` file, open [Reading a deployment description](operator-guide.md#reading-a-deployment-description) with the file beside you. Use the [field tables](operator-guide.md#which-settings-belong-together) to make a change, then follow [the prepared installation](operator-guide.md#take-over-an-installation) to see which files setup writes. The [complete schema](operator-guide.md#complete-deploymentschemajson) closes the Operator’s Guide. For a reading that never produced a reply, [follow the implementation](system-guide.md#17-following-the-implementation) through MQTTMCP and AISuite.
 
 ## Open the interactive guide
 
 On GitHub, open [MQTTMCP-bootstrap.html](bootstrap/MQTTMCP-bootstrap.html), choose **Download raw file** and open the saved file in a browser. Or extract the [complete ZIP](bootstrap/MQTTMCP-bootstrap.zip) and open `MQTTMCP-bootstrap.html` beside `bootstrap.sh`. The creator works offline.
 
-For Mara’s example, select **9** in **Startup topology** and **Tomato greenhouse** in **Application example**. Check that the diagram says **9.1** and **Tomato greenhouse**. Under **Startup scripts**, choose **Checks** to see the readings. The [illustrated walkthrough](../README.md#open-the-greenhouse-in-the-scenario-creator) explains how to change the program paths and get your own scripts.
+Choose topology **9** and the agent mode for the unit converter. MQTTMCP starts the bridge, the bridge starts the app-server, and CodexUI joins over a Unix socket.
 
 For the other arrangements, the [command lines](bootstrap/MQTTMCP-command-lines.md) and [ready-made scripts](bootstrap/README.md#terminal-order) follow the numbers in the guide.
 
-To run the example, follow [Prepare the desktop](quickstart.md#3-prepare-the-desktop). Copy the contents of [mqttmcp/bootstrap](../bootstrap/) or extract the complete ZIP into a private `mqtt-work` folder. Open the [greenhouse deployment](../bootstrap/greenhouse/deployment.json) in that working copy. Start each terminal beside `bootstrap.sh`. The [User’s Guide](user-guide.md#9-see-what-bootstrapsh-does) shows which commands the [launcher](../bootstrap/bootstrap.sh) prepares for each program.
+The [AI-Driven MQTT Greenhouse](../examples/greenhouse/README.md) uses the same process ownership. Its application package contains the console and a handbook with [the five instruction files, opening turn and MQTT permissions](../examples/greenhouse/docs/greenhouse.md#16-provision-the-greenhouse-agent-with-text).
 
 Compare [reading a meter in CodexUI](user-guide.md#ask-the-evening-question) with [publishing a report for an operator](user-guide.md#report-a-power-shortfall-to-an-operator). The second exercise uses an independent MQTTCLI subscriber and checks that the gateway refuses a simulated equipment command.
 
@@ -57,7 +58,7 @@ The reference Linux toolchain uses Pandoc 3.14, TeX Live 2026, Inkscape 1.4.3, N
 ### What to edit
 
 - For Quickstart, User, Operator and System, edit the linked Markdown manuscripts and [SVG artwork](figures/). The galleries are reading aids. The [Pandoc filter](../../docs/src/layout.lua) loads the matching guide’s Lua file for figure widths and pagination. [Contents](../../docs/src/contents.lua), [print styling](../../docs/src/header.tex) and [HTML styling](../../docs/src/theme.css) are shared. Inkscape converts the SVGs, then XeLaTeX runs twice for cross-references.
-- For Bootstrap, edit [the recipes](bootstrap/src/recipes.js), [HTML template](bootstrap/src/page.html), [editor](bootstrap/src/editor.js), [edition generator](bootstrap/src/atlas.py) or [PDF layout](bootstrap/src/runbook.py). The generator packages [bootstrap.sh](../bootstrap/bootstrap.sh), its schema and jq resolver and reads the [shared script and instruction files](../bootstrap/scenarios/common/) directly. The 9.1 greenhouse example takes the MQTTCLI commands from [Quickstart](quickstart.md) and packages the [greenhouse files](../bootstrap/greenhouse/) with the launcher. Keep the six readings in chronological order. The reply shown for 705 kPa comes from the [unit converter skill](../bootstrap/scenarios/common/agent/SKILL.md).
+- Edit [the recipes](bootstrap/src/recipes.js), [HTML template](bootstrap/src/page.html), [editor](bootstrap/src/editor.js), [edition generator](bootstrap/src/atlas.py) or [PDF renderer](bootstrap/src/runbook.py) for Bootstrap. The reference application has [separate build instructions](../examples/greenhouse/README.md).
 - For the [comparative study](comparative-study/README.md#editing-the-study), rebuild its offline worksheet and print edition from the study manuscript, figures and scoring tables.
 
 Format standalone JSON, configuration files and substantial readings with `nlohmann::json::dump(4)`. Sort object keys, keep array order and indent each level with four spaces. Use `jq -S --indent 4` when writing a configuration file.
@@ -66,13 +67,13 @@ In shell examples, keep short arguments such as `--arguments '{"timeoutMs":0}'` 
 
 ### Keep the deployment examples current
 
-The shared builder verifies figure descriptions, chapter placement and order against the galleries. For MQTTMCP it runs [the example check](src/check_examples.py) with Python 3 and `jsonschema` supporting Draft 2020-12. It compares the field tables with the launcher schema, validates the complete embedded deployments and checks the marked examples against the files under `mqttmcp/bootstrap/`. It also checks the greenhouse listings in the Quickstart and User’s Guide. Review those listings in place if the inputs change. The Markdown contains one complete schema listing. The Operator’s Guide layout divides that listing into numbered panels only for print.
+The shared builder verifies figure descriptions, chapter placement and order against the galleries. For MQTTMCP it runs [the example check](src/check_examples.py) with Python 3 and `jsonschema` supporting Draft 2020-12. It compares the field tables with the launcher schema, validates the complete embedded deployments and checks the marked examples against the files under `mqttmcp/bootstrap/`. The same checker refreshes and verifies the eight listings in the [greenhouse handbook](../examples/greenhouse/docs/greenhouse.md#16-provision-the-greenhouse-agent-with-text) from the shipped provisioning templates. It validates the reference deployment in the User’s Guide against the application file and checks that the Operator and System Guides stay independent of the greenhouse. Review the Quickstart walkthrough when the inputs change. The Markdown contains one complete schema listing. The Operator’s Guide layout divides that listing into numbered panels only for print.
 
 When an input changes, update the explanations and table entries, then refresh the marked listings from the repository root. Read the resulting diff before rebuilding. Run without the switch for a read-only check.
 
 ```bash
 python3 -B mqttmcp/docs/src/check_examples.py --refresh
-git diff -- mqttmcp/docs/operator-guide.md
+git diff -- mqttmcp/docs/operator-guide.md mqttmcp/examples/greenhouse/docs/greenhouse.md
 ```
 
 ### What to check
@@ -109,10 +110,19 @@ When a source changes, review the affected output and update its corresponding c
 
 ## Integration and verification
 
-The [comparative study](comparative-study/README.md) evaluates a separate waiting controller and three publications. For the independent observation path and five greenhouse outputs follow the [Quickstart](quickstart.md).
+The [comparative study](comparative-study/README.md) evaluates a separate waiting controller and three publications. For the independent observation path and nine greenhouse replies follow the [Quickstart](quickstart.md).
 
 [Qualification checklist](qualification-agent.md) · [Design boundaries](design/README.md)
 
 ## Unit converter exercise
 
-Use the [scenario scripts](../bootstrap/scenarios/README.md) with the [measurement procedure](../bootstrap/scenarios/common/agent/SKILL.md). Review the [terminal arrangement](figures/terminals.svg), [room temperature conversion](figures/event-driven-inference.svg) and [boundary cases](figures/mqtt-triggered-inference.svg).
+Compare two sets of instructions for the [scenario scripts](../bootstrap/scenarios/README.md). Read the opening prompt last. Both conversations should begin with `Ready`. Only the converter receives a publication grant in the agent exercise.
+
+| Step | Inspect readings on request | Convert incoming readings |
+| --- | --- | --- |
+| Define the role | [Reviewer](../bootstrap/scenarios/common/tools/base.md) | [Sensor specialist](../bootstrap/scenarios/common/agent/base.md) |
+| Set tool limits | [Read only](../bootstrap/scenarios/common/tools/developer.md) | [Publish a conversion](../bootstrap/scenarios/common/agent/developer.md) |
+| Describe the workspace | [Preserve units](../bootstrap/scenarios/common/tools/AGENTS.md) | [Apply the skill](../bootstrap/scenarios/common/agent/AGENTS.md) |
+| Start the conversation | [Reviewer prompt](../bootstrap/scenarios/common/tools/first-turn.md) | [Converter prompt](../bootstrap/scenarios/common/agent/first-turn.md) |
+
+Follow the [measurement procedure](../bootstrap/scenarios/common/agent/SKILL.md) and review the [terminal arrangement](figures/terminals.svg), [room temperature conversion](figures/event-driven-inference.svg) and [boundary cases](figures/mqtt-triggered-inference.svg).

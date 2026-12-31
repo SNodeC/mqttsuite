@@ -16,7 +16,7 @@
    - old: docs/readme/install.md
      new: docs/guides/build-from-source.md
      kind: doc
-@@ -230,41 +223,404 @@
+@@ -230,41 +223,419 @@
      label: Guides
      up: docs/guides/README.md
      up_label: Guides
@@ -82,7 +82,11 @@
 +    up_label: Guides
 +  - old: mqttbroker/docs/quickstart.md
 +    new: mqttbroker/docs/quickstart.md
-+    kind: doc
+     kind: doc
+-    title: MQTT Bridge Configuration UI
+-    label: Bridge UI
+-    up: docs/guides/bridging.md
+-    up_label: Bridging
 +    title: MQTTBroker quickstart
 +    label: MQTTBroker
 +    up: mqttbroker/docs/README.md
@@ -167,11 +171,7 @@
 +    excluded: true
 +  - old: mqttintegrator/README.md
 +    new: mqttintegrator/README.md
-     kind: doc
--    title: MQTT Bridge Configuration UI
--    label: Bridge UI
--    up: docs/guides/bridging.md
--    up_label: Bridging
++    kind: doc
 +    title: MQTTIntegrator
 +    label: MQTTIntegrator
 +    up: README.md
@@ -374,6 +374,21 @@
 +    label: MQTTMCP
 +    up: README.md
 +    up_label: MQTTSuite
++  - old: mqttmcp/examples/greenhouse/README.md
++    new: mqttmcp/examples/greenhouse/README.md
++    kind: doc
++    title: AI-Driven MQTT Greenhouse
++    label: MQTTMCP
++    up: mqttmcp/README.md
++    up_label: MQTTMCP
++  - old: mqttmcp/examples/greenhouse/docs/greenhouse.md
++    new: mqttmcp/examples/greenhouse/docs/greenhouse.md
++    kind: doc
++    title: AI-Driven MQTT Greenhouse handbook
++    label: MQTTMCP
++    up: mqttmcp/examples/greenhouse/README.md
++    up_label: Greenhouse
++    excluded: true
 +  - old: mqttmcp/docs/README.md
 +    new: mqttmcp/docs/README.md
 +    kind: doc
@@ -440,7 +455,7 @@
  AISuite:
    display: AISuite
    source: AISuite
-@@ -961,6 +1317,7 @@
+@@ -961,6 +1332,7 @@
  # Visible labels may differ from stable asset keys.
  # Menu shortening preserves destinations, tooltips and alternative text.
  menu_labels:

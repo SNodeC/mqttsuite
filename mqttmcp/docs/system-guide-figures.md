@@ -10,9 +10,9 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ## 01 · Why connect MQTT and AI?
 
-### 01 · Greenhouse monitoring and shade control through MQTT
+### 01 · Service monitoring and actuator control through MQTT
 
-![Two shades cover the east and west beds of the tomato greenhouse. This example controls only the shades. Afternoon irradiance is 180 W/m² on the east half and 820 W/m² on the west. At 34.8 °C the model requests 15% closure on the east and 80% on the west. MQTTMCP publishes the assessment and two separate shade commands.](figures/greenhouse-monitoring.svg)
+![One input can lead to an assessment and two independent output requests.](figures/message-outputs.svg)
 
 ## 02 · The software ecosystem
 
@@ -26,9 +26,9 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ![A publisher sends a measurement to MQTTBroker. MQTTMCP makes that message available to an MCP client through mqtt_wait. Each outgoing message requires a separate mqtt_publish tool call. The broker delivers it to a subscriber.](figures/mqttmcp-overview.svg)
 
-### 04 · Publishing and subscribing under greenhouse
+### 04 · Publishing and subscribing under installation
 
-![The agent follows greenhouse/measurements. The ordinary sensor filter covers four reports. The output grants permit an assessment and individual shade targets. A separate monitor sees both directions.](figures/greenhouse-routing.svg)
+![The agent follows site/measurements. The ordinary sensor filter covers four reports. The output grants permit an assessment and individual channel targets. A separate monitor sees both directions.](figures/topic-routing.svg)
 
 ## 04 · Inside MQTTMCP
 
@@ -46,9 +46,9 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ![Both roles can inspect status, list their subscriptions, change authorized interest and publish. Ordinary clients can also peek or consume. A zero timeout selects an immediate consuming read.](figures/mqtt-tool-families.svg)
 
-### 08 · The greenhouse inputs and output grants
+### 08 · The installation inputs and output grants
 
-![Ordinary readers follow sensor reports. A commission selects the combined measurement for the agent. The broker grants the subscription. Each output must match an independent publication grant.](figures/greenhouse-grants.svg)
+![Ordinary readers follow sensor reports. A commission selects the combined measurement for the agent. The broker grants the subscription. Each output must match an independent publication grant.](figures/topic-grants.svg)
 
 ### 09 · Binary data in an MQTTMCP observation
 
@@ -88,7 +88,7 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 16 · Several sources and one conversation
 
-![A roof measurement and a soil report have distinct source labels. Both use the same policy and selected thread. The active agent needs bridge control, a ready provider and a verified conversation.](figures/observation-authority.svg)
+![A data measurement and a ref report have distinct source labels. Both use the same policy and selected thread. The active agent needs bridge control, a ready provider and a verified conversation.](figures/observation-authority.svg)
 
 ### 17 · An observation arrives during a turn
 
@@ -110,7 +110,7 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 21 · One reading, three assignments
 
-![A grower asks about sunlight, a reporter compares the temperature with a target and a technician checks the soil probe. All three questions concern the same afternoon reading.](figures/greenhouse-specialists.svg)
+![Three alternative interpretations of one sample. Each assumes its own brief and conversation. One active binding addresses one thread.](figures/task-roles.svg)
 
 ## 11 · Claude Code integration
 
@@ -164,7 +164,7 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 32 · A question starts a probe check
 
-![The grower’s question starts an interactive turn. The host makes two ordinary mqtt_wait calls with timeoutMs set to zero. Codex can answer from the two reports. Neither call publishes an answer.](figures/interactive-probe-read.svg)
+![The operator’s question starts an interactive turn. The host makes two ordinary mqtt_wait calls with timeoutMs set to zero. Codex can answer from the two reports. Neither call publishes an answer.](figures/interactive-probe-read.svg)
 
 ### 33 · A reading displayed at the gateway
 
@@ -172,11 +172,11 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 34 · The measurement precedes the question
 
-![The agent sends thread/inject_items through the bridge. Codex stores the labelled measurement without requesting inference. Later, with control of the same thread, the grower asks a question. The answer uses the earlier reading.](figures/context-insertion.svg)
+![The agent sends thread/inject_items through the bridge. Codex stores the labelled measurement without requesting inference. Later, with control of the same thread, the operator asks a question. The answer uses the earlier reading.](figures/context-insertion.svg)
 
 ### 35 · MQTT-triggered inference and response publication
 
-![A commissioned reading starts a turn through the bridge. Codex calls mqtt_publish on MQTTMCP separately for the assessment and each shade target. The diagram shows one of the three exchanges. A subscriber sees the three outputs independently.](figures/measurement-turn.svg)
+![A commissioned reading starts a turn through the bridge. Codex calls mqtt_publish on MQTTMCP separately for the assessment and each channel target. The diagram shows one of the three exchanges. A subscriber sees the three outputs independently.](figures/measurement-turn.svg)
 
 ## 16 · Security and reliability
 
@@ -188,9 +188,9 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ![Each owner has a separate view of the information. Codex can resume a stored thread by ID. Direct file reads depend on file permissions. An application would need an authorized interface to query a database.](figures/information-lifetime.svg)
 
-### 38 · Did the west shade move?
+### 38 · Did the second actuator move?
 
-![The greenhouse example ends at subscriber reception. In a separate installation, an automation controller could validate the request and a sensor could publish a measured position. The example values show why the two observations must stay distinct.](figures/command-and-feedback.svg)
+![The site example ends at subscriber reception. In a separate installation, an automation controller could validate the request and a sensor could publish a measured position. The example values show why the two observations must stay distinct.](figures/command-and-feedback.svg)
 
 ## 17 · Following the implementation
 
@@ -198,4 +198,4 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 ### 39 · One reading and two consumers
 
-![Solid arrows follow one publication. The two paths apply independent tests. The dashed arrow follows a later tool request, which needs its own publication grant.](figures/dispatch-paths.svg)
+![The MQTT client passes one publication to the gateway. Ordinary interest leads to resource and inbox delivery. A commission leads to AISuite and the bound thread. A turn can request a separate outgoing publication.](figures/dispatch-paths.svg)

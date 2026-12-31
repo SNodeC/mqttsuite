@@ -18,11 +18,11 @@ Follow the [User’s Guide](user-guide.md) from the grower’s deployment choice
 
 Each shade rolls down from the ridge over its own bed. The vent between the rollers serves both beds. Only the test pot has a soil probe and a dripper.
 
-### 02 · Six readings and four controllers
+### 02 · Six readings and four selected targets
 
 ![The simulated dose falls from 50 mL to zero when the soil reading rises. The two shade targets exchange places as the sun moves. Under cloud both shades open. The vent stays at 80% open, then drops to 40% and finally closes as the air cools and dries.](figures/greenhouse-rounds.svg)
 
-Each row shows the four numeric requests for one observation. The grower also receives an explanation. The two shade percentages in sunlight illustrate one possible choice.
+Each row follows four selected outputs for one observation. The grower also receives an explanation. The two shade percentages in sunlight illustrate one possible choice.
 
 ### 03 · A local greenhouse installation
 
@@ -302,7 +302,7 @@ One workspace can supply instructions to many conversations. A newly opened conv
 
 ### 44 · Did the west shade move?
 
-![The greenhouse example ends at subscriber reception. In a separate installation, an automation controller could validate the request and a sensor could publish a measured position. The example values show why the two observations must stay distinct.](figures/command-and-feedback.svg)
+![The site example ends at subscriber reception. In a separate installation, an automation controller could validate the request and a sensor could publish a measured position. The example values show why the two observations must stay distinct.](figures/command-and-feedback.svg)
 
 A subscriber receives a target of 80% closed. A position sensor in an installation with feedback could report 62% at the time of measurement.
 

@@ -49,9 +49,9 @@ Start with a broker and a command-line client. Add a translator when devices dis
 
 **[Install signed packages](docs/guides/packages.md#banner) · [Build from source](docs/guides/build-from-source.md#banner) · [Open the guide collection](docs/README.md#banner)**
 
-Run the [first exchange](#first-success) with two programs. For a larger example follow [Mara’s greenhouse](docs/guides/greenhouse.md#banner) from a temperature sensor to a remote office, a database and an AI-assisted conversation.
+Run the [first exchange](#first-success) with two programs. In [Mara’s greenhouse](docs/guides/greenhouse.md#banner), follow a sensor report through MQTTBroker, inspect it with MQTTCLI, translate it with MQTTIntegrator, forward it with MQTTBridge, record it with MQTTStore and interpret it with MQTTMCP.
 
-To see how a reading can start a conversation, [open the greenhouse in the scenario creator](mqttmcp/README.md#open-the-greenhouse-in-the-scenario-creator). GitHub displays source. Download the raw HTML and open it locally to explore, or extract the complete ZIP for the guide and launchers.
+In the [AI-Driven MQTT Greenhouse](mqttmcp/examples/greenhouse/README.md), the browser publishes sensor readings and subscribes to actuator commands over MQTT. Physical sensors and controllers can use the same topics alongside the console or take its place. [Five text files](mqttmcp/examples/greenhouse/README.md#provision-the-greenhouse-agent-with-text) give the agent its greenhouse instructions. Codex is the agent harness. It uses OpenAI by default and supports [other providers and local models such as Qwen](mqttmcp/README.md#ai-driven-mqtt-greenhouse).
 
 ## Choose an application
 
@@ -152,7 +152,7 @@ The native builds support IPv4, IPv6 and Unix sockets, with stream and WebSocket
 ## Documentation
 
 - [Documentation index](docs/README.md#banner) links each Quickstart, User’s Guide, Operator’s Guide and System Guide with its PDF edition.
-- [The interactive MQTTMCP scenario creator](mqttmcp/README.md#open-the-greenhouse-in-the-scenario-creator) prepares deployment scripts and instructions for a selected example.
+- [The interactive MQTTMCP scenario creator](mqttmcp/docs/bootstrap/README.md) prepares deployment scripts and instructions for a selected topology.
 - [MQTT and AI Agent Integration](mqttmcp/docs/comparative-study/README.md) compares approaches across systems.
 - [Development and API documentation](docs/guides/development.md#banner) covers local builds, tests, interface documentation and guide generation.
 

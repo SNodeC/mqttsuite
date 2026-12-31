@@ -1,0 +1,278 @@
+@font-face {
+  font-family: Inter;
+  src: url(data:font/woff2;base64,FONT_DATA) format("woff2");
+  font-weight: 100 900;
+}
+* { box-sizing: border-box }
+:root {
+  --bg: #f3f6f5;
+  --panel: white;
+  --fg: #182b26;
+  --soft: #60736c;
+  --rule: #e2e8e5;
+  --line: #d3ded9;
+  --green: #14694e;
+  --tint: #e8f5ef;
+  --rail: #e7eceb;
+  --warn: #9c5e08;
+  font: 16px Inter, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+:root.dark {
+  color-scheme: dark;
+  --bg: #101c19;
+  --panel: #192b26;
+  --fg: #f7fbf9;
+  --soft: #afc4bb;
+  --rule: #30453d;
+  --line: #40584e;
+  --green: #8de6bd;
+  --tint: #274c3f;
+  --rail: #3d514a;
+  --warn: #ffd594;
+}
+body, h1, h2, p { margin: 0 }
+[hidden] { display: none !important }
+button, input { color: inherit; font: inherit }
+button, summary, .tools a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 570;
+  font-size: .89rem;
+  white-space: nowrap;
+}
+.tools a { color: inherit; text-decoration: none }
+button, .tools a {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 0 15px;
+  border-radius: 10px;
+  height: 40px;
+  transition: background .16s, color .16s, transform .15s;
+}
+button:hover:enabled, .tools a:hover { color: var(--green); background: var(--tint) }
+button:active:enabled { transform: translateY(1px) }
+button:disabled { opacity: .53; cursor: default }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, canvas:focus-visible, #plot:focus-visible { outline: 3px solid #3095d5; outline-offset: 3px }
+button.primary { width: 100%; color: #fff; background: #136b4e; border-color: transparent; height: 48px; font-size: .96rem }
+button.primary:hover:enabled { background: #0a543d; color: white }
+.dark button.primary { background: #268363 }
+.square { height: 40px; width: 40px; padding: 0 }
+i { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0 }
+i svg { width: 1.22em; height: 1.22em }
+.shell { width: min(94%, 1480px); margin: 0 auto }
+header { background: var(--panel); border-bottom: 1px solid var(--rule) }
+.mast, .bar, .overlay, .reading, .slide { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.mast { min-height: 78px }
+.brand, .tools, .buttons, .status, h2, .reading label, .output, #hint, .tabs { display: flex; align-items: center; gap: 10px }
+.brand { gap: 13px }
+h1 { font-size: clamp(1.13rem, 1.6vw, 1.52rem); letter-spacing: -.05em; font-weight: 720 }
+h1 span { font-weight: 480 }
+h2 { font-size: 1.18rem; font-weight: 660; letter-spacing: -.035em }
+.status { font-size: .88rem; font-weight: 510; color: var(--soft); gap: 9px; margin-right: 10px }
+.status::before { content: ''; width: 8px; height: 8px; background: #d99327; box-shadow: 0 0 0 4px #d9932717; border-radius: 50% }
+.live .status::before { background: #20a671; box-shadow: 0 0 0 4px #20a67120 }
+#connection { color: var(--green) }
+main.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(350px, 30vw, 452px);
+  gap: clamp(16px, 1.5vw, 24px);
+  padding: clamp(18px, 2vw, 32px) 0;
+}
+.card { background: var(--panel); border-radius: 20px; border: 1px solid var(--rule); box-shadow: 0 3px 8px #132f2105, 0 1px 2px #132f2105; min-width: 0 }
+.greenhouse { overflow: hidden; display: flex; flex-direction: column }
+#stage {
+  position: relative; isolation: isolate; overflow: hidden;
+  flex: 1; min-height: clamp(390px, min(36vw, 53vh), 650px);
+  background: radial-gradient(ellipse at 42% 34%,#f6fff4 0%, #e0f0e2 59%,#c9e2d9 100%);
+}
+.dark #stage { background: radial-gradient(ellipse at 46% 45%, #537170, #28443e 74%, #213530) }
+#stage::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(circle,#20635120 1px,transparent 1.3px) center / 21px 21px;
+}
+.dark #stage::before { opacity: .4; filter: invert(1) }
+#plot, #plot > * { position: absolute; inset: 0; width: 100%; height: 100%; display: block }
+#plot { cursor: grab }
+#plot:active { cursor: grabbing }
+.flat #hint i { display: none }
+.overlay { position: absolute; top: 18px; left: 18px; right: 18px; pointer-events: none }
+.overlay > * { pointer-events: auto }
+.tabs, .buttons button, #zoom { background: var(--panel); box-shadow: 0 2px 6px #24372f12, 0 0 1px #24372f44 }
+.tabs, #zoom { padding: 4px; border-radius: 12px; gap: 1px }
+#stage button { border: none }
+.tabs button { height: 33px; border-radius: 9px; padding: 0 14px; color: var(--soft) }
+.tabs button[aria-pressed=true] { background: #195e49; color: #fff }
+#zoom { position: absolute; right: 18px; bottom: 18px; padding: 2px }
+#zoom button { display: flex; width: 36px; height: 35px }
+#zoom button + button { border-top: 1px solid var(--rule); border-radius: 0 0 10px 10px }
+#hint, #dose { position: absolute; bottom: 20px; left: 22px; color: #49675f; font-size: .81rem; font-weight: 510; gap: 7px; pointer-events: none }
+.dark #hint { color: #dceee9 }
+#stage:has(#dose:not([hidden])) #hint { display: none }
+#dose { left: 50%; transform: translateX(-50%); color: #fff; background: #156fac; padding: 6px 12px; border-radius: 16px; font-weight: 630 }
+#stage.full { position: fixed; inset: 0; z-index: 4; min-height: 0 }
+body:has(.full) { overflow: hidden }
+#actuators { display: grid; grid-template-columns: repeat(4, 1fr); padding: 20px 0; row-gap: 22px }
+.output { justify-content: center; padding: 0 8px; gap: clamp(8px, .9vw, 14px) }
+.output:not(:nth-child(4n+1)) { border-left: 1px solid var(--rule) }
+.output i { width: 42px; height: 42px; border-radius: 13px; font-size: 1.2rem; background: #fff3d9; color: #aa710a }
+i[data-icon=vent] { background: #e2f5ee; color: #14755d }
+i[data-icon=tap] { background: #e5f3ff; color: #247cb8 }
+i[data-icon=lamp] { background: #e8f0ff; color: #456aad }
+i[data-icon=heat] { background: #ffebde; color: #ca5725 }
+.output small { display: block; font-size: .84rem; color: var(--soft); font-weight: 510; margin-bottom: 5px }
+.output b { font-size: 1.24rem; letter-spacing: -.04em; font-weight: 660 }
+.output span { font-size: .79rem; color: var(--soft) }
+.sensors { display: flex; flex-direction: column; padding: clamp(19px, 1.8vw, 30px) }
+#presets { padding: 0 10px; height: 33px; gap: 6px; font-size: .82rem; border-radius: 8px }
+#presets i:last-child { font-size: .68rem }
+#inputs { display: grid; flex: 1; grid-auto-rows: 1fr; margin: 7px 0 3px }
+.sensor { display: flex; justify-content: center; flex-direction: column; padding: 7px 0; gap: 6px }
+.sensor + .sensor { border-top: 1px solid var(--rule) }
+.reading label { font-size: .94rem; font-weight: 540; letter-spacing: -.016em; gap: 9px }
+.reading i { color: var(--accent); font-size: 1.04rem }
+.reading output { font-weight: 660; font-size: 1.05rem; white-space: nowrap; letter-spacing: -.03em }
+.reading output span { font-size: .84rem; color: var(--soft); font-weight: 520; margin-left: 4px }
+.draft output { color: var(--warn) }
+.draft output::before { content: 'Unsent'; font-size: .76rem; margin-right: 8px; font-weight: 500; letter-spacing: 0 }
+.slide { gap: 18px }
+.slide button { height: 33px; border-radius: 9px; font-size: .84rem; padding: 0 12px; gap: 7px; color: var(--green) }
+.slide button i { font-size: .73rem }
+input[type=range] {
+  margin: 0; width: 100%; min-width: 0; height: 30px; cursor: pointer; appearance: none;
+  background: linear-gradient(to right, var(--accent) var(--pct), var(--rail) var(--pct)) center / 100% 6px no-repeat;
+  border-radius: 8px; clip-path: inset(-6px -7px);
+}
+input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid white; box-shadow: 0 1px 4px #142c2444; background: var(--accent) }
+input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; border: 2px solid white; box-shadow: 0 1px 4px #142c2444; background: var(--accent) }
+#daylight { width: 56px; padding: 4px; height: 26px; border-radius: 16px; background: var(--rail) }
+#daylight[aria-valuetext=Day] { background: #ffe4a3 }
+#feedback { color: var(--soft); font-size: .81rem; line-height: 1.35; text-align: center; margin-top: 11px }
+.response, .log { grid-column: 1 / -1 }
+.response { padding: 21px 26px; border-left: 4px solid #30946c }
+.response h2 { font-size: 1.05rem }
+.response i { color: var(--green); font-size: 1.2rem }
+#stamp, #progress { color: var(--soft); font-size: .83rem }
+#stamp { text-align: right }
+p { font-size: 1rem; line-height: 1.58; margin-top: 10px; overflow-wrap: anywhere }
+#assessment { white-space: pre-wrap }
+#progress:not(:empty) { margin-top: 10px }
+summary { justify-content: flex-start; display: flex; padding: 18px 24px; font-size: .95rem; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary i { color: var(--soft) }
+summary i:last-child { margin-left: auto }
+details[open] summary i:last-child { transform: rotate(180deg) }
+#count { font-size: .8rem; border-radius: 8px; padding: 3px 9px; background: var(--bg); color: var(--soft) }
+#events { max-height: 340px; overflow: auto; font-size: .87rem; padding: 0 24px 16px; color: var(--soft) }
+.event { display: grid; grid-template-columns: 76px 95px minmax(180px, 27%) 1fr; gap: 10px; border-top: 1px solid var(--rule); padding: 10px 0; font-size: .8rem; line-height: 1.6; overflow-wrap: anywhere }
+.event b { color: var(--green) }
+.event code { color: var(--fg); white-space: pre-wrap }
+dialog { background: var(--panel); color: var(--fg); width: min(440px, 94vw); border-radius: 20px; box-shadow: 0 16px 70px #11241d42; padding: 24px; border: 1px solid var(--rule) }
+dialog::backdrop { background: #0a201866; backdrop-filter: blur(4px) }
+dialog p { color: var(--soft); margin: 14px 0 22px }
+dialog button:not(.square) { width: 100%; margin-top: 8px }
+.loop { display: flex; align-items: center; gap: 6px; margin: 14px 0 5px }
+#connectForm small { color: var(--soft); line-height: 1.4 }
+dialog label { font-size: .88rem; font-weight: 600 }
+#endpoint { border: 1px solid var(--line); padding: 12px; width: 100%; border-radius: 9px; margin-top: 8px; background: var(--bg) }
+#alert { font-size: .9rem; margin: 8px 0; color: var(--warn) }
+#choices button { justify-content: space-between; font-size: .9rem; padding: 0 10px; height: 48px }
+#choices span { color: var(--soft); font-size: .8rem }
+@media (max-width: 1300px) {
+  .draft output::before { content: '•'; margin-right: 4px }
+}
+@media (max-width: 1150px) {
+  .shell { width: 96% }
+  .output { flex-direction: column; text-align: center }
+  .output i { width: 32px; height: 32px; border-radius: 9px; font-size: 1rem }
+  #actuators { padding: 18px 0 }
+  .reading label { font-size: .86rem; gap: 5px }
+}
+@media (max-width: 930px) {
+  .shell { width: 94% }
+  main.shell { grid-template-columns: 1fr; gap: 15px }
+  #stage { min-height: 53vw }
+  #inputs { grid-template-columns: 1fr 1fr; column-gap: 24px }
+  #inputs .sensor:nth-child(2) { border: none }
+  .sensors { padding: 18px 22px }
+  .tools { gap: 7px }
+  .brand { gap: 9px }
+  .status { margin-right: 4px; font-size: .81rem }
+}
+@media (max-width: 830px) {
+  .tools a { width: 40px; padding: 0 }
+  .tools a span { display: none }
+}
+@media (max-width: 700px) {
+  .mast { min-height: 66px }
+  .brand svg { width: 34px; height: 34px }
+  .brand h1 { font-size: 1.03rem; line-height: 1.14 }
+  .brand h1 span { display: block }
+  .status { max-width: 72px; line-height: 1.2; font-size: .76rem; gap: 6px }
+  .status::before { flex-shrink: 0 }
+  .tools button, .tools a { width: 35px; height: 35px; padding: 0 }
+  #connection span { display: none }
+  #inputs { display: block }
+  #inputs .sensor:nth-child(2) { border-top: 1px solid var(--rule) }
+  .reading label { font-size: .93rem; gap: 7px }
+  #actuators { padding: 14px 0; row-gap: 16px }
+  .output { gap: 6px; padding: 0 2px }
+  .output b { font-size: 1.03rem }
+  .output small, .output span { font-size: .76rem }
+  .output span { display: block; margin-top: 2px }
+  .output span:empty { display: none }
+  .output:last-child { justify-content: flex-start }
+  .card { border-radius: 15px }
+  .overlay { top: 10px; left: 10px; right: 10px }
+  #zoom { display: flex; right: 10px; bottom: 10px }
+  #zoom button + button { border: 0; border-left: 1px solid var(--rule) }
+  .tabs button { height: 28px; padding: 0 9px; font-size: .81rem }
+  .buttons button, #zoom button { width: 33px; height: 33px }
+  .buttons { gap: 5px }
+  #hint { font-size: .76rem; bottom: 15px; left: 14px }
+  #dose { font-size: .76rem; padding: 4px 8px; bottom: 13px }
+  #stage { min-height: max(300px, 72vw) }
+  #stage:not(.full) #plot { top: 30px; height: calc(100% - 60px) }
+  #stage.flat:not(.full) #plot:has(#section) { top: 0; height: 100% }
+  .sensors, .response { padding: 16px }
+  .response .bar { flex-wrap: wrap }
+  #stamp { text-align: left; font-size: .78rem }
+  .event { grid-template-columns: auto 1fr; gap: 4px 10px }
+  .event code { grid-column: 1 / -1 }
+  summary { padding: 16px }
+  #choices button { align-items: flex-start; justify-content: center; flex-direction: column; gap: 4px; height: 56px }
+}
+@media (max-width: 410px) {
+  .brand svg { display: none }
+  .mast, .tools { gap: 5px }
+  #hint { max-width: calc(100% - 110px) }
+  #hint i { display: none }
+  .output small { max-width: 70px; min-height: 2.45em }
+  .output { justify-content: flex-start }
+  .tabs button { padding: 0 6px }
+  .reading { gap: 3px }
+  .reading label { font-size: .81rem; gap: 4px }
+  .output:last-child small { margin: 0 auto 5px }
+  .sensors .bar { gap: 5px }
+  .sensors h2 { font-size: 1.07rem }
+}
+#section svg { position: absolute; width: 100%; height: 100%; display: block }
+.dark #section { filter: brightness(.81) saturate(.92) }
+#section { background: linear-gradient(#b9e3f6 50%, #83bf70 50%) }
+#progress button { margin-left: 6px; height: 32px; font-size: .82rem }
+@media (min-width: 931px) and (max-height: 830px) {
+  .mast { min-height: 64px }
+  main.shell { gap: 15px; padding: 16px 0 }
+  .sensors { padding: 16px 22px }
+  .sensor { padding: 2px 0; gap: 3px }
+  #feedback { margin-top: 8px }
+  .response { padding: 15px 20px }
+  #assessment { margin-top: 6px }
+  #actuators { padding: 17px 0 }
+  .sensors button.primary { height: 42px }
+}

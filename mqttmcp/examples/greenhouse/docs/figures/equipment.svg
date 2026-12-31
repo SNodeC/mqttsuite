@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="name description">
+<title id="name">One soil publisher and two subscribers</title>
+<desc id="description">An ESP32 publishes soil moisture through MQTTBroker to MQTTMCP. The agent requests zero millilitres through the same broker. The browser and valve controller both receive the request.</desc>
+<rect width="1200" height="300" rx="24" fill="#f3f8f6"/>
+<g font-family="Arimo,Arial,sans-serif" text-anchor="middle" fill="#fff">
+  <rect x="24" y="24" width="348" height="102" rx="14" fill="#076c61"/>
+  <rect x="24" y="174" width="348" height="102" rx="14" fill="#a54e12"/>
+  <rect x="445" y="24" width="310" height="252" rx="14" fill="#1b5b95"/>
+  <rect x="828" y="24" width="348" height="252" rx="14" fill="#143831"/>
+  <g font-size="29" font-weight="700">
+    <text x="198" y="68">ESP32 soil probe</text>
+    <text x="198" y="218">Console + controller</text>
+    <text x="600" y="144">MQTTBroker</text>
+    <text x="1002" y="144">MQTTMCP + agent</text>
+  </g>
+  <g font-size="23">
+    <text x="198" y="101">Publishes 38% moisture</text>
+    <text x="198" y="251">Both receive 0 mL</text>
+    <text x="600" y="181">Routes both messages</text>
+    <text x="1002" y="181">Evaluates the reading</text>
+  </g>
+</g>
+<path fill="#076c61" d="M372 72h53V64l20 11-20 11v-8h-53z M755 72h53V64l20 11-20 11v-8h-53z"/>
+<path fill="#a54e12" d="M445 222h-53v-8l-20 11 20 11v-8h53z M828 222h-53v-8l-20 11 20 11v-8h53z"/>
+</svg>

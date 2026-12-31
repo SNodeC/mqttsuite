@@ -23,7 +23,7 @@ Keep terminal numbers in this chapter when another book uses the same numbers. S
 | Job and terminal | Directory and owner | Ready to continue when |
 | --- | --- | --- |
 | Site without agent, 1 | Checkout, you start the broker | The loopback listener on 18883 accepts the subscription in 3 |
-| Site with agent, 1 plus the Quickstart shells | Private `mqtt-work`, the launcher starts the broker on 18883 | The saved conversation ID matches and the gateway has an active subscription |
+| Site with agent, 1 and CodexUI | Private application directory, the launcher starts the broker on 18883 | The saved conversation ID matches and the gateway has an active subscription |
 | Translator and site reader, 2 and 3 | Checkout, Integrator and CLI use 18883 | The translator covers `vendor/roof` and the reader has its grant |
 | Remote office, 4–6 | Checkout, second broker on 18884 and Bridge between both ports | Both connections are live and 6 has its grant |
 | Optional archive, 7 plus a SQL prompt | Checkout, Store uses 18883 and the database from its Quickstart | The writer connects and subscribes. Leave the SQL session open for the query |
@@ -35,9 +35,9 @@ Keep terminal numbers in this chapter when another book uses the same numbers. S
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**To include the agent**, open [A day in the tomato greenhouse](../../mqttmcp/docs/quickstart.md#3-prepare-the-desktop). In the checkout open `mqttmcp/bootstrap/greenhouse/deployment.json`. Follow chapters 3 to 8, including setup and the broker launch. Its broker terminal is terminal 1 here. Skip the broker command above.
+**To include the agent**, start the [reference application](../../mqttmcp/examples/greenhouse/README.md) in terminal 1 with `./start.sh`. Its broker replaces the separate broker above. Wait for readiness and leave the console drafts unsent while you test the translator.
 
-In CodexUI open **MQTT Greenhouse**. Compare its thread ID with the result from the setup terminal and check that `greenhouse/measurements` is active. Leave the setup, gateway and CodexUI terminals open. Return here before sending the first reading. This time the manufacturer’s sensor will supply it through MQTTIntegrator.
+Compare the CodexUI thread ID with `provisioning/case/thread-id`. Check the combined input and eight individual subscriptions with `./check.sh`. The manufacturer’s sensor will supply a partial report through MQTTIntegrator.
 
 ## Translate the sensor at the site
 
@@ -187,17 +187,19 @@ SELECT topic, payload_text FROM mqttsuite_demo.mqtt_messages
 ORDER BY id DESC LIMIT 6;
 ```
 
-With the agent enabled, compare all five publications against [Mara’s procedure](../../mqttmcp/bootstrap/greenhouse/SKILL.md). Look for an assessment, more closure on the east than the west shade, 80 percent vent opening and 50 mL for the test pot. The simulation treats soil moisture and air humidity separately. The office should receive none of those requests. A broker receipt proves publication, never physical movement.
+The greenhouse agent gets its role, publishing instructions, workspace description, decision procedure and first prompt from [five text files](../../mqttmcp/examples/greenhouse/README.md#provision-the-greenhouse-agent-with-text). The skill explains why 24% means a 50 mL request for one test pot. A later air temperature reading alone cannot authorize another dose.
+
+With the agent enabled, compare each receipt against [the decision procedure](../../mqttmcp/examples/greenhouse/provisioning/SKILL.md). The translator supplies five of the eight fields. Expect assessment, water, ventilation, heating and three shade targets. With no daylight history the agent leaves lighting alone. A prior daylight and cloud reading can change that result.
 
 ## Follow the afternoon
 
 ![Six rounds from the warm morning to the cooler, drier air](../../mqttmcp/docs/figures/greenhouse-rounds.svg)
 
-From here the test starts **after translation**. Terminal 8 will publish directly to `greenhouse/measurements`, so a response no longer tests the vendor mapping. If you included the agent, keep the same conversation open. You have already sent the morning measurement through the translator. To avoid a second watering request, open [Send a sunny morning](../../mqttmcp/docs/quickstart.md#9-send-a-sunny-morning) and copy only the function from `publish_roof() {` through its closing brace into terminal 8. Skip the morning assignment and call.
+To try the rest of the day use **Presets** in the [console](http://127.0.0.1:18080/clients/greenhouse/index.html). Its combined reports bypass the translator and exercise all eight inputs. The chart above follows four of the eight outputs.
 
-Continue at [Did the water reach the pot?](../../mqttmcp/docs/quickstart.md#did-the-water-reach-the-pot). Send the `recheck` reading from terminal 8, then try the four readings in [Follow the moving shadow](../../mqttmcp/docs/quickstart.md#10-follow-the-moving-shadow). Wait for each turn and all five replies before sending another reading.
+Choose **Pot rechecked** and publish all once. Follow [the moving shadow](../../mqttmcp/docs/quickstart.md#10-follow-the-moving-shadow), waiting for the assessment after each new observation. To compare darkness at noon and at night, keep both solar readings at zero and send just the daylight change.
 
-Check that the soil reading rises, sunlight moves west and cloud cover clears both shade targets. Cooling while humidity stays high leaves ventilation at 40 percent. Once humidity falls too, expect four explicit zero requests. Silence has a different meaning. Never replay a dose merely because an answer is uncertain.
+For each reading compare the subscriber, the conversation and the output targets. An omitted target and an explicit zero mean different things.
 
 In CodexUI claim control of the same conversation and ask why the humid morning still called for water. Request an explanation without tools. Observation input can remain active during interactive control. Pause the simulated publisher while reviewing the reply. Release control when finished.
 
@@ -208,4 +210,4 @@ In CodexUI claim control of the same conversation and ask why the humid morning 
 - **Only the raw record appears.** Inspect the projection error, column types and required fields. Use the [archive recovery procedure](../../mqttstore/docs/operator-guide.md).
 - **No assessment.** Confirm the agent build, thread binding, commission, observation policy and tool grants. Check the [operator guide](../../mqttmcp/docs/operator-guide.md) before considering another sample.
 
-Stop sending. Close the UI and agent as described in the Quickstart. Stop the writer, office observer, bridge, office broker, site observer and translator with Ctrl+C. Stop the site broker last. Protect the private database and conversation files.
+Stop sending. Wait for the last turn to finish. Stop the writer, office observer, bridge, office broker, site observer and translator with Ctrl+C. Stop the site broker last. Protect the private database and conversation files.

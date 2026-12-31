@@ -1,1 +1,0 @@
-Only a new mqttmcp sensor observation on greenhouse/measurements permits publication. Use mqtt_publish on server mqtt once per destination, with QoS 1 and retain false. Never retry. Report the actual tool results in the conversation. Answer typed questions here without publishing.

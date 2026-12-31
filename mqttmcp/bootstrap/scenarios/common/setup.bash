@@ -59,11 +59,6 @@ CONFIG
 }
 
 prepare_profile() {
-    if [[ $# -gt 1 || ( $# -eq 1 && $1 != --device-auth && $1 != --signed-in ) ]]; then
-        printf 'Usage: %s [--device-auth | --signed-in]\n' "$0" >&2
-        exit 2
-    fi
-
     if [[ -n $EXISTING_THREAD ]]; then
         begin 'Verify an existing thread and register mqtt in the selected private profile. No opening turn.' 'Setup complete.'
         test -d "$CODEX_HOME" && test -d "$WORKSPACE" && test -f "$CODEX_HOME/config.toml" ||
@@ -80,7 +75,7 @@ prepare_profile() {
     for tool in python3 jq openssl; do
         command -v "$tool" >/dev/null || { printf 'Missing %s\n' "$tool" >&2; exit 1; }
     done
-    if [[ -d $CASE_DIR && ( ${1:-} == --signed-in || ${1:-} == --device-auth ) ]]; then
+    if [[ -d $CASE_DIR && $# == 1 ]]; then
         load_profile
         test -s "$CODEX_HOME/config.toml" || { echo 'Incomplete profile.' >&2; exit 1; }
     else
@@ -96,7 +91,7 @@ prepare_profile() {
     if [[ ${1:-} != --signed-in && -z $EXISTING_THREAD ]]; then
         run "$CODEX_BIN" login "$@"
     fi
-    run "$CODEX_BIN" login status
+    run "$CODEX_BIN" login status >/dev/null 2>&1 || fail "Codex sign-in required in the selected profile."
 
     activity='checking the conversation. Inspect the profile before retrying.'
     run mkdir "$CASE_DIR/creation"

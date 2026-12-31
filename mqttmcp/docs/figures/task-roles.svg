@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="name description">
+<title id="name">One sample, different briefs</title>
+<desc id="description">Three alternative interpretations of one sample. Each assumes its own brief and conversation. One active binding addresses one thread.</desc>
+<rect width="1200" height="420" rx="24" fill="#f3f8f6"/>
+<style>text{font-family:Arimo,Arial,sans-serif}</style>
+<text x="600" y="60" text-anchor="middle" fill="#16324a" font-weight="700" font-size="31">One sample, different briefs</text>
+<rect x="38" y="142" width="344" height="120" rx="14" fill="#076c61"/>
+<text x="210" y="198" text-anchor="middle" fill="white" font-weight="700" font-size="25">1   Control</text>
+<text x="210" y="226" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Propose a target</text>
+<rect x="428" y="142" width="344" height="120" rx="14" fill="#1b5b95"/>
+<text x="600" y="198" text-anchor="middle" fill="white" font-weight="700" font-size="25">2   Reporting</text>
+<text x="600" y="226" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Explain a deviation</text>
+<rect x="818" y="142" width="344" height="120" rx="14" fill="#6c45a9"/>
+<text x="990" y="198" text-anchor="middle" fill="white" font-weight="700" font-size="25">3   Maintenance</text>
+<text x="990" y="226" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Check sensor health</text>
+<text x="600" y="343" text-anchor="middle" fill="#16324a" font-weight="400" font-size="24">Select the task through the binding. Each of these alternatives needs its own instructions.</text>
+</svg>

@@ -8,7 +8,7 @@
 
 Choose a task below. For individual settings, worked examples and PDF editions open the [application handbooks](../README.md#application-handbooks).
 
-For a first exchange, start with the [local broker and reader](../../README.md#first-success). To see how a measurement reaches a conversation, [open the greenhouse creator](../../mqttmcp/README.md#open-the-greenhouse-in-the-scenario-creator). Save the raw HTML for an offline preview, or extract the complete ZIP to get the matching scripts and PDF.
+Start with the [local broker and reader](../../README.md#first-success). Follow [one measurement through the suite](greenhouse.md#banner), or run the [AI-Driven MQTT Greenhouse](../../mqttmcp/examples/greenhouse/README.md) with its interactive console.
 
 ## Sections
 

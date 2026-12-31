@@ -9,7 +9,6 @@
     },
     "codex-ui": {},
     "mqttbroker": {
-        "config": "mqttbroker.conf",
         "port": 18883,
         "security": "legacy"
     },
@@ -21,7 +20,11 @@
                 "greenhouse/assessment",
                 "greenhouse/shade/east/set",
                 "greenhouse/shade/west/set",
+                "greenhouse/shade/vent/set",
                 "greenhouse/vent/roof/set",
+                "greenhouse/light/east/set",
+                "greenhouse/light/west/set",
+                "greenhouse/heating/infrared/set",
                 "greenhouse/water/pot/set"
             ]
         },

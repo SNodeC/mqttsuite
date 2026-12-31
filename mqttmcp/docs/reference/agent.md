@@ -8,7 +8,7 @@
 
 [MQTTMCP guides](../README.md) · [Tool reference](tools.md) · [Deployment profiles](../deployment.md)
 
-For a working example, open [the greenhouse agent template](../operator-guide.md#decide-which-message-can-start-a-turn) and compare it with [the bound agent file](../operator-guide.md#inspect-the-file-the-agent-actually-reads). Follow [the observation path](../system-guide.md#where-a-measurement-becomes-an-observation) to see why a received MQTT message can be skipped.
+For a working example, open [the greenhouse agent template](../../examples/greenhouse/provisioning/agent.json) and compare it with [the bound agent file](../user-guide.md#bind-that-id-and-register-the-service). Follow [the observation path](../system-guide.md#where-a-measurement-becomes-an-observation) to see why a received MQTT message can be skipped.
 
 One `mqttmcp` process owns the MQTT session and the MCP endpoint. In the example below, HTTP(S) uses `--token-file` for ordinary tools and `--agent-token-file` for the agent, with distinct credentials. For private MCP stdio the app-server launches MQTTMCP with `--agent-config` and no token files. See [Bootstrap](../bootstrap/MQTTMCP-bootstrap.md#start-01-1) for the complete stdio launch. In either case, the agent’s connection to the bridge is a separate choice.
 
