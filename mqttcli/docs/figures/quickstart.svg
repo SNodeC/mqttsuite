@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="414" viewBox="0 0 820 414" role="img" aria-labelledby="title description">
 <title id="title">A controlled exchange</title>
-<desc id="description">Terminal 1 Start a loopback listener Use the full broker build on port 18883.. Terminal 2 Subscribe to workshop/# Wait for the grant before publishing.. Terminal 3 Send one JSON argument Quoting preserves spaces and punctuation.. Terminal 2 Inspect topic and values Look for the two different light readings.</desc>
+<desc id="description">Terminal 1 Start a loopback listener Use the full broker build on port 18883.. Terminal 2 Subscribe to workshop/# Wait for the grant before publishing.. Terminal 3 Send one JSON argument Quoting preserves spaces and punctuation.. Terminal 2 Inspect topic and values Look for the spindle and pump power readings.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 .paper{fill:#f6f8fb}.ink{fill:#152b42}.teal{fill:#006b70}.edge{stroke:#006b70}.muted{fill:#455c73}
@@ -45,6 +45,6 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <text class="badge" x="60" y="43" text-anchor="middle">4</text>
 <text class="lead teal" x="86" y="43">Terminal 2</text>
 <text class="lead" x="260" y="29">Inspect topic and values</text>
-<text class="muted" x="260" y="55">Look for the two different light readings.</text>
+<text class="muted" x="260" y="55">Look for the spindle and pump power readings.</text>
 </g>
 </svg>

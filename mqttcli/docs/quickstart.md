@@ -1,30 +1,32 @@
 # MQTTCLI — Quickstart
 
-*Simulate a greenhouse sensor*
+*Simulate a machine reporting five measurements*
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-The air in Mara’s greenhouse is humid, yet the soil in her test pot is dry. Before asking an agent what to do, she wants to check what the sensor actually sent. Did the receiver get both readings in the same message? Did the value for the soil arrive as a number?
+MQTTCLI sends and receives MQTT messages from a terminal. A broker connects the two sides. A sender publishes data on a named topic. A reader subscribes with a filter that specifies which topics it wants.
 
-Use MQTTCLI twice. One copy listens like the display in Mara’s packing room. The other stands in for the sensor. You will change one reading and watch exactly what reaches the display. You need MQTTBroker, MQTTCLI, jq and the example files in this repository.
+Run MQTTCLI twice to check that a workshop display receives a complete machine report. You will change one number, send the report again and check the change at the display. A final test shows how to reject a file containing two reports before either reaches the broker.
 
-The broker and client come from the same suite. Use `command -v mqttbroker mqttcli jq` to check what each shell will run. For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
+Install [both applications](../../docs/guides/packages.md) or [build them from source](../../docs/guides/build-from-source.md). Use Bash with jq for JSON processing and GNU timeout for the checked script. Verify the paths with `command -v mqttbroker mqttcli jq`.
+
+For a package installation, select the matching source tag or commit on [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the entire archive to keep the offline links between guides, examples and PDFs intact. If you compiled the programs, use that checkout. Start each terminal in the directory containing `mqttbroker/` and `mqttcli/`.
 
 ![A controlled exchange](figures/quickstart.svg)
 
 ## 1. Put the observer in place
 
-Install [both applications](../../docs/guides/packages.md) or [build them from source](../../docs/guides/build-from-source.md). Open three terminals in the top-level MQTTSuite folder on a private host with no equipment attached. Use `ss -ltn` to check that port 18883 is free. If occupied, choose a free port in a private copy of the broker profile and use that number in both clients.
+Open three terminals on a private Linux host without equipment attached. Use `ss -ltn` to check that port 18883 is free. If occupied, choose a free port in a private copy of the broker profile and in both clients.
 
-**Terminal 1.** Start the broker and leave it running. The [private configuration](../../mqttbroker/docs/examples/private.conf) accepts connections from this computer only.
+In terminal 1 use the [private configuration](../../mqttbroker/docs/examples/private.conf) to accept connections only from this computer.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-Look for `listener started` for `in-mqtt` in terminal 1. In terminal 2 confirm `127.0.0.1:18883` with `ss -ltn`. This is the broker’s local address. Clients use it as their remote address.
+After `listener started` for `in-mqtt` leave the broker running. In terminal 2 verify `127.0.0.1:18883` with `ss -ltn`. This local address becomes the client’s remote destination.
 
-**Terminal 2.** Start the display. An instance selects a transport. Here `in-mqtt` uses IPv4. An empty `--config-file` keeps other settings out of this exercise. The `session` section sets delivery defaults. The `sub` action asks to hear matching topics. `workshop/#` includes the whole subtree, so the display can also see later assessments and requests.
+Start the display in terminal 2. The empty configuration filename excludes personal settings. The instance `in-mqtt` selects IPv4 and `session` sets delivery defaults. The `sub` filter `workshop/#` covers the whole branch, including any later assessments and requests.
 
 ```bash
 mqttcli \
@@ -40,25 +42,31 @@ mqttcli \
             --topic 'workshop/#'
 ```
 
-Wait for the broker to acknowledge the subscription. The client asks for quality of service (QoS) 1. Look for `r: 1` or a lower grant of 0. The number 128 means the broker refused the request. If you see only a connection attempt, check the address and the broker log in terminal 1 before sending the measurement.
+Wait for the subscription grant. The reader requests quality of service (QoS) 1. Expect `r: 1` for acknowledged delivery or a lower grant of 0. A reply of 128 means refusal. If you see only a connection attempt, check the address and terminal 1 before publishing.
 
-## 2. Send the morning report
+<a id="2-send-the-morning-report"></a>
 
-In terminal 3 inspect the [five-field file](examples/reading.json). Temperature is in °C, both moisture readings are percentages, and east and west radiation are in W/m². Use `jq -c` to put the reading on one line. The file stays easy to inspect. Quoting `"$reading"` passes the complete object to MQTTCLI as one argument.
+## 2. Send the machine report
+
+In terminal 3 inspect the [five-field file](examples/reading.json). The temperature is in °C, load and coolant level are percentages and both power readings are in watts.
 
 ```json
 {
-    "load": 82,
     "coolant_level": 24,
-    "spindle_power": 820,
+    "load": 82,
     "pump_power": 180,
+    "spindle_power": 820,
     "temperature": 34.8
 }
 ```
 
+Use `jq -c` to put the object on one line without modifying the readable file.
+
 ```bash
 reading=$(jq -c . mqttcli/docs/examples/reading.json)
 ```
+
+Quoting `"$reading"` keeps the entire object together as one argument to the publication action.
 
 ```bash
 mqttcli \
@@ -79,16 +87,31 @@ mqttcli \
             --message "$reading"
 ```
 
-Look for `PUBACK received` in terminal 3. That acknowledgement covers the publisher’s exchange with the broker. Terminal 2 should display `workshop/measurements` and all five fields. Any key order is acceptable. If you see one outer string with escaped quotation marks around keys, the producer may have encoded the JSON twice. Compare the [two representations](system-guide.md#3-what-reaches-the-terminal).
+`PUBACK received` in terminal 3 confirms the broker accepted the message. Verify delivery separately. Terminal 2 should show `workshop/measurements` and all five numbers in any key order. Escaped quotes inside one outer string can indicate double encoding. Compare the [two representations](system-guide.md#3-what-reaches-the-terminal).
 
 ## 3. Change one variable
 
-Keep terminal 2 running. In terminal 3 update soil moisture while leaving the four other fields alone.
+Keep the display running. In terminal 3 change the coolant level in memory.
 
 ```bash
 reading=$(jq -c '.coolant_level = 38' mqttcli/docs/examples/reading.json)
 ```
 
-In terminal 3 run the long `mqttcli` command from chapter 2 again. Skip the earlier assignment to `reading`, which would put the original value back. In terminal 2 compare the two reports. Soil moisture should have risen from 24 to 38 while load stayed at 82. MQTTCLI delivered those values. Deciding whether to request water is a separate job for the [greenhouse agent](../../mqttmcp/docs/quickstart.md).
+Repeat only the long `mqttcli` command from chapter 2. Repeating the original assignment would undo the change. Compare both reports in terminal 2. Coolant rose from 24 to 38, load stayed at 82 and temperature and both powers are unchanged. Deciding what to do with a report belongs to a consumer such as an [MQTTMCP agent](../../mqttmcp/docs/quickstart.md).
 
-What happens while the display is off? Stop terminal 2 with Ctrl+C. Send the reading from terminal 3 and then restart the subscriber. This publisher did not ask the broker to keep a copy, so the display should stay quiet. Wait for the subscription acknowledgement and send one more reading to see the connection working again. Stop terminal 2 and then terminal 1 with Ctrl+C. To repeat the exercise, restart the broker and reader before loading the original file in terminal 3.
+Stop terminal 2 with Ctrl+C, send again and restart the reader. It misses the report because the publisher requested no saved copy. Wait for the grant and repeat the publication to verify the connection.
+
+The checked publisher accepts one complete report per file. With the broker and reader still running, give it two together. Use Bash, jq and GNU timeout and run these lines in an interactive shell.
+
+```bash
+umask 077
+mkdir -p ../mqtt-work
+sample_dir=$(mktemp -d "$PWD/../mqtt-work/sample.XXXXXXXX")
+cat mqttcli/docs/examples/reading.json mqttcli/docs/examples/reading.json > "$sample_dir/two.json"
+bash mqttcli/docs/examples/publish-reading.sh "$sample_dir/two.json"
+echo "$?"
+```
+
+Expect `Invalid workshop measurement` and status 65. The script stops before opening a connection, so the reader receives neither report.
+
+Stop terminal 2 and then terminal 1 with Ctrl+C. To repeat, restart the broker and reader before loading the original file.

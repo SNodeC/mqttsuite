@@ -4,25 +4,25 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-A greenhouse display uses MQTT over WebSocket and has stopped showing measurements. Can a second reader on the same transport receive a known report? Start a native MQTT publisher and listen over WebSocket. The broker’s own dashboard uses a different channel for retained values. Its panel can remain unchanged while this ordinary report reaches the display.
+MQTTCLI can verify a delivery path independently of a dashboard. A native publisher and a WebSocket reader can share one broker. The dashboard tracks retained state over a separate channel, so its panel can stay unchanged during live traffic.
 
-Use a separate test host. You will need MQTTBroker with its dashboard, MQTTCLI with WebSocket support and the files from the [Quickstart](quickstart.md).
+Use a separate test host with the MQTTBroker dashboard, MQTTCLI with WebSocket support and the [Quickstart](quickstart.md) files.
 
 ![Where does the trace stop?](figures/operator-guide.svg)
 
 ## 1. Compare transport paths
 
-Open three terminals at the top of the repository. Stop the private demonstration broker if it is still running. In `mqttbroker/docs/examples/dashboard.conf` check the native listener on loopback port 18883 and the HTTP listener on loopback port 18080. Confirm both ports are free with `ss -ltn`.
+Open three terminals at the repository root. Stop the previous private broker. Check `mqttbroker/docs/examples/dashboard.conf` for native MQTT on loopback port 18883 and HTTP on loopback port 18080. Confirm both are free with `ss -ltn`.
 
-**Keep this administration listener private.** Visitors who can reach the management routes can disconnect clients, change subscriptions and clear retained messages. The event streams expose client and message data. A remote MQTT client needs just the approved upgrade route. Test denial of the [management calls](../../mqttbroker/docs/reference/README.md#dashboard-administration) before exposing any proxy.
+**Keep administration private.** Management routes let callers disconnect clients, change subscriptions and clear saved values. Event streams expose client and message details. Forward only the approved WebSocket upgrade route for remote MQTT users. Verify denial of the [management calls](../../mqttbroker/docs/reference/README.md#dashboard-administration) before opening a proxy.
 
-In terminal 1 start the broker as an unprivileged user. Look for `listener started` for `in-mqtt` and `in-http`. In terminal 2 confirm both addresses with `ss -ltn`.
+As an ordinary user start the broker in terminal 1.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/dashboard.conf
 ```
 
-**Terminal 2.** Use the WebSocket reader below. It asks the HTTP listener to switch this connection to MQTT. Wait for `r: 0` before publishing. The reader is using the default level 0. If you see 128 the broker refused the subscription.
+Check for `listener started` on `in-mqtt` and `in-http`. In terminal 2 verify both addresses with `ss -ltn`. Ask the HTTP listener to upgrade a connection to MQTT over WebSocket.
 
 ```bash
 mqttcli \
@@ -38,17 +38,17 @@ mqttcli \
             --topic 'workshop/#'
 ```
 
-**Terminal 3.** Open [Send the morning report](quickstart.md#2-send-the-morning-report). Run both the assignment to `reading` and the MQTTCLI publication from the repository root. Terminal 2 should display the five numbers. Although the sender used native TCP and the reader used WebSocket, they reached the same broker.
+Wait for `r: 0`, the default quality of service (QoS) grant. A reply of 128 is a refusal. In terminal 3 run the assignment to `reading` and the native publication in [Send the machine report](quickstart.md#2-send-the-machine-report). Seeing five numbers in terminal 2 verifies the path across transports.
 
-If the web page opens but no reading arrives, look for a successful HTTP upgrade and the `mqtt` subprotocol. Check that the client and server both have their WebSocket plugins. A browser can fetch an ordinary page even when this upgrade fails.
+A successful page fetch can coexist with a failed upgrade. Verify the upgrade, subprotocol `mqtt` and WebSocket plugins at both ends. HTTP and HTTPS IP bindings default to loopback. Use an approved gateway for remote clients and complete [the broker upgrade checks](../../mqttbroker/docs/operator-guide.md#4-plan-a-site-upgrade) before changing bindings.
 
-The HTTP and HTTPS IP listeners default to loopback. A remote WebSocket deployment needs an approved gateway. See [the broker upgrade checks](../../mqttbroker/docs/operator-guide.md#4-plan-a-site-upgrade) before changing any binding. For IPv6 use a matching `in6-` instance and an explicit remote address such as `::1`. For Unix use `un-mqtt remote --sun-path` and a socket path in a private directory. Confirm the listener is enabled. The dashboard profile deliberately disables these alternatives.
+For IPv6 pair the listener with its `in6-` instance and an explicit destination such as `::1`. For Unix sockets use `un-mqtt remote --sun-path` with a private directory. Enable the corresponding listener first. The dashboard profile disables both alternatives.
 
 ## 2. Bound a scheduled probe
 
-Suppose a scheduler starts the gauge every minute while the broker is unreachable. The previous job could still be trying to connect when the next one starts. Disabling reconnect prevents a new attempt after a disconnect. Disable initial retry separately. A slow connection can still overrun its time slot, so use GNU timeout to bound the job as a whole.
+A job scheduled every minute can overlap an earlier attempt if the broker is unreachable. Disable initial retry and reconnection separately. Bound the entire run with GNU timeout to cover slow connections too.
 
-Leave the broker running in terminal 1. In terminal 2 stop the WebSocket reader with Ctrl+C and start the [factory reader](user-guide.md#1-read-one-level-at-a-time) on `factory/+`. Once the broker grants the subscription, run this job in terminal 3.
+Keep terminal 1 running. Stop the WebSocket reader with Ctrl+C and start the [factory reader](user-guide.md#1-read-one-level-at-a-time) on `factory/+`. After its grant run the probe in terminal 3.
 
 ```bash
 timeout -k 2s 10s mqttcli \
@@ -68,32 +68,30 @@ timeout -k 2s 10s mqttcli \
             --message '705 kPa'
 ```
 
-In terminal 3 run `echo "$?"` immediately after the job. At QoS 0 a zero means MQTTCLI submitted the publication and the process returned normally. The broker sends no acknowledgement. Require `705 kPa` on `factory/pressure` in terminal 2 as independent evidence of receipt.
+Immediately run `echo "$?"`. At QoS 0 a zero status indicates local submission and normal exit. The broker sends no acknowledgement. Verify `705 kPa` on `factory/pressure` in terminal 2.
 
-Try a control. Stop the reader and send `706 kPa`. The publisher can still exit with zero. Restart the reader, wait for `r: 0` and check that the ordinary `706 kPa` was missed. Send `707 kPa` to prove the reader is working. Then change `--qos 0` to `--qos 1` on the sender. Look for `PUBACK received`. That response comes from the broker, while the independent display still proves receipt.
+Stop the reader and publish `706 kPa`. The publisher can still exit with zero. Restart the reader. After `r: 0` the missed reading should be absent. Send `707 kPa` and verify delivery. Switch the sender to `--qos 1` and check for `PUBACK received` from the broker as well as independent receipt.
 
-A failed connection with retries disabled or a refused action should give a nonzero result. On a private host follow [Configure TLS](../../docs/guides/deployment.md#configure-tls) through [the two MQTTCLI issuer checks](../../docs/guides/deployment.md#confirm-mqtt-delivery-with-both-certificates). Leave the observer connected. For each wrong issuer require a certificate diagnostic, a nonzero publisher exit and no matching receipt. Restore both trust settings and send a fresh marker before stopping the test broker.
+Expect nonzero status on connection failure without retries or on refusal. On a private host follow [Configure TLS](../../docs/guides/deployment.md#configure-tls) through [the two MQTTCLI issuer checks](../../docs/guides/deployment.md#confirm-mqtt-delivery-with-both-certificates). Keep the observer connected. For each wrong issuer require a certificate diagnostic, nonzero publisher status and no receipt. Restore both trust settings and deliver a fresh marker before shutting down.
 
-If the job exceeds ten seconds, GNU timeout normally returns 124. It can return 137 after a forced kill. A launch failure can return 126 or 127. The broker might already have accepted a timed-out request. Check the observer before sending again. Give each run a distinct value on a harmless test topic.
+After ten seconds expect 124 on timeout or possibly 137 after a forced kill. Launch failures can return 126 or 127. Use a distinct value on a harmless topic for every run. The broker may have accepted a timed-out request, so check the observer before retrying.
 
 ## 3. Separate credentials and evidence
 
-Create a private working directory under `../mqtt-work` with `umask 077`. The dedicated service account should be the only reader of its configuration and private key. Store `in-mqtts.session.username` and `in-mqtts.session.password` in that file only where the receiving broker requires credentials. MQTTBroker itself has no username check or per-topic access control. Use distinct client IDs for the scheduled job and observer.
+Create a private directory under `../mqtt-work` with `umask 077`. Only the service account should read its configuration and private key. Set `in-mqtts.session.username` and `in-mqtts.session.password` in that file only for brokers requiring them. MQTTBroker provides neither username checks nor per-topic permissions. Give the observer and job different client IDs.
 
-Follow the [TLS exercise](../../docs/guides/deployment.md#configure-tls). Select ports explicitly. For IPv4 and IPv6 MQTTCLI starts direct TLS at 1883 and MQTTBroker at 8883. The `--sni` option requests a server name without enforcing a certificate name match. A separate name check covers only its own connection. If the deployment requires hostname validation, enforce it on the actual data path. Rehearse a trusted client and a client signed by the wrong issuer before requiring mutual TLS.
+Select ports explicitly as in the [TLS exercise](../../docs/guides/deployment.md#configure-tls). Direct TLS for IPv4 and IPv6 starts at 1883 for MQTTCLI and 8883 for MQTTBroker. The `--sni` option requests a name without enforcing a certificate name match. A separate name check verifies only its own connection. Enforce required hostname checks on the actual data path. Rehearse both a trusted client and one with the wrong issuer before requiring mutual TLS.
 
-Use `--command-line=active` only with a sanitized profile. Configuration displays can include secrets. MQTTCLI intentionally shows subscribed payloads. The broker can dump message bytes at Info. At Debug, incoming WebSocket frames can expose credentials on the broker and payloads on a client. Apply the [component limits](../../docs/guides/deployment.md#read-the-logs) and keep Trace off for real identities. Restrict access to logs, terminal recordings and backups. Compare timestamps only after checking clock alignment.
+Use `--command-line=active` only with sanitised profiles because settings can disclose secrets. MQTTCLI displays payloads. Broker Info can include message bytes. At Debug, WebSocket frames can expose broker-side credentials and client-side payloads. Apply [component limits](../../docs/guides/deployment.md#read-the-logs), disable Trace for real identities and restrict logs, recordings and backups. Check clock alignment before comparing times.
 
-If output seems corrupted, compare original bytes in a storage consumer. The terminal formatter parses JSON, wraps text and adds log metadata. Parsing the log as the original JSON document is unreliable.
+For suspected corruption, compare original bytes in a storage consumer. The terminal can reformat JSON, wrap text and add metadata. Its log cannot reliably reproduce the original document.
 
 ## 4. Restore an observer
 
-Suppose the pressure display starts reconnecting every few seconds after a replacement display comes online. Check the client IDs first. If the two readers share an ID, each connection can displace the other. Stop the duplicate test reader, give it its own ID and wait for both subscriptions to settle.
+If reconnects begin after adding a display, compare IDs. Two readers can repeatedly displace each other. Stop the duplicate, assign a unique ID and wait for both grants. Repeat the pressure publication and check both displays. For offline recovery follow [the session exercise](../../mqttbroker/docs/user-guide.md#3-decide-what-survives-a-disconnect).
 
-Repeat the pressure publication in chapter 2. If both displays show the new value, you have checked live delivery. To check a reader that must also receive readings sent during a disconnection, follow [the session exercise](../../mqttbroker/docs/user-guide.md#3-decide-what-survives-a-disconnect).
+Run continuous observers under a [supervisor](../../docs/guides/deployment.md#service-supervision). Record the grant and compare sample age with the expected reporting interval. Process uptime alone cannot detect a broken subscription. Bound one-shot runs and avoid automatic restart after uncertain delivery.
 
-Use a [supervisor](../../docs/guides/deployment.md#service-supervision) for a continuous observer. Record the grant and the age of the last known sample. Compare that age with the expected reporting interval. A live process can have a broken subscription. For one-shot publishers bound the job and avoid a restart policy that repeats an action after uncertain delivery.
+Before upgrading, pause scheduled work, record versions and protect configuration, trust files and the test marker. Replace the executable and matching plugins together. The broker owns persistent sessions. MQTTCLI has no local session file to restore. On a missed marker restore the matching executable, plugins and configuration. Verify a new grant and marker before resuming.
 
-Before an upgrade, stop the scheduled job, record versions, protect the configuration, trust files and test marker, then update the executable and its matching plugins together. MQTTCLI has no local session file to restore. The broker owns retained sessions. If the new observer fails to receive the marker, restore the matching executable, plugins and configuration as a set. Recheck the grant and a new marker before enabling jobs.
-
-After a certificate rotation verify both a successful peer and a rejected test peer. After a library update test WebSocket separately from native TCP. When upgrading an automation script, inspect its effective settings, send a harmless marker and compare receiver output before enabling scheduled work. Stop the test clients first, then the private broker with Ctrl+C.
+After certificate rotation test acceptance and rejection. After library changes check native TCP and WebSocket separately. For a changed script, inspect effective settings and verify a harmless marker at the reader before scheduling. Stop test clients before the private broker with Ctrl+C.

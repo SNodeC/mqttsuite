@@ -8,13 +8,13 @@
 
 [Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
-Begin with the Quickstart to put a private broker, a display and a simulated sensor on one computer. Then try the pressure gauge in the User’s Guide to design a filter of your own.
+MQTTCLI lets you observe broker traffic and send a controlled sample. The Quickstart runs a broker, a simulated machine and a display on one computer. The User’s Guide uses a pressure gauge to show how a filter selects messages.
 
-For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
+For a package installation, select the matching source tag or commit on [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the entire archive to keep the offline links between guides, examples and PDFs intact. If you compiled the programs, use that checkout. Start each terminal in the directory containing `mqttbroker/` and `mqttcli/`.
 
 | Guide | Task | Edition |
 | --- | --- | --- |
-| [Quickstart](quickstart.md) | Simulate a greenhouse sensor | [PDF](quickstart.pdf) |
+| [Quickstart](quickstart.md) | Simulate a machine reporting five measurements | [PDF](quickstart.pdf) |
 | [User’s Guide](user-guide.md) | Publish, subscribe and automate | [PDF](user-guide.pdf) |
 | [Operator’s Guide](operator-guide.md) | Diagnose connections and run safe probes | [PDF](operator-guide.pdf) |
 | [System Guide](system-guide.md) | Follow a client from configuration to disconnect | [PDF](system-guide.pdf) |

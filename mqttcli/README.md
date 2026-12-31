@@ -22,47 +22,45 @@
 
 ## Introduction
 
-MQTTCLI is a terminal client for MQTT 3.1.1. Send a payload from a shell, leave a subscription running or use both actions on one connection.
+MQTTCLI is a command-line client for MQTT 3.1.1. It can publish a message, subscribe to a stream of messages or perform both actions on one connection.
 
 ## Motivation
 
-A sensor’s log says it sent a report. The display is still blank. You can use MQTTCLI to stand in for either participant. Listen on the same topic as the display to see what the broker delivers. Then send a known reading yourself to see how the display handles it.
+When a sensor reports success and a display stays blank, use another connection to isolate the fault. Listen for the same topic, the name the sensor publishes under. Then send a known value yourself and check the display.
 
 ## Practical example
 
-In Mara’s greenhouse the two beds share the same warm air, but only the east bed is in full sun. How could a reader tell which bed needs shade? Open [the morning report](docs/examples/reading.json) and compare `spindle_power` with `pump_power`. The sensor sends both numbers with the temperature, load and soil moisture so the reader knows they were measured together.
-
-In the [Quickstart](docs/quickstart.md) you will send that file from one terminal and read it in another. Change only the soil measurement. The unchanged light readings help you check that the rest of the report survived.
+Open [the workshop report](docs/examples/reading.json). A machine sends spindle and pump power together with temperature, load and coolant level. A reader can compare both power readings from one sample. In the [Quickstart](docs/quickstart.md) you change only the coolant level and compare two deliveries to see whether the other four values survived.
 
 ## Architecture
 
-Each enabled instance opens a connection. Choose a transport and tell it where the broker listens. Session settings identify the client and can leave a message for an unexpected departure, called a Will. Once the broker accepts the connection (CONNACK), the client can publish or subscribe. A publisher can wait for an acknowledgement (PUBACK or PUBCOMP). A reader stays connected for new messages.
+An enabled instance opens a connection over the selected transport. Its session settings identify the client and can register a Will, a message for unexpected disconnection. After the broker accepts the connection with CONNACK, the client can request subscriptions or publish. A publisher can wait for acknowledgement through PUBACK or PUBCOMP. A subscriber keeps listening.
 
 ![Read the command in layers](docs/figures/user-guide.svg)
 
 ## Communication possibilities
 
-Choose native MQTT or MQTT over WebSocket with the matching TLS variant. IPv4, IPv6 and Unix sockets depend on the build. Set the peer port explicitly. Direct TLS starts at 1883 for MQTTCLI and 8883 for MQTTBroker. For TLS, use `--ca-cert` to trust the issuer and `--sni` to [request a virtual host independently of the connection address](../docs/guides/deployment.md#choose-the-server-name-independently). SNI requests a name without checking whether the certificate matches it. Verify the intended peer identity separately.
+Use native MQTT or MQTT over WebSocket, with TLS where required. Available builds can include IPv4, IPv6 and Unix sockets. Set the destination port explicitly. Direct TLS defaults to 1883 for MQTTCLI and 8883 for MQTTBroker. Trust the issuer with `--ca-cert` and use `--sni` to [request a virtual host independently of the connection address](../docs/guides/deployment.md#choose-the-server-name-independently). The requested name does not enforce a certificate name match. Verify peer identity separately.
 
 ## Capabilities and limitations
 
-A subscription is a running log view. JSON can be pretty-printed and text wrapped. Shell arguments cannot carry embedded zero bytes. For byte-exact capture use a binary-aware consumer such as [MQTTStore](../mqttstore/README.md#banner).
+MQTTCLI displays message data, called the payload, in a log that can reformat JSON and wrap text. Shell arguments cannot contain embedded zero bytes. For byte-exact capture use a binary-aware consumer such as [MQTTStore](../mqttstore/README.md#banner).
 
 ## Installation
 
-Install `mqttsuite-cli` with `mqttsuite-broker` or build the suite. Check `mqttcli in-mqtt --help=expanded`. Use Bash, jq and the repository examples for the following exercise.
+Install `mqttsuite-cli` and `mqttsuite-broker` or build the suite. Check `mqttcli in-mqtt --help=expanded`. The exercise requires Bash, jq, GNU timeout and the repository examples.
 
-For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
+For a package installation, select the matching source tag or commit on [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the entire archive to keep the offline links between guides, examples and PDFs intact. If you compiled the programs, use that checkout. Start each terminal in the directory containing `mqttbroker/` and `mqttcli/`.
 
 ## Quickstart
 
-Start in the repository root in each terminal. In terminal 1 confirm port 18883 is free with `ss -ltn`. On a private host run this broker on loopback and look for `listener started` for `in-mqtt`.
+Use three terminals on a private host. With `ss -ltn` check that 18883 is free, then start the loopback broker in terminal 1.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**Terminal 2.** Start this reader. The empty configuration filename keeps personal settings out of the exercise. The `remote` section names the broker. The subscription filter `workshop/#` covers the whole subtree. The reader requests quality of service (QoS) 1 for acknowledged delivery. Wait for `r: 1` or a lower grant of 0. A reply of 128 is a refusal. The publisher sends a live measurement, so a reader that joins afterwards may miss it.
+After `listener started` for `in-mqtt`, start the display in terminal 2. An empty filename ignores personal configuration. The `remote` section selects the broker and `workshop/#` selects the entire workshop branch. The client requests quality of service (QoS) 1 for acknowledged delivery.
 
 ```bash
 mqttcli \
@@ -78,7 +76,9 @@ mqttcli \
             --topic 'workshop/#'
 ```
 
-In terminal 3 load the [morning sample](docs/examples/reading.json) into the shell variable `reading`. Send it with the `pub` action and look for `PUBACK received`. That response comes from the broker.
+Wait for `r: 1`. A grant of 0 limits delivery to level 0. A reply of 128 means refusal. A late subscriber can miss a live reading.
+
+Use terminal 3 to put the [sample](docs/examples/reading.json) in one shell variable and pass the whole object to `pub`.
 
 ```bash
 reading=$(jq -c . mqttcli/docs/examples/reading.json)
@@ -103,33 +103,54 @@ mqttcli \
             --message "$reading"
 ```
 
-Check `workshop/measurements` in terminal 2. Expect 34.8 °C, 82% load, 24% soil moisture and east and west light readings of 820 and 180 W/m². Stop the subscriber and broker with Ctrl+C.
+`PUBACK received` confirms acceptance at the broker. Check terminal 2 for `workshop/measurements` with 34.8 °C, 82% load, 24% coolant, 820 W at the spindle and 180 W at the pump.
+
+Change just one field in the variable.
+
+```bash
+reading=$(jq -c '.coolant_level = 38' mqttcli/docs/examples/reading.json)
+```
+
+Repeat only the `mqttcli` command. Confirm coolant is now 38% and all four other readings agree.
+
+The checked publisher accepts one complete report per file. With the broker and reader still running, give it two together. Use Bash, jq and GNU timeout and run these lines in an interactive shell.
+
+```bash
+umask 077
+mkdir -p ../mqtt-work
+sample_dir=$(mktemp -d "$PWD/../mqtt-work/sample.XXXXXXXX")
+cat mqttcli/docs/examples/reading.json mqttcli/docs/examples/reading.json > "$sample_dir/two.json"
+bash mqttcli/docs/examples/publish-reading.sh "$sample_dir/two.json"
+echo "$?"
+```
+
+Expect `Invalid workshop measurement` and status 65. The script stops before opening a connection, so the reader receives neither report.
+
+Stop the display and then the broker with Ctrl+C.
 
 ## Operating modes
 
-Use `pub` for one publication, `sub` for a continuing subscription or both when one identity needs both roles. Use distinct clients to prove independent delivery. Set `socket --retry=false --reconnect=false` for a single attempt. The first flag controls initial retry. The second avoids a new connection after an established one closes.
+Use `pub` for one publication, `sub` for continuous reception or both to share an identity. Verify delivery through an independent client. For one attempt use `socket --retry=false --reconnect=false`. The first flag prevents an initial retry and the second prevents reconnection after a connection closes.
 
 ## Configuration
 
-Enable `in-mqtt` with `--disabled=false`, set `remote` host and port, then select `session` defaults and operations. Quote filters such as `'workshop/#'`. A trailing `##1` requests QoS 1 for that topic. See [settings](docs/reference/README.md#banner).
+Enable `in-mqtt` with `--disabled=false`, set host and port under `remote` and choose `session` defaults before the actions. Quote filters such as `'workshop/#'`. A final `##1` requests QoS 1 for one topic. See [settings](docs/reference/README.md#banner).
 
 ## Integration with other applications
 
-Subscribe before starting [transformations](../mqttintegrator/README.md#banner), observe the destination broker for a [relay](../mqttbridge/README.md#banner) or compare [agent requests](../mqttmcp/README.md#banner) with their input.
+Listen before starting [transformations](../mqttintegrator/README.md#banner), check the destination broker of a [relay](../mqttbridge/README.md#banner) or compare [agent requests](../mqttmcp/README.md#banner) with the input that triggered them.
 
 ## Operation and maintenance
 
-Keep automated probes bounded. Record the actual grant, topic, payload and receiver time. A successful process exit does not prove a specific subscriber saw a message.
+Bound automated probes in time. Record the grant, topic, payload and receiver time. A successful exit cannot establish receipt by a specific subscriber.
 
 ## Security
 
-Keep passwords out of command arguments and protect configuration files. MQTTCLI displays the payload by design. Restrict its logs and keep framework Trace off for real identities. A subscriber with a broad filter can expose unexpected data. Use a read-only broker policy where available. MQTTBroker itself has no built-in username check or per-topic access control. For [mutual TLS](../docs/guides/deployment.md#check-mutual-tls-with-two-certificate-authorities), supply your client certificate and key with `--cert` and `--cert-key`. Use `--ca-cert` for the broker’s issuer.
+Keep passwords out of process arguments. Protect configuration files and logs. A broad subscription can disclose unrelated data. Disable framework Trace for real identities. Use read-only broker permissions where available. MQTTBroker has no built-in username check or per-topic access control. For [mutual TLS](../docs/guides/deployment.md#check-mutual-tls-with-two-certificate-authorities) set `--cert` and `--cert-key` for the client and `--ca-cert` for the broker’s issuer.
 
 ## Troubleshooting
 
-**Nothing arrived.** Compare the selected transport and port in the two terminals. Check whether the broker accepted the reader’s subscription before you sent the sample. Two clients using the same ID can disconnect each other.
-
-**The same report keeps appearing.** Look for reconnects in the publisher’s log. If a TLS connection fails before MQTT begins, [check the certificate chain and server name](../docs/guides/deployment.md#check-the-live-server-and-failure-cases) first.
+If a reading is missing, compare transports and ports and check whether the grant preceded publication. Clients sharing an ID can disconnect one another. Repeated reports can indicate publisher reconnects. For failures before MQTT begins over TLS, [check the certificate chain and server name](../docs/guides/deployment.md#check-the-live-server-and-failure-cases).
 
 ## Detailed documentation and downloads
 
