@@ -4,49 +4,45 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-The sensor has disconnected. The first display saw its last report as it arrived, the second display can still retrieve it and a third sees nothing. How can one publication have three different outcomes? Follow the connection, the subscription and the lifetime of the retained value separately.
-
-Open [the broker Quickstart](quickstart.md) beside this guide. Its temperature report and vent request give you two concrete messages to follow through the diagrams.
+MQTTBroker separates the lifetime of a connection from that of a session and of a saved publication. The same report can reach a live client, remain available to a later subscriber or disappear before another client connects. The temperature and mode publications in [the broker Quickstart](quickstart.md) illustrate those paths.
 
 ![From socket to subscriber](figures/system-guide.svg)
 
 ## 1. Connection ownership
 
-A listener accepts a stream on a local address. [The native factory](../SocketContextFactory.cpp) attaches a protocol handler directly. [The WebSocket factory](../websocket/SubProtocolFactory.cpp) does so after an HTTP upgrade agrees on the `mqtt` subprotocol. Both factories pass a shared broker and mapper to a new handler for that connection. Each client introduces itself with a CONNECT packet.
+A listener accepts a stream at a local address. [The native factory](../SocketContextFactory.cpp) attaches an MQTT handler directly. [The WebSocket factory](../websocket/SubProtocolFactory.cpp) attaches one after an HTTP upgrade negotiates subprotocol `mqtt`. Each connection has its own protocol context and handler. The factories supply the same broker and mapper across listeners.
 
-A successful TCP connection tells you that the listener answered. Look for CONNACK to learn whether the broker accepted the MQTT client, and SUBACK to learn which subscriptions it granted.
+A TCP connection establishes transport. The client then identifies itself in CONNECT. CONNACK reports acceptance at the MQTT layer, and SUBACK reports individual subscription grants.
 
-Each connection has a protocol context. Client identity selects a session in the shared broker. If the ID already has a live owner, the previous connection loses ownership. A clean connection discards old subscriptions. A returning persistent client can renew the retained session, receive the session-present indication and resume queued work.
+The client ID selects the session. A second owner displaces a live connection. A clean connection discards previous subscriptions. A returning persistent client can receive the session-present indication and resume queued work. During takeover the dashboard tracks the new handler. A retiring handler can remove only its own entry.
 
-An unexpected loss can activate the Will recorded in CONNECT. An orderly MQTT disconnect clears that intent. Session retention and the Will are independent decisions. The broker can keep the session while reporting the departure. During a takeover the dashboard associates the ID with its new handler. The retiring handler can remove only its own entry.
+CONNECT can also register a Will, a publication for unexpected loss. An orderly MQTT disconnect cancels it. The broker can keep the session while reporting the loss because these choices are independent.
 
 ![A reader joins an active site](figures/session.svg)
 
-Read the exchanges from top to bottom. This example uses a clean session and a new topic with no retained value. With no existing interest, a sensor reading that arrives before subscription can be missed. The sensor does not receive the reader’s SUBACK. Coordinate the teaching exercise by waiting for the grant in the reader’s terminal.
+The sequence starts with a clean session and no saved value. A reading sent before subscription can be missed. The publisher never receives the reader’s SUBACK, so wait for the grant at the receiving terminal before sending.
 
 ## 2. Resolve recipients
 
-Consider a message on `workshop/machine/mode`. A monitor has `workshop/#` at QoS 0 and `workshop/+/mode` at QoS 1. Traversal can reach both matching nodes. The framework accumulates the maximum matching level for each client ID before dispatch.
+The broker traverses matching subscription levels and accumulates the maximum granted quality of service (QoS) for each ID. For `workshop/machine/mode`, the same monitor may match `workshop/#` at 0 and `workshop/+/mode` at 1. Its destination session takes the lower of the publication level and the highest match. A level 0 publication therefore arrives at 0.
 
-The broker then delegates to each destination session. It forwards at the lower of the publication’s level and the highest matching grant. Publish at 0 and even this monitor receives 0. When the session is retained but offline, level 0 is dropped and levels 1 and 2 enter its message queue. It does not hand the publisher’s network connection to the subscriber. Incoming and outgoing exchanges have different packet lifetimes. This explains why a successful publish can coexist with a downstream subscriber still reconnecting.
+A persistent offline session drops level 0 and queues levels 1 and 2. Each session owns its outgoing protocol exchange independently of the publisher’s connection. The publisher can receive acknowledgement while a subscriber is still reconnecting.
 
-Now imagine a display that connects after the publisher has gone home. It missed the live delivery. If the sender asked the broker to retain the publication, the broker can still match that saved value against the new subscription. A later retained value on the same topic replaces the first. An empty retained payload clears the saved copy. The digit `0` occupies one byte, so a request for zero stays available to the next reader.
+Separately, a retained publication replaces the value saved under its exact name. The broker matches that copy against new subscriptions even after the publisher disconnects.
 
-![A retained target has two delivery paths](figures/snapshot.svg)
+![A retained mode has two delivery paths](figures/snapshot.svg)
 
-Follow the last arrow to the display already connected. It receives the live `40` with RETAIN 0. A second display subscribing now gets the saved `40` with RETAIN 1. Clearing the retained value with a zero-length retained publication removes that future snapshot. A connected display can still see the clearing publication. Its payload is distinct from the single character `0`. Keep the requested opening and the measured position on separate topics.
+A connected display receives `standby` with RETAIN 0. Another display joining later gets `standby` with RETAIN 1. A zero-length retained publication removes the saved copy and can still reach connected readers. The character `0` occupies one byte and remains available if retained. Distinguish a requested setting from measured feedback with separate topics.
 
-The diagram follows an ordinary subscriber. A connection using the nonstandard [bridge bit](../../mqttbridge/docs/reference/topology.md#topology-and-delivery-fields) can also receive RETAIN 1 on a live update. This broker preserves the publisher’s retain flag on that path and suppresses reflection to the same bridge identity.
+The nonstandard [bridge bit](../../mqttbridge/docs/reference/topology.md#topology-and-delivery-fields) changes live forwarding. The broker preserves the publisher’s retain flag, so even a live update can have RETAIN 1. It suppresses reflection to the same bridge identity.
 
 ## 3. Follow derived traffic
 
-Follow `devices/button` through [the example mapping](../../mqttintegrator/docs/examples/mapping.json). A button sends `pressed`. How can the lamp still get `on` if the button has already disconnected?
+With [the example mapping](../../mqttintegrator/docs/examples/mapping.json) a `pressed` publication on `devices/button` produces `on` for a lamp. The framework routes the input and calls `Mqtt::onPublish`. The handler updates retained observations and invokes the mapper. Immediate results return directly to the shared broker.
 
-1. The framework routes the input and calls `Mqtt::onPublish`. The handler updates retained observations and asks the configured mapper to compute outputs.
-2. Immediate output goes straight to the shared broker. For a nonnegative `delay` in seconds, the event loop owns a single-shot timer carrying the output, original client ID and references to the broker and mapper.
-3. Closing the publisher’s connection destroys its handler. The timer still delivers on expiry. An acknowledgement to the button can precede that delivery. A process restart discards pending timers.
+For a nonnegative `delay` in seconds, the event loop owns a single-shot timer with the result, original client ID and references to the mapper and broker. The timer survives destruction of the connection handler. The publisher may receive acknowledgement and exit before expiry. Restarting the process loses outstanding timers.
 
-Test this without wiring a lamp. On the isolated host stop the broker. From the repository root in terminal 1 create a private rule file with a two-second delay and start the broker with it.
+On an isolated host, stop the broker. From the repository root in terminal 1 create a private mapping with a two-second delay and load it at startup.
 
 ```bash
 umask 077
@@ -60,20 +56,18 @@ mqttbroker \
         --mqtt-mapping-file "$rule_dir/button.json"
 ```
 
-In terminal 2 use the [Quickstart reader](quickstart.md#2-a-live-message-has-a-moment) with `--topic actuators/light/set`. Wait for the grant. In terminal 3 use that chapter’s temperature publisher with `--topic devices/button --message pressed`. Expect the publisher to finish before `on` appears in terminal 2. Repeat with `released` for `off`. For a connection that stays open, add `sub --topic devices/button` to the publisher. Watch the original press there and the delayed result in terminal 2. Stop clients before the broker.
+Start the [Quickstart reader](quickstart.md#2-a-live-message-has-a-moment) in terminal 2 with `--topic actuators/light/set`. After the grant, run that chapter’s temperature publisher in terminal 3 with `--topic devices/button --message pressed`. It should exit before `on` arrives. Repeat with `released` for `off`. Add `sub --topic devices/button` to a publisher to keep the connection open. Compare the original press there with the delayed result in terminal 2. Stop clients before the broker.
 
-Repeat with an absent rule file and then a copy containing invalid JSON. Each should fail activation. A listening socket by itself cannot verify the intended rule. In a separate MQTTIntegrator process the transformation depends on that client’s own connection and subscription.
+Try startup with a missing file and then with invalid JSON. Both should fail activation. A listening socket cannot establish that a rule works. When mapping runs in a separate MQTTIntegrator process, it also depends on that client’s connection and subscription.
 
-Mapped output passes through the same mapping path again. A self-matching immediate rule can recurse, and a delayed cycle can keep scheduling work. Draw a directed edge for every input and output before enabling rules. For example, `vendor/machine` to `workshop/measurements` has a clear boundary until a bridge reintroduces the derived message as `vendor/machine`. Review the combined graph when a second service is added. A local rule review alone cannot rule out a distributed cycle.
+Derived messages re-enter mapping. An immediate rule matching its own output can recurse. A delayed cycle can schedule indefinitely. Draw the input and output of each rule together with every bridge route. Mapping `vendor/machine` to `workshop/measurements` becomes cyclic if another service returns the result as `vendor/machine`. Review the combined routes whenever a service joins.
 
 ## 4. Understand recovery
 
-The dashboard model builds a snapshot from live clients, subscriptions and retained values. Each new stream gets that snapshot. Subsequent retained client and mapped publications update the stream. When a client disappears unexpectedly, the MQTT server publishes its Will during teardown. The application uses the same Will flag to report a retained change to listeners without publishing the message twice. A normal DISCONNECT clears that flag. Broker-generated Wills and administrative releases bypass client mapping rules. To react to those messages, use a separate subscriber.
+Each dashboard stream begins with a snapshot of clients, subscriptions and retained values. Retained client and mapped publications update it. During unexpected teardown the MQTT server publishes the Will. The application uses the Will flag to mirror a retained change without publishing again. DISCONNECT clears that flag. Broker-generated Wills and administrative releases bypass client rules. Process them with a separate subscriber.
 
-The stream presents binary data differently from text. MQTT delivery and the saved session retain the original bytes. Compare a live subscriber with the [event contract](reference/README.md#dashboard-event-contract) before diagnosing corruption.
+Binary presentation differs from text in the stream. Delivery and saved sessions preserve bytes. Compare a live reader with the [event contract](reference/README.md#dashboard-event-contract) before diagnosing corruption.
 
-At graceful teardown the framework serializes nonempty session, subscription and retained state to the configured path. At startup it reads the file into those structures. An empty or corrupt document can produce an empty start. Opening the file consumes it even when parsing fails.
+At graceful shutdown the framework writes nonempty session, subscription and retained state to the configured path. Startup reads those structures and consumes the opened file even on a parse failure. Empty or damaged input can leave the broker empty. There is no continuous record to recover changes immediately before a crash. A backup can restore obsolete requests. Verify freshness and physical safety before opening the site.
 
-The file is a shutdown snapshot. There is no continuous sequence of changes from which to reconstruct the last seconds before a crash. A backup taken before an earlier run may restore obsolete retained requests. Validate freshness and physical safety before exposing a restored site.
-
-For implementation review start with [listener registration](../mqttbroker.cpp), [mapping and client events](../lib/Mqtt.cpp) and [the dashboard model](../lib/MqttModel.cpp). Follow the framework broker’s subscription, retained and session objects for routing. The application does not implement a separate broker for every listener.
+Review [listener registration](../mqttbroker.cpp), [mapping and client events](../lib/Mqtt.cpp) and [the dashboard model](../lib/MqttModel.cpp) alongside the framework broker’s subscription, retained and session objects. Those shared objects implement routing for every listener.

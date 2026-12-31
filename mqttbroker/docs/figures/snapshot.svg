@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="473" viewBox="0 0 840 473" role="img" aria-labelledby="title description">
-<title id="title">A retained target has two delivery paths</title>
-<desc id="description">The display subscribes after 80 and receives 80 with RETAIN 1. Its next delivery is the live 40 with RETAIN 0. Another display joining later receives 40 with RETAIN 1.</desc>
+<title id="title">A retained mode has two delivery paths</title>
+<desc id="description">The display subscribes after running and receives running with RETAIN 1. Its next delivery is the live standby with RETAIN 0. Another display joining later receives standby with RETAIN 1.</desc>
 <style>
 text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 .paper{fill:#f6f8fb}.actor{fill:#12354c}.name{fill:white;font-weight:bold}
@@ -10,7 +10,7 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 </style>
 <defs><marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="12" refY="6" orient="auto"><path d="M0 0L12 6L0 12Z" class="tip"/></marker></defs>
 <rect class="paper" width="840" height="473" rx="14"/>
-<text class="head" x="30" y="39">A retained target has two delivery paths</text>
+<text class="head" x="30" y="39">A retained mode has two delivery paths</text>
 <path class="trace" d="M120 109V450"/>
 <rect class="actor" x="16" y="62" width="208" height="48" rx="8"/>
 <text class="name" x="120" y="93">Publisher</text>
@@ -22,17 +22,17 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 <text class="name" x="720" y="93">Display</text>
 <path class="signal" d="M120 171H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="134" width="284" height="31"/>
-<text x="270" y="159">Retained target 80</text>
+<text x="270" y="159">Retain running</text>
 <path class="signal" d="M720 236H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="199" width="284" height="31"/>
 <text x="570" y="224">Subscribe after publication</text>
 <path class="signal" d="M420 301H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="264" width="284" height="31"/>
-<text x="570" y="289">Snapshot 80 • RETAIN 1</text>
+<text x="570" y="289">running • RETAIN 1</text>
 <path class="signal" d="M120 366H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="329" width="284" height="31"/>
-<text x="270" y="354">Retained target 40</text>
+<text x="270" y="354">Retain standby</text>
 <path class="signal" d="M420 431H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="394" width="284" height="31"/>
-<text x="570" y="419">Live update 40 • RETAIN 0</text>
+<text x="570" y="419">standby • RETAIN 0</text>
 </svg>

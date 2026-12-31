@@ -4,19 +4,19 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-The roof controller received a request to open the vent to 80%. Should the display already show the vent as 80% open? A motor may still be moving, or a switch may have stopped it halfway. A useful topic name lets a reader tell a request from a measurement before it even opens the message.
+MQTTBroker can hold a value for any new reader, queue work for one returning client and report a lost connection to other clients. These functions serve different purposes. Use the private broker and two MQTTCLI terminals from the [Quickstart](quickstart.md) to see which state belongs to whom.
 
-Keep the [Quickstart](quickstart.md) beside this guide. You will reuse its private broker and two MQTTCLI terminals to see what the broker remembers when a reader leaves and what it tells everyone else when a sensor disappears.
+In the workshop, a machine may still be accelerating or a switch may have stopped it before it reached the requested speed. Give commands and measurements different topic names so a display can tell them apart before reading the payload.
 
 ![Broker state and external history](figures/user-guide.svg)
 
 ## 1. Design a topic tree
 
-Use a name such as `workshop/machine/mode` for a requested opening and a distinct `workshop/machine/state` for feedback. The final level is part of the name. A subscription to `workshop/+/state` covers a single vent name. `workshop/#` covers the subtree. Only filters contain wildcards. Case, empty levels and leading slashes matter.
+Use `workshop/machine/mode` for the reported mode and `workshop/machine/state` for separate physical feedback. Slashes divide a topic into levels. In a subscription filter `workshop/+/state` accepts one machine name and `workshop/#` includes the whole branch. Only filters allow wildcards. Case, leading slashes and empty levels affect matching.
 
-For a warehouse, separate `warehouse/door/7/event` from `warehouse/door/7/state`. Keep a last state for a display and send an event for each crossing. A retained count cannot reconstruct the sequence. Use MQTTStore for that question.
+The same separation works for a warehouse. Publish each crossing on `warehouse/door/7/event` and keep the latest condition on `warehouse/door/7/state`. A retained count cannot recover the order of crossings. For a history use MQTTStore.
 
-From the repository root, follow [Start in isolation](quickstart.md#1-start-in-isolation) in terminal 1. In terminal 2 run the following reader. Its filter names the requested position exactly. Leave it listening while you send a message from terminal 3.
+Start terminal 1 as described in [Start in isolation](quickstart.md#1-start-in-isolation). In terminal 2 subscribe to the mode alone so you can test the boundary between two names.
 
 ```bash
 mqttcli \
@@ -32,11 +32,11 @@ mqttcli \
             --topic workshop/machine/mode
 ```
 
-Wait for `r: 1` in terminal 2. The reader requested a delivery level of 1 and the broker granted it. In terminal 3 use the [vent publisher](quickstart.md#3-a-target-has-a-lifetime). Change the last part of the topic to `state` and send a position reading. Terminal 2 should stay quiet. Now restore `set` and send the request. Seeing `80` only on the second attempt tells you the filter is doing its job. A reader that saw neither message might simply be disconnected.
+After `r: 1` confirms the requested delivery level, run the [mode publisher](quickstart.md#3-a-target-has-a-lifetime) in terminal 3 with the final topic level changed to `state` and a measured value. The display stays quiet. Restore `mode` and `running`. Seeing only the second message verifies the filter. Missing both could indicate a lost connection.
 
 ## 2. Negotiate delivery
 
-When Mara publishes a request, there are two deliveries to consider. Her client sends the request to the broker. The broker then sends a copy to each subscriber. The publisher chooses a quality of service (QoS) for the first exchange. Each subscriber asks for a maximum on the second. Check the broker’s reply because it may grant a lower level.
+A publication involves one exchange from sender to broker and a separate exchange to each reader. The sender selects the first quality of service (QoS). Each reader asks for a maximum on its subscription. Check the actual grant because the broker can lower it.
 
 | Level | What the peers exchange |
 | --- | --- |
@@ -44,17 +44,15 @@ When Mara publishes a request, there are two deliveries to consider. Her client 
 | 1 | PUBLISH and PUBACK. A retry can deliver a duplicate. Give business operations their own identity. |
 | 2 | PUBLISH, PUBREC, PUBREL and PUBCOMP. The protocol keeps state for this exchange. |
 
-For one reader, take the highest matching grant and then the lower of that grant and the publication’s QoS. A reader granted level 1 still receives a level 0 sample at 0. While that reader is offline the broker drops the sample.
+For each client ID the broker takes the highest matching grant and then the lower of that value and the publication level. A level 1 reader receives a level 0 sample at 0 and misses it entirely when offline.
 
-Try overlapping filters. Restart terminal 2 with `--topic 'workshop/###0' 'workshop/+/mode##1'`. MQTTCLI removes the last two hashes and digit from each argument to set its requested level. The first hash remains a wildcard. Look for grants 0 and 1 in order. Let the retained copies arrive, then send `40` at level 1 in terminal 3. Expect one live delivery at level 1. Repeat with `--qos 0` and check the receiving header for level 0. The broker combines matches per client ID for live delivery. A second client ID would receive its own copy.
+Restart terminal 2 with `--topic 'workshop/###0' 'workshop/+/mode##1'`. MQTTCLI strips the last two hashes and digit from each argument to set its level. The first hash remains a wildcard. Confirm grants 0 and 1 in order. Let the saved copies arrive before sending `standby` at level 1 in terminal 3. Both filters match, yet the client receives one live copy at level 1. Repeat with `--qos 0` and check the header for level 0. Another ID would receive its own copy.
 
-Packet identifiers belong to one exchange on a connection. A later exchange can reuse an identifier. Use a separate event identifier for an operation you need to recognise after a retry.
+Packet identifiers can be reused after a connection’s exchange completes. Assign a separate event identifier to recognise the same operation across retries.
 
 ## 3. Decide what survives a disconnect
 
-The packing room screen can wait for the next temperature. The archive must also catch readings that arrived during a brief outage. To try the second case, stop the vent reader in terminal 2 and leave the private broker running in terminal 1.
-
-Start the reader below in terminal 2. Its client ID lets the broker recognise it later. The session setting asks the broker to keep its subscription while it is away. Wait for the grant and press Ctrl+C in terminal 2.
+A display can wait for the next temperature, whereas an archive may need observations published during a brief outage. Stop the mode reader and keep the broker running. In terminal 2 give the archive a stable client ID and ask the broker to preserve its session.
 
 ```bash
 mqttcli \
@@ -72,17 +70,15 @@ mqttcli \
             --topic workshop/temperature
 ```
 
-**Terminal 3.** Run the temperature publisher from [A live message has a moment](quickstart.md#2-a-live-message-has-a-moment) twice while the archive is offline. First choose `--qos 0` and `--message 20.1`. Then use the original `--qos 1` and `--message 34.8`. Neither publication requests retention.
+Wait for the grant and press Ctrl+C. In terminal 3 run the temperature publisher from [A live message has a moment](quickstart.md#2-a-live-message-has-a-moment) twice without retention. Use `--qos 0` with `--message 20.1` first and then the original `--qos 1` with `--message 34.8`.
 
-Restart the reader in terminal 2. Expect `Session present: 1` and only `34.8`. The broker resumed this ID’s session and delivered the queued level 1 sample. MQTTCLI also requests its subscription again after connection, so a new grant alone cannot establish that the earlier session survived. The queued message can arrive before that grant.
+Restart the archive. Expect `Session present: 1` and only `34.8`. The broker queued that sample for this ID. MQTTCLI requests the subscription again after connecting, so the new grant alone cannot prove recovery. Queued work may arrive first.
 
-A second live connection using the same ID replaces the previous owner. Two supervisors with that configuration can keep displacing one another. Correct the identities before tuning retries. MQTTCLI does not select a local session file. For a production consumer decide separately how to persist unfinished work on its side of the connection.
+A new live connection with this ID replaces the previous owner. If supervisors repeatedly displace each other, fix their identities before adjusting retries. MQTTCLI selects no local session file. Plan separately how a production consumer will preserve unfinished work at its end.
 
 ## 4. Signal an unexpected departure
 
-How can the display warn Mara that a sensor has lost power? When it connects, the sensor can leave a message with the broker to publish if the connection ends unexpectedly. MQTT calls that message a **Last Will**.
-
-Stop `archive-reader` in terminal 2. Start only the [greenhouse monitor](../../mqttcli/docs/quickstart.md#1-put-the-observer-in-place) on `workshop/#` in that terminal. Wait for the grant. Run the simulated sensor below in terminal 3. It subscribes too, so it stays connected.
+A sensor can supply a **Last Will** during connection. The broker publishes it if the connection ends unexpectedly. Stop `archive-reader` and run the [workshop monitor](../../mqttcli/docs/quickstart.md#1-put-the-observer-in-place) alone in terminal 2. After its grant start this simulated sensor in terminal 3. Its own subscription keeps it connected.
 
 ```bash
 mqttcli \
@@ -93,7 +89,7 @@ mqttcli \
             --host 127.0.0.1 \
             --port 18883 \
         session \
-            --client-id roof \
+            --client-id machine \
             --will-topic workshop/machine/status \
             --will-message offline \
             --will-retain=true \
@@ -101,15 +97,15 @@ mqttcli \
             --topic workshop/machine/check
 ```
 
-Wait for the sensor’s subscription grant. Press Ctrl+C in terminal 3. MQTTCLI attempts an orderly DISCONNECT. Terminal 2 should see no `offline` on `workshop/machine/status`. For the abrupt test return to terminal 3 and run the same sensor command with `&` at the end of its final line. Immediately save its process ID with `sensor_pid=$!`.
+After the sensor’s grant press Ctrl+C. MQTTCLI attempts an orderly DISCONNECT. The monitor should see no `offline` on `workshop/machine/status`. For an abrupt loss repeat the sensor command with `&` at the end of the final line and immediately save `sensor_pid=$!`.
 
-Wait for the grant, then run `jobs -l` in terminal 3. Confirm that the running job is that simulated sensor and its PID matches `echo "$sensor_pid"`. Only then run `kill -KILL "$sensor_pid"` in that shell. This process cannot send DISCONNECT. Look for `offline` in terminal 2. Restart only the monitor and check that the retained status also reaches a late reader. The broker reports a lost connection. Delayed detection can depend on transport and keepalive, and a network outage can look like a power loss.
+Wait for the grant. Compare `jobs -l` with `echo "$sensor_pid"`. Only after confirming the running job is that simulated sensor, issue `kill -KILL "$sensor_pid"` in the same shell. The process cannot send DISCONNECT. Expect `offline` in terminal 2. Restart only the monitor and check that the retained status reaches a late reader.
 
-When retaining availability, publish the current online state on reconnect so a previous offline snapshot cannot mislead late readers. Use a new topic for maintenance annotations. Overwriting the device status would destroy the evidence a technician needs.
+Transport and keepalive affect detection time. A power failure and a network outage can look alike. Publish the current online state on reconnect to replace the old snapshot. Put maintenance notes on a separate topic to preserve evidence.
 
 ## 5. Confirm the subscription after reconnect
 
-Can a different client collect the archive’s backlog? This time change only the reader’s identity after its first successful recovery. Stop the monitor. Keep the broker in terminal 1. In terminal 2 repeat the [archive reader command](#3-decide-what-survives-a-disconnect). Wait for the grant and disconnect it with Ctrl+C. In terminal 3 send the next sample. We use `26.2` so that a reading from the previous test cannot pass for this one.
+The archive’s backlog belongs to its ID. To check that association, stop the monitor, repeat the [archive reader command](#3-decide-what-survives-a-disconnect) in terminal 2, wait for the grant and disconnect it with Ctrl+C. Publish a distinct reading in terminal 3 so it cannot be confused with the previous test.
 
 ```bash
 mqttcli \
@@ -129,6 +125,6 @@ mqttcli \
             --message 26.2
 ```
 
-Repeat the same reader command in terminal 2. Look for `26.2`. Stop the reader, change only `--client-id archive-reader` to `--client-id second-reader` and connect again. The new reader should receive a grant and then wait. The broker held the offline delivery for one particular client ID.
+Reconnect the same archive and look for `26.2`. Stop it, replace only `--client-id archive-reader` with `--client-id second-reader` and reconnect. The second reader should get a grant and wait.
 
-If the reading is absent, confirm that you reached the same broker, that the first subscription succeeded and that no other process took over the ID. Check both the publication and the granted subscription QoS. The broker’s graceful restart file is a different mechanism. Stop the reader and broker with Ctrl+C and rehearse a restart with the [Operator’s Guide](operator-guide.md).
+If the original reader missed the sample, check the broker address, initial grant, ID ownership and both QoS levels. Stop the reader and broker with Ctrl+C. Recovery across a broker restart also requires a shutdown file, covered in the [Operator’s Guide](operator-guide.md).

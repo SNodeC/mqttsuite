@@ -8,9 +8,9 @@
 
 [Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
-Start with three terminals. Leave the broker running in the first. The other two take turns sending and listening so you can test what survives a late arrival.
+MQTTBroker routes messages and can keep the latest value for a new subscriber. With three terminals you can leave the broker running and use the other two to compare late and live delivery.
 
-For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
+For a package installation, select the matching source tag or commit on [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the entire archive to keep the offline links between guides, examples and PDFs intact. If you compiled the programs, use that checkout. Start each terminal in the directory containing `mqttbroker/` and `mqttcli/`.
 
 | Guide | Task | Edition |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC
 - [Broker state and external history](figures/user-guide.svg)
 - [A restart you can verify](figures/operator-guide.svg)
 - [From socket to subscriber](figures/system-guide.svg)
-- [A retained target has two delivery paths](figures/snapshot.svg)
+- [A retained mode has two delivery paths](figures/snapshot.svg)
 - [A reader joins an active site](figures/session.svg)
 
 [Dashboard component credits](../ui/src/Attributions.md)

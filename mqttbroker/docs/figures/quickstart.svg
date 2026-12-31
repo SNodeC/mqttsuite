@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="414" viewBox="0 0 820 414" role="img" aria-labelledby="title description">
 <title id="title">A late reader tests two deliveries</title>
-<desc id="description">Start an isolated broker. Miss a live temperature, recover a retained vent request and clear the saved value.</desc>
+<desc id="description">Start an isolated broker. Miss a live temperature, recover a retained mode and clear the saved value.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 .paper{fill:#f6f8fb}.ink{fill:#152b42}.teal{fill:#006b70}.edge{stroke:#006b70}.muted{fill:#455c73}
@@ -35,7 +35,7 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <circle class="teal" cx="60" cy="36" r="16"/>
 <text class="badge" x="60" y="43" text-anchor="middle">3</text>
 <text class="lead teal" x="86" y="43">Recover</text>
-<text class="lead" x="260" y="29">Retain the 80 percent vent request</text>
+<text class="lead" x="260" y="29">Retain the machine mode</text>
 <text class="muted" x="260" y="55">A new subscription receives the saved value.</text>
 </g>
 <g transform="translate(0 321)">
@@ -44,7 +44,7 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <circle class="teal" cx="60" cy="36" r="16"/>
 <text class="badge" x="60" y="43" text-anchor="middle">4</text>
 <text class="lead teal" x="86" y="43">Clear</text>
-<text class="lead" x="260" y="29">Remove the saved request</text>
+<text class="lead" x="260" y="29">Remove the saved mode</text>
 <text class="muted" x="260" y="55">An empty retained publication clears the topic.</text>
 </g>
 </svg>
