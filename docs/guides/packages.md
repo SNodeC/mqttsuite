@@ -21,7 +21,7 @@ Use the row for your system. For a first installation inspect the candidate afte
 | APT | `dpkg-query -W 'mqttsuite*'` | `apt-cache policy mqttsuite-cli` |
 | RPM | `rpm -qa 'mqttsuite*'` | `dnf info mqttsuite-cli` |
 | opkg | `opkg list-installed 'mqttsuite*'` | `opkg info mqttsuite-cli` |
-| apk | `apk info -v | grep mqttsuite` | `apk policy mqttsuite-cli` |
+| apk | `apk info -v` | `apk policy mqttsuite-cli` |
 
 Keep the full package revision for diagnostics. For example, both `1.5.0-5~trixie` and `1.5.0-r5` point to upstream [v1.5.0](https://github.com/SNodeC/mqttsuite/tree/v1.5.0) and its [MQTTMCP guide](https://github.com/SNodeC/mqttsuite/blob/a5857bbf3a883ff79394407a893aa5e8e48cde3d/docs/guides/mqttmcp.md). Follow links from that revision because the guide layout changes. Confirm any distributor patches separately. Run `command -v mqttmcp` and `mqttmcp --config-file /dev/null mcp --help 2>&1 | grep -E -- '--agent-(config|token-file)'`. If either switch is missing, stop before agent setup. Use the [matching source build](build-from-source.md#build-one-suite-configuration) for this tour.
 
