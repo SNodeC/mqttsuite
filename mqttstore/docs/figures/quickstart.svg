@@ -36,7 +36,7 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <text class="badge" x="60" y="43" text-anchor="middle">3</text>
 <text class="lead teal" x="86" y="43">Publish</text>
 <text class="lead" x="260" y="29">Send five measurements together</text>
-<text class="muted" x="260" y="55">One report covers both sides of the machine.</text>
+<text class="muted" x="260" y="55">One report includes spindle and pump power.</text>
 </g>
 <g transform="translate(0 321)">
 <rect class="card" x="30" width="760" height="72" rx="10"/>

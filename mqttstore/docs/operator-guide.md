@@ -4,33 +4,33 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Yesterday’s report printed the same temperature for three hours. Did the greenhouse really stay that steady, or did the reporting job keep showing an old row? Check the raw archive and the measurements table separately before restarting the writer.
+MQTTStore receives MQTT messages and writes them to MariaDB. Monitor delivery and database progress separately. A report that repeats the same value for hours may be showing the last successful insert.
 
-Use the two tables from [the Quickstart](quickstart.md). Keep a database client open on that disposable installation and the writer’s log visible beside it. You will need both to distinguish a gap in delivery from a report the database could not accept. For the recovery exercise you will also need an independent, empty test server.
+Use the archive and typed table from [the Quickstart](quickstart.md) to rehearse startup, fault isolation and recovery. Keep the writer log and an administrator session on the disposable database available. Recovery requires a second, empty test server.
 
 ![Operating an archive](figures/operator-guide.svg)
 
 ## 1. Choose the installation boundary
 
-Install the [writer](../README.md#installation) close to the database. Start MariaDB and the broker before MQTTStore. A local socket simplifies access control. Use `localhost` and the verified socket for local access. On TCP choose an explicit IP address and port. The connector receives all three values. Check the [server identity and route](reference/README.md#check-the-database-endpoint) with the actual account before starting the writer.
+Place the [writer](../README.md#installation) near MariaDB. Bring up the database and broker first. For local access use `localhost` and a verified Unix socket. For TCP specify the IP address and port. The connector receives host, port and socket. Test the [server identity and route](reference/README.md#check-the-database-endpoint) with the service account.
 
-Protect the database path independently of MQTT TLS. The database options do not configure a trusted CA or verify a server name. Keep the exercise on a local socket or private loopback. If your broker enforces topic permissions, grant read access only to the filters you intend to archive. MQTTBroker has no built-in topic access control. Restrict its listener to trusted clients. Raw payloads and backups can reveal personal or operational information.
+MQTT transport encryption covers only the broker connection. Database options provide no trusted certificate authority or server name verification. Keep tests on a socket or private loopback. Grant read access only to the intended filters on brokers with topic permissions. MQTTBroker has no built-in topic access control, so restrict the listener to trusted clients. Protect raw data and backups as potential sources of personal and operational information.
 
-The Quickstart gives its temporary user permission to create tables. In a managed service, have the schema owner provision both tables first. Give the writer INSERT on those tables, disable automatic creation under `db storage` and use a separate account with SELECT for reporting. Test the privileges separately. An INSERT-only account should fail a read of a measurements row. Confirm a fresh measurement through the reporting account.
+The temporary account has CREATE privileges. For managed use, have the schema owner create both tables. Grant the writer only INSERT on them, set `--auto-create-raw-table=false` under `db storage` and grant SELECT to a separate reporting account. Verify that the writer cannot read a row and the reporting account sees a new measurement.
 
-Run the service in the foreground with a dedicated identity. Make its working directory explicit so the private configuration, projection and socket names resolve to the intended files. Protect secrets with mode 0600. Provide a writable private runtime directory and use [service supervision](../../docs/guides/deployment.md#service-supervision) for restart policy and logs.
-
-With automatic creation disabled, the first incoming message triggers the database connection. Wait for a subscription grant before sending a test report. Look for `MariaDB: connected` and then check both tables. A running process and a successful login can coexist with a failing INSERT.
+Run in the foreground with a dedicated identity, a private writable runtime directory and mode 0600 for secrets. Set the working directory explicitly for the configuration, projection and socket paths. Use [service supervision](../../docs/guides/deployment.md#service-supervision) for logs and restart policy.
 
 ### Check access as the service
 
-Before switching to the supervised process, run the private test as that service identity from the intended working directory. Check it can read its configuration and projection and reach the socket. Have the administrator check effective grants without exposing any credentials. Start one writer only. A second client using the same MQTT ID can disconnect the first and make a healthy service look unstable.
+Rehearse from that directory as the intended identity. Check configuration and projection readability, socket access and effective grants without exposing credentials. Start one writer. A second client with the same MQTT ID can displace it repeatedly.
 
-After a controlled service restart, check a fresh sample in both tables. Send a unique text marker on the isolated check topic as described in chapter 2 and verify it in the raw archive. Review the supervisor’s journal for repeated logins, denied table operations and restarts. Stop a restart loop before adjusting account grants. A connection error alone gives no reason to grant schema privileges.
+Wait for the subscription grant. With automatic creation disabled the first message initiates the database connection. Publish a sample, look for `MariaDB: connected` and verify new rows in both tables. The login can succeed even when a write fails.
+
+After a controlled service restart repeat the sample and the marker check in chapter 2. Inspect the supervisor journal for frequent logins, denied table operations and restarts. Stop a restart loop before adjusting privileges. Investigate connection failures separately from schema permissions.
 
 ## 2. Detect loss and drift
 
-Check the subscription result in the writer terminal. A value of 128 means the broker refused that filter. If automatic creation is enabled, look for `ensured raw MQTT table`. In the verified database session compare the latest measurement time and count with the measurements results. The third query shows the constraints each measurements row must satisfy.
+Check the subscription result first. Code 128 indicates refusal. With automatic creation enabled also require `ensured raw MQTT table`. In the verified SQL session compare the latest insertion times and counts for the measurement topic with the typed results. Inspect the table definition for its column constraints.
 
 ```sql
 SELECT MAX(received_at), COUNT(*)
@@ -40,21 +40,21 @@ SELECT MAX(received_at), COUNT(*) FROM mqttsuite_demo.measurements;
 SHOW CREATE TABLE mqttsuite_demo.measurements;
 ```
 
-If the raw table stays empty, run the [MQTTCLI monitor](user-guide.md#1-choose-the-subscription) on the same broker. If both are quiet, follow the sensor back to the broker. If the monitor sees reports, check the writer’s subscription and database connection. A measurements row without a raw row is possible. Look for `raw MQTT message insert failed` and the MariaDB error number. Check permissions, schema, available space and the statement size limit.
+For an empty archive, run the [MQTTCLI monitor](user-guide.md#1-choose-the-subscription) against the same broker. If neither subscriber sees traffic, trace the publisher’s connection. If the monitor sees reports, check the writer subscription and database connection. A typed insert can succeed alone. For `raw MQTT message insert failed`, record the MariaDB error number and check grants, schema, disk space and statement size.
 
-If only the archive grows, open the newest payload and the projection file side by side. Check the topic and follow each JSON Pointer. Compare the values with the column constraints. For the [incomplete sample](quickstart.md#4-test-an-incomplete-sample) the expected result is a new archive row, no new measurements row and `projection 'roof' insert failed`. A skipped projection can also mean that the payload was text or the topic did not match.
+When only raw rows arrive, check whether the topic matches and the payload is JSON. Follow each field path in the projection and compare the results with the column constraints. The [incomplete sample](quickstart.md#4-test-an-incomplete-sample) gives a new raw row, an unchanged typed count and `projection 'machine' insert failed`.
 
-**Before stopping.** Pause the isolated test publishers. Send the [unique check marker](user-guide.md#1-choose-the-subscription) and wait for its exact value in the raw table. Record the row ID and time and check the last expected measurement separately in both tables. Stop the writer with Ctrl+C. A disconnect cannot tell you whether the last outstanding statement finished. Let pending work settle, repeat the queries and record any gap before taking a backup or changing the schema.
+Before stopping, pause publishers on the isolated broker. Send a [unique check marker](user-guide.md#1-choose-the-subscription) and find that exact value in the raw table. Record ID and time and verify the last expected measurement separately in both tables. Press Ctrl+C in the writer terminal. A disconnect cannot confirm completion of outstanding statements. Allow them to settle and repeat the queries. Record gaps before backup or schema work.
 
-If the marker is missing after shutdown, keep the last confirmed row as the recovery point. Check for an outstanding database operation with the administrator. Record the time window and which measurements have independent evidence. After restart send a different marker. Seeing the second one establishes that delivery resumed. It leaves the original gap open until you reconcile it against the source.
+If the marker is missing, use the last confirmed row as the recovery point. Have the administrator check pending operations. Record the affected interval and independent evidence for measurements. A different marker after restart confirms resumed delivery. Reconcile the earlier gap against the source.
 
 ## 3. Preserve and restore
 
-A recovery rehearsal asks two questions. Can you reproduce the last confirmed sample on another server? Can a new measurement arrive there without changing the source? Run this exercise on two private MariaDB instances with distinct server IDs and absolute socket names on one test host. Leave all writers stopped and prohibit concurrent data or schema changes throughout the copy. The two tables should use InnoDB. Confirm this with `SHOW CREATE TABLE` in the source session.
+Use two private servers on one test host with distinct IDs and absolute socket paths. Keep writers stopped and prohibit all concurrent data and schema changes during the copy. In the source session verify InnoDB for both tables with `SHOW CREATE TABLE`.
 
-**Prepare the accounts.** Follow the [Quickstart login procedure](quickstart.md#1-prepare-the-database) in separate source and target administrator terminals. Compare `@@socket`, `@@server_id`, `@@datadir` and `CURRENT_USER()` with independent provisioning records on each side. Stop on any mismatch. Use a different randomly generated password for each marker below and keep them private.
+Follow the [Quickstart login procedure](quickstart.md#1-prepare-the-database) separately for each server. Verify `@@socket`, `@@server_id`, `@@datadir` and `CURRENT_USER()` against independent records. Stop on any mismatch or creation error. Replace each password marker with a different private random password.
 
-In the verified **source** session grant read access to the exercise database. In the verified **target** session create a new database and two local accounts. The restore account can build and inspect the tables. The writer will only insert new rows. Stop on any creation error.
+In the source session create a local read-only backup account.
 
 ```sql
 -- Source administrator
@@ -62,6 +62,8 @@ CREATE USER 'archive_backup'@'localhost'
   IDENTIFIED BY 'REPLACE-BACKUP-PASSWORD';
 GRANT SELECT ON mqttsuite_demo.* TO 'archive_backup'@'localhost';
 ```
+
+In the target session create a fresh database. Give the restore account enough access to create and inspect tables. The probe account will only insert.
 
 ```sql
 -- Target administrator
@@ -77,7 +79,7 @@ GRANT INSERT ON recovered.* TO 'archive_probe'@'localhost';
 
 ## 4. Verify both endpoints
 
-Open a fresh Bash shell at the MQTTSuite root. Run the remaining backup blocks in that same shell. The commands stop the shell on failure. Enter the absolute socket names and numeric IDs you verified. Keep the sockets in protected directories and the servers running throughout.
+Use a new Bash shell at the checkout root for all remaining backup commands. These settings close the shell on failure and protect existing output files. Supply the verified absolute socket paths and numeric server IDs. Keep both servers up and their socket directories protected.
 
 ```bash
 set -euo pipefail
@@ -97,7 +99,7 @@ target_db=(--no-defaults --protocol=SOCKET
            --socket="$target_socket" -u archive_restore -p)
 ```
 
-The flag `-p` asks for a password each time. Use the backup password for the source and the restore password for the target. Each identity check combines the login, socket and server ID. No command consults option files. A successful query with the wrong identity must also stop the rehearsal.
+The client ignores option files. Each `-p` prompts for a password. Use the backup password at the source and the restore password at the target. Require the exact combination of account, socket and server ID.
 
 ```bash
 identity="SELECT CONCAT_WS('|',CURRENT_USER(),@@socket,@@server_id)"
@@ -109,11 +111,11 @@ actual=$(mariadb "${target_db[@]}" -NBe "$identity")
 [[ $actual == "$target_identity" ]]
 ```
 
-If either comparison closes your shell, return to the two administrator sessions. A different socket can mean you entered an alias. A different account can indicate that the connector matched a different host grant. Resolve the discrepancy with the administrator and start again. Keep the identity checks intact.
+If the shell exits, compare both administrator sessions with the original records. An alias can change the socket spelling and a different host grant can change the account. Resolve the cause with the administrator before starting again. Keep both identity checks.
 
 ## 5. Capture a consistent backup
 
-Use the private `../mqtt-work` directory from the Quickstart. The first command makes a new backup folder for each attempt. The cutoff records counts, the highest ID and the latest database time for **each** table. The query orders the results by label so the raw row comes first. The two counts may differ. You are comparing each table with its own restored copy. The single transaction covers the dump. A quiet source makes the separate cutoff queries comparable.
+Create a fresh backup directory under the private `../mqtt-work`. A cutoff records count, highest ID and latest insertion time for each table. The label ordering puts the raw row first. The dump uses a single transaction. The write pause makes the independent measurements before and after it comparable.
 
 ```bash
 backup=$(mktemp -d ../mqtt-work/backup.XXXXXXXX)
@@ -136,15 +138,13 @@ cmp "$backup/source.tsv" "$backup/after.tsv"
 cat "$backup/source.tsv"
 ```
 
-Expect two lines and no difference from `cmp`. Stop on a changed cutoff, an empty table that should contain samples or a dump error. A partial dump can still leave a file. Keep the last verified backup.
+Expect two lines and no output from `cmp`. The two tables can have different counts. Stop for a changed cutoff, unexpected empty table or dump failure. A partial dump may leave a file. Retain the last verified backup.
 
-Hexadecimal output preserves binary payloads. These demo tables have no triggers. A site with additional objects needs its own backup plan for them, grants and service settings. Keep the matching projection, schema and version information with the protected backup. Store passwords separately.
-
-Check that the archive contains both tables before relying on it. Look for each table definition and its data statements in the protected file. Avoid pasting the dump into an incident report. Even hexadecimal data can reveal the original message to anyone who can read the file.
+Check the protected dump for both definitions and data statements. Hexadecimal preserves binary data and remains readable to anyone with access. Keep dumps out of incident reports. Save schema, projections and versions alongside the backup and passwords separately. The test tables have no triggers. Plan separately for additional objects, grants and service settings.
 
 ## 6. Restore into an empty database
 
-Recheck the target just before loading. The target account can see every table in `recovered`. An unexpected table, a changed identity or a client error stops the shell. Never retry a partial restore into the same schema. Investigate it first and have the target owner prepare a fresh empty destination.
+Immediately before loading, confirm the destination again. The restore account can see every table in `recovered`. An unexpected table, changed identity or client error closes the shell. Investigate any partial restore and have the owner provide a new empty database before retrying.
 
 ```bash
 actual=$(mariadb "${target_db[@]}" -NBe "$identity")
@@ -158,31 +158,31 @@ cmp "$backup/source.tsv" "$backup/restored.tsv"
 cat "$backup/restored.tsv"
 ```
 
-Silence from `cmp` means both rows match the recorded cutoff. Confirm the last marker in both administrator sessions. Use the following in the target session and substitute `mqttsuite_demo` for `recovered` in the source session. Compare ID, time in the same time zone and the original bytes.
+A silent `cmp` confirms the two cutoff lines. Run the following in the target administrator session and use `mqttsuite_demo` in place of `recovered` at the source. Compare the marker bytes, IDs, times on a common clock and all five latest measurements.
 
 ```sql
 SELECT id, UNIX_TIMESTAMP(received_at), HEX(payload)
 FROM recovered.mqtt_messages
 WHERE topic = 'workshop/check' ORDER BY id DESC LIMIT 1;
-SELECT id, UNIX_TIMESTAMP(received_at), temperature, load,
+SELECT id, UNIX_TIMESTAMP(received_at), temperature, `load`,
        coolant_level, spindle_power, pump_power
 FROM recovered.measurements ORDER BY id DESC LIMIT 1;
 ```
 
-A matching marker proves a particular byte sequence survived. The measurements query checks all five numbers in the latest typed sample. Neither comparison proves that every row matches. For a full rehearsal compare ordered, complete exports of both tables under the same time zone and use binary-safe representations of raw payloads. The [isolated database test](system-guide.md#5-exercise-a-delayed-insert) compares the original topics and bytes and the five projected values for every sample in its fixture.
+Matching samples establish that those values survived. To compare all records export both tables in full, in the same order and time zone with binary-safe payloads. The [isolated database test](system-guide.md#5-exercise-a-delayed-insert) checks original topics, bytes and all five typed values throughout its fixture.
 
-If a restored time or ID differs, leave both installations stopped. Check server identity, dump completion, the write pause and engine selection before retrying. Preserve the failed comparison and its cutoff. Avoid adjusting rows by hand to make the totals agree.
+If an ID or time differs, keep both writers stopped. Preserve the comparison and cutoff. Inspect endpoints, dump completion, the write pause and storage engines before retrying. Leave rows intact for diagnosis.
 
 ## 7. Prove the next write
 
-Keep the source writer stopped. In the backup shell, give the verified target socket a new name. Check that the recovery configuration is unused. If either command fails, stop and inspect the existing files.
+Keep the source writer stopped. In the backup shell make a separate socket link and require an unused configuration path. Stop and inspect the files on failure.
 
 ```bash
 ln -sT -- "$target_socket" ../mqtt-work/recovery.sock
 test ! -e ../mqtt-work/recovery.conf
 ```
 
-Now create `../mqtt-work/recovery.conf` with mode 0600. Supply the probe password. Leave the source configuration untouched.
+Create `../mqtt-work/recovery.conf` with mode 0600 and the probe password. Preserve the original configuration.
 
 ```ini
 in-mqtt.db.host="localhost"
@@ -190,7 +190,7 @@ in-mqtt.db.socket="../mqtt-work/recovery.sock"
 in-mqtt.db.password="REPLACE-PROBE-PASSWORD"
 ```
 
-In separate terminals at the repository root, start the [private broker](quickstart.md#2-connect-the-writer) if needed and run this writer. Confirm the broker owns the loopback listener. Automatic creation is disabled, so wait for `r: 1` and send the [morning report](quickstart.md#3-read-the-evidence) once from a third terminal.
+In separate terminals at the checkout root, start the [private broker](quickstart.md#2-connect-the-writer) if needed and verify its loopback listener. Start the recovery writer. Automatic table creation is off.
 
 ```bash
 mqttstore \
@@ -213,20 +213,20 @@ mqttstore \
                 --projection-file mqttstore/docs/examples/workshop.json
 ```
 
-In the backup shell compare both sets of counts with the saved cutoff.
+Wait for `r: 1` and send the [machine report](quickstart.md#3-read-the-evidence) once from a third terminal. In the backup shell compare both sets of counts with the cutoff.
 
 ```bash
 mariadb "${target_db[@]}" -NB recovered -e "$cutoff"
 mariadb "${source_db[@]}" -NB mqttsuite_demo -e "$cutoff"
 ```
 
-Each target count should increase by one. Both source counts should be unchanged. Check the target measurements temperature of 34.8 °C. Stop the probe and private broker. Keep the original backup until the next recovery test succeeds.
+Both target counts should increase by one. Both source counts should remain fixed. Check 34.8 °C in the latest target row and stop the probe and private broker. Retain the original backup until the next successful recovery test.
 
 ## 8. Change a schema
 
-Before upgrading, check `SHOW CREATE TABLE mqttsuite_demo.mqtt_messages` against the [raw column reference](reference/README.md#raw-storage). Automatic creation leaves an existing table alone. Check that `topic` can hold your largest UTF-8 topic, the text columns can accept four-byte characters and the required prefix index fits the chosen engine. An undersized column can reject the entire insert or truncate data under permissive SQL settings.
+Before an upgrade compare `SHOW CREATE TABLE mqttsuite_demo.mqtt_messages` with the [raw column reference](reference/README.md#raw-storage). Automatic creation preserves existing tables. Check the maximum UTF-8 topic, four-byte character support and the prefix index size for the selected engine. Insufficient capacity can reject an insert or truncate data in permissive mode.
 
-For example, if the topic is too narrow or the text copy lacks four-byte support, first rehearse the following on the recovered copy with its writer stopped. The example assumes the other columns match the reference. Have the schema owner review indexes, collations, free space and conversion warnings. A character conversion cannot recover bytes already lost.
+Rehearse corrections on the restored copy with its writer stopped. The example widens the topic and enables four-byte text, assuming other columns match. Have the schema owner review indexes, collations, free space and conversion warnings. Conversion cannot recover lost bytes.
 
 ```sql
 ALTER TABLE recovered.mqtt_messages
@@ -236,6 +236,8 @@ SHOW WARNINGS;
 SHOW CREATE TABLE recovered.mqtt_messages;
 ```
 
-Verify the cutoff and exact bytes again. Try your longest expected topic, a four-byte character, binary data and a new complete measurement in isolation. If a rehearsal fails, keep the source untouched. Correct the schema and repeat on a fresh restoration. For a managed change, schedule a write pause, record a final marker, take a verified backup and allow time for rollback. Retain the compatible binary, schema and projection as a set. Restore into a clean database and verify the endpoint and marker before switching back.
+Recheck cutoffs and bytes. Test the longest expected topic, a four-byte character, binary data and a new complete sample in isolation. After failure keep the source untouched and repeat the corrected procedure on a fresh restoration.
 
-Plan retention for both raw payloads and typed tables. Estimate daily rows from delivered messages per second multiplied by 86,400, then measure index and payload growth under realistic traffic. Reconcile any missing records from an independent event log. Never replay a collection of archived control messages onto live topics.
+Schedule a write pause, final marker, verified backup and rollback time for managed changes. Retain compatible binary, schema and projection versions together. For rollback restore to a clean database and verify the endpoint and marker before switching back.
+
+Estimate daily rows from deliveries per second multiplied by 86,400. Measure index and payload growth under realistic traffic and plan retention for both tables. Reconcile losses against an independent event log. Never replay archived control traffic on live topics.

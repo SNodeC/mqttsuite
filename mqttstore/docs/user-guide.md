@@ -4,15 +4,15 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Mara wants to know what the sensor actually sent at midday and how often the greenhouse got too hot. For the first question she needs the original messages. For the second she needs numbers she can group by hour. MQTTStore can keep both, and you decide which messages belong in each table.
+MQTTStore can keep the exact message a device sent and a series of numbers for analysis. A subscription determines what reaches the writer. A projection specifies which of those messages contribute values to a table. You can compare the two records to see how much data supports an hourly average.
 
 ![Choose a useful record](figures/user-guide.svg)
 
 ## 1. Choose the subscription
 
-On a new installation, complete the [Quickstart](quickstart.md) first. If you have already recorded a sample, leave the schema, private file and socket link in place. Start every shell at the MQTTSuite root. You will need the server ID and socket path you verified during setup.
+For a first installation complete the [Quickstart](quickstart.md). Otherwise resume the same test server with its database, socket link and private configuration intact. Use the original server ID and socket path as independent checks. Start each shell at the MQTTSuite root.
 
-**Returning to the archive.** Check the file owner and mode, inspect the link destination and log in using the writer account. Never print the password from the file.
+Inspect the link, file permissions and writer login without printing the password.
 
 ```bash
 stat -c '%U %a %n' ../mqtt-work/store.conf
@@ -22,20 +22,18 @@ mariadb --no-defaults --protocol=SOCKET \
     mqttsuite_demo -e 'SELECT CURRENT_USER(), @@server_id; SHOW TABLES'
 ```
 
-Look for your own user, mode 600, the expected socket, `mqttstore_demo@localhost`, the original server ID and both `mqtt_messages` and `measurements`. Stop on a mismatch. A broken link can mean the server is down. Check its status and address before replacing anything.
+Require your account, mode 600, the original socket, `mqttstore_demo@localhost`, the saved server ID and both `mqtt_messages` and `measurements`. Stop on any discrepancy. A broken link can mean the server is down. Check status and address before replacing the link.
 
-**Database terminal.** Use the [Quickstart administrator login](quickstart.md#1-prepare-the-database) again for the test queries. In a managed archive use a separate reporting account. Record these two results before the restart.
+Use the [Quickstart administrator login](quickstart.md#1-prepare-the-database) for the lab queries. A managed installation should provide a separate reporting account. Record both counts and highest row IDs before restarting.
 
 ```sql
 SELECT COUNT(*), MAX(id) FROM mqttsuite_demo.mqtt_messages;
 SELECT COUNT(*), MAX(id) FROM mqttsuite_demo.measurements;
 ```
 
-**Terminals 1 and 2.** If the broker and writer are still running, leave them in place. Otherwise run the [private broker and writer commands](quickstart.md#start-the-archive) in that order. Confirm that the broker owns the loopback listener on port 18883, the writer reports `MariaDB: connected` and `ensured raw MQTT table`, and the broker grants `r: 1`.
+Keep a running broker and writer in place or use the [private broker and writer commands](quickstart.md#start-the-archive) in terminals 1 and 2, in that order. Verify broker ownership of the loopback listener on port 18883, the messages `MariaDB: connected` and `ensured raw MQTT table` and the subscription grant `r: 1`.
 
-**Terminal 3.** Start a second subscriber to observe what the broker delivers. You will compare it with a fresh row in the archive.
-
-Which messages would you miss if you subscribed only to `workshop/measurements`? You would see the weather but miss Mara’s assessment and the requests for the vent and shades. The wider filter `workshop/#` includes those, too. Choose the narrower filter when you only need the measurements.
+In terminal 3 run an independent MQTTCLI subscriber. A filter of `workshop/measurements` would suffice for the readings alone. Use `workshop/#` to include operating mode, assessments, requests and restart markers.
 
 ```bash
 mqttcli \
@@ -53,9 +51,9 @@ mqttcli \
 
 ### Check a fresh reading
 
-**Terminal 4.** After the grant, send the [morning report](quickstart.md#3-read-the-evidence) once. A repeated value could be yesterday’s sample. How would you tell? Run both count queries again and look for a higher ID in each table. Compare the five numbers in terminal 3 with the latest `measurements` row. If the reader sees a new message but a count stays still, [check each insert](operator-guide.md#2-detect-loss-and-drift) before continuing.
+After the grant, publish the [machine report](quickstart.md#3-read-the-evidence) once from terminal 4. Repeat the two queries. A repeated value may be old, so require a higher count and ID in each table. Compare the monitor’s five numbers with the latest typed row. If a count stands still despite fresh traffic, [check each insert](operator-guide.md#2-detect-loss-and-drift).
 
-Send the following in terminal 4 to mark this restart with the current UTC time. Send it only once within that second so the marker is unique in your experiment. Keep the exercise on your isolated broker.
+Mark the restart on the isolated broker with a unique string containing the current time in UTC. Run this once in terminal 4 and allow at least a second before generating another marker.
 
 ```bash
 marker="restart-$(date -u +%Y%m%dT%H%M%SZ)"
@@ -76,7 +74,7 @@ mqttcli \
             --message "$marker"
 ```
 
-Compare the printed value with the monitor and this database result. Write down the ID, time and marker for your next restart. No measurements row should appear for this topic.
+Compare the printed string with the monitor and the latest check message.
 
 ```sql
 SELECT id, received_at, payload_text
@@ -84,17 +82,17 @@ FROM mqttsuite_demo.mqtt_messages
 WHERE topic = 'workshop/check' ORDER BY id DESC LIMIT 1;
 ```
 
-The Quickstart requests QoS 1 for the session. To request that level for one subscription, append `##1`. For example, `'normalized/###1'` combines the filter `normalized/#` and the suffix. Delivery also depends on the publisher’s QoS and the grant returned by the broker.
+Record ID, time and marker for the next restart. The projection excludes this topic, so only the archive should grow.
 
-A retained value may arrive immediately on subscription. Check `retain_flag` and the sample’s own timestamp before using it as a new observation. For the sample payload, database insert time is the only available clock. Stop the monitor, writer and broker with Ctrl+C in that order when the last marker is visible. Leave the database session open for the queries below.
+The session requests quality of service (QoS) 1. You can request that level for one subscription by appending `##1`. For example, `'normalized/###1'` combines `normalized/#` with the suffix. Delivery also depends on the publisher’s QoS and the broker’s grant.
+
+A broker can immediately send a stored value when a subscriber joins. Inspect `retain_flag` and the device timestamp before counting such a delivery as fresh. The workshop report has no clock of its own, so only database insertion time is available. Once the marker arrives, stop the monitor, writer and broker with Ctrl+C in that order. Keep the SQL prompt open.
 
 ## 2. Design a projection
 
-Open [workshop.json](examples/workshop.json) and [measurements.sql](examples/measurements.sql) side by side in `mqttstore/docs/examples/`. Follow one value across the two files. The `topic` first selects the combined measurement. Inside `columns`, the JSON Pointer `/spindle_power` finds the number in the message. The name `spindle_power` tells the writer which column should receive it.
+Open [workshop.json](examples/workshop.json) alongside [measurements.sql](examples/measurements.sql). The projection selects the combined report by `topic`. In `columns` a JSON Pointer is a path to a value within a JSON document. The path `/spindle_power` supplies the number for column `spindle_power`. Pump and spindle readings stay separate and retain their original units. Calculate averages in the query.
 
-This set of instructions is a **projection**. It keeps the east and west readings separate. If you need an average, calculate it when you query the table. The projection leaves the units unchanged.
-
-For another application, consider room sensors publishing on `normalized/room1/temperature`. This fragment extracts the room from the topic, the reading from JSON and a fixed source label.
+A room sensor illustrates two other ways of filling columns. One part of the topic identifies the room and a constant identifies the source.
 
 ```json
 {
@@ -115,17 +113,15 @@ For another application, consider room sensors publishing on `normalized/room1/t
 }
 ```
 
-This illustrates the mapping choices. A complete plan wraps the object in an array. A matching table would need `room` and `source` as text columns and `degrees` as a number. Try tracing a publication on `normalized/room1/temperature` with the message `{"value":21.5}`. In order, the topic levels are `normalized`, `room1` and `temperature`. Counting from zero, level 1 gives `room1`. The pointer gives 21.5 and the literal supplies `indoor`. Changing the room in the topic changes just the first of those results. For a complete second exercise, use the [room temperature walkthrough](reference/temperature.md#banner).
+Wrap this object in an array for a plan. The table needs text columns `room` and `source` and a numeric `degrees` column. For `{"value":21.5}` on `normalized/room1/temperature`, count the slash-separated levels from zero. Level 1 yields `room1`, the pointer gives 21.5 and the literal supplies `indoor`. Changing the room in the topic changes only the first value. The [room temperature walkthrough](reference/temperature.md#banner) gives a complete second exercise.
 
 ## 3. Check the shape of a reading
 
-Use a pointer such as `/beds/0/moisture` for an array element. Escape a slash in a member name as `~1` and a tilde as `~0`. Choose SQL types according to what the device actually sends. Quoted digits are strings. JSON objects and arrays arrive as serialised values. Check column sizes and the server SQL mode.
+A pointer can also select an array element, as in `/machines/0/load`. In a member name encode a slash as `~1` and a tilde as `~0`. Choose column types and sizes for the actual messages and check SQL mode. Quoted digits are strings. Arrays and objects arrive as serialised values.
 
-Return to the [incomplete sample](quickstart.md#4-test-an-incomplete-sample). It contains a temperature and no load. The projection marks load as `required`, so the writer supplies SQL NULL for that missing value. The `load` column in `measurements.sql` says `NOT NULL`. That explains why the database can accept the raw message and reject the measurements row.
+In the [incomplete sample](quickstart.md#4-test-an-incomplete-sample), the projection marks `load` as required. An absent required member supplies SQL NULL. MariaDB rejects that value for a `NOT NULL` column while retaining the independent raw insert. An absent optional member normally leaves the column out of the INSERT so a database default can apply. An explicit JSON null supplies SQL NULL. The writer skips a projection that has no columns to insert.
 
-For an optional field the writer normally leaves an absent column out of the INSERT, allowing a database default to apply. An explicit JSON null produces SQL NULL. If the writer has no columns to insert, it skips the projection row.
-
-At the MariaDB prompt, run this query and look for the report containing only a temperature. Compare it with a complete report. If other readings have pushed it outside the newest five, increase the limit in this private exercise.
+Compare the original payloads in the database. Increase the limit in this private exercise if newer reports have displaced the incomplete one.
 
 ```sql
 SELECT id, received_at, payload_text
@@ -134,24 +130,24 @@ WHERE topic = 'workshop/measurements'
 ORDER BY id DESC LIMIT 5;
 ```
 
-Imagine the producer now sends `{"temperature":26,"load":null}`. Humidity is present and explicitly unknown. The projection still supplies NULL, so the same measurements constraint rejects it. A measured load of zero is different. If the other four values are present, zero meets this column’s constraint. Whether the reading makes physical sense is a separate question.
+In `{"temperature":26,"load":null}` the producer explicitly reports an unknown load. It triggers the same constraint. A measured zero meets the load constraint if the other four values are supplied. Physical plausibility needs a separate check.
 
-When you design a new table, decide which distinctions matter. A nullable column with a default of zero can hide the difference between a missing reading and a real zero. A count of all reports next to a count of non-null readings lets a reader judge how much evidence supports an average.
+A default of zero can hide the difference between absence and a real zero even in a nullable column. Compare the total count with the count of non-null samples when presenting an average.
 
 ## 4. Analyse an afternoon
 
-At what hour did the greenhouse get hottest? In the MariaDB client run the following query against the test database. It groups readings by hour in UTC. Read the sample count alongside each average. A high temperature recorded once before the sensor went offline tells you much less about the hour than a full series of measurements.
+To find the hottest hour, group insertion times in UTC and compare the peak, mean, number of readings and average pump power. A single high value just before a sensor goes offline tells you little about the rest of the hour.
 
 ```sql
 SET time_zone = '+00:00';
 SELECT DATE_FORMAT(received_at, '%Y-%m-%d %H:00') AS hour_utc,
        COUNT(*) AS samples, AVG(temperature) AS mean_c,
-       MAX(temperature) AS peak_c, AVG(pump_power) AS west
+       MAX(temperature) AS peak_c, AVG(pump_power) AS pump_w
 FROM mqttsuite_demo.measurements
 GROUP BY hour_utc ORDER BY hour_utc;
 ```
 
-With only Mara’s morning sample, the mean and peak should both be 34.8 °C. In a working greenhouse you might see a high peak with a much lower mean. Did anyone ask for shade around that time? Run the second query in the same session and compare the timestamps with the hour you just identified.
+With only the complete workshop samples both mean and peak are 34.8 °C. For a peak above the mean, compare the hour with operating mode messages and assessments.
 
 ```sql
 SELECT received_at, topic, payload_text
@@ -161,6 +157,6 @@ WHERE topic LIKE 'workshop/%/mode'
 ORDER BY received_at, id;
 ```
 
-An empty result is expected if you ran only the Quickstart. The sensor supplied measurements and nobody published a decision. In the complete greenhouse, a shade target of `0` means “open the shade”. Silence leaves the last request unresolved.
+The Quickstart alone yields no such messages. An explicit `standby` value and silence have different meanings. Silence leaves the last request unresolved. A request still needs device feedback to establish its effect.
 
-To connect a particular request to the reading that prompted it, carry a common event identifier and sensor timestamp in the messages and store them in the database. The two tables assign their own row numbers. Equal numbers alone cannot tell you that two rows belong together.
+For reliable correlation include a common event ID and sensor timestamp in the messages and store both. Each table assigns its own row numbers. Equal IDs by themselves cannot connect a request to its reading.

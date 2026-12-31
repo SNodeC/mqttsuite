@@ -8,13 +8,13 @@
 
 [Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
-Begin with the Quickstart if you have a disposable MariaDB instance, permission to create a test schema and user, and the matching MQTTSuite checkout. The writer needs a broker and a publisher. You can run all three applications on a single development host.
+MQTTStore writes MQTT deliveries to MariaDB. To follow one message from a publisher to two tables, use the Quickstart with a matching checkout and a disposable database where you can create users and a schema. The broker, publisher and writer can share one development machine.
 
-If you already recorded a sample, [verify your existing socket and restart](user-guide.md#1-choose-the-subscription). To investigate a missing measurement, [compare the two tables](operator-guide.md#2-detect-loss-and-drift) before restarting anything.
+On a return visit, [verify your existing socket and restart](user-guide.md#1-choose-the-subscription). If a reading is missing, [compare the two tables](operator-guide.md#2-detect-loss-and-drift) before interrupting the writer.
 
 | Guide | Task | Edition |
 | --- | --- | --- |
-| [Quickstart](quickstart.md) | Record a morning measurement | [PDF](quickstart.pdf) |
+| [Quickstart](quickstart.md) | Record a machine report | [PDF](quickstart.pdf) |
 | [User’s Guide](user-guide.md) | Turn publications into a time series | [PDF](user-guide.pdf) |
 | [Operator’s Guide](operator-guide.md) | Operate and recover a MariaDB archive | [PDF](operator-guide.pdf) |
 | [System Guide](system-guide.md) | Follow a publication into SQL | [PDF](system-guide.pdf) |
