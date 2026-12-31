@@ -8,6 +8,15 @@ To open the creator on GitHub, follow the interactive guide link above and choos
 
 For the fields and their effects, see the [deployment tables](../operator-guide.md#which-settings-belong-together).
 
+For an operational task, [match procedures A–G to these numbers](../operator-guide.md#2-selecting-a-deployment). To compare two profiles, keep the same mode and follow one connection at a time.
+
+| Compare | What changes | What to check |
+| --- | --- | --- |
+| 2.2 HTTP and HTTPS | App-server to MQTTMCP | Verify client trust and the MCP URL. |
+| 6.1 TCP, TLS, WS and WSS | CodexUI to the listening bridge | Match the transport and IP family at both ends. Check trust for TLS and WSS. |
+| 8.1 Unix and IPv4 or IPv6 | Bridge to the app-server | Start the independent app-server before connecting the bridge. |
+| 9.1 and 10.1 | Owner of the app-server | In 9.1 the bridge starts it. In 10.1 start the listener separately. |
+
 ## Unit converter · 9.1
 
 ### Prepare the example

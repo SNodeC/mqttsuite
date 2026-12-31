@@ -107,13 +107,13 @@ button,pre,.hint{background:#24394f;color:var(--ink)}
 <body>
 <nav><div>
 <div class="brand space"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 16h9V6h9M16 16v10h9" fill="none" stroke="#77ddc2" stroke-width="2.5"/><g fill="#77ddc2"><circle cx="7" cy="16" r="4"/><circle cx="25" cy="6" r="4"/><circle cx="25" cy="26" r="4"/></g></svg>MQTTMCP <span>Bootstrap</span></div>
-<small>Offline edition · master</small><button id="read">Guide</button><button id="edit">Generate scripts</button>
+<small>Offline edition · 4207b675f10f</small><button id="read">Guide</button><button id="edit">Generate scripts</button>
 </div></nav>
 <main>
 <div class="choose">
 <label><span>Startup topology</span><select id="topology"></select></label>
 <label><span>Operating mode</span><select id="mode"></select></label>
-<div><button id="converter">Open unit converter 9.1</button><br><a href="https://github.com/SNodeC/mqttsuite/tree/master/mqttmcp/examples/greenhouse">AI-Driven MQTT Greenhouse</a></div>
+<div><button id="converter">Open unit converter 9.1</button><br><a href="https://github.com/SNodeC/mqttsuite/tree/4207b675f10f20976eac9877d7356efeec0a4b9b/mqttmcp/examples/greenhouse">AI-Driven MQTT Greenhouse</a></div>
 <label><span>Transport preset</span><select id="preset"></select></label>
 </div>
 <p id="modeNote"></p>
@@ -129,7 +129,7 @@ button,pre,.hint{background:#24394f;color:var(--ink)}
 <form autocomplete="off" id="fields"></form></div>
 <section id="results" class="panel">
 <header><h2 class="space">Startup scripts</h2><button class="primary" id="download">Download scenario ZIP</button></header>
-<p>The scenario ZIP contains your settings and START.txt. For all presets and the PDF open <a href="https://github.com/SNodeC/mqttsuite/raw/master/mqttmcp/docs/bootstrap/MQTTMCP-bootstrap.zip">the complete distribution</a> online.</p>
+<p>The scenario ZIP contains your settings and START.txt. For all presets and the PDF open <a href="https://github.com/SNodeC/mqttsuite/raw/4207b675f10f20976eac9877d7356efeec0a4b9b/mqttmcp/docs/bootstrap/MQTTMCP-bootstrap.zip">the complete distribution</a> online.</p>
 <div class="tabs"><button id="order">Startup order</button><button id="files">Files</button><button id="checks">Checks</button></div>
 <div id="errors" role="alert" hidden></div>
 <div id="output"></div>
@@ -1061,14 +1061,18 @@ function refresh() {
     byId("title").textContent = c.title + (c.agent ? " · Unit converter" : " · Read a measurement");
     byId("terminals").textContent = recipe.steps.length + (recipe.steps.length === 1 ? " runtime terminal" : " runtime terminals");
     byId("description").textContent = describe(recipe);
-    const change = variant === "https" ? "The MCP listener uses HTTPS." :
-        variant.startsWith("provider") ? "The app-server link uses " + recipe.link.providerLabel + "." :
-        variant ? "CodexUI joins the bridge over " + recipe.link.frontLabel + "." : "Local preset.";
-    const trust = recipe.link.secure ? " Check client trust before connecting." : "";
-    byId("route").textContent = change + trust + " Start after setup · " + recipe.steps.map(step => step.role).join(" → ");
+    const changes = [
+        c.frontend !== "unix" && "CodexUI → bridge · " + recipe.link.frontLabel,
+        c.provider !== "unix" && "Bridge → app-server · " + recipe.link.providerLabel,
+        c.https && "App-server → MQTTMCP · HTTPS",
+        c.mqtts && "MQTTMCP → broker · TLS"
+    ].filter(Boolean);
+    const trust = recipe.link.secure || c.mqtts ? " Check client trust before connecting." : "";
+    const route = changes.length ? changes.join(" / ") : "Local links";
+    byId("route").textContent = route + "." + trust + " Start after setup · " + recipe.steps.map(step => step.role).join(" → ");
     byId("modeNote").textContent = c.owner === "mqtt" ? "In this arrangement MQTTMCP starts the bridge. Leave MQTTMCP running when you close CodexUI." : c.agent ? "MQTTMCP can send readings to the conversation. To answer a prompt, choose Claim control in CodexUI." : "Open the conversation in CodexUI and ask Codex to read a message with the MQTT tools.";
     const errors = problems(c);
-    byId("preset").options[0].textContent = variant ? "Default · local" : (c.frontend !== "unix" || c.provider !== "unix" || c.https || c.mqtts ? "Custom links" : "Default · local");
+    byId("preset").options[0].textContent = variant ? "Default · local" : (changes.length ? "Custom links" : "Default · local");
     for (const field of container.querySelectorAll("input:invalid")) {
         errors.push(field.getAttribute("aria-label") + " must be an integer from " + field.min + " to " + field.max + ".");
     }
