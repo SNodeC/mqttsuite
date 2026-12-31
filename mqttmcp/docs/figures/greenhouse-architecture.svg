@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="996" viewBox="0 0 1200 996" role="img" aria-labelledby="name description">
+<title id="name">AI-Driven MQTT Greenhouse</title>
+<desc id="description">Bidirectional MQTT, stdio turns through codex-bridge, the HTTP tool return and five inference choices.</desc>
+<rect width="1200" height="996" rx="24" fill="#f3f8f6"/>
+<style>text{font-family:Arimo,Arial,sans-serif}</style>
+<rect x="405" y="18" width="390" height="84" rx="14" fill="#076c61"/>
+<text x="600" y="56" text-anchor="middle" fill="white" font-weight="700" font-size="25">Sensors and actuators</text>
+<text x="600" y="84" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Console or devices</text>
+<rect x="405" y="159" width="390" height="84" rx="14" fill="#076c61"/>
+<text x="600" y="197" text-anchor="middle" fill="white" font-weight="700" font-size="25">MQTTBroker</text>
+<text x="600" y="225" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Measurements and requests</text>
+<rect x="405" y="300" width="390" height="84" rx="14" fill="#1b5b95"/>
+<text x="600" y="338" text-anchor="middle" fill="white" font-weight="700" font-size="25">MQTTMCP</text>
+<text x="600" y="366" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Commission and tool grants</text>
+<rect x="405" y="441" width="390" height="84" rx="14" fill="#076c61"/>
+<text x="600" y="479" text-anchor="middle" fill="white" font-weight="700" font-size="25">codex-bridge</text>
+<text x="600" y="507" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">AISuite</text>
+<rect x="405" y="582" width="390" height="84" rx="14" fill="#a54e12"/>
+<text x="600" y="620" text-anchor="middle" fill="white" font-weight="700" font-size="25">Codex app-server</text>
+<text x="600" y="648" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Agent harness</text>
+<polyline fill="none" stroke="#076c61" stroke-linejoin="round" stroke-width="3.5" points="600,102 600,159"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(600 159) rotate(90)"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(600 102) rotate(-90)"/>
+<text x="560.0" y="137" text-anchor="middle" fill="#16324a" font-weight="700" font-size="21">MQTT</text>
+<polyline fill="none" stroke="#076c61" stroke-linejoin="round" stroke-width="3.5" points="600,243 600,300"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(600 300) rotate(90)"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(600 243) rotate(-90)"/>
+<text x="560.0" y="278" text-anchor="middle" fill="#16324a" font-weight="700" font-size="21">MQTT</text>
+<polyline fill="none" stroke="#076c61" stroke-linejoin="round" stroke-width="3.5" points="600,384 600,441"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(600 441) rotate(90)"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(600 384) rotate(-90)"/>
+<text x="554.5" y="419" text-anchor="middle" fill="#16324a" font-weight="700" font-size="21">stdio</text>
+<polyline fill="none" stroke="#076c61" stroke-linejoin="round" stroke-width="3.5" points="600,525 600,582"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(600 582) rotate(90)"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(600 525) rotate(-90)"/>
+<text x="461.0" y="560" text-anchor="middle" fill="#16324a" font-weight="700" font-size="21">stdio · inference path</text>
+<rect x="45" y="441" width="260" height="84" rx="14" fill="#1b5b95"/>
+<text x="175" y="479" text-anchor="middle" fill="white" font-weight="700" font-size="25">CodexUI</text>
+<text x="175" y="507" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Monitor and interact</text>
+<polyline fill="none" stroke="#1b5b95" stroke-linejoin="round" stroke-width="3.5" points="305,483 405,483"/>
+<path fill="#1b5b95" d="M0 0L-14 -7V7Z" transform="translate(405 483) rotate(0)"/>
+<path fill="#1b5b95" d="M0 0L-14 -7V7Z" transform="translate(305 483) rotate(180)"/>
+<text x="355" y="461" text-anchor="middle" fill="#1b5b95" font-weight="700" font-size="21">Unix</text>
+<polyline fill="none" stroke="#1b5b95" stroke-linejoin="round" stroke-width="3.5" points="795,624 957,624 957,342 795,342"/>
+<path fill="#1b5b95" d="M0 0L-14 -7V7Z" transform="translate(795 342) rotate(180)"/>
+<text x="1068" y="466" text-anchor="middle" fill="#1b5b95" font-weight="700" font-size="22">MCP tools</text>
+<text x="1068" y="495" text-anchor="middle" fill="#1b5b95" font-weight="400" font-size="22">over HTTP</text>
+<text x="404" y="703" text-anchor="middle" fill="#a54e12" font-weight="700" font-size="23">Configured inference provider</text>
+<polyline fill="none" stroke="#1b5b95" stroke-linejoin="round" stroke-width="3.5" points="600,666 600,724 130,724 130,766"/>
+<path fill="#1b5b95" d="M0 0L-14 -7V7Z" transform="translate(130 766) rotate(90)"/>
+<rect x="21" y="766" width="218" height="90" rx="14" fill="#1b5b95"/>
+<text x="130" y="807" text-anchor="middle" fill="white" font-weight="700" font-size="25">OpenAI</text>
+<text x="130" y="835" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Default</text>
+<polyline fill="none" stroke="#1b5b95" stroke-linejoin="round" stroke-width="3.5" points="600,666 600,724 365,724 365,766"/>
+<path fill="#1b5b95" d="M0 0L-14 -7V7Z" transform="translate(365 766) rotate(90)"/>
+<rect x="256" y="766" width="218" height="90" rx="14" fill="#1b5b95"/>
+<text x="365" y="807" text-anchor="middle" fill="white" font-weight="700" font-size="25">Cloud services</text>
+<text x="365" y="835" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Azure · AWS · GCP</text>
+<polyline fill="none" stroke="#076c61" stroke-linejoin="round" stroke-width="3.5" points="600,666 600,724 600,724 600,766"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(600 766) rotate(90)"/>
+<rect x="491" y="766" width="218" height="90" rx="14" fill="#076c61"/>
+<text x="600" y="807" text-anchor="middle" fill="white" font-weight="700" font-size="25">Ollama</text>
+<text x="600" y="835" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Qwen · GPT-OSS</text>
+<polyline fill="none" stroke="#076c61" stroke-linejoin="round" stroke-width="3.5" points="600,666 600,724 835,724 835,766"/>
+<path fill="#076c61" d="M0 0L-14 -7V7Z" transform="translate(835 766) rotate(90)"/>
+<rect x="726" y="766" width="218" height="90" rx="14" fill="#076c61"/>
+<text x="835" y="807" text-anchor="middle" fill="white" font-weight="700" font-size="25">LM Studio</text>
+<text x="835" y="835" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Local models</text>
+<polyline fill="none" stroke="#6c45a9" stroke-linejoin="round" stroke-width="3.5" points="600,666 600,724 1070,724 1070,766"/>
+<path fill="#6c45a9" d="M0 0L-14 -7V7Z" transform="translate(1070 766) rotate(90)"/>
+<rect x="961" y="766" width="218" height="90" rx="14" fill="#6c45a9"/>
+<text x="1070" y="807" text-anchor="middle" fill="white" font-weight="700" font-size="25">AISuite</text>
+<text x="1070" y="835" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Responses adapter</text>
+<polyline fill="none" stroke="#6c45a9" stroke-linejoin="round" stroke-width="3.5" points="1070,856 1070,894"/>
+<path fill="#6c45a9" d="M0 0L-14 -7V7Z" transform="translate(1070 894) rotate(90)"/>
+<rect x="961" y="894" width="218" height="82" rx="14" fill="#6c45a9"/>
+<text x="1070" y="931" text-anchor="middle" fill="white" font-weight="700" font-size="25">Claude</text>
+<text x="1070" y="959" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Anthropic Messages</text>
+<text x="470" y="918" text-anchor="middle" fill="#16324a" font-weight="400" font-size="23">Codex manages the turn. The model endpoint performs inference.</text>
+</svg>

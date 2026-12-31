@@ -1,3 +1,5 @@
+separateContentsPage = true
+
 labels = {
   [1] = "Components",
   [8] = "Deployment",

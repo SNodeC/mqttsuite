@@ -19,6 +19,9 @@ function Pandoc(doc)
   for index, block in ipairs(doc.blocks) do
     if block.t == "Header" and block.level > 1 and (chapter > 0 or block.identifier == chapters[1].id) then
       if chapter == 0 then
+        if separateContentsPage then
+          latex([[\clearpage]])
+        end
         latex([[\vspace{6pt}\par{\sffamily\large\bfseries\color{teal}Contents\par}\vspace{3pt}\begingroup\small\setlength{\parskip}{0pt}]])
         for number, item in ipairs(chapters) do
           if labels[number] then

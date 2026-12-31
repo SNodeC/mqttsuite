@@ -6,6 +6,8 @@
 
 # MQTTMCP
 
+*MCP server and AI agent for MQTT*
+
 <!-- snodec:begin menu -->
 <p>
   <a href="#quickstart" title="Start"><img src="../docs/media/menu/start.svg" alt="Start" width="160" height="28"></a>
@@ -22,34 +24,31 @@
 
 ## Introduction
 
-MQTTMCP connects the world of sensors and machines with the world of AI agents. Either side can start the exchange.
+MQTTMCP is an MCP server and an AI agent for MQTT in one program. As a server it gives AI applications tools to read messages, wait for the next one, manage subscriptions and publish. As an agent it works on its own: an incoming MQTT message starts an inference, the model assesses the message and decides what to do, and MQTTMCP publishes the result. The operator decides beforehand which topics may be used in each direction, and MQTTMCP checks this on every request.
+
+The first step can therefore come from either side. A person asks a question, and the application gets the answer from MQTT. Or a device publishes a reading, and the agent starts to work without anyone asking. It keeps its conversation, so a person can open it later and see how a decision was reached. The agent runs through Codex, with OpenAI, another provider or a local model. It stays inactive until you configure it, and the tools work without it.
+
+MQTTMCP knows nothing about the devices behind the topics. An energy meter, a house or a pump all look the same to it. The meaning comes from the topics you permit and, for an agent, from the text files with its instructions.
 
 ### AI-Driven MQTT Greenhouse
 
-**Where AI and IoT meet in practice.** The [Greenhouse Console](examples/greenhouse/README.md) is a live MQTT client. It connects to MQTTBroker over WebSocket, publishes one reading or all eight and subscribes to the agent’s assessment and eight actuator commands. The 2D and 3D views move as commands arrive.
+![In the Morning preview the east shade is 80% closed and the west shade 15% closed. The roof vent is open, the grow lights are off and the simulated 50 mL dose for the test pot is complete.](docs/figures/greenhouse-morning.png)
 
-**Provision the agent with text.** A rule in [SKILL.md](examples/greenhouse/provisioning/SKILL.md) tells the agent when to request 50 mL for the test pot. The same MQTTMCP executable serves other applications. Follow [the five instruction files](#configuration) from a new conversation to the first watering decision.
+The AI-Driven MQTT Greenhouse is the complete demonstrator for MQTTMCP. Mara grows young tomato plants in two beds. She uses the Greenhouse Console in her browser to see how the agent responds as sunlight moves from one bed to the other. The browser connects to MQTTBroker over WebSocket as an ordinary MQTT client. It publishes sensor readings and subscribes to the agent’s assessment and eight commands for the devices, or actuators. The commands animate the 2D and 3D views.
 
-**Replace one device at a time.** An ESP32 soil probe can publish `38` on `greenhouse/sensor/soil_moisture` and the console will show 38% on the soil slider. Use **Send** on another row to publish just that field. **Publish all sensors** always includes all eight displayed values. A valve controller and the browser can both subscribe to `greenhouse/water/pot/set`. The console displays the requested dose. Only independent feedback can confirm delivery. [Try the exchange with two terminals](examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) on the local broker before connecting hardware.
+[Five text files](#configuration) provision the agent for a new conversation. Mara has a test pot with a soil probe and a dripper. The rule in [SKILL.md](examples/greenhouse/provisioning/SKILL.md) tells the agent when to request 50 mL for that pot. The same MQTTMCP executable serves other applications.
 
-**Codex is the agent harness.** It manages conversations, tools and turns. MQTTMCP receives the observations and checks publication permissions. AISuite’s `codex-bridge` starts the Codex app-server and connects the agent and CodexUI to the same conversation. The model performs inference. Changing the model leaves device topics and MQTTMCP binaries intact.
+Each bed has a roof shade. When Mara asks which bed needs protection, the agent can use the Model Context Protocol (MCP) to read the latest measurements through MQTTMCP. It can explain the readings and request a setting for each shade over MQTT. In autonomous operation, a sensor report can start an exchange with the agent, called a turn, while Mara is away. MQTTMCP checks each publication against the permitted topics.
+
+Codex manages the conversation, turns and tools. AISuite’s `codex-bridge` starts the Codex app-server and connects the agent and its monitor, CodexUI, to that conversation. Mara can return to it later and ask why the agent chose those settings.
 
 ![MQTT traffic flows both ways. The bridge connects monitoring and agent turns to the app-server, which calls MCP tools and selects an inference provider.](examples/greenhouse/docs/figures/architecture.svg)
 
-| Inference option | Connection |
-| --- | --- |
-| OpenAI (default) | Codex with ChatGPT sign-in, an API key or an eligible Codex access token |
-| Microsoft Azure OpenAI, Amazon Bedrock, Google Cloud Vertex AI | [Codex provider settings](https://learn.chatgpt.com/docs/config-file/config-advanced) for supported models |
-| Ollama, LM Studio | Local inference with a tool-capable model such as Qwen or GPT-OSS |
-| Anthropic Claude | [AISuite Responses adapter](https://github.com/SNodeC/AISuite/blob/master/docs/guides/agent-providers.md) and native Anthropic Messages |
+The model runs behind Codex: OpenAI by default, another hosted provider, a local model such as Qwen, or Claude through AISuite. Changing it leaves MQTTMCP and the device topics untouched. Not every model uses the tools reliably. Check [section 9 of the handbook](examples/greenhouse/docs/greenhouse.md#9-select-an-inference-provider) before relying on one.
 
-Provider support alone does not establish that a model can use the tools correctly. Check the [handbook](examples/greenhouse/docs/greenhouse.md) for configuration and verification before relying on a model.
+Real devices can replace the browser one at a time. When an ESP32 probe publishes `38` on `greenhouse/sensor/soil_moisture`, the slider shows 38%. Use **Send** on another row to publish just that field. **Publish all sensors** always includes all eight displayed values. A valve controller can subscribe alongside the browser to `greenhouse/water/pot/set`. The console displays the requested dose. Only independent feedback can confirm delivery. [Try the exchange with two terminals](examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) on the local broker before connecting hardware.
 
-Imagine asking an assistant, “Which side of the greenhouse needs more shade?” Through the Model Context Protocol (MCP), the assistant can use MQTTMCP to read the latest measurements from the greenhouse. It can explain what the readings mean and, with permission, send a request to each shade controller over MQTT.
-
-Now imagine the sun reaching the other side of the roof while you are away. With **autonomous operation** enabled, the next sensor report can start the work you would otherwise have to ask for. The agent follows the instructions you gave it, considers the new readings and can publish its recommendations on the topics you have allowed. When you return, you can open the same conversation in CodexUI and ask why it chose those settings.
-
-[Try the console](examples/greenhouse/README.md) · [Download the application](examples/greenhouse/AI-Driven-MQTT-Greenhouse.tar.gz) · [Handbook PDF](examples/greenhouse/static/greenhouse/documentation.pdf) · [Compare Bootstrap topologies](docs/bootstrap/README.md) · [Download generic scripts](docs/bootstrap/MQTTMCP-bootstrap.zip)
+[Application README](examples/greenhouse/README.md) · [Handbook](examples/greenhouse/docs/greenhouse.md) · [Quickstart](docs/quickstart.md) · [Download the application](examples/greenhouse/AI-Driven-MQTT-Greenhouse.tar.gz)
 
 ## Motivation
 
@@ -138,7 +137,7 @@ command -v mqttmcp
 mqttmcp mcp --help
 ```
 
-Look for `--agent-config` in the help text. If it is missing, compare the path printed by the first command with your installation directory. Installing AISuite alongside a tools-only build does not enable the agent. The [desktop checklist](docs/quickstart.md#3-prepare-the-desktop) also checks for `codex-bridge`, Codex CLI, CodexUI and the programs used to verify delivery.
+Look for `--agent-config` in the help text. If it is missing, compare the path printed by the first command with your installation directory. Installing AISuite alongside a tools-only build does not enable the agent. The [desktop checklist](docs/quickstart.md#prepare-the-desktop) also checks for `codex-bridge`, Codex CLI, CodexUI and the programs used to verify delivery.
 
 ## Quickstart
 
@@ -247,7 +246,7 @@ If Mara wants to review yesterday’s decisions, [MQTTStore](../mqttstore/docs/q
 
 **Taking over an installation?** Open the [worked terminal deployment](docs/operator-guide.md#reading-a-deployment-description) beside the [field tables](docs/operator-guide.md#which-settings-belong-together). Follow [the input files](docs/operator-guide.md#take-over-an-installation) into the prepared profile. If the broker received a measurement but the answer never appeared, [follow the implementation](docs/system-guide.md#17-following-the-implementation) from the MQTT callback to the model and back.
 
-When the demonstration ends, stop sending readings and run the [greenhouse check](docs/quickstart.md#11-check-all-nine-replies). Wait until the agent has finished its work. Keep the private directory and record the conversation ID. Follow [Stop, return and diagnose](docs/quickstart.md#12-stop-return-and-diagnose) to shut down and reopen the same conversation. Running setup again could create a different one.
+When the demonstration ends, stop sending readings and run the [greenhouse check](docs/quickstart.md#check-all-nine-replies). Wait until the agent has finished its work. Keep the private directory and record the conversation ID. Follow [Stop, resume and diagnose](docs/quickstart.md#7-stop-resume-and-diagnose) to shut down and reopen the same conversation. Running setup again could create a different one.
 
 If readings arrive faster than the agent can assess them, a newer report may replace a waiting one. The greenhouse configures eight pending places shared by all nine sources. When they fill up, a new observation displaces the oldest waiting one. The agent also limits how large a reading may be, how long it may wait and how soon another can be submitted. See [Limits and accounting](docs/reference/agent.md#limits-and-accounting) before relying on a particular sampling rate.
 
@@ -263,8 +262,8 @@ In the HTTP example, ordinary clients and the agent use different tokens. Keep t
 
 If Mara’s screen stays blank, start with the measurement and follow it one step at a time.
 
-1. **Did the broker receive the report?** Open the [subscriber terminal](docs/quickstart.md#9-send-a-sunny-morning) before publishing. If you cannot see the combined topic `greenhouse/measurements` or the selected individual sensor topic, check the broker address, port and subscription acknowledgement at both ends.
-2. **Did the report reach the right conversation?** In the setup terminal, run [the check in chapter 8](docs/quickstart.md#8-start-the-agent-and-join-the-conversation). Compare the conversation ID with **Copy thread ID** in CodexUI. Check whether the agent can contact the provider and has permission to use this conversation. The example skips retained reports.
+1. **Did the broker receive the report?** Open the [subscriber terminal](docs/quickstart.md#send-a-sunny-morning) before publishing. If you cannot see the combined topic `greenhouse/measurements` or the selected individual sensor topic, check the broker address, port and subscription acknowledgement at both ends.
+2. **Did the report reach the right conversation?** In the setup terminal, run [the check in chapter 4](docs/quickstart.md#start-the-agent-and-join-the-conversation). Compare the conversation ID with **Copy thread ID** in CodexUI. Check whether the agent can contact the provider and has permission to use this conversation. The example skips retained reports.
 3. **Did the agent ask to publish?** Open that conversation and inspect the results of `mqtt_publish`. Check each topic against the nine permitted destinations. A written recommendation alone leaves the MQTT display blank.
 4. **Did an independent reader receive the reply?** For a complete report, look for `greenhouse/assessment` and eight numeric requests in the subscriber terminal. An individual reading can produce fewer commands. If a number is missing, check the exact topic and the time the subscriber started. A subscriber that joins late can miss a request.
 

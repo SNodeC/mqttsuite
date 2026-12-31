@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title description">
-<title id="title">MQTTSuite in Mara’s greenhouse</title>
+<title id="title">MQTTSuite message flow</title>
 <desc id="description">MQTTCLI and MQTTIntegrator publish and receive through the site broker. MQTTBridge exchanges selected traffic with an office broker. MQTTStore writes deliveries to MariaDB. MQTTMCP connects the broker to MCP tools and optional inference in a conversation shared with CodexUI. Arrows trace data, not process startup.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;fill:#123248;font-size:19px}
@@ -14,7 +14,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#123248;font-size:19px}
 <marker id="head" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="12" refY="6" orient="auto-start-reverse"><path class="arrow" d="M0 0L12 6L0 12Z"/></marker>
 </defs>
 <rect width="1200" height="720" rx="22" class="paper"/>
-<text x="26" y="45" text-anchor="start" class="title">Mara’s greenhouse</text>
+<text x="26" y="45" text-anchor="start" class="title">Message flow</text>
 <text x="26" y="75" text-anchor="start" class="muted">Arrows show data exchanged by the applications.</text>
 <rect class="broker" x="26" y="110" width="220" height="560" rx="15"/>
 <text x="136" y="293" text-anchor="middle" class="mint">SITE • MQTT 3.1.1</text>
@@ -28,15 +28,15 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#123248;font-size:19px}
 <text x="561" y="186" text-anchor="middle" class="muted">Simulate and observe</text>
 <path class="link" d="M251 162H413" marker-start="url(#head)" marker-end="url(#head)"/>
 <text x="332" y="150" text-anchor="middle" class="note">Publish • read</text>
-<text x="1002" y="157" text-anchor="middle" class="label">Mara’s terminals</text>
+<text x="1002" y="157" text-anchor="middle" class="label">Operator’s terminals</text>
 <text x="1002" y="186" text-anchor="middle" class="muted">Sensor input and requests</text>
 <rect class="card" x="418" y="228" width="286" height="96" rx="15"/>
 <text x="561" y="271" text-anchor="middle" class="label">MQTTIntegrator</text>
-<text x="561" y="300" text-anchor="middle" class="muted">Translate the roof sensor</text>
+<text x="561" y="300" text-anchor="middle" class="muted">Translate the room sensor</text>
 <path class="link" d="M251 276H413" marker-start="url(#head)" marker-end="url(#head)"/>
 <text x="332" y="264" text-anchor="middle" class="note">Map • return</text>
-<text x="1002" y="271" text-anchor="middle" class="label">vendor/roof</text>
-<text x="1002" y="300" text-anchor="middle" class="muted">greenhouse/measurements</text>
+<text x="1002" y="271" text-anchor="middle" class="label">vendor/room</text>
+<text x="1002" y="300" text-anchor="middle" class="muted">site/measurements</text>
 <rect class="card" x="418" y="342" width="286" height="96" rx="15"/>
 <text x="561" y="385" text-anchor="middle" class="label">MQTTBridge</text>
 <text x="561" y="414" text-anchor="middle" class="muted">Route selected topics</text>

@@ -28,6 +28,7 @@ for svg in "$docs"/figures/*.svg; do
     name=$(basename "$svg" .svg)
     inkscape "$svg" --export-type=pdf --export-filename="$PWD/figures/$name.pdf"
 done
+find "$docs/figures" -maxdepth 1 -type f -name '*.png' -exec cp -t figures/ {} +
 
 application=$(sed -n 's/^# \(MQTT[^ ]*\) — .*/\1/p' "$docs/quickstart.md")
 series="MQTTSuite"

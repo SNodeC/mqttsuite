@@ -4,45 +4,91 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Why did Mara’s greenhouse request 50 mL of water on a humid morning? Who will receive the next request when she closes the browser?
+MQTTMCP is an MCP server and an AI agent for MQTT in one program. As a server it gives AI applications tools to read messages, wait for the next one, manage subscriptions and publish. As an agent it works on its own: an incoming MQTT message starts an inference, the model assesses the message and decides what to do, and MQTTMCP publishes the result. The operator decides beforehand which topics may be used in each direction, and MQTTMCP checks this on every request.
 
-The live console publishes readings and receives actuator commands over MQTT. Physical sensors and controllers can share those topics or replace the browser. Follow the connections, then deploy the system with `bootstrap.sh` and by hand.
+The first step can therefore come from either side. A person asks a question, and the application gets the answer from MQTT. Or a device publishes a reading, and the agent starts to work without anyone asking. It keeps its conversation, so a person can open it later and see how a decision was reached. The agent runs through Codex, with OpenAI, another provider or a local model. It stays inactive until you configure it, and the tools work without it.
+
+MQTTMCP knows nothing about the devices behind the topics. An energy meter, a house or a pump all look the same to it. The meaning comes from the topics you permit and, for an agent, from the text files with its instructions.
+
+This guide first shows one complete system. The AI-Driven MQTT Greenhouse has sensors, actuators, a browser console and an agent, so every part of a real installation appears in it. Chapters 1 to 12 explain how it is built and deployed. The chapters after that use the same program to read messages without a model, to watch an energy meter, in a home and for a pump alarm.
 
 > **Where would you like to begin?** To run the greenhouse, open [A day in the tomato greenhouse](quickstart.md). To see how five text files give the agent its job, turn to [chapter 9](#provision-the-greenhouse-agent-with-text). To follow a reading with no model or login, turn to [chapter 13](#13-making-information-accessible). If a colleague already runs the service, [chapter 19](#19-operating-in-a-distributed-world) helps you identify the connection you were given.
 
-## 1. Who should keep the greenhouse running?
+## 1. The AI-Driven MQTT Greenhouse
 
-Mara grows young tomato plants under glass. Morning sunlight falls on the east bed while the building next door shades the west. A single thermometer serves both beds. If it were the only instrument, how could Mara decide which plants needed shade?
+In this complete demonstrator for MQTTMCP, Mara is the grower. She raises young tomato plants in two beds under glass. Each bed has a roof shade. Morning sun reaches the east bed while the building next door shades the west. One thermometer serves both beds, so Mara needs a sunlight sensor over each one to decide which shade to lower.
 
-![Each shade rolls down from the ridge over its own bed. The vent between the rollers serves both beds. Only the test pot has a soil probe and a dripper.](figures/greenhouse-climate.svg)
+Each bed has three grow lights. The beds share a roof vent, a separate shade over its glass and an infrared heater. Sensors measure humidity, outside temperature, cloud cover and daylight. A soil probe and a dripper serve a separate test pot. The Greenhouse Console in Mara’s browser can simulate all eight sensors and eight actuators. Physical sensors and controllers can share its MQTT topics or replace it.
 
-At 34.8 °C and 82% relative humidity, Mara wants the roof vent open. The pot presents a puzzle. The probe reads 24% despite the damp air. She has given the pot its own dripper because the air sensor cannot tell her how wet the soil is.
+![In the Morning preview the east shade is 80% closed and the west shade 15% closed. The roof vent is open, the grow lights are off and the simulated 50 mL dose for the test pot is complete.](figures/greenhouse-morning.png)
 
-The greenhouse sends a report while Mara is away. Later she asks about it from the office. The report and the question must reach the same conversation, yet only one needs her window. That is the first decision in the deployment.
+<a id="1-who-should-keep-the-greenhouse-running"></a>
+
+### Who should keep the greenhouse running?
+
+The east bed receives 820 W/m² of sunlight and the west bed 180 W/m². With the air at 34.8 °C and 82% relative humidity, Mara wants the roof vent open. The air sensor tells her nothing about the water around the roots. Only the test pot has a soil probe and a dripper. This morning the probe reads 24% soil moisture.
+
+One of the five text files that give Mara’s agent its job tells it when to request water. The reading can arrive while Mara is away. Later, from the office, she wants to ask why the agent requested a dose. The report and her question must reach the same conversation, yet only the question needs her window open. Her first deployment decision is how to keep the agent running when she closes that window.
 
 ### What changes during the day?
 
-Compare four of the eight outputs across six readings in the chart. The console adds independent vent shading, heat and two lighting groups. Its nine presets include transitions between zero sunlight during daytime and night.
-
-For the full application use the [handbook](../examples/greenhouse/docs/greenhouse.md). The [Bootstrap creator](bootstrap/README.md) shows the same startup topology in the 9.1 unit converter.
+The chart follows four of the eight settings the agent can request across six observations. The Greenhouse Console also shows the shade over the vent glass, the infrared heater and two groups of grow lights. The vent shade moves independently of the vent. Two of the console’s nine presets are **Dark day** and **Night**. Both can give zero sunlight, so the agent needs a separate daylight reading to decide when to switch the lights off.
 
 ![The four columns follow a subset of the targets. Shade percentages in sunlight illustrate one possible choice.](figures/greenhouse-rounds.svg)
 
-**Read down a column.** The soil probe goes from 24% to 38% on the second reading. The sun changes sides on the third. The fourth brings cloud cover. Air temperature falls from 34.8 to 21 °C on the fifth and relative humidity falls from 82% to 72% on the sixth. The vent stays open long after the shades have opened.
+On the second reading the soil moisture rises from 24% to 38%. The sun changes sides on the third and clouds arrive on the fourth. The agent has already requested that both shades open by the time the temperature drops from 34.8 to 21 °C on the fifth reading. The agent still requests ventilation until the relative humidity falls from 82% to 72% on the sixth.
 
-**Read across the last row.** The two shades should admit all available daylight, the vent should shut and the pot should get no new dose. One number means three different things. You need the destination as well as the payload to understand what happened.
+The last row contains four zeros. For the two shades, zero means that the plants should receive all the available daylight. For the vent it means shut, and for the pot it means no new dose. Mara needs the destination to interpret the number carried in the message, called the payload.
+
+### From a reading to a request
+
+Mara’s browser runs the console as an ordinary MQTT client. It publishes each reading under a name called a topic. It can send one number on an individual sensor topic or combine readings in a single JSON object on `greenhouse/measurements`. Each field in that object takes its name from the last part of the sensor topic.
+
+When the console sends `24` on `greenhouse/sensor/soil_moisture`, MQTTBroker delivers the reading to MQTTMCP. A rule in `agent.json`, called a commission, selects that topic for Mara’s saved conversation.
+
+![MQTTBroker delivers the reading to MQTTMCP. The agent sends it through the bridge to Codex. The tool call returns to MQTTMCP, which checks the topic before publishing the request.](figures/greenhouse-architecture.svg)
+
+The agent applies the instructions in `SKILL.md`. A fresh soil reading below 30% calls for 50 mL. To request that dose, the agent calls the `mqtt_publish` tool with the payload `50` and the destination `greenhouse/water/pot/set`. MQTTMCP checks the destination against the publication list in `deployment.json`.
+
+### Sensor and actuator topics
+
+| Sensor | MQTT topic |
+| --- | --- |
+| Indoor temperature | `greenhouse/sensor/temperature` |
+| Outside temperature | `greenhouse/sensor/temperature_outside` |
+| Relative humidity | `greenhouse/sensor/humidity` |
+| Test pot moisture | `greenhouse/sensor/soil_moisture` |
+| East bed sunlight | `greenhouse/sensor/solar_east` |
+| West bed sunlight | `greenhouse/sensor/solar_west` |
+| Cloud cover | `greenhouse/sensor/cloud_cover` |
+| Daylight | `greenhouse/sensor/daylight` |
+
+The console subscribes to the commands for all eight devices, or actuators. Each shade receives a percentage closed, the roof vent a percentage open and the heater and lighting groups a percentage of full power. Only the dripper takes a dose in millilitres.
+
+| Actuator | MQTT topic |
+| --- | --- |
+| East roof shade | `greenhouse/shade/east/set` |
+| West roof shade | `greenhouse/shade/west/set` |
+| Vent shade | `greenhouse/shade/vent/set` |
+| Roof vent | `greenhouse/vent/roof/set` |
+| East grow lights | `greenhouse/light/east/set` |
+| West grow lights | `greenhouse/light/west/set` |
+| Infrared heater | `greenhouse/heating/infrared/set` |
+| Test pot dripper | `greenhouse/water/pot/set` |
+
+The console also subscribes to `greenhouse/assessment`. After each valid observation the agent sends one plain-text assessment explaining its requests and identifying missing readings. A broker acknowledgement confirms acceptance of a publication. Only independent feedback can confirm that a shade moved or water reached the pot.
 
 ### Draw the process boundaries
 
-We can put all the applications on one machine to learn how they work together. The drawing also tells us what would need to change if the grower took the screen elsewhere.
+Mara can run everything on one computer. To see what would change if she moved her screen to the office, consider how the agent and its monitor, CodexUI, reach the same conversation. A program called `codex-bridge` connects them to the Codex app-server that manages the conversation.
 
 ![A solid arrow means that a parent starts a child. A dashed arrow points towards an address where a service listens.](figures/local-deployment.svg)
 
-Follow MQTTMCP’s solid arrow. It starts codex-bridge using the child’s standard input and output, abbreviated **stdio**. The bridge starts Codex app-server in turn. These pipes have two ends and no public address. A second client needs its own way in.
+MQTTMCP starts `codex-bridge` and communicates with it through the child process’s standard input and output (**stdio**). The bridge starts the Codex app-server in turn. Each pipe has two ends and no public address. CodexUI therefore needs a separate connection to the address where the bridge listens, shown by the dashed line.
 
-The dashed line ends on the bridge listener. In separate terminals, closing the observer leaves the agent running. In the supervised application, the launcher treats closing the monitor as a request to stop the group.
+When the programs run in separate terminals, Mara can close the monitor and leave the agent running. In the supervised application, the launcher treats closing the monitor as a request to stop the group.
 
-The file `deployment.json` records these decisions. The launcher `bootstrap.sh` reads it once for each role you ask it to start. Before we write commands, we need to know which application opens each connection and what depends on it.
+The file `deployment.json` records how the programs connect. You can deploy them with the launcher `bootstrap.sh` or start them by hand. The launcher reads the file once for each role it starts. The [handbook](../examples/greenhouse/docs/greenhouse.md) describes the full greenhouse application. The [Bootstrap creator](bootstrap/README.md) shows the same arrangement of programs in the 9.1 unit converter. Before choosing the startup commands, we need to know which program opens each connection and what depends on it. The first connection to consider is the one that carries Mara’s measurements.
 
 ## 2. MQTTBroker distributes the measurements
 
@@ -267,7 +313,7 @@ See [the complete provisioning files](../examples/greenhouse/docs/greenhouse.md#
 
 For normal use, `./start.sh` prepares an isolated conversation on the first launch. Choose ChatGPT browser login, device sign-in, a Platform API key or an eligible Codex workspace token. The [sign-in instructions](../examples/greenhouse/docs/greenhouse.md#3-choose-how-to-sign-in) walk through credential creation. Reuse the private profile on later starts. The launcher compares the saved instructions and agent binding with the templates. It stops on a mismatch. A restart cannot replace an opening prompt in the conversation’s history.
 
-To own the processes separately, use `./setup.sh` for a fresh case, then start `./01-mqttbroker.sh` and `./02-mqttmcp.sh` in separate terminals. Wait for the nine active commissions in `./check.sh`. Start `./03-codex-ui.sh` and compare the selected thread with the saved ID. Follow [Send a sunny morning](quickstart.md#9-send-a-sunny-morning).
+To own the processes separately, use `./setup.sh` for a fresh case, then start `./01-mqttbroker.sh` and `./02-mqttmcp.sh` in separate terminals. Wait for the nine active commissions in `./check.sh`. Start `./03-codex-ui.sh` and compare the selected thread with the saved ID. Follow [Send a sunny morning](quickstart.md#send-a-sunny-morning).
 
 The next chapters reconstruct these roles using native commands. Use a fresh private application directory and choose one launch method per installation.
 

@@ -1,9 +1,10 @@
 labels = {
   [1] = "The greenhouse",
-  [3] = "Preparing the site",
-  [7] = "Starting the services",
-  [9] = "A day of readings",
-  [12] = "Returning later",
+  [2] = "Provisioning the agent",
+  [4] = "Starting the services",
+  [5] = "A day of readings",
+  [6] = "Changing the rule",
+  [7] = "Returning later",
 }
 
 columnWidth = 0.37
