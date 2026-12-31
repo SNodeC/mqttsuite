@@ -66,6 +66,8 @@ Run the [first exchange](#first-success) with two programs. In the [six-applicat
 
 ## Install
 
+This checkout declares [2.0.0](VERSION). GitHub’s latest Release and each distribution feed advance separately. [Identify your package](docs/guides/packages.md#match-an-installed-package) before copying commands.
+
 ### Signed packages
 
 Select the [matching distribution, signing key and repository](docs/guides/packages.md#banner). Install `mqttsuite-broker` and `mqttsuite-cli` for this exercise. After registering a matching APT feed, for example, run the following.

@@ -27,6 +27,8 @@ sudo apt-get install build-essential cmake ninja-build git pkg-config \
     nlohmann-json3-dev python3 python3-jsonschema jq nodejs npm
 ```
 
+Run the build and all exercises as an ordinary user with a writable home directory. In a root container SNode.C can report `Error: Can not find group 'snodec'` when creating its system directories. The framework checks group ownership there before opening a listener. Switch to an unprivileged user with a private home and a writable prefix, then restart the exercise there. Check `id -u` for a nonzero value. Changing ports will not fix this startup error.
+
 ### Choose compatible revisions
 
 The dependency range in [the package definition](../../ci/packages.json) is SNode.C 7.0.0 through 7.x. Use a matching patch level with MQTT, MCP, stdio and HTTP(S) enabled. The native multiline examples require the framework’s indented command output. The reference configuration uses SNode.C 7.0.4 with that formatter, MQTTSuite 2.0.0 sources and AISuite 4.0.0 for the optional agent. A release number alone cannot identify unmerged changes. Use matching source revisions, including this checkout for unreleased features. Record each SHA and recursive submodule status so another installation can reproduce your choices.
