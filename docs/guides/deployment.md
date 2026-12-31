@@ -8,19 +8,6 @@
 
 The example clients connect through loopback, with disposable IDs and small topic filters. Broker listeners retain their defaults unless explicitly bound or disabled; a loopback client address does not make every listener private. A deployment also needs explicit network access, credentials, state ownership and recovery policy.
 
-## Where did the message stop?
-
-Use evidence from the last attempt. Do not send an uncertain command again to diagnose the connection.
-
-| Last event you saw | Check next |
-| --- | --- |
-| No connection or no subscription grant | [Check the listener and logs](#troubleshoot-the-first-connection), then the client ID, exact filter and access rights. A refusal is different from silence. |
-| Publisher received PUBACK | Look for the same topic and payload in an independent reader that already had a grant. Acknowledgement alone says nothing about another client. |
-| Raw input reached the site, mapped output is missing | Compare the input topic and JSON types with the [translation test](../../mqttintegrator/docs/quickstart.md#3-exercise-both-sides). |
-| Site reader received a message, office reader did not | Check both bridge grants and the [destination prefix](../../mqttbridge/docs/quickstart.md#2-export-a-measurement) on the office broker. |
-| Reader received data, database query is empty | Check the Store grant, [raw archive and projection](../../mqttstore/docs/quickstart.md) in order. With a raw row, inspect conversion and insert errors. |
-| Agent turn ended, command is missing | Check the [tool result](../../mqttmcp/docs/reference/tools.md#publication-status), topic permissions and receiver log. Preserve packet IDs for uncertain outcomes. |
-
 ## Configuration
 
 Run the exercises from the top of the MQTTSuite checkout. Keep private files in a directory called `mqtt-work` beside it. Use `umask 077` before creating the directory. If you already have one, check that only your account can access it. Each exercise uses its own subdirectory. A client with `--config-file ""` starts without reading saved options. The quotes pass an empty filename to the program.

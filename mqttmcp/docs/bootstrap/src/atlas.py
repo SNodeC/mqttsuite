@@ -15,7 +15,8 @@ out = Path(os.environ["TMPDIR"])
 out.mkdir(parents=True, exist_ok=True)
 stem = "MQTTMCP-bootstrap"
 ref = subprocess.check_output([src.parents[3] / "docs/src/publication-ref"], text=True).strip()
-distribution = f"https://github.com/SNodeC/mqttsuite/raw/{ref}/mqttmcp/docs/bootstrap/{stem}.zip"
+namespace = "tags" if ref.startswith("v") else "heads"
+distribution = f"https://github.com/SNodeC/mqttsuite/raw/refs/{namespace}/{ref}/mqttmcp/docs/bootstrap/{stem}.zip"
 root = "./scenarios"
 shared = {
     p.relative_to(scenarios / "common").as_posix(): p.read_text()
@@ -50,7 +51,6 @@ assert len(recipes) == 31
 html = (
     (src / "page.html")
     .read_text()
-    .replace("@edition@", ref[:12])
     .replace("@distribution@", distribution)
     .replace("@reference@", f"https://github.com/SNodeC/mqttsuite/tree/{ref}/mqttmcp/examples/greenhouse")
     .replace("/* SOURCE */", (program + (src / "editor.js").read_text()).replace("</script", "<\\/script"))
@@ -391,7 +391,7 @@ reference = {
     "groups": reference_pages(),
 }
 sections.append(reference)
-paper(sections, out / (stem + ".pdf"), distribution, ref)
+paper(sections, out / (stem + ".pdf"), distribution)
 
 
 def markdown(name, blocks, level="###"):
@@ -418,7 +418,7 @@ intro = [
     "# MQTTMCP bootstrap",
     "[Interactive guide and script generator](" + stem + ".html) · [A4 guide](" + stem + ".pdf)",
     f"Start with the [9.1 unit converter](#start-09-1-default). For the complete [AI-Driven MQTT Greenhouse](https://github.com/SNodeC/mqttsuite/tree/{ref}/mqttmcp/examples/greenhouse) use the separate application package.",
-    "For an offline preview open `MQTTMCP-bootstrap.html`. On GitHub choose **Download raw file** first. Choose **Open unit converter 9.1** to inspect the autonomous agent.",
+    "For an offline preview open `MQTTMCP-bootstrap.html`. On GitHub choose **Download raw file** first. Select topology 9 and the autonomous agent to inspect the unit converter.",
     "For a different arrangement, first decide which program should keep running when you close the window. Choose that startup arrangement below. Use a number ending in `.1` to let an agent respond to incoming readings. Choose `.2` where available to ask for a reading yourself. The transport choices under each entry describe how the programs connect.",
 ]
 index = []
@@ -428,11 +428,9 @@ readme = [
     "Run the unit converter to see how a pressure reading starts a turn, then compare the same connection arrangement in the [AI-Driven MQTT Greenhouse](../../examples/greenhouse/README.md).",
     "To open the creator on GitHub, follow the interactive guide link above and choose **Download raw file**. Open the saved `MQTTMCP-bootstrap.html` in a browser. If you downloaded the complete ZIP, extract it and open the HTML file beside `bootstrap.sh`. You can explore the choices offline.",
     "For the fields and their effects, see the [deployment tables](../operator-guide.md#which-settings-belong-together).",
-    "For an operational task, [match procedures A–G to these numbers](../operator-guide.md#2-selecting-a-deployment). To compare two profiles, keep the same mode and follow one connection at a time.",
-    "| Compare | What changes | What to check |\n| --- | --- | --- |\n| 2.2 HTTP and HTTPS | App-server to MQTTMCP | Verify client trust and the MCP URL. |\n| 6.1 TCP, TLS, WS and WSS | CodexUI to the listening bridge | Match the transport and IP family at both ends. Check trust for TLS and WSS. |\n| 8.1 Unix and IPv4 or IPv6 | Bridge to the app-server | Start the independent app-server before connecting the bridge. |\n| 9.1 and 10.1 | Owner of the app-server | In 9.1 the bridge starts it. In 10.1 start the listener separately. |",
     "## Unit converter · 9.1",
     "### Prepare the example",
-    "Open the saved creator and choose **Open unit converter 9.1**. Confirm topology 9, Autonomous agent and the MQTTMCP-owned bridge. The default catalogue still opens at 1.1. Open `scenarios/09/agent/deployment.json` under `mqttmcp/bootstrap/` or in the complete ZIP. Check the executable paths. You need a Linux desktop, Bash, Python 3.11+, jq, OpenSSL, an agent-enabled MQTTMCP, Codex, the bridge, CodexUI, MQTTCLI, snodec-mcp-client and a test broker at `127.0.0.1:1883`.",
+    "For this exercise select topology 9 in agent mode. Open `scenarios/09/agent/deployment.json` under `mqttmcp/bootstrap/` or in the complete ZIP. Check the executable paths. You need a Linux desktop, Bash, Python 3.11+, jq, OpenSSL, an agent-enabled MQTTMCP, Codex, the bridge, CodexUI, MQTTCLI, snodec-mcp-client and a test broker at `127.0.0.1:1883`.",
     "Extract the complete ZIP into a private `mqtt-work` directory or copy the contents of `mqttmcp/bootstrap/` there. Start each terminal beside `bootstrap.sh`. Reserve the setup terminal for the scenario folder and checks.",
     "On the isolated host check `ss -H -ltn 'sport = :1883'`. If a service is already listening, stop here unless you started it as your private test broker.",
     "In the **setup terminal**, first run `cd scenarios/09/agent`.",

@@ -6,7 +6,7 @@
 
 # MQTTCLI documentation
 
-[Install MQTTCLI](../README.md#installation) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
+[Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
 Begin with the Quickstart to put a private broker, a display and a simulated sensor on one computer. Then try the pressure gauge in the User’s Guide to design a filter of your own.
 

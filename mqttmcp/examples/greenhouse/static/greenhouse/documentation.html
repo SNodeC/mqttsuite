@@ -54,7 +54,6 @@ header { display: none }
 main, nav, article { display: block; position: static; width: 100%; max-width: none; height: auto; margin: 0; padding: 0; overflow: visible }
 body { font: 10.5pt/1.46 Arial, sans-serif }
 nav { break-after: page }
-nav a:after { float: right; content: attr(data-page); font-weight: bold }
 nav a { font-size: 11pt; padding: .19rem 0 }
 nav > ul > li > a { font-size: 22pt; margin-bottom: .8rem }
 h1, h2, h3 { margin: 1.2rem 0 .75rem; break-after: avoid }
@@ -113,7 +112,7 @@ restart</a></li>
 <li><a href="#mix-virtual-and-physical-devices" id="toc-mix-virtual-and-physical-devices">19. Mix virtual and physical
 devices</a></li>
 </ul></li>
-</ul><small>MQTTSuite · 4207b675f10f20976eac9877d7356efeec0a4b9b</small></nav>
+</ul></nav>
 <article><section id="ai-driven-mqtt-greenhouse" class="level1">
 <h1>AI-Driven MQTT Greenhouse</h1>
 <p><strong>The live Greenhouse Console is an MQTT client.</strong> The
@@ -198,18 +197,13 @@ once, or work from <code>mqttmcp/examples/greenhouse</code> in the
 checkout. Choose a short, permanent location. The path ending in
 <code>provisioning/case/run/bridge.sock</code> must fit in 107 bytes. A
 saved profile records its absolute paths.</p>
-<p>Install MQTTBroker with HTTP and WebSocket support, MQTTCLI for the
-independent check, MQTTMCP built with <code>MQTTMCP_AGENT=ON</code>,
-AISuite’s <code>codex-bridge</code>, Codex CLI, CodexUI and
-<code>snodec-mcp-client</code>. Use matching installed libraries. Use
-Bash, Python 3.11 or later, jq, OpenSSL, curl, GNU coreutils, ss, flock,
-setsid, pgrep and pkill. Running the distributed pages needs a modern
-browser. All graphics and scripts are local.</p>
-<p>Before sign-in run <code>command -v mqttcli</code>. Stop if it prints
-no path. Check <code>mqttmcp mcp --help</code> for
-<code>--agent-config</code> and <code>--agent-token-file</code>. Use the
-source and examples from the same revision if the installed package
-lacks either option.</p>
+<p>Install MQTTBroker with HTTP and WebSocket support, MQTTMCP built
+with <code>MQTTMCP_AGENT=ON</code>, AISuite’s <code>codex-bridge</code>,
+Codex CLI, CodexUI and <code>snodec-mcp-client</code>. Use matching
+installed libraries. Use Bash, Python 3.11 or later, jq, OpenSSL, curl,
+GNU coreutils, ss, flock, setsid, pgrep and pkill. Running the
+distributed pages needs a modern browser. All graphics and scripts are
+local.</p>
 <p>In the application folder, inspect the commands first.</p>
 <pre class="bash"><code>./start.sh --dry-run</code></pre>
 <p>Now start the demonstration.</p>
@@ -246,14 +240,6 @@ dashboard</a></td>
 </tr>
 </tbody>
 </table>
-<p>Before publishing, open a second terminal and start an independent
-reader.</p>
-<pre class="bash"><code>mqttcli --config-file &quot;&quot; in-mqtt --disabled=false \
-    remote --host 127.0.0.1 --port 18883 \
-    session --qos 1 sub --topic &#39;greenhouse/#&#39;</code></pre>
-<p>Wait for <code>r: 1</code> in this reader. Stop if the subscription
-is refused (<code>r: 128</code>), downgraded or unconfirmed. Keep the
-reader running until the last turn finishes.</p>
 </section>
 <section id="choose-how-to-sign-in" class="level2">
 <h2>3. Choose how to sign in</h2>
@@ -382,9 +368,6 @@ Shift-drag. Pinch, scroll or use + and − to zoom in either view. With
 the view focused, arrow keys pan in 2D and rotate in 3D. Each view keeps
 its own framing. <strong>Reset camera</strong> restores the current
 view.</p>
-<p>If WebGL 2 is unavailable the console starts in 2D and keeps the same
-MQTT controls. The page follows the system colour scheme. The sun or
-moon button overrides it until you reload the page.</p>
 <p><strong>Grow lights.</strong> The yellow glow uses a logarithmic
 scale so low settings stay visible. Read the exact power requested for
 each bed under <strong>East LEDs</strong> and <strong>West
@@ -554,11 +537,6 @@ API key</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Where the supplied launcher stops.</strong>
-<code>start.sh</code> checks the private profile’s Codex sign-in state.
-The instructions below test another provider separately. They do not
-configure that launcher or establish an end-to-end local greenhouse
-installation.</p>
 <section id="try-a-local-model" class="level3">
 <h3>Try a local model</h3>
 <p>Load a tool-capable Qwen or GPT-OSS model in a local service. Check
@@ -566,11 +544,6 @@ the exact model ID in that service. Test the service with Codex in a
 separate private profile. For example, with Ollama running, substitute
 the installed ID in this command.</p>
 <pre class="bash"><code>codex --oss --local-provider ollama --model MODEL_ID</code></pre>
-<p>Before relying on a separate deployment, use its dedicated profile
-through the bridge. Verify a read-only tool call against a known MQTT
-reading, close and resume the same thread, then confirm a second reading
-reaches it. Keep actuators disconnected. A text response from the probe
-alone establishes none of these checks.</p>
 <p>In a configured deployment use the <a href="https://learn.chatgpt.com/docs/config-file/config-advanced">Codex
 provider settings</a> in the dedicated profile. Check context capacity,
 structured tool arguments and one complete turn. A text response by
@@ -590,11 +563,11 @@ bridge. The following fragment identifies the provider settings on a
 bridge command. Preserve the deployment’s transport and profile
 settings.</p>
 <pre class="bash"><code>codex-bridge codex --model-provider anthropic --model MODEL_ID</code></pre>
-<p>See the <a href="https://github.com/SNodeC/AISuite/blob/master/docs/guides/agent-providers.md">current
-AISuite provider guide</a> for the adapter’s supported tools and limits.
-The default opening helper talks directly to Codex. An adapter
-deployment must also create its conversation through the configured
-bridge or bind a prequalified conversation from that environment.</p>
+<p>See the <a href="https://github.com/SNodeC/AISuite/blob/master/docs/guides/agent-providers.md">AISuite
+provider guide</a> for the adapter’s supported tools and limits. The
+default opening helper talks directly to Codex. An adapter deployment
+must also create its conversation through the configured bridge or bind
+a prequalified conversation from that environment.</p>
 </section>
 </section>
 <section id="publish-individual-sensor-values" class="level2">
@@ -1036,56 +1009,6 @@ The third shade rolls across the glass of the hinged roof vent. It moves with th
 
 Use the mqtt-reading skill for each new greenhouse observation. Keep the latest valid measurements in this conversation. Never replay a previous observation.</code></pre>
 </section>
-<section id="is-24-a-new-measurement" class="level3">
-<h3>Is 24% a new measurement?</h3>
-<p>The simulator treats the shape of the message as evidence of intent.
-It has no sample identifier. Assume the last soil reading was 24% and
-all new messages are valid unless stated otherwise.</p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr>
-<th>Observation</th>
-<th>Water command</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>New scalar soil reading of 24%, even if equal</td>
-<td>One 50 mL request</td>
-</tr>
-<tr>
-<td>Partial object with changed humidity and the previous 24% carried
-along</td>
-<td>0 mL. Carried soil cannot trigger another dose.</td>
-</tr>
-<tr>
-<td>Humidity alone, remembered soil 24%</td>
-<td>No water publication. The previous request may remain visible.</td>
-</tr>
-<tr>
-<td>New complete eight-field report including 24%</td>
-<td>One 50 mL request. Resubmitting the full report can water
-twice.</td>
-</tr>
-<tr>
-<td>Retained or duplicate-flagged receipt</td>
-<td>Reject the observation. No publication.</td>
-</tr>
-<tr>
-<td>Previous delivery uncertain</td>
-<td>Do not retry. Check the subscriber and independent delivery evidence
-first.</td>
-</tr>
-</tbody>
-</table>
-<p>For a fresh soil value of 30% or higher the command is 0 mL. A device
-installation needs its own sample identity and safeguards against
-repeated actions.</p>
-</section>
 <section id="the-decision-procedure" class="level3">
 <h3>The decision procedure</h3>
 <p><strong><code>SKILL.md</code></strong> names the skill
@@ -1365,14 +1288,6 @@ console received all requests or a physical device moved.</p>
 </section>
 <section id="diagnose-a-missing-reply" class="level2">
 <h2>18. Diagnose a missing reply</h2>
-<p>Read each time as the browser’s local receipt time. A full send waits
-for eight command topics and the assessment. A single-row send waits
-only for the assessment. The browser clears each destination when it
-sees a valid message there. A delayed or concurrent publication can end
-a wait. There is no measurement ID. An unchanged time can mean an older
-request is still on display. Compare the activity log with the
-independent subscriber and the saved turn before attributing a response.
-Only separate device feedback can confirm movement or delivery.</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -1438,9 +1353,9 @@ resending an uncertain dose.</td>
 <h2>19. Mix virtual and physical devices</h2>
 <p><strong>One publisher per reading, several subscribers per
 command.</strong> The agent handles the same MQTT messages whether they
-come from a browser or a device. Try both sides with MQTTCLI or the
-optional Mosquitto clients. Use the running local demonstration with no
-equipment attached.</p>
+come from a browser or a device. Try both sides with the optional
+Mosquitto clients. Use the running local demonstration with no equipment
+attached.</p>
 <section id="hand-the-soil-reading-to-a-second-client" class="level3">
 <h3>Hand the soil reading to a second client</h3>
 <ol type="1">
@@ -1450,40 +1365,26 @@ for the assessment and the 50 mL request. The soil slider reads
 <li>In a terminal on the same computer, start a subscriber in the role
 of the valve controller. Leave it listening.</li>
 </ol>
-<pre class="bash"><code>mqttcli --config-file &quot;&quot; in-mqtt --disabled=false \
-    remote --host 127.0.0.1 --port 18883 session --qos 1 \
-    sub --topic greenhouse/water/pot/set</code></pre>
-<ol start="3" type="1">
-<li>Wait for <code>r: 1</code> in the reader terminal. Stop on refusal
-or no grant. In another terminal, take the place of the soil probe. Send
-a fresh 38% reading at QoS 1 with retain off.</li>
-</ol>
-<pre class="bash"><code>mqttcli --config-file &quot;&quot; in-mqtt --disabled=false \
-    remote --host 127.0.0.1 --port 18883 socket --reconnect=false \
-    session --qos 1 pub --topic greenhouse/sensor/soil_moisture \
-        --message 38</code></pre>
-<ol start="4" type="1">
-<li>Look for payload <code>0</code> on
-<code>greenhouse/water/pot/set</code> in the first terminal and
-<strong>0 mL</strong> in the console. Check each receipt time. The soil
-slider should now read <strong>38%</strong> with the other seven
-unchanged. The command carries no sample ID or delivery
-confirmation.</li>
-</ol>
-<p>Move the slider to 39% without sending. Publish a new probe reading
-with <code>--message 42</code>. The slider follows the probe to 42%
-without sending a message. Stop the subscriber with Ctrl+C. Use
-<strong>Send</strong> on other rows while a probe supplies soil
-moisture. <strong>Publish all sensors</strong> includes soil again and
-could trigger another dose.</p>
-<p><strong>Optional Mosquitto clients.</strong> Use these in place of
-the two MQTTCLI commands. Start the first in the reader terminal and
-check the SUBACK for a grant of 1 before using the second in the sender
-terminal. Choose one publisher per reading.</p>
-<pre class="bash"><code>mosquitto_sub -h 127.0.0.1 -p 18883 -q 1 -v -d \
+<pre class="bash"><code>mosquitto_sub -h 127.0.0.1 -p 18883 -q 1 -v \
   -t greenhouse/water/pot/set</code></pre>
+<ol start="3" type="1">
+<li>In another terminal, take the place of the soil probe. Send a fresh
+38% reading at QoS 1 with retain off.</li>
+</ol>
 <pre class="bash"><code>mosquitto_pub -h 127.0.0.1 -p 18883 -q 1 \
   -t greenhouse/sensor/soil_moisture -m 38</code></pre>
+<ol start="4" type="1">
+<li>Look for <code>greenhouse/water/pot/set 0</code> in the first
+terminal and <strong>0 mL</strong> in the console. Both clients received
+the same command. The soil slider now reads <strong>38%</strong>. The
+other seven sliders have stayed in place. Stop the subscriber with
+Ctrl+C.</li>
+</ol>
+<p>Move the slider to 39% without sending. Repeat the terminal command
+with <code>-m 42</code>. The slider follows the probe to 42% without
+sending a message. Use <strong>Send</strong> on other rows while a probe
+supplies soil moisture. <strong>Publish all sensors</strong> includes
+soil again and could trigger another dose.</p>
 </section>
 <section id="move-from-the-bench-to-devices" class="level3">
 <h3>Move from the bench to devices</h3>

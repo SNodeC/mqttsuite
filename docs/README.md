@@ -1,23 +1,31 @@
 <!-- snodec:begin page-header -->
 <a id="banner"></a><a id="page-overview"></a>
-<p><picture><source media="(max-width: 640px)" srcset="media/nav/banner-documentation-compact.svg"><img src="media/nav/banner-documentation.svg" alt="MQTTSuite — Documentation" width="340"></picture></p>
-<p><a href="../README.md#banner" title="Up to MQTTSuite"><picture><source media="(prefers-color-scheme: dark)" srcset="media/nav/up-mqttsuite-dark.svg"><img src="media/nav/up-mqttsuite-light.svg" alt="Up to MQTTSuite" title="Up to MQTTSuite" width="160" height="28"></picture></a><br clear="all"></p>
+<p><picture><source media="(max-width: 640px)" srcset="media/nav/banner-documentation-compact.svg"><img src="media/nav/banner-documentation.svg" alt="MQTTSuite — Documentation" width="100%"></picture></p>
+<p><a href="../README.md#banner" title="Up to MQTTSuite"><picture><source media="(prefers-color-scheme: dark)" srcset="media/nav/up-mqttsuite-dark.svg"><img src="media/nav/up-mqttsuite-light.svg" alt="Up to MQTTSuite" title="Up to MQTTSuite" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="media/nav/account-dark.svg"><img align="right" src="media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="media/nav/organization-dark.svg"><img align="right" src="media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="media/nav/repository-dark.svg"><img align="right" src="media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
 <!-- snodec:end page-header -->
 
 # MQTTSuite documentation
 
 <!-- snodec:begin menu -->
-
-**[Send a first message](../README.md#first-success)** · [Install](../README.md#install) · [Application handbooks](#application-handbooks) · [Configure](../README.md#configuration) · [Architecture](../README.md#architecture) · [API](https://snodec.github.io/mqttsuite-doc/html/namespacemqtt.html) · [Contribute](../README.md#contributing)
+<p>
+  <a href="../README.md#quick-start" title="Start"><img src="media/menu/start.svg" alt="Start" width="160" height="28"></a>
+  <a href="../README.md#install" title="Install"><img src="media/menu/install.svg" alt="Install" width="160" height="28"></a>
+  <a href="guides/build-from-source.md#banner" title="Build"><img src="media/menu/build.svg" alt="Build" width="160" height="28"></a>
+  <a href="../README.md#first-success" title="Use"><img src="media/menu/use.svg" alt="Use" width="160" height="28"></a>
+  <a href="../README.md#configuration" title="Configure"><img src="media/menu/configure.svg" alt="Configure" width="160" height="28"></a>
+  <a href="../README.md#architecture" title="Architecture"><img src="media/menu/architecture.svg" alt="Architecture" width="160" height="28"></a>
+  <a href="https://snodec.github.io/mqttsuite-doc/html/namespacemqtt.html" title="API"><img src="media/menu/api.svg" alt="API" width="160" height="28"></a>
+  <a href="../README.md#contributing" title="Contribute"><img src="media/menu/contribute.svg" alt="Contribute" width="160" height="28"></a>
+</p>
 
 <!-- snodec:end menu -->
 
-For the first exchange you need a broker and a command-line client. Install [signed packages](guides/packages.md#banner) or [build from source](guides/build-from-source.md#banner). Then follow [Mara’s greenhouse](guides/greenhouse.md#banner) across all six applications.
+Start with the [first exchange](../README.md#first-success) or follow [Mara’s greenhouse](guides/greenhouse.md#banner) across all six applications. Install [signed packages](guides/packages.md#banner) or [build from source](guides/build-from-source.md#banner).
 
 ## Sections
 
 <!-- snodec:begin section-pages -->
-- [Install and deploy](guides/README.md#banner)
+- [Guides](guides/README.md#banner)
 - [OpenWrt packaging internals](openwrt-packaging.md#banner)
 <!-- snodec:end section-pages -->
 

@@ -12,11 +12,11 @@ Mara can see sunlight on one bed of tomatoes and shade on the other. From the pa
 
 Open the MQTTSuite folder that contains `mqttbroker/`, `mqttcli/` and `mqttintegrator/`. Start each numbered terminal in that folder on a private Linux host. Keep this exercise disconnected from all equipment. Check that ports 18883 and 18884 are free. Use the [package](packages.md#banner) or [source](build-from-source.md#banner) instructions for the programs you need and install `jq` for the publisher.
 
-**Where to watch.** Terminal 1 runs the site broker. Terminal 2 first sends a direct report, then runs the translator. Terminal 3 is Mara’s view of the greenhouse. Terminals 4 to 6 add the office. Terminal 7 records measurements if you choose to use MQTTStore. Keep terminal 8 for sending the sensor report. Wait until your readers are listening before you send it.
+**Where to watch.** Terminals 1 and 2 run the site broker and the translator. Terminal 3 is Mara’s view of the greenhouse. Terminals 4 to 6 add the office. Terminal 7 records measurements if you choose to use MQTTStore. Keep terminal 8 for sending the sensor report. Wait until your readers are listening before you send it.
 
-## Start with the direct route
+## Decide who starts the site
 
-Use only MQTTBroker and MQTTCLI for the first round, with jq to read the file. Translation, office, storage and the [supervised agent](#add-the-supervised-greenhouse) come later.
+Decide whether you want the agent to respond today. Both routes use the same local port, so choose one before you start.
 
 Keep terminal numbers in this chapter when another book uses the same numbers. Start each numbered shell in the MQTTSuite checkout unless the table says otherwise. Use a private test host with free ports and no connected equipment.
 
@@ -29,50 +29,15 @@ Keep terminal numbers in this chapter when another book uses the same numbers. S
 | Optional archive, 7 plus a SQL prompt | Checkout, Store uses 18883 and the database from its Quickstart | The writer connects and subscribes. Leave the SQL session open for the query |
 | Simulated sensor, 8 | Checkout, CLI publishes to 18883 | All selected readers are ready |
 
-**To observe the messages yourself**, run [MQTTBroker](../../mqttbroker/README.md#banner) in terminal 1. Leave it running while you open the reader in terminal 3.
+**To observe the messages yourself**, run [MQTTBroker](../../mqttbroker/README.md#banner) in terminal 1. Leave it running while you open terminal 2.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**Terminal 3.** Start [MQTTCLI](../../mqttcli/README.md#banner) as Mara’s independent observer. When the broker accepts the subscription you will be able to see both the measurement and any replies. If you followed the agent route, use this window in place of the subscriber terminal in chapter 9 of the Quickstart.
+**To include the agent**, start the [reference application](../../mqttmcp/examples/greenhouse/README.md) in terminal 1 with `./start.sh`. Its broker replaces the separate broker above. Wait for readiness and leave the console drafts unsent while you test the translator.
 
-```bash
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        session \
-            --qos 1 \
-        sub \
-            --topic 'greenhouse/#'
-```
-
-Wait for `r: 1` in terminal 3. Stop on refusal or a missing grant. In terminal 2 send [the morning report](../../mqttcli/docs/examples/morning.json) directly.
-
-```bash
-reading=$(jq -c . mqttcli/docs/examples/morning.json)
-
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        socket \
-            --reconnect=false \
-        session \
-            --qos 1 \
-        pub \
-            --topic greenhouse/measurements \
-            --message "$reading"
-```
-
-Terminal 3 should receive `greenhouse/measurements` with 34.8 °C, humidity 82%, soil 24%, east 820 and west 180 W/m². This completes the three-terminal lab. To finish here, stop the reader and then the broker. To continue, leave both running and reuse terminal 2 for the translator.
+Compare the CodexUI thread ID with `provisioning/case/thread-id`. Check the combined input and eight individual subscriptions with `./check.sh`. The manufacturer’s sensor will supply a partial report through MQTTIntegrator.
 
 ## Translate the sensor at the site
 
@@ -97,13 +62,9 @@ mqttintegrator \
 
 Wait for the request for `vendor/roof` and `Return codes: 0x01` in terminal 2. This broker has accepted the filter at QoS 1. A request alone leaves the outcome open. Stop on `0x80` and check the filter and broker policy.
 
-## Publish once and follow the reading
-
-In terminal 8 send the [manufacturer sample](../../mqttintegrator/docs/examples/roof.json).
+**Terminal 3.** Start [MQTTCLI](../../mqttcli/README.md#banner) as Mara’s independent observer. When the broker accepts the subscription you will be able to see both the measurement and any replies. If you followed the agent route, use this window in place of the subscriber terminal in chapter 9 of the Quickstart.
 
 ```bash
-reading=$(jq -c . mqttintegrator/docs/examples/roof.json)
-
 mqttcli \
     --config-file "" \
     in-mqtt \
@@ -111,20 +72,15 @@ mqttcli \
         remote \
             --host 127.0.0.1 \
             --port 18883 \
-        socket \
-            --reconnect=false \
         session \
             --qos 1 \
-        pub \
-            --topic vendor/roof \
-            --message "$reading"
+        sub \
+            --topic 'greenhouse/#'
 ```
-
-Terminal 3 should see the same five values as before. This time the manufacturer’s message reached the translator on `vendor/roof`. Compare numeric values independently of JSON key order.
 
 ## Connect the office
 
-This extension is optional. Start an independent broker in terminal 4. In a distributed installation the listener would live on another machine and require appropriate access controls. The lab uses a second loopback port to exercise the routing without exposing a network listener.
+Start an independent broker in terminal 4. In a distributed installation the listener would live on another machine and require appropriate access controls. The lab uses a second loopback port to exercise the routing without exposing a network listener.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
@@ -193,18 +149,28 @@ mqttstore \
 
 Wait for the connection, raw table and subscription. The [projection](../../mqttstore/docs/examples/greenhouse.json) selects the measurement. Other greenhouse topics enter the raw archive only.
 
-### Did the shade move?
+## Publish once and follow the reading
 
-```text
-Tool requests 80% closure  →  broker acknowledges  →  caller sees success
-                           ↘  controller logs 80%  →  no position report
+In terminal 8 send the [manufacturer sample](../../mqttintegrator/docs/examples/roof.json).
+
+```bash
+reading=$(jq -c . mqttintegrator/docs/examples/roof.json)
+
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        socket \
+            --reconnect=false \
+        session \
+            --qos 1 \
+        pub \
+            --topic vendor/roof \
+            --message "$reading"
 ```
-
-Which event would prove movement? Both paths can complete in either order. The missing evidence is a fresh position measurement for that action.
-
-## Check the selected readers
-
-Once the extra readers have grants, repeat the [manufacturer publication](#publish-once-and-follow-the-reading) once in terminal 8. This comparison uses the isolated lab without an agent.
 
 Compare observations in order. The exact timing of the different subscribers is independent.
 
@@ -213,22 +179,13 @@ Compare observations in order. The exact timing of the different subscribers is 
 | Site, terminal 3 | `greenhouse/measurements` with temperature 34.8 °C, humidity 82%, soil moisture 24%, east 820 and west 180 W/m² |
 | Office, terminal 6 | The same payload under `relay/site/office/greenhouse/measurements` |
 | Database, if selected | One raw measurement and one climate row for a single delivery |
+| Agent, if selected | An observation in the selected conversation and an explanation of the simulated targets |
 
 ```sql
 SELECT * FROM mqttsuite_demo.climate ORDER BY id DESC LIMIT 1;
 SELECT topic, payload_text FROM mqttsuite_demo.mqtt_messages
 ORDER BY id DESC LIMIT 6;
 ```
-
-## Add the supervised greenhouse
-
-Stop the lab clients and translator, then stop both brokers. Check that the site port is free. The application starts its own broker. Setup and model turns can incur charges.
-
-**To include the agent**, start the [reference application](../../mqttmcp/examples/greenhouse/README.md) in terminal 1 with `./start.sh`. Its broker replaces the separate broker above. Wait for readiness and leave the console drafts unsent while you test the translator.
-
-Compare the CodexUI thread ID with `provisioning/case/thread-id`. Check the combined input and eight individual subscriptions with `./check.sh`. The manufacturer’s sensor will supply a partial report through MQTTIntegrator.
-
-Restart the reader in terminal 3 and the translator in terminal 2. Wait for both grants. Send the manufacturer sample once in terminal 8. Leave the office and archive stopped unless you deliberately reconnect them.
 
 The greenhouse agent gets its role, publishing instructions, workspace description, decision procedure and first prompt from [five text files](../../mqttmcp/examples/greenhouse/README.md#provision-the-greenhouse-agent-with-text). The skill explains why 24% means a 50 mL request for one test pot. A later air temperature reading alone cannot authorize another dose.
 
@@ -240,7 +197,7 @@ With the agent enabled, compare each receipt against [the decision procedure](..
 
 To try the rest of the day use **Presets** in the [console](http://127.0.0.1:18080/clients/greenhouse/index.html). Its combined reports bypass the translator and exercise all eight inputs. The chart above follows four of the eight outputs.
 
-Use **Morning** for the first chart row, **Pot rechecked** for moist soil, **Afternoon** for the moving shadow, **Cloud cover** for less sun, **Cool air** for reduced ventilation and **Evening** for lower humidity. Each full send is a new observation. Skip Morning if the pot has already received a request. Choose **Pot rechecked** and publish all once. Follow [the moving shadow](../../mqttmcp/docs/quickstart.md#10-follow-the-moving-shadow), waiting for the assessment after each new observation. To compare darkness at noon and at night, keep both solar readings at zero and send just the daylight change.
+Choose **Pot rechecked** and publish all once. Follow [the moving shadow](../../mqttmcp/docs/quickstart.md#10-follow-the-moving-shadow), waiting for the assessment after each new observation. To compare darkness at noon and at night, keep both solar readings at zero and send just the daylight change.
 
 For each reading compare the subscriber, the conversation and the output targets. An omitted target and an explicit zero mean different things.
 

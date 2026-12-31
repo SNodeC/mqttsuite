@@ -1,14 +1,20 @@
 <!-- snodec:begin page-header -->
 <a id="banner"></a><a id="page-overview"></a>
-<p><picture><source media="(max-width: 640px)" srcset="../docs/media/nav/banner-mqttmcp-compact.svg"><img src="../docs/media/nav/banner-mqttmcp.svg" alt="MQTTSuite — MQTTMCP" width="340"></picture></p>
-<p><a href="../README.md#banner" title="Up to MQTTSuite"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/up-mqttsuite-dark.svg"><img src="../docs/media/nav/up-mqttsuite-light.svg" alt="Up to MQTTSuite" title="Up to MQTTSuite" width="160" height="28"></picture></a><br clear="all"></p>
+<p><picture><source media="(max-width: 640px)" srcset="../docs/media/nav/banner-mqttmcp-compact.svg"><img src="../docs/media/nav/banner-mqttmcp.svg" alt="MQTTSuite — MQTTMCP" width="100%"></picture></p>
+<p><a href="../README.md#banner" title="Up to MQTTSuite"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/up-mqttsuite-dark.svg"><img src="../docs/media/nav/up-mqttsuite-light.svg" alt="Up to MQTTSuite" title="Up to MQTTSuite" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/account-dark.svg"><img align="right" src="../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/organization-dark.svg"><img align="right" src="../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/repository-dark.svg"><img align="right" src="../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
 <!-- snodec:end page-header -->
 
 # MQTTMCP
 
 <!-- snodec:begin menu -->
-
-**[Quickstart](docs/quickstart.md)** · [Install](#installation) · [User’s Guide](docs/user-guide.md) · [Operate](docs/operator-guide.md) · [Architecture](#architecture)
+<p>
+  <a href="#quickstart" title="Start"><img src="../docs/media/menu/start.svg" alt="Start" width="160" height="28"></a>
+  <a href="#installation" title="Install"><img src="../docs/media/menu/install.svg" alt="Install" width="160" height="28"></a>
+  <a href="../docs/guides/build-from-source.md#banner" title="Build"><img src="../docs/media/menu/build.svg" alt="Build" width="160" height="28"></a>
+  <a href="docs/user-guide.md" title="Use"><img src="../docs/media/menu/use.svg" alt="Use" width="160" height="28"></a>
+  <a href="#configuration" title="Configure"><img src="../docs/media/menu/configure.svg" alt="Configure" width="160" height="28"></a>
+  <a href="#architecture" title="Architecture"><img src="../docs/media/menu/architecture.svg" alt="Architecture" width="160" height="28"></a>
+</p>
 
 <!-- snodec:end menu -->
 
@@ -16,15 +22,7 @@
 
 ## Introduction
 
-“How wet is the soil?” The **Model Context Protocol (MCP)** lets an application ask MQTTMCP for a reading through a tool or a named resource. MQTT carries the measurement from the probe. An optional agent can also bring a new reading to the conversation before anyone asks.
-
-| First task | What you need | Evidence and stopping point |
-| --- | --- | --- |
-| [Preview a stored example](examples/greenhouse/README.md#try-it) | Browser and extracted archive. No broker or charges. | Open `static/greenhouse/index.html` and publish **Morning** offline. Look for 50 mL, then close the tab. |
-| [Read without a model](docs/user-guide.md#prepare-a-private-test-bench) | Private broker, MQTTCLI, MQTTMCP and an MCP client. No provider account. | Read one published value with a tool. Stop the clients and broker. |
-| [Let a measurement start a turn](docs/quickstart.md) | Agent build, bridge, CodexUI and provider. Setup and turns may cost money. | Compare the subscriber with the assessment. Stop the combined run with Ctrl+C. |
-
-**Two bridges have different jobs.** [MQTTBridge](../mqttbridge/README.md) forwards selected publications between MQTT brokers. AISuite’s `codex-bridge` connects a controller to the Codex app-server. The controller submits or observes work in a conversation. Codex is the harness that runs a turn, including tool calls. The provider runs the chosen model.
+MQTTMCP connects the world of sensors and machines with the world of AI agents. Either side can start the exchange.
 
 ### AI-Driven MQTT Greenhouse
 
@@ -144,15 +142,11 @@ Look for `--agent-config` in the help text. If it is missing, compare the path p
 
 ## Quickstart
 
-Choose one exercise at a time. Only the connected exercises need a broker on port 18883. Start in the top-level MQTTSuite directory, the one containing `mqttmcp/` and `mqttcli/`.
+Choose one exercise at a time. Both use a private MQTT broker on port 18883. Start in the top-level MQTTSuite directory, the one containing `mqttmcp/` and `mqttcli/`.
 
 ### Preview the greenhouse without signing in
 
-Extract the [archive](examples/greenhouse/AI-Driven-MQTT-Greenhouse.tar.gz) and open `static/greenhouse/index.html` directly. Under **Offline preview** select **Morning** and **Publish all sensors**. The answers are stored examples. Close the tab to finish.
-
-### Check the live installation
-
-With the [desktop prerequisites](docs/quickstart.md#3-prepare-the-desktop) installed, inspect the broker, agent and monitoring commands before creating a conversation. This dry run checks local programs. It does not open the offline preview or send a model request.
+Inspect the broker, agent and monitoring commands before creating a conversation.
 
 ```bash
 cd mqttmcp/examples/greenhouse
@@ -267,7 +261,7 @@ In the HTTP example, ordinary clients and the agent use different tokens. Keep t
 
 ## Troubleshooting
 
-If Mara’s screen stays blank, start with the [last observed event](../docs/guides/deployment.md#where-did-the-message-stop). Use the existing log before considering a new observation.
+If Mara’s screen stays blank, start with the measurement and follow it one step at a time.
 
 1. **Did the broker receive the report?** Open the [subscriber terminal](docs/quickstart.md#9-send-a-sunny-morning) before publishing. If you cannot see the combined topic `greenhouse/measurements` or the selected individual sensor topic, check the broker address, port and subscription acknowledgement at both ends.
 2. **Did the report reach the right conversation?** In the setup terminal, run [the check in chapter 8](docs/quickstart.md#8-start-the-agent-and-join-the-conversation). Compare the conversation ID with **Copy thread ID** in CodexUI. Check whether the agent can contact the provider and has permission to use this conversation. The example skips retained reports.
@@ -280,7 +274,7 @@ For a service you operate, use [Monitoring and diagnosis](docs/operator-guide.md
 
 | What you want to do | Read online | Download |
 | --- | --- | --- |
-| Run the AI-Driven MQTT Greenhouse | [Quickstart](docs/quickstart.md) | [PDF](docs/quickstart.pdf) |
+| Spend a day in the simulated greenhouse | [Quickstart](docs/quickstart.md) | [PDF](docs/quickstart.pdf) |
 | Try a meter, pump or home automation example | [User’s Guide](docs/user-guide.md) | [PDF](docs/user-guide.pdf) |
 | Set up, monitor and recover an installation | [Operator’s Guide](docs/operator-guide.md) | [PDF](docs/operator-guide.pdf) |
 | Follow a message through the software | [System Guide](docs/system-guide.md) | [PDF](docs/system-guide.pdf) |

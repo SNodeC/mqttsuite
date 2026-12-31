@@ -2,15 +2,13 @@
 
 *Follow a transformation through the shared mapper*
 
-[Guide collection](README.md) · [Install MQTTIntegrator](../README.md#installation) · [Examples](examples/) · [Next · Quickstart](quickstart.md)
-
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 The roof sensor sends a perfectly valid report. A subscriber on `vendor/roof` sees it, yet Mara’s display on `greenhouse/measurements` stays blank. To understand where a report can stop, follow the same input through two decisions. First the broker decides who receives it. Then the mapper decides what to make of it.
 
 Open [the greenhouse mapping](examples/greenhouse.json) beside [the sensor report](examples/roof.json). The same mapping language works in the standalone MQTTIntegrator client and inside MQTTBroker. The difference is where the new publication begins.
 
-**Predict before you start.** At what point does a selected message become a new publication?
+![Transformation responsibilities](figures/system-guide.svg)
 
 ## 1. Build a subscription set
 

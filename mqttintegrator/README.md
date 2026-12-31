@@ -1,14 +1,20 @@
 <!-- snodec:begin page-header -->
 <a id="banner"></a><a id="page-overview"></a>
-<p><picture><source media="(max-width: 640px)" srcset="../docs/media/nav/banner-mqttintegrator-compact.svg"><img src="../docs/media/nav/banner-mqttintegrator.svg" alt="MQTTSuite — MQTTIntegrator" width="340"></picture></p>
-<p><a href="../README.md#banner" title="Up to MQTTSuite"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/up-mqttsuite-dark.svg"><img src="../docs/media/nav/up-mqttsuite-light.svg" alt="Up to MQTTSuite" title="Up to MQTTSuite" width="160" height="28"></picture></a><br clear="all"></p>
+<p><picture><source media="(max-width: 640px)" srcset="../docs/media/nav/banner-mqttintegrator-compact.svg"><img src="../docs/media/nav/banner-mqttintegrator.svg" alt="MQTTSuite — MQTTIntegrator" width="100%"></picture></p>
+<p><a href="../README.md#banner" title="Up to MQTTSuite"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/up-mqttsuite-dark.svg"><img src="../docs/media/nav/up-mqttsuite-light.svg" alt="Up to MQTTSuite" title="Up to MQTTSuite" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/account-dark.svg"><img align="right" src="../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/organization-dark.svg"><img align="right" src="../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/repository-dark.svg"><img align="right" src="../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
 <!-- snodec:end page-header -->
 
 # MQTTIntegrator
 
 <!-- snodec:begin menu -->
-
-**[Quickstart](docs/quickstart.md)** · [Install](#installation) · [User’s Guide](docs/user-guide.md) · [Operate](docs/operator-guide.md) · [Architecture](#architecture)
+<p>
+  <a href="#quickstart" title="Start"><img src="../docs/media/menu/start.svg" alt="Start" width="160" height="28"></a>
+  <a href="#installation" title="Install"><img src="../docs/media/menu/install.svg" alt="Install" width="160" height="28"></a>
+  <a href="../docs/guides/build-from-source.md#banner" title="Build"><img src="../docs/media/menu/build.svg" alt="Build" width="160" height="28"></a>
+  <a href="docs/user-guide.md" title="Use"><img src="../docs/media/menu/use.svg" alt="Use" width="160" height="28"></a>
+  <a href="#configuration" title="Configure"><img src="../docs/media/menu/configure.svg" alt="Configure" width="160" height="28"></a>
+  <a href="#architecture" title="Architecture"><img src="../docs/media/menu/architecture.svg" alt="Architecture" width="160" height="28"></a>
+</p>
 
 <!-- snodec:end menu -->
 
@@ -30,6 +36,8 @@ Sometimes there are only two possible messages. In the [button exercise](docs/us
 
 ## Architecture
 
+![Mapping a publication](docs/figures/system-guide.svg)
+
 A client receives publications from a broker. The shared mapper selects a topic level and renders zero or more outputs. The client publishes those outputs on its connection. Management uses separate HTTP listeners.
 
 ## Communication possibilities
@@ -48,9 +56,77 @@ If you installed binaries, open the [MQTTSuite repository](https://github.com/SN
 
 ## Quickstart
 
-**Where did the new topic come from?** Start at the repository root. Install MQTTIntegrator, MQTTBroker, MQTTCLI and jq. Inspect the incoming report with `jq . mqttintegrator/docs/examples/roof.json`.
+**Terminal 1.** Start the private broker on port 18883. Keep it running while you open the translator and the two MQTTCLI terminals.
 
-Follow the [input and mapping exercise](docs/quickstart.md#1-inspect-the-input). Listen for `greenhouse/measurements` before sending to `vendor/roof`. Watch the raw and mapped topics separately while testing a wrong topic and a malformed sample. The [Quickstart PDF](docs/quickstart.pdf) contains the same steps for use beside the terminals.
+```bash
+mqttbroker --config-file mqttbroker/docs/examples/private.conf
+```
+
+Terminal 2 loads the mapping and disables administration.
+
+```bash
+mqttintegrator \
+    --config-file "" \
+    --log-component-level=iot.mqtt.client=5 \
+    integrator \
+        --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
+    in-http \
+        --disabled=true \
+    in-https \
+        --disabled=true \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883
+```
+
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/roof`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
+
+Terminal 3 observes the result. Wait for the grant and the integrator’s subscription.
+
+```bash
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        session \
+            --qos 1 \
+        sub \
+            --topic 'greenhouse/#'
+```
+
+Terminal 4 simulates the roof sensor.
+
+```bash
+reading='{
+    "east": 820,
+    "rh": 82,
+    "soil": 24,
+    "t": 34.8,
+    "west": 180
+}'
+
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        socket \
+            --reconnect=false \
+        session \
+            --qos 1 \
+        pub \
+            --topic vendor/roof \
+            --message "$reading"
+```
+
+Expect `temperature` 34.8 and `humidity` 82 in the output, along with soil 24 and east and west 820 and 180. Close clients before the broker.
 
 ## Operating modes
 

@@ -2,15 +2,13 @@
 
 *Operate and recover a MariaDB archive*
 
-[Guide collection](README.md) · [Install MQTTStore](../README.md#installation) · [Examples](examples/) · [Next · System Guide](system-guide.md)
-
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Yesterday’s report printed the same temperature for three hours. Did the greenhouse really stay that steady, or did the reporting job keep showing an old row? Check the raw archive and the climate table separately before restarting the writer.
 
 Use the two tables from [the Quickstart](quickstart.md). Keep a database client open on that disposable installation and the writer’s log visible beside it. You will need both to distinguish a gap in delivery from a report the database could not accept. For the recovery exercise you will also need an independent, empty test server.
 
-**Predict before you start.** How do you stop the writer and still verify the last insertion?
+![Operating an archive](figures/operator-guide.svg)
 
 ## 1. Choose the installation boundary
 

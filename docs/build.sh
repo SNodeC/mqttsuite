@@ -18,28 +18,52 @@ fi
 MQTTSUITE_DOC_REF=$("$shared/src/publication-ref")
 export MQTTSUITE_DOC_REF
 mkdir "$output"
-mkdir "$output/work"
+mkdir -p "$output/work/figures"
 cd "$output/work"
-export TZ=UTC LC_ALL=C.UTF-8
+
+export TMPDIR="$PWD" TZ=UTC LC_ALL=C.UTF-8 SOURCE_DATE_EPOCH=1798329600 FORCE_SOURCE_DATE=1
 unset DISPLAY WAYLAND_DISPLAY
+echo "Rendering figures"
+for svg in "$docs"/figures/*.svg; do
+    name=$(basename "$svg" .svg)
+    inkscape "$svg" --export-type=pdf --export-filename="$PWD/figures/$name.pdf"
+done
+
 application=$(sed -n 's/^# \(MQTT[^ ]*\) — .*/\1/p' "$docs/quickstart.md")
 series="MQTTSuite"
 if [[ $1 == mqttmcp ]]; then
     series="Distributed AI Systems with MQTT and MCP"
 fi
+sed "s/@series@/$series/g" "$shared/src/theme.css" > theme.css
 
 for name in quickstart user-guide operator-guide system-guide; do
     echo "Building $name"
     guide="$docs/$name.md"
     title=$(sed -n "s/^# $application — //p" "$guide")
-    sed "s/@series@/$series/g; s/@application@/$application/g; s/@guide@/$title/g; s/@ref@/$MQTTSUITE_DOC_REF/g" "$shared/src/theme.css" > theme.css
-    pandoc "$guide" --from=markdown --standalone --lua-filter="$shared/src/layout.lua" \
-        --syntax-highlighting=none --to=html5 --embed-resources --resource-path="$docs" \
+    subject=$(sed -n '/^\*[^*]/ { s/^\*\(.*\)\*$/\1/p; q; }' "$guide")
+    {
+        printf '\\newcommand{\\GuideTitle}{%s}\n' "$title"
+        printf '\\newcommand{\\GuideSubject}{%s}\n' "$subject"
+        sed "s/@application@/$application/g; s/@series@/$series/g; s/@ref@/$MQTTSUITE_DOC_REF/g" "$shared/src/header.tex"
+    } > header.tex
+
+    options=(--from=markdown --standalone --lua-filter="$shared/src/layout.lua" --syntax-highlighting=none)
+    pandoc "$guide" "${options[@]}" --to=latex -H header.tex -o "$name.tex" \
+        -V mainfont=Arimo -V 'monofont=Liberation Mono' -V monofontoptions=Scale=0.93 \
+        -V papersize=a4 -V fontsize=11pt -V lang=en -V colorlinks=true -V urlcolor=blue -V linkcolor=teal \
+        -V 'geometry=top=21mm,bottom=19mm,left=22mm,right=22mm,headheight=23pt,headsep=13pt,footskip=25pt'
+    for pass in 1 2; do
+        xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error "$name.tex" > "$name-$pass.log" || {
+            tail -30 "$name-$pass.log" >&2
+            exit 1
+        }
+    done
+    mv "$name.pdf" "$output/"
+
+    pandoc "$guide" "${options[@]}" --to=html5 --embed-resources --resource-path="$docs" \
         --metadata "pagetitle=$application — $title" --metadata lang=en --metadata 'author=Volker Christian' \
         --toc --toc-depth=3 --css theme.css -o "$output/$name.html"
 done
-
-python3 -B "$shared/src/print.py" "$output/"*.html
 
 if [[ $1 == mqttmcp ]]; then
     echo "Building Bootstrap and checking its scripts"
@@ -50,8 +74,8 @@ fi
     printf 'Application %s\nBase revision ' "$1"
     git -C "$docs" rev-parse HEAD
     pandoc --version | sed -n 1p
-    google-chrome --version
-    printf 'Source links %s\n' "$MQTTSUITE_DOC_REF"
+    xelatex --version | sed -n 1p
+    inkscape --version
     fc-match Arimo
     fc-match 'Liberation Mono'
     if [[ $1 == mqttmcp ]]; then

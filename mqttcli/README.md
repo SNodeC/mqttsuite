@@ -1,14 +1,20 @@
 <!-- snodec:begin page-header -->
 <a id="banner"></a><a id="page-overview"></a>
-<p><picture><source media="(max-width: 640px)" srcset="../docs/media/nav/banner-mqttcli-compact.svg"><img src="../docs/media/nav/banner-mqttcli.svg" alt="MQTTSuite — MQTTCLI" width="340"></picture></p>
-<p><a href="../README.md#banner" title="Up to MQTTSuite"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/up-mqttsuite-dark.svg"><img src="../docs/media/nav/up-mqttsuite-light.svg" alt="Up to MQTTSuite" title="Up to MQTTSuite" width="160" height="28"></picture></a><br clear="all"></p>
+<p><picture><source media="(max-width: 640px)" srcset="../docs/media/nav/banner-mqttcli-compact.svg"><img src="../docs/media/nav/banner-mqttcli.svg" alt="MQTTSuite — MQTTCLI" width="100%"></picture></p>
+<p><a href="../README.md#banner" title="Up to MQTTSuite"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/up-mqttsuite-dark.svg"><img src="../docs/media/nav/up-mqttsuite-light.svg" alt="Up to MQTTSuite" title="Up to MQTTSuite" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/account-dark.svg"><img align="right" src="../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/organization-dark.svg"><img align="right" src="../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/repository-dark.svg"><img align="right" src="../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
 <!-- snodec:end page-header -->
 
 # MQTTCLI
 
 <!-- snodec:begin menu -->
-
-**[Quickstart](docs/quickstart.md)** · [Install](#installation) · [User’s Guide](docs/user-guide.md) · [Operate](docs/operator-guide.md) · [Architecture](#architecture)
+<p>
+  <a href="#quickstart" title="Start"><img src="../docs/media/menu/start.svg" alt="Start" width="160" height="28"></a>
+  <a href="#installation" title="Install"><img src="../docs/media/menu/install.svg" alt="Install" width="160" height="28"></a>
+  <a href="../docs/guides/build-from-source.md#banner" title="Build"><img src="../docs/media/menu/build.svg" alt="Build" width="160" height="28"></a>
+  <a href="docs/user-guide.md" title="Use"><img src="../docs/media/menu/use.svg" alt="Use" width="160" height="28"></a>
+  <a href="#configuration" title="Configure"><img src="../docs/media/menu/configure.svg" alt="Configure" width="160" height="28"></a>
+  <a href="#architecture" title="Architecture"><img src="../docs/media/menu/architecture.svg" alt="Architecture" width="160" height="28"></a>
+</p>
 
 <!-- snodec:end menu -->
 
@@ -32,6 +38,8 @@ In the [Quickstart](docs/quickstart.md) you will send that file from one termina
 
 Each enabled instance opens a connection. Choose a transport and tell it where the broker listens. Session settings identify the client and can leave a message for an unexpected departure, called a Will. Once the broker accepts the connection (CONNACK), the client can publish or subscribe. A publisher can wait for an acknowledgement (PUBACK or PUBCOMP). A reader stays connected for new messages.
 
+![Read the command in layers](docs/figures/user-guide.svg)
+
 ## Communication possibilities
 
 Choose native MQTT or MQTT over WebSocket with the matching TLS variant. IPv4, IPv6 and Unix sockets depend on the build. Set the peer port explicitly. Direct TLS starts at 1883 for MQTTCLI and 8883 for MQTTBroker. For TLS, use `--ca-cert` to trust the issuer and `--sni` to [request a virtual host independently of the connection address](../docs/guides/deployment.md#choose-the-server-name-independently). SNI requests a name without checking whether the certificate matches it. Verify the intended peer identity separately.
@@ -48,9 +56,54 @@ For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC
 
 ## Quickstart
 
-**Which field changed?** Start at the repository root. Install MQTTCLI, MQTTBroker and jq. Preview the [sample](docs/examples/morning.json) with `jq .soil_moisture mqttcli/docs/examples/morning.json`. Expect 24.
+Start in the repository root in each terminal. In terminal 1 confirm port 18883 is free with `ss -ltn`. On a private host run this broker on loopback and look for `listener started` for `in-mqtt`.
 
-In the [three-terminal exercise](docs/quickstart.md#1-put-the-observer-in-place) wait for the display’s grant before sending. Keep the sender open to publish the edited report. Check that the soil value becomes 38 while humidity stays at 82. The [Quickstart PDF](docs/quickstart.pdf) contains the same steps for use beside the terminals.
+```bash
+mqttbroker --config-file mqttbroker/docs/examples/private.conf
+```
+
+**Terminal 2.** Start this reader. The empty configuration filename keeps personal settings out of the exercise. The `remote` section names the broker. The subscription filter `greenhouse/#` covers the whole subtree. The reader requests quality of service (QoS) 1 for acknowledged delivery. Wait for `r: 1` or a lower grant of 0. A reply of 128 is a refusal. The publisher sends a live measurement, so a reader that joins afterwards may miss it.
+
+```bash
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        session \
+            --qos 1 \
+        sub \
+            --topic 'greenhouse/#'
+```
+
+In terminal 3 load the [morning sample](docs/examples/morning.json) into the shell variable `reading`. Send it with the `pub` action and look for `PUBACK received`. That response comes from the broker.
+
+```bash
+reading=$(jq -c . mqttcli/docs/examples/morning.json)
+```
+
+```bash
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        socket \
+            --retry=false \
+            --reconnect=false \
+        session \
+            --client-id greenhouse-sensor \
+            --qos 1 \
+        pub \
+            --topic greenhouse/measurements \
+            --message "$reading"
+```
+
+Check `greenhouse/measurements` in terminal 2. Expect 34.8 °C, 82% humidity, 24% soil moisture and east and west light readings of 820 and 180 W/m². Stop the subscriber and broker with Ctrl+C.
 
 ## Operating modes
 

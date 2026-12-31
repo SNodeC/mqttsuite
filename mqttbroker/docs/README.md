@@ -6,7 +6,7 @@
 
 # MQTTBroker documentation
 
-[Install MQTTBroker](../README.md#installation) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
+[Application and installation](../README.md#banner) · [Examples](examples/) · [Settings and interfaces](reference/README.md#banner) · [Rebuild the editions](../../docs/guides/development.md#rebuild-the-reading-editions)
 
 Start with three terminals. Leave the broker running in the first. The other two take turns sending and listening so you can test what survives a late arrival.
 

@@ -10,21 +10,6 @@
 
 Start with two programs on a test host. The broker routes messages and the command-line client proves a publication arrived. Core CI builds packages for distribution through the configured feeds. Choose the feed matching the installed OS, release **and** package architecture. An ARM CPU name alone cannot identify its user-space ABI.
 
-[Match the source, dependencies and examples](../../README.md#install) before choosing a feed. The [VERSION file](../../VERSION) describes this source tree. Check the package version and origin in the selected distribution. A release badge cannot establish availability in that feed.
-
-## Match an installed package
-
-Use the row for your system. For a first installation inspect the candidate after verifying the feed, before accepting the transaction.
-
-| System | Installed packages | Candidate |
-| --- | --- | --- |
-| APT | `dpkg-query -W 'mqttsuite*'` | `apt-cache policy mqttsuite-cli` |
-| RPM | `rpm -qa 'mqttsuite*'` | `dnf info mqttsuite-cli` |
-| opkg | `opkg list-installed 'mqttsuite*'` | `opkg info mqttsuite-cli` |
-| apk | `apk info -v` | `apk policy mqttsuite-cli` |
-
-Keep the full package revision for diagnostics. For example, both `1.5.0-5~trixie` and `1.5.0-r5` point to upstream [v1.5.0](https://github.com/SNodeC/mqttsuite/tree/v1.5.0) and its [MQTTMCP guide](https://github.com/SNodeC/mqttsuite/blob/a5857bbf3a883ff79394407a893aa5e8e48cde3d/docs/guides/mqttmcp.md). Follow links from that revision because the guide layout changes. Confirm any distributor patches separately. Run `command -v mqttmcp` and `mqttmcp --config-file /dev/null mcp --help 2>&1 | grep -E -- '--agent-(config|token-file)'`. If either switch is missing, stop before agent setup. Use the [matching source build](build-from-source.md#build-one-suite-configuration) for this tour.
-
 ## Choose a feed
 
 These distribution directories correspond to the configured build targets. Use the raw URLs in the commands for the package manager.
@@ -53,19 +38,13 @@ The two OpenWrt target sets include `aarch64_cortex-a53`, `aarch64_generic`, `ar
 | `mqttsuite-mapping-storage` | Mapping storage extension |
 | `mqttsuite` | Full collection including the mapping extensions |
 
-**Agent support.** The distribution recipes in this 2.0.0 tree enable [MQTTMCP_AGENT](../../mqttmcp/CMakeLists.txt). The agent stays inactive until configured. Only MQTTMCP links the static AISuite SDK. Install the AISuite bridge separately if you plan to run it locally. For a build without the agent, leave the [source option](build-from-source.md#optional-aisuite-and-graphical-client) off.
+**Agent support.** Distribution builds of MQTTSuite 2.0.0 and later enable [MQTTMCP_AGENT](../../mqttmcp/CMakeLists.txt). The agent stays inactive until configured. Only MQTTMCP links the static AISuite SDK. Install the AISuite bridge separately if you plan to run it locally. For a build without the agent, leave the [source option](build-from-source.md#optional-aisuite-and-graphical-client) off.
 
 Each application requires the framework modules it uses, including its WebSocket upgrades. The mapping extensions have no SNode.C dependency. The [native hook](../../ci/package/dependencies.cmake) and [OpenWrt recipe](../../ci/openwrt/README.md) bind modules to the selected framework version and package revision. Upgrade them together through the package manager. An explicitly installed `snodec` collection remains installed.
 
 ## Verify the key on native Linux
 
 Read `os-release` in the system configuration directory (`etc`). At the prompt below enter that directory’s full name on this host. Check that it belongs to the system before using it with administrator privileges. Install `curl`, CA certificates and GnuPG from the OS first, for example `sudo apt-get install curl ca-certificates gnupg` or `sudo dnf install curl ca-certificates gnupg2`. Use Bash in a private `mqtt-work` folder. Compare the fingerprint with the one approved for your deployment through a trusted channel. Stop on mismatch, even when the file downloads successfully. These commands apply to both APT and RPM.
-
-### Verify the signing identity
-
-The [published descriptions](https://github.com/SNodeC/Packages#key-fingerprints) identify three different things. GnuPG identifies the primary signing key by its full fingerprint. The short usign ID names a key file. The APK fingerprint hashes the binary DER public key, so hashing its PEM text gives a different result. The public listing helps compare representations. It cannot independently approve a download from the same project.
-
-If your organisation has no approved value, use the [SNode.C maintainer contact](https://github.com/SNodeC/.github/blob/main/SECURITY.md) to request the full key fingerprint or the OpenWrt key digest for your feed, release and signing date. Authenticate the response through an established independent channel, such as a contact you already verified or a signature from a previously trusted key. An email address alone does not authenticate a key. If you have no such channel, stop before importing anything. On rotation, obtain independent approval for the replacement and verify it again. Never take the expected value from the download you are checking.
 
 Obtain the **full primary fingerprint** from an independently authenticated release contact or your organisation’s approved key register before downloading. A value from the same feed cannot establish trust in it. The procedure accepts exactly one approved primary key and its subkeys. A rotation, a second primary key or a mismatch requires a fresh approval. Stop and repeat in a new directory after confirmation. Check expiry and revocation as well. Never import an unverified download into a system keyring.
 
@@ -140,13 +119,11 @@ rpm -q mqttsuite-broker mqttsuite-cli
 
 Use a device administration shell, with working HTTPS, a correct clock, free overlay space and a configuration backup. Check `ubus call system board` and `df -h` to inspect available overlay space. Use only one block. The example architecture for opkg must appear in its output with the appropriate priority. Verify the approved public key checksum before trusting its contents. Add each feed once. Inspect existing entries before repeating registration.
 
-Follow [Verify the signing identity](#verify-the-signing-identity) first. Use an independently approved SHA-256 value in 64 lower-case hexadecimal digits. For **opkg** require the digest of the complete downloaded file, including its comment and line endings. If you have only the published short ID, stop and request a full file digest. For **apk** request the DER digest and install OpenSSL from the trusted OS repository on the device first. If the approved digest covers the exact APK file, choose `file` instead of `der` at the prompt. Verify the input in the approved form and install only the public key exported from it. Never substitute one representation for the other.
+Obtain the SHA-256 digest of the correct public key through an independent trusted channel. Enter it as 64 lower-case hexadecimal digits. Run each step interactively. Stop if the comparison fails. Use the usign key for opkg and the apk key for apk.
 
 Start in a private `mqtt-work` folder on the test device. Set `sysconf` to the system configuration directory (`etc`) on this device. Check the directory before proceeding. Run only the section for your package manager.
 
 ```sh
-set -e
-umask 077
 printf 'System configuration directory: '
 read -r sysconf
 test -f "$sysconf/openwrt_release"
@@ -160,11 +137,10 @@ opkg print-architecture
 arch=aarch64_cortex-a53
 base=https://raw.githubusercontent.com/SNodeC/Packages/feed
 wget -O snodec.pub "$base/keys/openwrt-usign.pub"
-printf 'Approved SHA-256 of exact usign file: '
+printf 'Approved SHA-256 for this public key: '
 read -r trusted
 test "${#trusted}" -eq 64
-actual=$(sha256sum snodec.pub)
-test "${actual%% *}" = "$trusted"
+test "$(sha256sum snodec.pub | cut -d ' ' -f 1)" = "$trusted"
 keyid=$(usign -F -p snodec.pub)
 test -n "$keyid"
 cp snodec.pub "$sysconf/opkg/keys/$keyid"
@@ -182,21 +158,11 @@ set -e
 arch=$(apk --print-arch)
 base=https://raw.githubusercontent.com/SNodeC/Packages/feed
 wget -O snodec.pub "$base/keys/openwrt-apk.pub"
-printf 'Approved APK representation (der or file): '
-read -r form
-printf 'Approved SHA-256 of that representation: '
+printf 'Approved SHA-256 for this public key: '
 read -r trusted
 test "${#trusted}" -eq 64
-case "$form" in
-    der)
-        openssl pkey -pubin -in snodec.pub -outform DER -out key.der
-        actual=$(sha256sum key.der) ;;
-    file) actual=$(sha256sum snodec.pub) ;;
-    *) exit 1 ;;
-esac
-test "${actual%% *}" = "$trusted"
-openssl pkey -pubin -in snodec.pub -out verified.pub
-cp verified.pub "$sysconf/apk/keys/snodec.pub"
+test "$(sha256sum snodec.pub | cut -d ' ' -f 1)" = "$trusted"
+cp snodec.pub "$sysconf/apk/keys/snodec.pub"
 printf '%s/openwrt/25.12/%s/packages.adb\n' "$base" "$arch" > "$sysconf/apk/repositories.d/snodec.list"
 apk update
 apk policy mqttsuite-cli

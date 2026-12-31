@@ -2,24 +2,48 @@
 <!-- snodec:begin header -->
 <a name="project-overview"></a>
 
+<p>
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/media/hero-mobile.svg">
+  <img src="docs/media/hero.svg" alt="MQTTSuite — Make messages useful. Connect. Translate. Bridge. Store. Broker · Integrator · Bridge · CLI · Store · MCP. MQTT 3.1.1 · Built on SNode.C." width="100%">
+</picture>
+</p>
+
+<!-- snodec:begin organization -->
+<p><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/media/nav/account-dark.svg"><img align="right" src="docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/media/nav/organization-dark.svg"><img align="right" src="docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/media/nav/repository-dark.svg"><img align="right" src="docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
+<!-- snodec:end organization -->
+
 # MQTTSuite
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/snodec-chip-dark.svg">
+  <img src="docs/media/snodec-chip-light.svg" alt="Suites · Product" width="240" height="32">
+</picture>
 <!-- snodec:end header -->
 
-<!-- snodec:begin menu -->
-
-**[Send a first message](#first-success)** · [Install](#install) · [Guides](docs/README.md#banner) · [Configure](#configuration) · [Architecture](#architecture) · [Contribute](#contributing)
-
-<!-- snodec:end menu -->
-
 <!-- snodec:begin status -->
-[![Latest GitHub release](https://img.shields.io/github/v/release/SNodeC/mqttsuite?label=latest%20release&style=flat)](https://github.com/SNodeC/mqttsuite/releases) [![Packages](https://img.shields.io/badge/Packages-signed-334155?style=flat)](https://github.com/SNodeC/Packages#banner) [![License: MIT or GPL 3.0 or later](https://img.shields.io/badge/License-MIT%20OR%20GPL--3.0--or--later-334155?style=flat)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/SNodeC/mqttsuite?style=flat)](https://github.com/SNodeC/mqttsuite/releases) [![Packages](https://img.shields.io/badge/Packages-signed-334155?style=flat)](https://github.com/SNodeC/Packages#banner) [![License: MIT or GPL 3.0 or later](https://img.shields.io/badge/License-MIT%20OR%20GPL--3.0--or--later-334155?style=flat)](LICENSE)
 <!-- snodec:end status -->
 
-**Two programs are enough for a first exchange.** This source tree declares [2.0.0](VERSION). The release badge tracks the latest GitHub release. Check [package and example compatibility](#install) before installing.
+**From a device message to an integrated system.**
 
-MQTTSuite brings six C++ applications for **MQTT 3.1.1** together on [SNode.C](https://github.com/SNodeC/snode.c#banner). A sensor publishes under a topic name. The broker delivers the reading to subscribers, so the sensor can serve a new display without changing its code.
+MQTTSuite is a collection of six C++ applications for **MQTT 3.1.1**, built on [SNode.C](https://github.com/SNodeC/snode.c#banner). A sensor publishes a message under a topic name. A broker delivers it to clients that subscribe to matching topics. The sensor needs no knowledge of the dashboard, database or automation that will use the reading.
 
-Add a translator for different formats, a bridge between sites or a database writer for history. The **Model Context Protocol (MCP)** lets a conversation use tools to read or respond to messages.
+Start with a broker and a command-line client. Add a translator when devices disagree about formats, a bridge when two sites need to exchange data, or a database writer when the last value is no longer enough. The **Model Context Protocol (MCP)** lets a conversation use tools. Ask a question about a reading, or authorise an agent to start reasoning when a new message arrives.
+
+<!-- snodec:begin menu -->
+<p>
+  <a href="#quick-start" title="Start"><img src="docs/media/menu/start.svg" alt="Start" width="160" height="28"></a>
+  <a href="#install" title="Install"><img src="docs/media/menu/install.svg" alt="Install" width="160" height="28"></a>
+  <a href="docs/guides/build-from-source.md#banner" title="Build"><img src="docs/media/menu/build.svg" alt="Build" width="160" height="28"></a>
+  <a href="#first-success" title="Use"><img src="docs/media/menu/use.svg" alt="Use" width="160" height="28"></a>
+  <a href="#configuration" title="Configure"><img src="docs/media/menu/configure.svg" alt="Configure" width="160" height="28"></a>
+  <a href="#architecture" title="Architecture"><img src="docs/media/menu/architecture.svg" alt="Architecture" width="160" height="28"></a>
+  <a href="https://snodec.github.io/mqttsuite-doc/html/namespacemqtt.html" title="API"><img src="docs/media/menu/api.svg" alt="API" width="160" height="28"></a>
+  <a href="#contributing" title="Contribute"><img src="docs/media/menu/contribute.svg" alt="Contribute" width="160" height="28"></a>
+</p>
+
+<!-- snodec:end menu -->
 
 ## Quick start
 
@@ -42,17 +66,6 @@ In the [AI-Driven MQTT Greenhouse](mqttmcp/examples/greenhouse/README.md), the b
 
 ## Install
 
-This checkout declares [2.0.0](VERSION). GitHub’s latest Release and each distribution feed advance separately. [Identify your package](docs/guides/packages.md#match-an-installed-package) before copying commands. For example, a 1.5.0 package belongs with the [v1.5.0 instructions](https://github.com/SNodeC/mqttsuite/tree/v1.5.0). For these exact examples, build this revision with its matching dependencies.
-
-| Goal | Packages or source build | Dependencies and evidence |
-| --- | --- | --- |
-| First exchange | `mqttsuite-broker` and `mqttsuite-cli` | SNode.C 7.x for this tree. Compare the available listeners with the matching [profile](mqttbroker/docs/examples/private.conf). |
-| Translate, bridge or record | Add the [corresponding package](docs/guides/packages.md#choose-a-feed) | Use the examples under that application’s `docs/`. MQTTStore also needs MariaDB. |
-| Ordinary MCP tools | `mqttsuite-mcp` or a tools-only build | Inspect `mqttmcp mcp --help`. No provider is needed for an ordinary tool call. |
-| Agent examples | Agent-enabled MQTTMCP and matching [source examples](mqttmcp/examples/greenhouse/README.md) | This tree uses AISuite 4.x. Check for `--agent-config` and `--agent-token-file` before setup. |
-
-If your package differs, open its source tag or exact packaging commit and use that edition’s guides. To reproduce this checkout, [build these sources](#source).
-
 ### Signed packages
 
 Select the [matching distribution, signing key and repository](docs/guides/packages.md#banner). Install `mqttsuite-broker` and `mqttsuite-cli` for this exercise. After registering a matching APT feed, for example, run the following.
@@ -70,19 +83,15 @@ Use the [complete Linux build](docs/guides/build-from-source.md#native-linux-bui
 
 ## First success
 
-**MQTT in a minute.** A publisher sends a payload such as `24` under a case-sensitive topic such as `garden/soil`. The broker routes it to subscribers whose filters match. The filter `garden/+` matches one level below `garden`. The filter `garden/#` matches the whole branch. Use a concrete topic to publish. A new subscriber normally sees future traffic. A retained value can also reach it immediately. This first exchange uses a live reader and no retained value.
-
 You need `mqttbroker` and `mqttcli` on your PATH. Open three terminals in the repository root. For a package-only installation download [private.conf](mqttbroker/docs/examples/private.conf) and substitute its path below. The profile binds the IPv4 listener to `127.0.0.1:18883` and disables the other listeners.
 
-**Before starting**, compare `mqttbroker --help` with the full profile. If your build omits transports, work on a private copy. Remove only sections for absent instances. Keep `in-mqtt` on loopback and disable every other available listener. If `in-mqtt` is missing, choose a build with IPv4 MQTT. See the [expanded profile](mqttbroker/docs/quickstart.md#5-expanded-profile).
-
-**Terminal 1** starts the broker. Substitute the copy’s path if needed. Leave it in the foreground. Stop on a bind error or an unexpected listener.
+**Terminal 1** starts the broker. Leave it in the foreground. Stop on a bind error.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**Terminal 2** checks the listener before subscribing. Run `ss -ltn sport = :18883` and look for `127.0.0.1:18883`. Compare `ss -ltnp` and `ss -lxnp` with the startup log. Stop if this broker opened any other listener or bound a wildcard address.
+**Terminal 2** checks the listener before subscribing. Run `ss -ltn sport = :18883` and look for `127.0.0.1:18883`. If the address is missing, check the broker’s startup messages in terminal 1.
 
 A listening socket alone cannot tell us whether the broker will accept a subscription. In terminal 2 subscribe to one topic. Keep the two quotes after `--config-file`. The empty filename prevents saved client settings from changing the example. Wait for the subscription acknowledgement before publishing. The topic is a routing name, and a live subscriber can miss a message sent before it subscribes.
 
@@ -121,16 +130,7 @@ mqttcli \
             --message 'Hello from MQTTSuite!'
 ```
 
-Here are excerpts from a local run. Timestamps, connection IDs and spacing vary. The two terminals can print in either order after the send.
-
-```text
-Reader      r: 1
-Publisher   PUBACK received
-Reader      MQTT Publish ┬ demo/hello │ QoS: 1 │ Retain: false
-                         └ Hello from MQTTSuite!
-```
-
-The last line verifies delivery to this reader. If the reader stays quiet, compare the broker address, port and case of the topic in both terminals. Check the [diagnostic steps](docs/guides/deployment.md#troubleshoot-the-first-connection). Stop the subscriber and then the broker with Ctrl+C.
+Terminal 2 should report `demo/hello` and `Hello from MQTTSuite!`. That receipt verifies the route. If it stays quiet, compare the broker address, port and case of the topic in both terminals. Check the [diagnostic steps](docs/guides/deployment.md#troubleshoot-the-first-connection). Stop the subscriber and then the broker with Ctrl+C.
 
 ## Architecture
 
@@ -143,19 +143,6 @@ Mara’s roof sensor calls the temperature `t`. MQTTCLI simulates that device on
 
 MQTTMCP can expose the latest sample to an MCP client. With an agent and an observation commission (a rule selecting which messages the agent may receive), the same sample can start a turn in a conversation shared with Mara through CodexUI. A tool call can request different shade settings for the two beds. The [working simulation](docs/guides/greenhouse.md#banner) keeps those requests away from real equipment.
 
-### Did the shade move?
-
-```text
-One possible timeline                         Evidence
-Agent calls mqtt_publish for 80% closure  →   A request was made
-Broker returns PUBACK to MQTTMCP          →   The broker accepted it
-Agent sees an acknowledged tool result   →   The call completed
-Controller logs the command later        →   That subscriber received it
-Position sensor stays silent             →   Actual closure is unknown
-```
-
-Delivery and the acknowledgement travel independently. The controller log can appear before the tool result. Which observation would settle the question? Look for a fresh position report from the same shade, tied to this action. Never repeat an uncertain command just to collect evidence.
-
 ## Configuration
 
 Choose an executable for the job, an instance for the transport and a section for the setting. For example, `in-mqtt remote` selects the IPv4 MQTT peer on a client. The applications share SNode.C command-line inspection, configuration files and logging. Use [configuration and deployment](docs/guides/deployment.md#banner) to inspect active options, identify persistent settings and plan supervision.
@@ -167,7 +154,7 @@ The native builds support IPv4, IPv6 and Unix sockets, with stream and WebSocket
 - [Documentation index](docs/README.md#banner) links each Quickstart, User’s Guide, Operator’s Guide and System Guide with its PDF edition.
 - [The interactive MQTTMCP scenario creator](mqttmcp/docs/bootstrap/README.md) prepares deployment scripts and instructions for a selected topology.
 - [MQTT and AI Agent Integration](mqttmcp/docs/comparative-study/README.md) compares approaches across systems.
-- [Development](docs/guides/development.md#banner) and the [API reference](https://snodec.github.io/mqttsuite-doc/html/namespacemqtt.html) covers local builds, tests, interface documentation and guide generation.
+- [Development and API documentation](docs/guides/development.md#banner) covers local builds, tests, interface documentation and guide generation.
 
 ## Platforms and packages
 
@@ -182,10 +169,6 @@ Start with the [development guide](docs/guides/development.md#banner) and [engin
 
 Built on [SNode.C](https://github.com/SNodeC/snode.c#banner) · [Signed packages](https://github.com/SNodeC/Packages#banner)
 <!-- snodec:end ecosystem -->
-
-<!-- snodec:begin organization -->
-<p><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/media/nav/account-dark.svg"><img align="right" src="docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/media/nav/organization-dark.svg"><img align="right" src="docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/media/nav/repository-dark.svg"><img align="right" src="docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
-<!-- snodec:end organization -->
 
 <!-- snodec:begin footer -->
 Copyright © Volker Christian and contributors. MQTTSuite is dual-licensed under **[MIT](LICENSE-MIT) OR [GPL-3.0-or-later](LICENSE-GPL-3.0-or-later)**. SNode.C and bundled dependencies retain their own licensing terms.

@@ -2,15 +2,13 @@
 
 *Translate the roof sensor without changing the readers*
 
-[Guide collection](README.md) · [Install MQTTIntegrator](../README.md#installation) · [Examples](examples/) · [Next · User’s Guide](user-guide.md)
-
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Mara replaces the sensor on the roof. Her display expects a field named `temperature`, but the new instrument sends `t`. The numbers are right and the screen is blank. How can she keep the display, the archive and the greenhouse agent working without changing all three?
 
 You will use MQTTCLI to imitate the new instrument. MQTTIntegrator will read its five measurements and publish them under the names the other programs expect. A second MQTTCLI window will show you exactly what they would receive.
 
-**Predict before you start.** Can a raw message be visible even when the mapped stream stays silent?
+![One report across two topic names](figures/quickstart.svg)
 
 ## 1. Inspect the input
 
@@ -116,24 +114,4 @@ Return to terminal 3. Look for `greenhouse/measurements` and compare the five va
 }
 ```
 
-Keep both readers listening. In terminal 4 change only the indicated argument for each test. Restore the topic before testing the malformed payload.
-
-| Terminal 4 publishes | Optional reader on `vendor/#` | Terminal 3 on `greenhouse/#` |
-| --- | --- | --- |
-| Valid sample on `vendor/other` | Sees the other topic and sample | No new measurement |
-| `bad-probe` on `vendor/roof` | Sees the invalid text | No new measurement |
-| Original sample on `vendor/roof` | Sees the valid sample | New `greenhouse/measurements` with humidity 82 |
-
-If the last row is silent, check the grants and translator log. Silence alone cannot show that a filter worked. Stop the readers, mapper and broker when finished.
-
-**What the two readers saw.** These excerpts omit timestamps and connection IDs. Log wrapping varies.
-
-```text
-Vendor reader    MQTT Publish ┬ vendor/other
-Vendor reader    MQTT Publish ┬ vendor/roof
-                              └ bad-probe
-Mapped reader    MQTT Publish ┬ greenhouse/measurements
-                              │ "humidity": 82,
-```
-
-The final entry appeared only after the valid control. If even that entry is missing, check the translator’s grant and active rule before concluding it rejected the bad sample.
+Try the same publication on `vendor/other`. It should produce no output. Then restore the exact topic and publish the text `bad-probe`. The JSON rule cannot parse it. Send a valid reading again to distinguish a rejected sample from a stalled service. Stop the publisher, observer, mapper and broker when finished.

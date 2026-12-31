@@ -2,15 +2,13 @@
 
 *Design topic routes across installations*
 
-[Guide collection](README.md) · [Install MQTTBridge](../README.md#installation) · [Examples](examples/) · [Next · Operator’s Guide](operator-guide.md)
-
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 The office can see the greenhouse temperature, but Mara cannot see the office’s reply. Is the bridge broken? It may be working exactly as configured. A measurement and a reply travel in opposite directions, and each needs its own subscription.
 
 Open [the greenhouse definition](examples/greenhouse.json) beside the diagram. Follow one message from the broker where it begins to the name it will have when it arrives. Then try the return journey.
 
-**Predict before you start.** Which part of the destination name comes from the source filter?
+![Build a destination name](figures/user-guide.svg)
 
 ## 1. Work out direction
 

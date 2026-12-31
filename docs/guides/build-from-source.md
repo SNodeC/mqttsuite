@@ -27,8 +27,6 @@ sudo apt-get install build-essential cmake ninja-build git pkg-config \
     nlohmann-json3-dev python3 python3-jsonschema jq nodejs npm
 ```
 
-Run the build and all exercises as an ordinary user with a writable home directory. In a root container SNode.C can report `Error: Can not find group 'snodec'` when creating its system directories. The framework checks group ownership there before opening a listener. Switch to an unprivileged user with a private home and a writable prefix, then restart the exercise there. Check `id -u` for a nonzero value. Changing ports will not fix this startup error.
-
 ### Choose compatible revisions
 
 The dependency range in [the package definition](../../ci/packages.json) is SNode.C 7.0.0 through 7.x. Use a matching patch level with MQTT, MCP, stdio and HTTP(S) enabled. The native multiline examples require the framework’s indented command output. The reference configuration uses SNode.C 7.0.4 with that formatter, MQTTSuite 2.0.0 sources and AISuite 4.0.0 for the optional agent. A release number alone cannot identify unmerged changes. Use matching source revisions, including this checkout for unreleased features. Record each SHA and recursive submodule status so another installation can reproduce your choices.
@@ -133,7 +131,7 @@ delivery, channel timing and agent startup. Enable both switches for their union
 The [optional controller fixtures](../../mqttmcp/docs/reference/agent.md#build-and-stage)
 require explicit bridge and Codex paths.
 
-Install into the disposable SDK **before testing the installed WebSocket clients**. With both WebSocket targets enabled, the build supplies a test-only loader for CTest (`test-websocket`) to select build-tree plugins. Check an installed pair separately using the [WebSocket reader](../../mqttcli/docs/operator-guide.md) and a native sender. A Release build of SNode.C loads each MQTT subprotocol from its installation directory. The environment override for a development build has no effect on that Release loader. A passing TCP test alongside a failed `broker_cli` WebSocket exchange is a reason to check that the broker and CLI plugins are installed in the same private prefix as the framework. Keep this installation isolated until the checks pass.
+Install into the disposable SDK **before the WebSocket checks**. A Release build of SNode.C loads each MQTT subprotocol from its installation directory. The environment override for a development build has no effect on that Release loader. A passing TCP test alongside a failed `broker_cli` WebSocket exchange is a reason to check that the broker and CLI plugins are installed in the same private prefix as the framework. Keep this installation isolated until the checks pass.
 
 Inspect `cmake -LAH -N "$suite"` for application-specific TCP IPv4, TCP IPv6, Unix, TLS, WS and WSS options. For example `-DCONFIG_MQTTSUITE_BROKER_WS=OFF` also removes broker WSS. Check `snodec_DIR` and, for the agent, `AISuite_DIR` in `CMakeCache.txt`. To resolve multiple SDKs, pass `-Dsnodec_DIR="$prefix/lib/cmake/snodec"` and `-DAISuite_DIR="$prefix/lib/cmake/AISuite"` to a fresh configure as appropriate. Rebuild consumers when changing framework headers or ABI.
 

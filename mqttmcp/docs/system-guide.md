@@ -2,8 +2,6 @@
 
 *Architecture and behavior of interactive and event-driven AI applications*
 
-[Guide collection](README.md) · [Install MQTTMCP](../README.md#installation) · [Examples](../bootstrap/) · [Next · Quickstart](quickstart.md)
-
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 An MQTT subscriber has seen a measurement. The AI application has finished a turn. A second subscriber, listening for the answer, has received nothing. All three reports can be accurate.

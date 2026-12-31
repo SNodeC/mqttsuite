@@ -2,15 +2,13 @@
 
 *Deploy and recover a mapping*
 
-[Guide collection](README.md) · [Install MQTTIntegrator](../README.md#installation) · [Examples](examples/) · [Next · System Guide](system-guide.md)
-
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Mara wants to try a new destination for the roof readings. While she edits the rule, the display should still receive measurements at the old address. At what point will the next report change course?
 
 You will make the change on a private copy, watch the draft and the active mapping separately, then follow a real test message to the new topic. Keep the original file so you can restore the exercise.
 
-**Predict before you start.** How will you distinguish a rejected sample from a stalled rule?
+![A controlled rule change](figures/operator-guide.svg)
 
 ## 1. Protect the administration port
 

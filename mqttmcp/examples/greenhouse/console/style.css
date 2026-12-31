@@ -126,10 +126,6 @@ i[data-icon=tap] { background: #e5f3ff; color: #247cb8 }
 i[data-icon=lamp] { background: #e8f0ff; color: #456aad }
 i[data-icon=heat] { background: #ffebde; color: #ca5725 }
 .output small { display: block; font-size: .84rem; color: var(--soft); font-weight: 510; margin-bottom: 5px }
-.output time { display: block; min-height: 1.3em; font-size: .76rem; color: var(--soft); font-variant-numeric: tabular-nums }
-#receiptNote { margin: 0 12px 12px; color: var(--soft); text-align: center; font-size: .81rem }
-body:not(.live) #receiptNote { visibility: hidden }
-
 .output b { font-size: 1.24rem; letter-spacing: -.04em; font-weight: 660 }
 .output span { font-size: .79rem; color: var(--soft) }
 .sensors { display: flex; flex-direction: column; padding: clamp(19px, 1.8vw, 30px) }

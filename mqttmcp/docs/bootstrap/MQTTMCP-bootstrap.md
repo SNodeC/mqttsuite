@@ -2,9 +2,9 @@
 
 [Interactive guide and script generator](MQTTMCP-bootstrap.html) · [A4 guide](MQTTMCP-bootstrap.pdf)
 
-Start with the [9.1 unit converter](#start-09-1-default). For the complete [AI-Driven MQTT Greenhouse](https://github.com/SNodeC/mqttsuite/tree/4207b675f10f20976eac9877d7356efeec0a4b9b/mqttmcp/examples/greenhouse) use the separate application package.
+Start with the [9.1 unit converter](#start-09-1-default). For the complete [AI-Driven MQTT Greenhouse](https://github.com/SNodeC/mqttsuite/tree/master/mqttmcp/examples/greenhouse) use the separate application package.
 
-For an offline preview open `MQTTMCP-bootstrap.html`. On GitHub choose **Download raw file** first. Choose **Open unit converter 9.1** to inspect the autonomous agent.
+For an offline preview open `MQTTMCP-bootstrap.html`. On GitHub choose **Download raw file** first. Select topology 9 and the autonomous agent to inspect the unit converter.
 
 For a different arrangement, first decide which program should keep running when you close the window. Choose that startup arrangement below. Use a number ending in `.1` to let an agent respond to incoming readings. Choose `.2` where available to ask for a reading yourself. The transport choices under each entry describe how the programs connect.
 

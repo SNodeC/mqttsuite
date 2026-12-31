@@ -2,15 +2,13 @@
 
 *Follow a publication into SQL*
 
-[Guide collection](README.md) · [Install MQTTStore](../README.md#installation) · [Examples](examples/) · [Next · Quickstart](quickstart.md)
-
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 MQTTCLI reports that the broker accepted the measurement, yet the latest row in MariaDB is still yesterday’s. Which part of the trip did that acknowledgement cover? Follow a report from the broker to MQTTStore, then follow the two writes the program can ask MariaDB to make.
 
 Keep [the incomplete sample](quickstart.md#4-test-an-incomplete-sample) beside this guide. It is a useful case because the original message reaches the archive even though the report cannot supply a complete row of measurements.
 
-**Predict before you start.** What happens when the raw insert succeeds and the projection fails?
+![Independent write outcomes](figures/system-guide.svg)
 
 ## 1. Connection and subscription
 

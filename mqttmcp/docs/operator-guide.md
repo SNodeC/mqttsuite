@@ -2,8 +2,6 @@
 
 *Commissioning MQTT tools, autonomous observations and replies*
 
-[Guide collection](README.md) · [Install MQTTMCP](../README.md#installation) · [Examples](../bootstrap/) · [Next · System Guide](system-guide.md)
-
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 An operator can see a temperature reading on the broker, but the desk display is blank. Should anyone expect a reply? A client might simply be collecting readings. The agent might be saving them for a question at the end of the shift. Or it might have been asked to assess every reading and send a report. Decide which result you expect before testing the installation.
@@ -62,10 +60,7 @@ cmake -S ../AISuite -B "$aisuite" -G Ninja \
 cmake --build "$aisuite" --parallel 4
 cmake --install "$aisuite"
 
-cmake -S . -B "$suite" -G Ninja \
-  -DMQTTMCP_AGENT=ON \
-  -DBUILD_PACKAGING_TESTS=ON \
-  -DBUILD_DEVELOPMENT_TESTS=ON \
+cmake -S . -B "$suite" -G Ninja -DMQTTMCP_AGENT=ON -DBUILD_PACKAGING_TESTS=ON -DBUILD_DEVELOPMENT_TESTS=ON \
   -DCMAKE_PREFIX_PATH="$aisuite/stage;$framework/stage" \
   -DCMAKE_INSTALL_PREFIX="$suite/stage"
 cmake --build "$suite" --parallel 4
@@ -95,17 +90,9 @@ Decide first who must remain available when a user closes a window. An HTTP(S) s
 
 ![Choose a broker, a process owner and an AI host. Combine the relevant procedures when those responsibilities belong to different people.](figures/deployment-selection.svg)
 
-The letters describe operational tasks. The numbers in the [Bootstrap catalogue](bootstrap/MQTTMCP-bootstrap.md) identify who launches each process. Choose by lifetime first. For scenarios 1–8, `.1` is an agent and `.2` offers ordinary tools. Scenarios 9–11 require the agent. The numbers below are starting points. Transport, trust and broker placement need separate decisions.
+The letters identify procedures in this guide. Start with **A** for a local test, **B** for an existing broker or **C** for a separate MCP service. **D** distributes services, **E** separates applications, **F** adds a graphical frontend and **G** covers Claude Code.
 
-| Task in this guide | Which Bootstrap arrangement fits? |
-| --- | --- |
-| A · Local installation | For a private stdio tool try 1.2. For a separate local HTTP tool use 2.2 or 6.2. A gateway that starts its own bridge and app-server uses 9.1. |
-| B · Existing broker | Keep any compatible scenario. Omit broker startup and configure its actual endpoint. |
-| C · Separate MCP service | 2 and 4 put CodexUI in charge of the bridge. In 6 and 8 the bridge starts independently. Both 9 and 10 let the gateway start it. |
-| D · Several hosts | 6 keeps the app-server with the bridge. In 8 all four services launch separately. Choose protected listeners across hosts. |
-| E · Independent applications | Repeat the chosen arrangement with separate identities, filters and conversations. There is no single E topology. |
-| F · Graphical management | CodexUI starts the bridge in 1–4 and joins a listener in 5–11. A separate app-server distinguishes 3, 4, 7, 8 and 10. In 11 the app-server launches MQTTMCP, which starts the bridge back to it. |
-| G · Claude Code | No direct number. This client can use tools or channels without the Codex process chain. |
+The letters in this guide describe the work you need to do. The [Bootstrap Guide](bootstrap/MQTTMCP-bootstrap.md) uses numbers to identify who starts each program. Open its contents page and find the row that matches your installation. In rows 1–8, choose the **Agent** column for automatic observations (`.1`) or **Tools** for calls you initiate (`.2`). In rows 9–11 the agent starts the bridge, so only the first choice applies.
 
 An app-server can launch several stdio children. Each can subscribe and attempt control. Check client IDs and filters. For one shared consumer, register a single HTTP(S) endpoint.
 
@@ -2730,8 +2717,6 @@ For example, find `mqttbroker` in the outer properties and follow its `$ref` to 
 
 To find a nested setting such as `mqttmcp.mcp.allow-publish`, start at `properties`, follow the `mqttmcp` reference into `$defs`, then find `mcp` and its `properties`. Compare the allowed forms with [the field tables](#which-settings-belong-together) in chapter 3 and [the topology 9.1 deployment](#read-the-prepared-deployment) in chapter 4. Use the definitions list and return links in print or search for the quoted field in the source.
 
-For validation use the [machine-readable schema](../bootstrap/deployment.schema.json) from the same checkout. The listing below is for reading.
-
 <!-- file: deployment.schema.json -->
 ```json
 {
@@ -2756,7 +2741,7 @@ For validation use the [machine-readable schema](../bootstrap/deployment.schema.
                         },
                         "security": {
                             "const": "legacy",
-                            "description": "Opt into plain WS. WSS unavailable."
+                            "description": "The Codex app-server has no WSS listener. Opt in to plain WebSocket explicitly."
                         },
                         "transport": {
                             "const": "ws"
@@ -2811,7 +2796,7 @@ For validation use the [machine-readable schema](../bootstrap/deployment.schema.
                     "$ref": "#/$defs/application"
                 }
             ],
-            "description": "A listener, a pipe to the named parent, or both.",
+            "description": "A listener, a private pipe, or a listener alongside a pipe to the named parent.",
             "oneOf": [
                 {
                     "$ref": "#/$defs/stdioEndpoint"
@@ -3176,7 +3161,7 @@ For validation use the [machine-readable schema](../bootstrap/deployment.schema.
         },
         "security": {
             "default": "tls",
-            "description": "TLS is the default. Select legacy for cleartext.",
+            "description": "Use TLS unless the endpoint explicitly selects an unencrypted connection.",
             "enum": [
                 "legacy",
                 "tls"
@@ -3238,7 +3223,7 @@ For validation use the [machine-readable schema](../bootstrap/deployment.schema.
             "properties": {
                 "path": {
                     "$ref": "#/$defs/nonEmptyString",
-                    "description": "Resolve paths beside the deployment file."
+                    "description": "Relative socket names start beside the deployment file."
                 },
                 "transport": {
                     "const": "unix"
@@ -3368,7 +3353,7 @@ For validation use the [machine-readable schema](../bootstrap/deployment.schema.
         "bridge"
     ],
     "then": {
-        "description": "On stdio the controller owns the bridge, else CodexUI."
+        "description": "On private stdio the controller, when present, owns the bridge. Omit it for CodexUI ownership."
     },
     "title": "MQTTMCP Deployment",
     "type": "object"

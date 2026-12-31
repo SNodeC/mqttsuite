@@ -16,7 +16,7 @@ How do you give an AI application the same information? How do you let the growe
 
 Follow a publication from an existing MQTT broker through five Model Context Protocol servers. Then examine seven ways of connecting MQTT traffic to an AI application. The same greenhouse supplies the measurements throughout the study.
 
-**About this comparison.** Volker Christian, a contributor to both MQTTMCP and AISuite, authored this project study. The sample covers contrasting designs, selected for [how they handle a reading](#p7). Scores reflect source review of the [server revisions](#p47) and [application revisions](#p48), including MQTTSuite `6498b7d43859`, its Quickstart `d4aab171db3c` and AISuite `dd9983fd359f`.
+**MQTTMCP and AISuite** provide the reference implementation. The comparison follows the source code of each system and identifies the configuration needed to put the parts together.
 
 [Findings](#p2)  ·  [Contents](#p3)  ·  [Server ranking](#p15)  ·  [Application ranking](#p39)
 
@@ -44,7 +44,7 @@ The one-point lead depends on what you value. Give more weight to structured out
 
 ### Check the outcome at the right place
 
-This study checks three publications after a tool reply. The [MQTTMCP Quickstart](../quickstart.md) dispatches observations independently. A complete report calls for eight commands and an assessment. Partial reports can yield fewer. In this study, compare the assessment and both shade targets at a subscriber. Only position feedback can confirm movement.
+The study’s external controller waits for a tool reply and requests three publications. The [MQTTMCP Quickstart](../quickstart.md) uses independent observation dispatch and five outputs. A completed model turn tells you very little about which ones reached a subscriber. For a useful acceptance test, record the assessment and both targets and compare them. To confirm that a shade moved, you would also need a position report.
 
 **Scope.** These results describe capabilities found in the selected code and interfaces. We reviewed the code and test fixtures without running a common live trial. The scores cover integration features. They do not measure model accuracy or throughput.
 
@@ -87,7 +87,7 @@ Follow a letter under a figure to open the first source for that marker. In the 
 
 ## 1. The greenhouse changes during the day
 
-Here the controller waits for five fields on `greenhouse/measurements` and requests three publications. The Quickstart’s full eight-field report calls for nine. Compare east and west sunlight before predicting which shade will close further.
+At `greenhouse/measurements` compare temperature, humidity, soil moisture and light on each bed. Here a separate controller waits for a reading. Count three outputs. The application Quickstart uses gateway observations and adds vent and water requests.
 
 ![Compare the darker bands on the roof. The morning and afternoon examples differ only in which side receives more sunlight.](figures/F00.svg)
 

@@ -1,14 +1,20 @@
 <!-- snodec:begin page-header -->
 <a id="banner"></a><a id="page-overview"></a>
-<p><picture><source media="(max-width: 640px)" srcset="../docs/media/nav/banner-mqttstore-compact.svg"><img src="../docs/media/nav/banner-mqttstore.svg" alt="MQTTSuite — MQTTStore" width="340"></picture></p>
-<p><a href="../README.md#banner" title="Up to MQTTSuite"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/up-mqttsuite-dark.svg"><img src="../docs/media/nav/up-mqttsuite-light.svg" alt="Up to MQTTSuite" title="Up to MQTTSuite" width="160" height="28"></picture></a><br clear="all"></p>
+<p><picture><source media="(max-width: 640px)" srcset="../docs/media/nav/banner-mqttstore-compact.svg"><img src="../docs/media/nav/banner-mqttstore.svg" alt="MQTTSuite — MQTTStore" width="100%"></picture></p>
+<p><a href="../README.md#banner" title="Up to MQTTSuite"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/up-mqttsuite-dark.svg"><img src="../docs/media/nav/up-mqttsuite-light.svg" alt="Up to MQTTSuite" title="Up to MQTTSuite" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/account-dark.svg"><img align="right" src="../docs/media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/organization-dark.svg"><img align="right" src="../docs/media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../docs/media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../docs/media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../docs/media/nav/repository-dark.svg"><img align="right" src="../docs/media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
 <!-- snodec:end page-header -->
 
 # MQTTStore
 
 <!-- snodec:begin menu -->
-
-**[Quickstart](docs/quickstart.md)** · [Install](#installation) · [User’s Guide](docs/user-guide.md) · [Operate](docs/operator-guide.md) · [Architecture](#architecture)
+<p>
+  <a href="#quickstart" title="Start"><img src="../docs/media/menu/start.svg" alt="Start" width="160" height="28"></a>
+  <a href="#installation" title="Install"><img src="../docs/media/menu/install.svg" alt="Install" width="160" height="28"></a>
+  <a href="../docs/guides/build-from-source.md#banner" title="Build"><img src="../docs/media/menu/build.svg" alt="Build" width="160" height="28"></a>
+  <a href="docs/user-guide.md" title="Use"><img src="../docs/media/menu/use.svg" alt="Use" width="160" height="28"></a>
+  <a href="#configuration" title="Configure"><img src="../docs/media/menu/configure.svg" alt="Configure" width="160" height="28"></a>
+  <a href="#architecture" title="Architecture"><img src="../docs/media/menu/architecture.svg" alt="Architecture" width="160" height="28"></a>
+</p>
 
 <!-- snodec:end menu -->
 
@@ -30,6 +36,8 @@ Now consider the number `80` sent to a shade controller. It belongs in the archi
 
 ## Architecture
 
+![How storage works](docs/figures/system-guide.svg)
+
 One MQTT instance combines an MQTT subscription with a database connection. For each publication the writer submits a raw insert and then evaluates matching projections for JSON. Each insert has its own outcome.
 
 ## Communication possibilities
@@ -46,9 +54,127 @@ Install `mqttsuite-store`, `mqttsuite-broker` and `mqttsuite-cli` or build the t
 
 ## Quickstart
 
-**What did the writer keep?** Start at the repository root. Use MQTTStore, MQTTBroker, MQTTCLI, jq and a disposable MariaDB instance. Inspect the rule with `jq .projections mqttstore/docs/examples/greenhouse.json`.
+In a dedicated Bash terminal at the MQTTSuite root, get the test socket’s absolute path, server ID and data directory from the person or process that provisioned your disposable instance. Use its administrator login in place of `test_admin`. Disable client history in this terminal before entering any private values.
 
-Choose a [managed or private database](docs/quickstart.md#1-prepare-the-database) and verify its identity before writing. Send two complete readings, then just a temperature. Expect three raw rows and two climate rows. Follow the [cleanup instructions](docs/quickstart.md#keep-or-retire) for your private instance. The [Quickstart PDF](docs/quickstart.pdf) contains the same steps for use beside the terminals.
+```bash
+read -r -p 'Test server socket: ' database_socket
+[[ $database_socket == /* && -S $database_socket ]] &&
+    MYSQL_HISTFILE='' mariadb --no-defaults --protocol=SOCKET \
+        --socket="$database_socket" -u test_admin -p
+```
+
+At the MariaDB prompt identify the server and account. Stop if the results differ from the expected test instance. This exercise needs a strict SQL mode. Check for either `STRICT_TRANS_TABLES` or `STRICT_ALL_TABLES`. Keep this terminal open for the final queries.
+
+```sql
+SELECT CURRENT_USER(), @@server_id, @@socket, @@datadir, @@sql_mode;
+```
+
+Choose a unique, long random alphanumeric password and replace the marker. Start with a fresh schema and user. Run the following at the database prompt, stopping on any error.
+
+```sql
+CREATE DATABASE mqttsuite_demo
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE USER 'mqttstore_demo'@'localhost'
+  IDENTIFIED BY 'REPLACE-WITH-A-UNIQUE-PASSWORD';
+
+GRANT CREATE, INSERT ON mqttsuite_demo.*
+  TO 'mqttstore_demo'@'localhost';
+```
+
+Now load [the table definition](docs/examples/climate.sql) in the same client. Its five measurement columns each need a number.
+
+```sql
+source mqttstore/docs/examples/climate.sql
+```
+
+From another Bash terminal at the MQTTSuite root, create a private working directory and give the verified socket a local name. Paste the absolute name from `@@socket`. Stop on any error. An existing link or private file means you should [check the existing setup](docs/user-guide.md#1-choose-the-subscription) before proceeding.
+
+```bash
+umask 077
+mkdir -p ../mqtt-work
+read -r -p 'Verified socket: ' database_socket
+[[ $database_socket == /* && -S $database_socket ]] &&
+    ln -sT -- "$database_socket" ../mqtt-work/mariadb.sock
+```
+
+In the same shell, open your editor to create `../mqtt-work/store.conf`. Replace the marker with your password. Keep the three lines separate. Check with `ls -l ../mqtt-work/store.conf` that only you can read and write it (`-rw-------`).
+
+```ini
+in-mqtt.db.host="localhost"
+in-mqtt.db.socket="../mqtt-work/mariadb.sock"
+in-mqtt.db.password="REPLACE-WITH-A-UNIQUE-PASSWORD"
+```
+
+Verify the writer’s login on that same socket. Enter its password at the prompt.
+
+```bash
+mariadb --no-defaults --protocol=SOCKET \
+    --socket=../mqtt-work/mariadb.sock -u mqttstore_demo -p \
+    mqttsuite_demo -e 'SELECT CURRENT_USER(), @@server_id; SHOW TABLES'
+```
+
+Expect `mqttstore_demo@localhost`, the same server ID and `climate`. If any differs, check the socket destination and grants before starting a writer.
+
+With port 18883 free, run the private broker in terminal 1. Confirm the listener is yours before connecting the writer.
+
+```bash
+mqttbroker --config-file mqttbroker/docs/examples/private.conf
+```
+
+Run the writer in terminal 2. Wait for `r: 1`, `MariaDB: connected` and `ensured raw MQTT table`. These establish the subscription grant, database connection and a successful table setup statement. Sending a sample checks whether the writer can actually insert a row.
+
+```bash
+mqttstore \
+    --config-file "../mqtt-work/store.conf" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        session \
+            --client-id climate-archive \
+            --qos 1 \
+        sub \
+            --topic 'greenhouse/#' \
+        db \
+            --username mqttstore_demo \
+            --database mqttsuite_demo \
+            storage \
+                --projection-file mqttstore/docs/examples/greenhouse.json
+```
+
+Send one reading in terminal 3.
+
+```bash
+reading=$(jq -c . mqttcli/docs/examples/morning.json)
+
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        socket \
+            --reconnect=false \
+        session \
+            --qos 1 \
+        pub \
+            --topic greenhouse/measurements \
+            --message "$reading"
+```
+
+In the database session compare the latest sample with the raw message.
+
+```sql
+SELECT topic, payload_format, payload_text
+FROM mqttsuite_demo.mqtt_messages ORDER BY id DESC LIMIT 1;
+SELECT temperature, humidity, soil_moisture, solar_east, solar_west
+FROM mqttsuite_demo.climate ORDER BY id DESC LIMIT 1;
+```
+
+Look for `34.8`, `82`, `24`, `820` and `180`. The original JSON remains in `mqtt_messages`. Stop the writer and broker with Ctrl+C. The rows remain available for queries.
 
 ## Operating modes
 

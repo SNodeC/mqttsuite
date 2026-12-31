@@ -2,15 +2,13 @@
 
 *Publish, subscribe and automate*
 
-[Guide collection](README.md) · [Install MQTTCLI](../README.md#installation) · [Examples](examples/) · [Next · Operator’s Guide](operator-guide.md)
-
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 A maintenance engineer sends `705 kPa` from a test gauge. One display shows the reading, another stays blank and a scheduled job reports success. Before looking for a fault, ask what each of the three programs was meant to do. The gauge sends one message. A display sees it only if its subscription matches at the right moment.
 
 You will use the same commands to check a pressure gauge and a greenhouse vent. Then you will turn a manual publication into a script that rejects an incomplete reading before it connects.
 
-**Predict before you start.** Which setting changes the connection, and which one changes just the publication?
+![Read the command in layers](figures/user-guide.svg)
 
 ## 1. Read one level at a time
 
@@ -119,15 +117,7 @@ Keep the private broker and the [Quickstart monitor](quickstart.md#1-put-the-obs
 
 The script accepts one file. It requires exactly one flat JSON object, one occurrence of each expected field and five finite numbers. Temperature has no agronomic range check. Relative humidity and soil moisture must each be between 0 and 100 inclusive. Neither radiation reading may be negative.
 
-A normal JSON parser can hide a repeated key. Here `--stream` exposes five values and one closing record. With `-n`, the filter itself reads the stream. `[inputs]` collects the records before `select(length == 6)`. Try the collection step alone.
-
-```bash
-sample=mqttcli/docs/examples/morning.json
-jq --stream -cn '[inputs] | length' "$sample"
-cat "$sample" "$sample" | jq --stream -cn '[inputs] | length'
-```
-
-Expect 6 and 12. The script rejects the second input with exit status 65 before invoking MQTTCLI. Even six records must pass the key and value checks after `fromstream` rebuilds the object.
+Why read a stream of JSON tokens? A parser that builds an object first can hide a repeated key. Here `--stream` exposes five field values and one closing record. The `-s` option collects the entire input, so two complete reports cannot become one publication. Only a six-record candidate goes through `fromstream` to rebuild the object and check its keys and values. The checks in chapter 3 are useful for inspecting a trusted sample. Use the complete script for unattended input.
 
 ```bash
 set -eu

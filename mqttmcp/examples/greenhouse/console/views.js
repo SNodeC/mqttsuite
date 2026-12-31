@@ -75,10 +75,8 @@ export function setTarget(key,value,instant = false) {
 function view(spatial) {
   spatial = spatial && !el('three').disabled
   cameras.select(spatial)
-  const touch = matchMedia('(pointer:coarse)').matches
-  const pan = touch ? 'Two fingers to pan' : 'Shift-drag to pan'
-  const drag = spatial ? 'Drag to rotate · '+pan : 'Drag to pan'
-  el('hint').lastElementChild.textContent = drag+(touch ? ' · Pinch to zoom' : ' · Scroll to zoom')
+  const pan = matchMedia('(pointer:coarse)').matches ? 'Two fingers to pan' : 'Shift-drag to pan'
+  el('hint').lastElementChild.textContent = spatial ? 'Drag to rotate · '+pan : 'Drag to pan'
   el('three').setAttribute('aria-pressed',String(spatial))
   el('two').setAttribute('aria-pressed',String(!spatial))
   el('stage').classList.toggle('flat',!spatial)
@@ -106,20 +104,9 @@ document.addEventListener('keydown', event => {
     expand()
   }
 })
-
-const systemTheme = matchMedia('(prefers-color-scheme: dark)')
-
-function applyTheme(dark) {
-  document.documentElement.classList.toggle('dark',dark)
+el('theme').onclick = () => {
+  const dark = document.documentElement.classList.toggle('dark')
   el('theme').firstElementChild.dataset.icon = dark ? 'sun' : 'moon'
-  el('theme').setAttribute('aria-pressed',String(dark))
   paintIcons()
 }
-
-systemTheme.onchange = event => { applyTheme(event.matches) }
-el('theme').onclick = () => {
-  systemTheme.onchange = null
-  applyTheme(!document.documentElement.classList.contains('dark'))
-}
-applyTheme(systemTheme.matches)
 view(location.hash !== '#2d')

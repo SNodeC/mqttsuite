@@ -42,7 +42,7 @@ cd AI-Driven-MQTT-Greenhouse
 
 Open `static/greenhouse/index.html` directly. Select **Morning** and **Publish all sensors** for an offline example. Choose **Documentation** for the full guide.
 
-For live operation install MQTTBroker with WebSockets, MQTTCLI for independent observation, agent-enabled MQTTMCP, AISuite’s codex-bridge, Codex CLI, CodexUI and snodec-mcp-client. The dry run checks local programs. For the archive-only preview you can stop above. Check the [desktop prerequisites](docs/greenhouse.md#2-start-the-live-demonstration). In this directory run the following commands.
+For live operation install MQTTBroker with WebSockets, agent-enabled MQTTMCP, AISuite’s codex-bridge, Codex CLI, CodexUI and snodec-mcp-client. Check the [desktop prerequisites](docs/greenhouse.md#2-start-the-live-demonstration). In this directory run the following commands.
 
 ```bash
 ./start.sh --dry-run
@@ -116,10 +116,9 @@ Edit [the manuscript](docs/greenhouse.md), [illustrations](docs/figures/) and [p
 ```bash
 python3 -B ../../docs/src/check_examples.py --refresh
 pandoc --standalone -f markdown-smart --toc --toc-depth=2 \
-    --variable edition="$(../../../docs/src/publication-ref)" \
     --section-divs --embed-resources --template=docs/handbook.html \
     --resource-path=docs --syntax-highlighting=none \
     docs/greenhouse.md -o static/greenhouse/documentation.html
 ```
 
-With Google Chrome, Python Playwright and pypdf installed, run `python3 -B ../../../docs/src/print.py static/greenhouse/documentation.html`. This calculates the 19 print locators from the actual destinations, checks the second layout and writes the tagged A4 PDF beside the page. Verify the contents, illustrations and local links before packaging.
+Print the resulting page to `static/greenhouse/documentation.pdf` in Chromium using A4, the document’s margins, background graphics, no browser headers or footers and the document outline. Verify the table of contents, illustrations and local links.

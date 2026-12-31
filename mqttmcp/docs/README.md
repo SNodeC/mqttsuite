@@ -6,7 +6,7 @@
 
 # MQTTMCP documentation
 
-[Choose a first task](../README.md#introduction) based on the programs you have. A browser alone can replay a stored answer. Ordinary tools can read MQTT without a model. For a live agent follow [A day in the tomato greenhouse](quickstart.md) and check what actually reaches a subscriber.
+**For a first visit, open [A day in the tomato greenhouse](quickstart.md).** Mara wants to know why the agent has asked for water on a humid morning. You will send the measurements, follow the agent’s reasoning in CodexUI and watch the answer reach a separate MQTT subscriber.
 
 To try the tools without signing in to a model provider, go straight to [the private test bench](user-guide.md#prepare-a-private-test-bench) in chapter 13 of the User’s Guide. If you are preparing an installation for someone else, begin with [Selecting a deployment](operator-guide.md#2-selecting-a-deployment).
 
@@ -25,7 +25,7 @@ If someone handed you a `deployment.json` file, open [Reading a deployment descr
 
 On GitHub, open [MQTTMCP-bootstrap.html](bootstrap/MQTTMCP-bootstrap.html), choose **Download raw file** and open the saved file in a browser. Or extract the [complete ZIP](bootstrap/MQTTMCP-bootstrap.zip) and open `MQTTMCP-bootstrap.html` beside `bootstrap.sh`. The creator works offline.
 
-Choose **Open unit converter 9.1** for the agent exercise. MQTTMCP starts the bridge, the bridge starts the app-server, and CodexUI joins over a Unix socket.
+Choose topology **9** and the agent mode for the unit converter. MQTTMCP starts the bridge, the bridge starts the app-server, and CodexUI joins over a Unix socket.
 
 For the other arrangements, the [command lines](bootstrap/MQTTMCP-command-lines.md) and [ready-made scripts](bootstrap/README.md#terminal-order) follow the numbers in the guide.
 
@@ -51,13 +51,13 @@ guide_output="$build_parent/guides"
 ./mqttmcp/docs/build.sh "$guide_output"
 ```
 
-The [build script](build.sh) calls the [shared renderer](../../docs/build.sh). Use Bash, GNU coreutils, sed, Pandoc, Google Chrome and Python 3 with Playwright, pypdf and jsonschema. The Bootstrap edition also requires Inkscape, Node.js, jq and Pycairo. Install Arimo, Liberation Mono, Inter and DejaVu Sans Mono. The SVGs request Arial with a sans-serif fallback. The reference build resolves Arial to Arimo.
+The [build script](build.sh) calls the [shared renderer](../../docs/build.sh), which needs Bash, GNU coreutils, sed, Inkscape, Pandoc, XeLaTeX, Node.js and Python 3 with Pycairo and pypdf. The scenario checks also require jq and Python’s jsonschema package. Install Arimo, Liberation Mono, Inter and DejaVu Sans Mono. The SVGs request Arial with a sans-serif fallback. The reference build resolves Arial to Arimo. XeLaTeX needs the Pandoc template dependencies and the packages listed in [header.tex](../../docs/src/header.tex), including `titlesec`, `fvextra` and `tcolorbox`.
 
-The reference Linux toolchain uses Pandoc 3.14, Google Chrome 159, Playwright 1.66.1, Inkscape 1.4.3, Node.js 24.24.0, Pycairo 1.29.2 and pypdf 7.3.1. Use the same tool and font versions for byte comparisons. The build normalises PDF and ZIP metadata so the build date and file permissions do not determine the result.
+The reference Linux toolchain uses Pandoc 3.14, TeX Live 2026, Inkscape 1.4.3, Node.js 24.24.0, Pycairo 1.29.2 and pypdf 7.3.1. Use the same tool and font versions for byte comparisons. The build fixes the PDF timestamp and ZIP metadata so the build date and file permissions do not determine the result.
 
 ### What to edit
 
-- For Quickstart, User, Operator and System, edit the linked Markdown manuscripts and [SVG artwork](figures/). The [Pandoc filter](../../docs/src/layout.lua) loads guide-specific widths. The [shared theme](../../docs/src/theme.css) and [printer](../../docs/src/print.py) preserve HTML semantics and calculate print locators from PDF destinations.
+- For Quickstart, User, Operator and System, edit the linked Markdown manuscripts and [SVG artwork](figures/). The galleries are reading aids. The [Pandoc filter](../../docs/src/layout.lua) loads the matching guide’s Lua file for figure widths and pagination. [Contents](../../docs/src/contents.lua), [print styling](../../docs/src/header.tex) and [HTML styling](../../docs/src/theme.css) are shared. Inkscape converts the SVGs, then XeLaTeX runs twice for cross-references.
 - Edit [the recipes](bootstrap/src/recipes.js), [HTML template](bootstrap/src/page.html), [editor](bootstrap/src/editor.js), [edition generator](bootstrap/src/atlas.py) or [PDF renderer](bootstrap/src/runbook.py) for Bootstrap. The reference application has [separate build instructions](../examples/greenhouse/README.md).
 - For the [comparative study](comparative-study/README.md#editing-the-study), rebuild its offline worksheet and print edition from the study manuscript, figures and scoring tables.
 
@@ -78,7 +78,7 @@ git diff -- mqttmcp/docs/operator-guide.md mqttmcp/examples/greenhouse/docs/gree
 
 ### What to check
 
-The four narrative PDFs and HTML previews appear at the output root. The shared theme is assembled in `work/`. The `bootstrap/` output contains the scenario index, PDF, interactive HTML, Markdown, command reference, diagrams, ZIP and scenario tree. Keep the two Markdown files and the diagrams together.
+The four narrative PDFs and HTML previews appear at the output root. Their TeX files, logs and intermediate figures are in `work/`. The `bootstrap/` output contains the scenario index, PDF, interactive HTML, Markdown, command reference, diagrams, ZIP and scenario tree. Keep the two Markdown files and the diagrams together.
 
 Compare **all** the results before updating the reading copies. From the same Bash shell run
 
