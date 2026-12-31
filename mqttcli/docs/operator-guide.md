@@ -35,7 +35,7 @@ mqttcli \
         http \
             --target /ws \
         sub \
-            --topic 'greenhouse/#'
+            --topic 'workshop/#'
 ```
 
 **Terminal 3.** Open [Send the morning report](quickstart.md#2-send-the-morning-report). Run both the assignment to `reading` and the MQTTCLI publication from the repository root. Terminal 2 should display the five numbers. Although the sender used native TCP and the reader used WebSocket, they reached the same broker.

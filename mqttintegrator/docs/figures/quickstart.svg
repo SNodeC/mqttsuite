@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="414" viewBox="0 0 820 414" role="img" aria-labelledby="title description">
 <title id="title">One report across two topic names</title>
-<desc id="description">Input vendor/roof The sensor reports t, rh, soil, east and west.. Selection Match vendor, then roof A terminal subscription selects JSON processing.. Template Render five named numeric fields The units and values remain unchanged.. Output greenhouse/measurements All consumers see the same application contract.</desc>
+<desc id="description">Input vendor/machine The sensor reports t, ld, cl, sp and pp.. Selection Match vendor, then machine A terminal subscription selects JSON processing.. Template Render five named numeric fields The units and values remain unchanged.. Output workshop/measurements All consumers see the same application contract.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 .paper{fill:#f6f8fb}.ink{fill:#152b42}.teal{fill:#006b70}.edge{stroke:#006b70}.muted{fill:#455c73}
@@ -17,8 +17,8 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <circle class="teal" cx="60" cy="36" r="16"/>
 <text class="badge" x="60" y="43" text-anchor="middle">1</text>
 <text class="lead teal" x="86" y="43">Input</text>
-<text class="lead" x="260" y="29">vendor/roof</text>
-<text class="muted" x="260" y="55">The sensor reports t, rh, soil, east and west.</text>
+<text class="lead" x="260" y="29">vendor/machine</text>
+<text class="muted" x="260" y="55">The sensor reports t, ld, cl, sp and pp.</text>
 </g>
 <g transform="translate(0 155)">
 <rect class="card" x="30" width="760" height="72" rx="10"/>
@@ -26,7 +26,7 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <circle class="teal" cx="60" cy="36" r="16"/>
 <text class="badge" x="60" y="43" text-anchor="middle">2</text>
 <text class="lead teal" x="86" y="43">Selection</text>
-<text class="lead" x="260" y="29">Match vendor, then roof</text>
+<text class="lead" x="260" y="29">Match vendor, then machine</text>
 <text class="muted" x="260" y="55">A terminal subscription selects JSON processing.</text>
 </g>
 <g transform="translate(0 238)">
@@ -44,7 +44,7 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <circle class="teal" cx="60" cy="36" r="16"/>
 <text class="badge" x="60" y="43" text-anchor="middle">4</text>
 <text class="lead teal" x="86" y="43">Output</text>
-<text class="lead" x="260" y="29">greenhouse/measurements</text>
+<text class="lead" x="260" y="29">workshop/measurements</text>
 <text class="muted" x="260" y="55">All consumers see the same application contract.</text>
 </g>
 </svg>

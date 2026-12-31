@@ -6,15 +6,15 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 The office can see the greenhouse temperature, but Mara cannot see the office’s reply. Is the bridge broken? It may be working exactly as configured. A measurement and a reply travel in opposite directions, and each needs its own subscription.
 
-Open [the greenhouse definition](examples/greenhouse.json) beside the diagram. Follow one message from the broker where it begins to the name it will have when it arrives. Then try the return journey.
+Open [the greenhouse definition](examples/workshop.json) beside the diagram. Follow one message from the broker where it begins to the name it will have when it arrives. Then try the return journey.
 
 ![Build a destination name](figures/user-guide.svg)
 
 ## 1. Work out direction
 
-Take the office example. The site’s topic list contains only `greenhouse/measurements`. Publishing a measurement on the office broker does not use this route. The office list selects `reports/#`. Neither list is an outbound permission list.
+Take the office example. The site’s topic list contains only `workshop/measurements`. Publishing a measurement on the office broker does not use this route. The office list selects `reports/#`. Neither list is an outbound permission list.
 
-Read `relay/site/office/greenhouse/measurements` from left to right. The bridge contributes `relay/`, the sending connection adds `site/` and the receiving connection adds `office/`. The rest is the original topic. The slashes come from the prefixes themselves. Leave one out and the destination can still be valid MQTT, but it will have a different name.
+Read `relay/site/office/workshop/measurements` from left to right. The bridge contributes `relay/`, the sending connection adds `site/` and the receiving connection adds `office/`. The rest is the original topic. The slashes come from the prefixes themselves. Leave one out and the destination can still be valid MQTT, but it will have a different name.
 
 A single direction can be useful for monitoring. Keep the receiving side’s subscriptions disjoint from exported traffic. Do not treat a naming convention as access control. Restrict publish and subscribe rights at brokers that support them.
 
@@ -167,7 +167,7 @@ Suppose a maintenance office wants a copy of the workshop temperature. You could
 
 A member’s subscriptions determine what comes **from** it. If the office should receive only temperatures, give it a separate logical bridge with its own selection of topics.
 
-Give that second bridge its own name, for example `maintenance`. Names must be unique across the file. Within each bridge, give every connection a unique `network.instance_name`. Reusing `site` under different bridges is fine because `garden+site` and `maintenance+site` identify distinct clients. Neither part can contain `+`. Repeating a name even in a disabled group rejects the definition. Separate client IDs also matter at the remote broker. Reusing one there can disconnect another client.
+Give that second bridge its own name, for example `maintenance`. Names must be unique across the file. Within each bridge, give every connection a unique `network.instance_name`. Reusing `site` under different bridges is fine because `workshop+site` and `maintenance+site` identify distinct clients. Neither part can contain `+`. Repeating a name even in a disabled group rejects the definition. Separate client IDs also matter at the remote broker. Reusing one there can disconnect another client.
 
 A hub can reduce the number of long-distance connections. It also concentrates failures. A direct pair offers simpler failure isolation. For either design draw every imported namespace and test each against every ingress filter. Include wildcard subscriptions and any transformation that changes a label.
 

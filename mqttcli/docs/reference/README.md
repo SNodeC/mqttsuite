@@ -8,7 +8,7 @@
 
 ## Connection and action fields
 
-Inspect `mqttcli --config-file "" --command-line=complete` and `mqttcli in-mqtt --help=expanded`. Use [the listener matrix](../../../mqttbroker/docs/reference/README.md#listener-matrix) for transport names. The [morning file](../examples/morning.json) contains the five simulated fields.
+Inspect `mqttcli --config-file "" --command-line=complete` and `mqttcli in-mqtt --help=expanded`. Use [the listener matrix](../../../mqttbroker/docs/reference/README.md#listener-matrix) for transport names. The [machine report](../examples/reading.json) contains the five simulated fields.
 
 ### Choose the peer
 
@@ -54,7 +54,7 @@ mqttcli \
             --host 127.0.0.1 \
             --port 18883 \
         sub \
-            --topic 'greenhouse/###1' 'factory/+##0'
+            --topic 'workshop/###1' 'factory/+##0'
 ```
 
 Look for `r: 1` and `r: 0` in that order. A broker can grant a lower level or refuse a filter with 128. A granted filter keeps the reader active. Stop it with Ctrl+C. A malformed override, invalid filter or rejected publication leaves the request unsuccessful. MQTTCLI only waits for real pending exchanges and granted subscriptions.

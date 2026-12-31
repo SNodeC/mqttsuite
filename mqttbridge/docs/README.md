@@ -17,7 +17,7 @@ If you installed binaries, open the [MQTTSuite repository](https://github.com/SN
 | [Operator’s Guide](operator-guide.md) | Maintain a live topology | [PDF](operator-guide.pdf) |
 | [System Guide](system-guide.md) | Trace membership and fan-out | [PDF](system-guide.pdf) |
 
-[Build a route and configure TLS](reference/topology.md#banner) · [Greenhouse](examples/greenhouse.json) · [Workshop](examples/bridge.json) · [Topology editor](../ui/README.md#banner)
+[Build a route and configure TLS](reference/topology.md#banner) · [Greenhouse](examples/workshop.json) · [Workshop](examples/bridge.json) · [Topology editor](../ui/README.md#banner)
 
 ## Figures
 

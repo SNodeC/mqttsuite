@@ -6,21 +6,21 @@
 
 # MQTTIntegrator mapping editor
 
-Mara wants to send the next roof report to a test display. Can she prepare the change while the greenhouse still receives its readings? Start the [private editor exercise](../docs/operator-guide.md#1-protect-the-administration-port) with its copy of the greenhouse mapping. On that computer, open [the editor](http://127.0.0.1:18085/ui/index.html) and enter `admin` for both fields at the sign-in prompt. Use this example only on a private host.
+You can prepare a new destination for machine reports while the workshop continues to receive measurements. Start the [private editor exercise](../docs/operator-guide.md#1-protect-the-administration-port) with its copy of the workshop mapping. On that computer, open [the editor](http://127.0.0.1:18085/ui/index.html) and enter `admin` for both fields at the sign-in prompt. Use this example only on a private host.
 
 ## Change one output
 
-On a large screen use the tree at the left. On a small screen choose **Topic tree** in the toolbar first. Under **Topics**, expand `vendor` with the arrow beside it and select `roof`. Find **Mapped Topic** in the JSON rule. The input is still `vendor/roof`. The field you are editing tells the translator where to publish the result.
+On a large screen use the tree at the left. On a small screen choose **Topic tree** in the toolbar first. Under **Topics**, expand `vendor` with the arrow beside it and select `machine`. Find **Mapped Topic** in the JSON rule. The input is still `vendor/machine`. The field you are editing tells the translator where to publish the result.
 
-Replace `greenhouse/measurements` with `audit/roof` and choose **Save changes** (the disk icon on a phone). The notice **Changes saved.** refers to your work in the browser. Open [the active configuration](http://127.0.0.1:18085/config) in a second tab and search for `mapped_topic`. It should still say `greenhouse/measurements`. Keep the editor tab open.
+Replace `workshop/measurements` with `audit/machine` and choose **Save changes** (the disk icon on a phone). The notice **Changes saved.** refers to your work in the browser. Open [the active configuration](http://127.0.0.1:18085/config) in a second tab and search for `mapped_topic`. It should still say `workshop/measurements`. Keep the editor tab open.
 
 Choose **Upload to server** in the toolbar. This opens **Review mapping changes**. Inspect the whole comparison, including connection defaults, metadata and every output. The editor can expand defaults or use an array for a single rule. A mixed subscription exposes one kind, in the order static, value and JSON. Other kinds stay in the document. Changing kind or disabling that subscription is locked. Use a named API draft for other kinds or if the editor refuses unsupported data.
 
 Choose **Deploy reviewed changes** only after you have checked the comparison. The editor creates a separate named draft, checks its base revision, replaces and validates that draft, then asks to deploy exactly that revision. If another writer intervenes, inspect the active rules and the draft list before trying again. Reopen the editor and reapply reviewed changes to the fresh version. The browser does not deploy an existing API draft called `trial`.
 
-Look for **Active revision** and **Saved to file**. **Memory only** means a restart will lose the change. A hot edit of the destination should report zero subscription requests. If reconnection is requested, wait for the MQTT connection and grant before testing. Refresh the configuration tab and find `audit/roof`.
+Look for **Active revision** and **Saved to file**. **Memory only** means a restart will lose the change. A hot edit of the destination should report zero subscription requests. If reconnection is requested, wait for the MQTT connection and grant before testing. Refresh the configuration tab and find `audit/machine`.
 
-Follow [Deploy and measure](../docs/operator-guide.md#3-deploy-and-measure) from the terminal 4 subscriber onwards. Watch for the five numbers on the new topic. To reverse this one change, return to `roof` and change **Mapped Topic** back. Save, upload, review, deploy and test again. A manual edit reverses only the field you changed. Use the [history and rollback requests](../docs/operator-guide.md#4-recover-a-known-state) to restore several changes together. Those operations are available through the API.
+Follow [Deploy and measure](../docs/operator-guide.md#3-deploy-and-measure) from the terminal 4 subscriber onwards. Watch for the five numbers on the new topic. To reverse this one change, return to `machine` and change **Mapped Topic** back. Save, upload, review, deploy and test again. A manual edit reverses only the field you changed. Use the [history and rollback requests](../docs/operator-guide.md#4-recover-a-known-state) to restore several changes together. Those operations are available through the API.
 
 ## Build the editor
 

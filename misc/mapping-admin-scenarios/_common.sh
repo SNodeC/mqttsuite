@@ -293,7 +293,7 @@ export TMPDIR="${tmp_dir}" HOME="${tmp_dir}" XDG_CONFIG_HOME="${tmp_dir}" XDG_ST
 ADMIN_STORAGE_ROOT="${tmp_dir}/mqttsuite/admin/integrator"
 MAPPING_FILE="${tmp_dir}/lab.json"
 METRICS_FILE="${LOGS_DIR:-${tmp_dir}}/metrics.jsonl"
-cp "${SCRIPT_DIR}/../../mqttintegrator/docs/examples/greenhouse.json" "${MAPPING_FILE}"
+cp "${SCRIPT_DIR}/../../mqttintegrator/docs/examples/workshop.json" "${MAPPING_FILE}"
 cd "${tmp_dir}"
 port="$(python3 -IB -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')"
 BASE_URL="http://127.0.0.1:${port}"

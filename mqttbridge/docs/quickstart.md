@@ -28,13 +28,13 @@ mqttbroker --config-file mqttbroker/docs/examples/private.conf
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
 ```
 
-**Terminal 3.** Open [greenhouse.json](examples/greenhouse.json) from `mqttbridge/docs/examples/` in an editor. Find the two ports and compare the `topics` entries beside each connection. This file gives each client a fixed ID, so run just one copy of the bridge. The bridge reads this file without saving changes at startup. Work on a private copy so a later editor exercise cannot overwrite the example. Leave administration off here.
+**Terminal 3.** Open [workshop.json](examples/workshop.json) from `mqttbridge/docs/examples/` in an editor. Find the two ports and compare the `topics` entries beside each connection. This file gives each client a fixed ID, so run just one copy of the bridge. The bridge reads this file without saving changes at startup. Work on a private copy so a later editor exercise cannot overwrite the example. Leave administration off here.
 
 ```bash
 umask 077
 mkdir -p ../mqtt-work
 lab=$(mktemp -d ../mqtt-work/bridge.XXXXXXXX)
-cp mqttbridge/docs/examples/greenhouse.json "$lab/lab.json"
+cp mqttbridge/docs/examples/workshop.json "$lab/lab.json"
 
 mqttbridge \
     --config-file "" \
@@ -47,7 +47,7 @@ mqttbridge \
         --disabled=true
 ```
 
-The extra logging shows the broker’s reply to each subscription request. Look in terminal 3 for `Return codes: 0x01` beside each of `garden+site` and `garden+office`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 3 for `Return codes: 0x01` beside each of `workshop+site` and `workshop+office`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
 ## 2. Export a measurement
 
@@ -70,7 +70,7 @@ mqttcli \
 **Terminal 5.** Once terminal 4 shows that the office broker accepted the subscription, publish the morning report to the site. Check the port in this command. You are sending to 18883 and listening on 18884.
 
 ```bash
-reading=$(jq -c . mqttcli/docs/examples/morning.json)
+reading=$(jq -c . mqttcli/docs/examples/reading.json)
 
 mqttcli \
     --config-file "" \
@@ -84,11 +84,11 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
             --message "$reading"
 ```
 
-Expect the topic `relay/site/office/greenhouse/measurements`. The payload still has five numbers. A subscriber to just `greenhouse/#` at the office misses this name. A subscriber on the site sees the original name.
+Expect the topic `relay/site/office/workshop/measurements`. The payload still has five numbers. A subscriber to just `workshop/#` at the office misses this name. A subscriber on the site sees the original name.
 
 ## 3. Return a shift report
 
@@ -148,6 +148,6 @@ mqttcli \
             --message site-only
 ```
 
-Watch terminal 4 for `relay/site/office/reports/shift`. It should stay absent because the site client selects only measurements. Repeat the morning measurement with a different value. In terminal 5 set `reading=$(jq -c '.humidity = 81' mqttcli/docs/examples/morning.json)`, then repeat just the MQTTCLI publication from chapter 2. Expect the new measurement on 18884. Two successful measurements surrounding the missing report distinguish a selective route from a broken reader.
+Watch terminal 4 for `relay/site/office/reports/shift`. It should stay absent because the site client selects only measurements. Repeat the morning measurement with a different value. In terminal 5 set `reading=$(jq -c '.load = 81' mqttcli/docs/examples/reading.json)`, then repeat just the MQTTCLI publication from chapter 2. Expect the new measurement on 18884. Two successful measurements surrounding the missing report distinguish a selective route from a broken reader.
 
 Stop the subscriber, bridge and both brokers. If you see repeated prefixes, disconnect the bridge first and check for broad filters before testing again.

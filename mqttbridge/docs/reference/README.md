@@ -26,13 +26,13 @@ Subscribe to `/api/bridge/sse` with `Accept: text/event-stream`. On reconnect th
 
 ## Inspect a configured topology
 
-From the repository root inspect the names `garden+site` and `garden+office`. Startup and inspection leave the input unchanged. The copy below can safely become a private working definition for later edits.
+From the repository root inspect the names `workshop+site` and `workshop+office`. Startup and inspection leave the input unchanged. The copy below can safely become a private working definition for later edits.
 
 ```bash
 umask 077
 mkdir -p ../mqtt-work
 lab=$(mktemp -d ../mqtt-work/bridge.XXXXXXXX)
-cp mqttbridge/docs/examples/greenhouse.json "$lab/lab.json"
+cp mqttbridge/docs/examples/workshop.json "$lab/lab.json"
 
 mqttbridge --config-file "" --command-line=complete \
     bridge --definition "$lab/lab.json"

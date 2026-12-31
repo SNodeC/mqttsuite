@@ -42,7 +42,7 @@ For Mara’s morning sample, the exact topic matches one projection and five num
 
 To predict what an optional column will contain, imagine a room sensor with an optional `unit` column whose SQL default is `C`. If the device leaves out `unit`, the column stays out of the INSERT and receives `C`. If the device sends an explicit JSON null, the INSERT includes the column with SQL NULL. A nullable column preserves that distinction. A `NOT NULL` constraint can instead reject the second row in strict mode.
 
-Now look at [the greenhouse plan](examples/greenhouse.json). The `roof` projection marks `humidity` as required. Omit that field and the writer supplies NULL, even though no JSON member was present. A missing field and a null field now have the same SQL effect. The [climate table](examples/climate.sql) rejects both.
+Now look at [the greenhouse plan](examples/workshop.json). The `roof` projection marks `load` as required. Omit that field and the writer supplies NULL, even though no JSON member was present. A missing field and a null field now have the same SQL effect. The [measurements table](examples/measurements.sql) rejects both.
 
 Each submission enters the SNode.C MariaDB connection’s command queue. The client starts a command when the connection can run it. The callbacks capture the connection name and, for a projection, its name by value. A completion can therefore identify the originating operation without reading a later publication. The command queue lives in the process. A shutdown can discard queued operations.
 

@@ -24,7 +24,7 @@ Keep this broker running. Stop any other translator from that exercise. In termi
 umask 077
 mkdir -p ../mqtt-work
 export TMPDIR=$(mktemp -d "$PWD/../mqtt-work/integrator.XXXXXXXX")
-cp mqttintegrator/docs/examples/greenhouse.json "$TMPDIR/lab.json"
+cp mqttintegrator/docs/examples/workshop.json "$TMPDIR/lab.json"
 cp "$TMPDIR/lab.json" "$TMPDIR/backup.json"
 printf 'Working directory %s\n' "$TMPDIR"
 mqttintegrator \
@@ -45,9 +45,9 @@ mqttintegrator \
             --port 18883
 ```
 
-The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/roof`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/machine`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
-On the same computer, open `http://127.0.0.1:18085/ui/index.html` in a browser. Enter `admin` for both the built-in Basic username and password. On a large screen use the tree on the left. On a small screen choose **Topic tree** first. Expand `vendor` and select `roof`. Find **Mapped Topic** in the JSON rule. It should read `greenhouse/measurements`. If the tree stays empty, open `/config` on the same host and port. Check the mapping and the address. An absent `connection` uses the service defaults. If a subscription combines kinds, the editor shows one and preserves the others. It blocks documents it cannot represent safely.
+On the same computer, open `http://127.0.0.1:18085/ui/index.html` in a browser. Enter `admin` for both the built-in Basic username and password. On a large screen use the tree on the left. On a small screen choose **Topic tree** first. Expand `vendor` and select `roof`. Find **Mapped Topic** in the JSON rule. It should read `workshop/measurements`. If the tree stays empty, open `/config` on the same host and port. Check the mapping and the address. An absent `connection` uses the service defaults. If a subscription combines kinds, the editor shows one and preserves the others. It blocks documents it cannot represent safely.
 
 For a browser-only test, follow [Change one output](../ui/README.md#change-one-output). In this guide we will keep the browser open for inspection and use curl to make the change. Leave **Upload to server** alone during this exercise. That button opens a review of the local changes. **Deploy reviewed changes** creates its own named draft. History and rollback are API operations.
 
@@ -65,7 +65,7 @@ Find `draft_revision` in the creation response. A fresh draft starts at 1. If `t
 
 Reserve one draft per change. Run `curl --user admin "$url/config/history"` now and keep the result. After deployment you can compare the two lists to find the recovery point for this change.
 
-The patch follows the two topic levels down to one field. The shell expands the path inside the block ending in `PATCH` and curl reads the resulting JSON from standard input. Read that path alongside the copy of `greenhouse.json`. Use the revision you just received as `expected_draft_revision`. After the patch, ask the server to validate the whole draft.
+The patch follows the two topic levels down to one field. The shell expands the path inside the block ending in `PATCH` and curl reads the resulting JSON from standard input. Read that path alongside the copy of `workshop.json`. Use the revision you just received as `expected_draft_revision`. After the patch, ask the server to validate the whole draft.
 
 ```bash
 output=/mapping/topic_level/topic_level/subscription/json/mapped_topic
@@ -77,7 +77,7 @@ curl --user admin -X PATCH "$url/drafts/patch" --json @- <<PATCH
         {
             "op": "replace",
             "path": "$output",
-            "value": "audit/roof"
+            "value": "audit/machine"
         }
     ]
 }
@@ -98,7 +98,7 @@ curl --user admin --json '{"draft_id":"trial"}' "$url/drafts/validate"
 
 ## 3. Deploy and measure
 
-Expect one changed destination in the diff. The comparison returns 1 for a difference. A read error or any unexpected line is a reason to stop. Look for `valid: true`, `base_revision: 0` and `draft_revision: 2` in the validation reply. These numbers apply to a fresh exercise. Use the actual pair you have reviewed. In terminal 3 repeat `curl -i --user admin "$url/config"`. The active topic should still be `greenhouse/measurements` with the same ETag. If either changed, find out who else is editing. On your private copy, the first command below is the one that puts the draft into service. The other two show you the result and the available recovery points.
+Expect one changed destination in the diff. The comparison returns 1 for a difference. A read error or any unexpected line is a reason to stop. Look for `valid: true`, `base_revision: 0` and `draft_revision: 2` in the validation reply. These numbers apply to a fresh exercise. Use the actual pair you have reviewed. In terminal 3 repeat `curl -i --user admin "$url/config"`. The active topic should still be `workshop/measurements` with the same ETag. If either changed, find out who else is editing. On your private copy, the first command below is the one that puts the draft into service. The other two show you the result and the available recovery points.
 
 ```bash
 curl --user admin --json '{
@@ -116,7 +116,7 @@ HTTP 428 means a required revision is missing. A 412 means the active version, t
 | --- | --- |
 | `persist-ack` and revision 1 | File replacement and activation succeeded. Compare `/config` with the selected file and test a cold restart. |
 | `deploy-ack` | Rules are live in memory only. Check that you explicitly selected a mapping file before relying on restart. |
-| `hot`, one instance, zero subscriptions added or removed | This edit changes only the destination. The input filter still selects `vendor/roof`. |
+| `hot`, one instance, zero subscriptions added or removed | This edit changes only the destination. The input filter still selects `vendor/machine`. |
 | `reconnect` or changed counts | Wait for each MQTT connection and subscription grant. The counts measure requests. They cannot confirm broker acceptance. |
 | No reply, a failed write or a plugin error | Pause new inputs. Follow chapter 4 before retrying. |
 
@@ -136,10 +136,10 @@ mqttcli \
             --topic 'audit/#'
 ```
 
-**Terminal 5.** Wait for terminal 4’s grant and the translator’s grant on `vendor/roof`. Then send a new report.
+**Terminal 5.** Wait for terminal 4’s grant and the translator’s grant on `vendor/machine`. Then send a new report.
 
 ```bash
-reading=$(jq -c . mqttintegrator/docs/examples/roof.json)
+reading=$(jq -c . mqttintegrator/docs/examples/machine.json)
 
 mqttcli \
     --config-file "" \
@@ -153,13 +153,13 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic vendor/roof \
+            --topic vendor/machine \
             --message "$reading"
 ```
 
-Terminal 4 should show `audit/roof`. Compare its five numbers with the original sensor report. Changing the destination should leave the values intact. After a deployment through the API, reload the browser before editing so that an old tab cannot undo your work.
+Terminal 4 should show `audit/machine`. Compare its five numbers with the original sensor report. Changing the destination should leave the values intact. After a deployment through the API, reload the browser before editing so that an old tab cannot undo your work.
 
-For a cold restart, pause the publisher. Stop only MQTTIntegrator with Ctrl+C in terminal 2. Compare `jq -S . "$TMPDIR/lab.json"` with `GET /config` captured in terminal 3. Check the revision and the full document. In terminal 2 repeat **only** the `mqttintegrator` command from chapter 1 using the same `TMPDIR`. Repeating the copy step would overwrite the test. Wait for the input grant. In terminal 5 change one reading and repeat the publication. Confirm the new value appears on `audit/roof`.
+For a cold restart, pause the publisher. Stop only MQTTIntegrator with Ctrl+C in terminal 2. Compare `jq -S . "$TMPDIR/lab.json"` with `GET /config` captured in terminal 3. Check the revision and the full document. In terminal 2 repeat **only** the `mqttintegrator` command from chapter 1 using the same `TMPDIR`. Repeating the copy step would overwrite the test. Wait for the input grant. In terminal 5 change one reading and repeat the publication. Confirm the new value appears on `audit/machine`.
 
 ## 4. Recover a known state
 
@@ -173,7 +173,7 @@ curl --user admin --json '{
     "$url/config/rollback"
 ```
 
-Read `/config` again and look for `greenhouse/measurements`. In terminal 4 stop the audit reader and run the chapter 3 reader with `greenhouse/#` in place of `audit/#`. Send a new roof report from terminal 5. Seeing it arrive in terminal 4 tells you both the route and the translator are working again.
+Read `/config` again and look for `workshop/measurements`. In terminal 4 stop the audit reader and run the chapter 3 reader with `workshop/#` in place of `audit/#`. Send a new roof report from terminal 5. Seeing it arrive in terminal 4 tells you both the route and the translator are working again.
 
 Look for a new revision, 2 in this exercise. Check `persist-ack` and repeat the same cold restart and publication with the original destination. A manual browser edit can reverse one known field. Restoring a snapshot replaces all rules together.
 
@@ -187,7 +187,7 @@ Monitor broker connection state, publication count and mapping errors together. 
 
 For a fixed installation run the foreground command under one supervisor with a dedicated account, a private work directory and a separate temporary directory per service. Allow only administrators to edit the mapping. The two HTTP listeners default to loopback. Keep unused ones disabled and put any shared editor behind authenticated, encrypted access. Restrict the libraries the account can load.
 
-A clean session starts with the current filters. A resumed session can include subscriptions that were present when the client disconnected. The translator requests its current filters again. Inspect the broker’s list and remove obsolete entries there. Account for queued messages before retiring an entire session. After changing `vendor/roof` to `vendor/new`, send one marked sample to each name. Expect only the new one at the destination.
+A clean session starts with the current filters. A resumed session can include subscriptions that were present when the client disconnected. The translator requests its current filters again. Inspect the broker’s list and remove obsolete entries there. Account for queued messages before retiring an entire session. After changing `vendor/machine` to `vendor/new`, send one marked sample to each name. Expect only the new one at the destination.
 
 An in-place edit can leave a rendered message waiting for its delay to expire. Pause inputs and allow the longest configured delay to pass if a final old-topic message would be unsafe. Destroying a client during reconnect can discard pending work. Before an upgrade back up the active document and session file after a clean stop, test the target binary and trusted libraries privately and repeat the cold-start checks. Restore the matching binaries and files together if the test fails.
 

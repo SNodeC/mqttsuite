@@ -36,7 +36,7 @@ The broker accepts MQTT credentials without an account lookup and has no per-top
 curl -N -H 'Accept: text/event-stream' http://127.0.0.1:18080/api/mqtt/events
 ```
 
-Read the initial snapshot and leave the stream running. In terminal 3 start the `greenhouse/#` subscriber from [A live message has a moment](quickstart.md#2-a-live-message-has-a-moment). Wait for its grant. Open terminal 4 in the same directory and send the temperature `34.8` from that chapter. Where should the value appear?
+Read the initial snapshot and leave the stream running. In terminal 3 start the `workshop/#` subscriber from [A live message has a moment](quickstart.md#2-a-live-message-has-a-moment). Wait for its grant. Open terminal 4 in the same directory and send the temperature `34.8` from that chapter. Where should the value appear?
 
 Terminal 3 shows `34.8`. Terminal 2 may show the publisher connecting and leaving, but there is no change in retained data. The dashboard can stay quiet about the temperature while live delivery works perfectly.
 
@@ -56,12 +56,12 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/vent/roof/set \
-            --message 80 \
+            --topic workshop/machine/mode \
+            --message running \
             --retain=true
 ```
 
-Look for a `retained-message-set` event in terminal 2 with topic `greenhouse/vent/roof/set` and size 2. Compare the panel in your browser. The already connected reader in terminal 3 receives the live `80` with `Retain: false`. Restart that reader. Does the flag change to `true` on the saved copy?
+Look for a `retained-message-set` event in terminal 2 with topic `workshop/machine/mode` and size 2. Compare the panel in your browser. The already connected reader in terminal 3 receives the live `80` with `Retain: false`. Restart that reader. Does the flag change to `true` on the saved copy?
 
 **Terminal 4.** Before allowing a restricted role near this listener, verify that it cannot clear the value. On this isolated broker the following request supplies a foreign browser origin. Expect HTTP 403. The name is a header value, so this test contacts only the local broker.
 
@@ -69,7 +69,7 @@ Look for a `retained-message-set` event in terminal 2 with topic `greenhouse/ven
 curl -sS -w '%{http_code}\n' \
     -H 'Origin: https://other.invalid' \
     -H 'Content-Type: application/json' \
-    --data '{"topic":"greenhouse/vent/roof/set"}' \
+    --data '{"topic":"workshop/machine/mode"}' \
     http://127.0.0.1:18080/api/mqtt/release
 ```
 

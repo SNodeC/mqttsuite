@@ -20,8 +20,8 @@ from socket_directory import socket_directory
 
 REPO = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO / "mqttstore/docs/examples"
-MEASUREMENT = "greenhouse/measurements"
-SAMPLE = json.loads((REPO / "mqttcli/docs/examples/morning.json").read_text())
+MEASUREMENT = "workshop/measurements"
+SAMPLE = json.loads((REPO / "mqttcli/docs/examples/reading.json").read_text())
 ADMIN = pwd.getpwuid(os.getuid()).pw_name
 
 
@@ -116,7 +116,7 @@ def writer(root, database, schema, source_socket, password, projection, extra=()
         broker.bind(("127.0.0.1", 0))
         broker.listen()
         broker.settimeout(6)
-        session = ["--retain-session=false"] if database.port else ["--client-id", "climate-archive"]
+        session = ["--retain-session=false"] if database.port else ["--client-id", "measurements-archive"]
         topics = [arg for topic in filters for arg in ("--topic", topic)]
         cmd = [sys.argv[1], "--config-file", str(settings), "in-mqtt", "--disabled=false", "remote",
                "--host", "127.0.0.1", "--port", str(broker.getsockname()[1]), "socket", "--reconnect=false",
@@ -150,7 +150,7 @@ def publish(peer, topic, payload):
 
 def counts(db, schema, user=ADMIN):
     values = []
-    for table in ("mqtt_messages", "climate"):
+    for table in ("mqtt_messages", "measurements"):
         query = f"SELECT COUNT(*), MAX(id), MAX(UNIX_TIMESTAMP(received_at)) FROM {schema}.{table}"
         values.append(db.sql(query, user))
 
@@ -160,13 +160,13 @@ def counts(db, schema, user=ADMIN):
 def archive(db, schema, peer):
     samples = [(MEASUREMENT, json.dumps(SAMPLE).encode(), "json"),
                (MEASUREMENT, b'{"temperature":26}', "json"),
-               ("greenhouse/plain", "shade 'east'\\west ☀️🍅".encode(), "text"),
-               ("greenhouse/bytes", bytes(range(256)), "binary"),
-               ("greenhouse/invalid", b"\xc3\x28", "binary"),
-               ("greenhouse/null", b"{}\0trailing", "binary"),
-               ("greenhouse/overflow", b"1e1000", "text"),
-               ("greenhouse/empty", b"", "text"),
-               ("greenhouse/" + "a" * 65524, b"long", "text")]
+               ("workshop/plain", "motor 'left'\\right ⚙️🔧".encode(), "text"),
+               ("workshop/bytes", bytes(range(256)), "binary"),
+               ("workshop/invalid", b"\xc3\x28", "binary"),
+               ("workshop/null", b"{}\0trailing", "binary"),
+               ("workshop/overflow", b"1e1000", "text"),
+               ("workshop/empty", b"", "text"),
+               ("workshop/x/" + "a" * 65524, b"long", "text")]
     table = f"{schema}.mqtt_messages"
     cutoff = db.sql(f"SELECT COALESCE(MAX(id), 0) FROM {table}")
     for topic, payload, _ in samples:
@@ -180,33 +180,33 @@ def archive(db, schema, peer):
         assert int(size) == len(payload) and bytes.fromhex(data) == payload
         assert category == kind and int(absent) == (kind != "json")
         assert decoded == ("NULL" if kind == "binary" else data)
-    assert db.sql(f"SELECT temperature,humidity,soil_moisture,solar_east,solar_west FROM {schema}.climate ORDER BY id DESC LIMIT 1") == "34.8\t82\t24\t820\t180"
+    assert db.sql(f"SELECT temperature,`load`,coolant_level,spindle_power,pump_power FROM {schema}.measurements ORDER BY id DESC LIMIT 1") == "34.8\t82\t24\t820\t180"
     print(f"{schema} byte lengths and equality, 65,535-byte topic, UTF-8, binary, malformed data, JSON and projection verified")
 
 
 
 def stopped_writer(db, root, password):
     table = "mqttsuite_demo.mqtt_messages"
-    with writer(root, db, "mqttsuite_demo", db.socket, password, EXAMPLES / "greenhouse.json") as (peer, log, child):
+    with writer(root, db, "mqttsuite_demo", db.socket, password, EXAMPLES / "workshop.json") as (peer, log, child):
         wait_for(lambda: "ensured raw MQTT table" in log.read_text(), "raw DDL")
         archive(db, "mqttsuite_demo", peer)
-        assert "projection 'roof' insert failed" in log.read_text()
-        assert db.sql("SELECT COUNT(*) FROM mqttsuite_demo.climate") == "1"
+        assert "projection 'machine' insert failed" in log.read_text()
+        assert db.sql("SELECT COUNT(*) FROM mqttsuite_demo.measurements") == "1"
         db.sql(f"RENAME TABLE {table} TO mqttsuite_demo.saved")
         publish(peer, MEASUREMENT, json.dumps(SAMPLE).encode())
-        wait_for(lambda: db.sql("SELECT COUNT(*) FROM mqttsuite_demo.climate") == "2", "independent climate insert")
+        wait_for(lambda: db.sql("SELECT COUNT(*) FROM mqttsuite_demo.measurements") == "2", "independent measurements insert")
         assert "raw MQTT message insert failed" in log.read_text()
         db.sql(f"RENAME TABLE mqttsuite_demo.saved TO {table}")
         print("Rejected projection with intact raw data and rejected raw write with intact projection verified")
 
-        publish(peer, "greenhouse/check", b"before")
+        publish(peer, "workshop/check", b"before")
         wait_for(lambda: db.sql(f"SELECT COUNT(*) FROM {table} WHERE payload='before'") == "1", "last marker")
         lock = ["mariadb", *db.options(), "--batch", "--skip-column-names", "--unbuffered"]
         with process(lock, root, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as blocker:
             blocker.stdin.write(f"LOCK TABLES {table} WRITE; SELECT 1;\n".encode())
             blocker.stdin.flush()
             assert select.select([blocker.stdout], [], [], 5)[0] and blocker.stdout.readline() == b"1\n"
-            publish(peer, "greenhouse/check", b"pending")
+            publish(peer, "workshop/check", b"pending")
             pending = "SELECT COUNT(*) FROM information_schema.processlist WHERE user='mqttstore_demo' AND info LIKE 'INSERT INTO %'"
             wait_for(lambda: db.sql(pending) == "1", "a pending write despite MQTT PUBACK")
             child.send_signal(signal.SIGINT)
@@ -219,8 +219,8 @@ def stopped_writer(db, root, password):
         assert final in {"0", "1"}
         print(f"Stopped with an insert pending, confirmed marker count 1, interrupted marker count {final}")
 
-    with writer(root, db, "mqttsuite_demo", db.socket, password, EXAMPLES / "greenhouse.json") as (peer, _, _):
-        publish(peer, "greenhouse/check", b"after")
+    with writer(root, db, "mqttsuite_demo", db.socket, password, EXAMPLES / "workshop.json") as (peer, _, _):
+        publish(peer, "workshop/check", b"after")
         wait_for(lambda: db.sql(f"SELECT COUNT(*) FROM {table} WHERE payload='after'") == "1", "restart marker")
         assert db.sql(f"SELECT COUNT(*) FROM {table} WHERE payload='pending'") == final
         assert db.sql(f"SELECT COUNT(*) FROM {table} WHERE payload='before'") == "1"
@@ -251,15 +251,15 @@ def filter_roots(db, root, password):
     db.sql("CREATE TABLE mqttsuite_demo.coverage (rule TEXT, reading INT)")
     path = root / "filters.json"
     rules = [dict(topic=pattern, table="coverage", columns={"rule": {"literal": pattern}, "reading": "/value"})
-             for pattern in ("#", "+/pressure", "$plant/#")]
+             for pattern in ("#", "+/pressure", "$shop/#")]
     path.write_text(json.dumps(rules))
-    with writer(root, db, "mqttsuite_demo", db.socket, password, path, filters=("#", "$plant/#")) as (peer, _, _):
-        for number, topic in enumerate(("room/pressure", "$plant/pressure", "done"), 1):
+    with writer(root, db, "mqttsuite_demo", db.socket, password, path, filters=("#", "$shop/#")) as (peer, _, _):
+        for number, topic in enumerate(("room/pressure", "$shop/pressure", "done"), 1):
             publish(peer, topic, json.dumps({"value": number}).encode())
         wait_for(lambda: db.sql("SELECT COUNT(*) FROM mqttsuite_demo.coverage WHERE reading=3") == "1", "final projection")
         rows = db.sql("SELECT rule, reading FROM mqttsuite_demo.coverage ORDER BY reading, rule")
-        assert rows.splitlines() == ["#\t1", "+/pressure\t1", "$plant/#\t2", "#\t3"]
-        assert db.sql("SELECT COUNT(*) FROM mqttsuite_demo.mqtt_messages WHERE topic='$plant/pressure'") == "1"
+        assert rows.splitlines() == ["#\t1", "+/pressure\t1", "$shop/#\t2", "#\t3"]
+        assert db.sql("SELECT COUNT(*) FROM mqttsuite_demo.mqtt_messages WHERE topic='$shop/pressure'") == "1"
         print("Root wildcard projections skip dollar topics. Explicit projection and raw archive each stored the report")
 
 
@@ -275,7 +275,7 @@ def recover(root, source, target, password):
                "CREATE TABLE recovered.occupied (id int)")
     before = counts(source, db, backup)
     dump = ["mariadb-dump", *source.options(backup), "--single-transaction", "--hex-blob", "--skip-triggers",
-            "--skip-add-drop-table", "--skip-add-locks", "--skip-disable-keys", db, "mqtt_messages", "climate"]
+            "--skip-add-drop-table", "--skip-add-locks", "--skip-disable-keys", db, "mqtt_messages", "measurements"]
     snapshot = subprocess.run(dump, check=True, capture_output=True, timeout=12).stdout
     assert snapshot and before == counts(source, db, backup) and b"DROP TABLE" not in snapshot
     assert target.sql("SHOW TABLES FROM recovered", restore) == "occupied"
@@ -285,22 +285,22 @@ def recover(root, source, target, password):
     subprocess.run(["mariadb", *target.options(restore), "recovered"], input=snapshot, check=True, timeout=12)
     assert before == counts(target, "recovered", restore)
     for table, columns in [("mqtt_messages", "HEX(topic), HEX(payload)"),
-                           ("climate", "temperature,humidity,soil_moisture,solar_east,solar_west")]:
+                           ("measurements", "temperature,`load`,coolant_level,spindle_power,pump_power")]:
         assert source.sql(f"SELECT {columns} FROM {db}.{table} ORDER BY id", backup) == target.sql(
             f"SELECT {columns} FROM recovered.{table} ORDER BY id", restore)
     print("Nonempty target detected. Empty target restored. Counts, cutoffs, topic and payload bytes and measurements match", before)
 
     target.sql("CREATE USER 'mqttstore_demo'@'127.0.0.1' IDENTIFIED BY '" + password + "';"
                "GRANT INSERT ON recovered.* TO 'mqttstore_demo'@'127.0.0.1'")
-    with writer(root, target, "recovered", source.socket, password, EXAMPLES / "greenhouse.json",
+    with writer(root, target, "recovered", source.socket, password, EXAMPLES / "workshop.json",
                 ["--auto-create-raw-table=false"]) as (peer, log, _):
         assert "MariaDB: connected" not in log.read_text()
         publish(peer, MEASUREMENT, json.dumps(dict(SAMPLE, temperature=19.25)).encode())
         wait_for(lambda: "MariaDB: connected" in log.read_text(), "first statement connection")
-        for table, row in zip(("mqtt_messages", "climate"), before, strict=True):
+        for table, row in zip(("mqtt_messages", "measurements"), before, strict=True):
             count = int(row.split()[0]) + 1
             wait_for(lambda: target.sql(f"SELECT COUNT(*) FROM recovered.{table}") == str(count), "next " + table)
-        assert target.sql("SELECT temperature FROM recovered.climate ORDER BY id DESC LIMIT 1") == "19.25"
+        assert target.sql("SELECT temperature FROM recovered.measurements ORDER BY id DESC LIMIT 1") == "19.25"
         assert before == counts(source, db, backup)
         print("TCP target with source socket configured, INSERT-only writer, next two writes and unchanged source verified")
         archive(target, "recovered", peer)
@@ -315,7 +315,7 @@ def topic_suffixes(root):
                     "--port", str(broker.getsockname()[1]), "socket", "--reconnect=false", "session", "--client-id", "probe"]
         database = ["db", "--host", "localhost", "--socket", str(root / "unused.sock"), "storage", "--auto-create-raw-table=false"]
         for suffix, qos in [("###0", 0), ("###1", 1), ("###2", 2), ("###1x", None), ("###", None), ("###3", None), ("#/west", None)]:
-            cmd = [*endpoint, "sub", "--topic", "plants/" + suffix, *database]
+            cmd = [*endpoint, "sub", "--topic", "machines/" + suffix, *database]
             with process(cmd, root, stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL):
                 peer, _ = broker.accept()
                 with peer:
@@ -326,7 +326,7 @@ def topic_suffixes(root):
                     if qos is None:
                         assert (header, packet) == (0xe0, b"")
                     else:
-                        assert header == 0x82 and packet[2:] == text("plants/#") + bytes([qos])
+                        assert header == 0x82 and packet[2:] == text("machines/#") + bytes([qos])
                         send(peer, 0x90, packet[:2] + bytes([qos]))
     print("QoS suffixes 0, 1 and 2 verified on wire. Bad suffixes and invalid filters disconnected without SUBSCRIBE")
 
@@ -364,7 +364,7 @@ def main():
             source.sql("CREATE DATABASE mqttsuite_demo;"
                        "CREATE USER 'mqttstore_demo'@'localhost' IDENTIFIED BY '" + password + "';"
                        "GRANT CREATE,INSERT ON mqttsuite_demo.* TO 'mqttstore_demo'@'localhost'")
-            source.sql((EXAMPLES / "climate.sql").read_text())
+            source.sql((EXAMPLES / "measurements.sql").read_text())
             stopped_writer(source, root, password)
             projection(source, root, password)
             filter_roots(source, root, password)

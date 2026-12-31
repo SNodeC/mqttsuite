@@ -16,15 +16,15 @@ If you installed binaries, open the [MQTTSuite repository](https://github.com/SN
 
 Open four terminals in the top-level MQTTSuite folder. You need MQTTBroker, MQTTIntegrator, MQTTCLI, jq and a free local port 18883. Keep this broker separate from equipment. You can try the translation without a database or model.
 
-In your editor open [roof.json](examples/roof.json) and [greenhouse.json](examples/greenhouse.json) from `mqttintegrator/docs/examples/` side by side. The first is a sensor report. In the second, find `message.t` inside `mapping_template`. That expression supplies the number beside `temperature` in the outgoing message.
+In your editor open [machine.json](examples/machine.json) and [workshop.json](examples/workshop.json) from `mqttintegrator/docs/examples/` side by side. The first is a sensor report. In the second, find `message.t` inside `mapping_template`. That expression supplies the number beside `temperature` in the outgoing message.
 
 ```json
 {
-    "east": 820,
-    "rh": 82,
-    "soil": 24,
+    "sp": 820,
+    "ld": 82,
+    "cl": 24,
     "t": 34.8,
-    "west": 180
+    "pp": 180
 }
 ```
 
@@ -36,18 +36,18 @@ Here `t` already means degrees Celsius. The two moisture readings are percentage
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-In terminal 4 run `jq empty mqttintegrator/docs/examples/greenhouse.json`. A valid document produces no output. The `connection` section spells out the session settings. Omitting it uses a clean session and a 60-second keepalive. The actual broker address comes from the command in chapter 2. A syntax check cannot catch a misspelled field in the template. You will test that with a real report.
+In terminal 4 run `jq empty mqttintegrator/docs/examples/workshop.json`. A valid document produces no output. The `connection` section spells out the session settings. Omitting it uses a clean session and a 60-second keepalive. The actual broker address comes from the command in chapter 2. A syntax check cannot catch a misspelled field in the template. You will test that with a real report.
 
 ## 2. Start the translator and observer
 
-**Terminal 2.** Start the translator as a separate MQTT client. It reads the names `vendor` and `roof` from the mapping file and subscribes to `vendor/roof` on the broker you started. Leave the two web administration listeners disabled. You will make this test entirely through MQTT.
+**Terminal 2.** Start the translator as a separate MQTT client. It reads the names `vendor` and `roof` from the mapping file and subscribes to `vendor/machine` on the broker you started. Leave the two web administration listeners disabled. You will make this test entirely through MQTT.
 
 ```bash
 mqttintegrator \
     --config-file "" \
     --log-component-level=iot.mqtt.client=5 \
     integrator \
-        --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
+        --mqtt-mapping-file mqttintegrator/docs/examples/workshop.json \
     in-http \
         --disabled=true \
     in-https \
@@ -59,7 +59,7 @@ mqttintegrator \
             --port 18883
 ```
 
-The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/roof`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/machine`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
 **Terminal 3.** Start a reader on the greenhouse side. Wait for the broker to accept the subscription. If you also want to see the manufacturer’s original message, open another terminal and repeat this command with `vendor/#` as the filter.
 
@@ -74,17 +74,17 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#'
+            --topic 'workshop/#'
 ```
 
-Check the translator’s grant for `vendor/roof` as well as the reader’s grant for `greenhouse/#`. A grant is the broker’s acknowledgement that it accepted a requested subscription. If either is missing, check the selected port and filter before sending. A subscriber on `greenhouse/#` sees no raw vendor topic. Keeping these namespaces separate prevents the output from matching this rule again.
+Check the translator’s grant for `vendor/machine` as well as the reader’s grant for `workshop/#`. A grant is the broker’s acknowledgement that it accepted a requested subscription. If either is missing, check the selected port and filter before sending. A subscriber on `workshop/#` sees no raw vendor topic. Keeping these namespaces separate prevents the output from matching this rule again.
 
 ## 3. Exercise both sides
 
-In terminal 4 use `jq -c` to read the five fields from [the sensor file](examples/roof.json) and publish them as one message.
+In terminal 4 use `jq -c` to read the five fields from [the sensor file](examples/machine.json) and publish them as one message.
 
 ```bash
-reading=$(jq -c . mqttintegrator/docs/examples/roof.json)
+reading=$(jq -c . mqttintegrator/docs/examples/machine.json)
 
 mqttcli \
     --config-file "" \
@@ -98,18 +98,18 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic vendor/roof \
+            --topic vendor/machine \
             --message "$reading"
 ```
 
-Return to terminal 3. Look for `greenhouse/measurements` and compare the five values below with the original report. Follow `rh` in the input to `humidity` in the output. The result should contain the number `82`. A value in quotes would be a string, which can change how a later program evaluates a threshold.
+Return to terminal 3. Look for `workshop/measurements` and compare the five values below with the original report. Follow `ld` in the input to `load` in the output. The result should contain the number `82`. A value in quotes would be a string, which can change how a later program evaluates a threshold.
 
 ```json
 {
-    "humidity": 82,
-    "soil_moisture": 24,
-    "solar_east": 820,
-    "solar_west": 180,
+    "load": 82,
+    "coolant_level": 24,
+    "spindle_power": 820,
+    "pump_power": 180,
     "temperature": 34.8
 }
 ```

@@ -32,7 +32,7 @@ Mara’s greenhouse has its own broker. The roof sensors and local display need 
 
 Start with the [two-broker Quickstart](docs/quickstart.md). Two of the five terminals run brokers, one at each site. A third runs the bridge. You will use the last two to listen and publish. Send a measurement to the greenhouse on port 18883 and watch it arrive at the office on 18884. Then send `checked` from the office and see which topic Mara must follow to read it.
 
-Open [greenhouse.json](docs/examples/greenhouse.json) beside the terminals. The site connection listens for measurements, while the office connection listens for reports. Each forwarded topic starts with `relay/`, so neither of these subscriptions picks up the bridge’s own output.
+Open [workshop.json](docs/examples/workshop.json) beside the terminals. The site connection listens for measurements, while the office connection listens for reports. Each forwarded topic starts with `relay/`, so neither of these subscriptions picks up the bridge’s own output.
 
 ## Architecture
 
@@ -74,7 +74,7 @@ Start the bridge in terminal 3. It reads the file without rewriting it. Make a p
 umask 077
 mkdir -p ../mqtt-work
 lab=$(mktemp -d ../mqtt-work/bridge.XXXXXXXX)
-cp mqttbridge/docs/examples/greenhouse.json "$lab/lab.json"
+cp mqttbridge/docs/examples/workshop.json "$lab/lab.json"
 
 mqttbridge \
     --config-file "" \
@@ -87,7 +87,7 @@ mqttbridge \
         --disabled=true
 ```
 
-The extra logging shows the broker’s reply to each subscription request. Look in terminal 3 for `Return codes: 0x01` beside each of `garden+site` and `garden+office`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 3 for `Return codes: 0x01` beside each of `workshop+site` and `workshop+office`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
 **Terminal 4.** Listen on the office broker. Wait for the subscription acknowledgement (SUBACK) before sending the measurement from the greenhouse. Check the port and the three parts of the prefix in this filter.
 
@@ -108,7 +108,7 @@ mqttcli \
 Send the sample from terminal 5 to the site.
 
 ```bash
-reading=$(jq -c . mqttcli/docs/examples/morning.json)
+reading=$(jq -c . mqttcli/docs/examples/reading.json)
 
 mqttcli \
     --config-file "" \
@@ -122,14 +122,14 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
             --message "$reading"
 ```
 
 Check the office subscriber on port 18884. The five values should arrive intact on this topic.
 
 ```text
-relay/site/office/greenhouse/measurements
+relay/site/office/workshop/measurements
 ```
 
 Stop the reader with Ctrl+C, then stop MQTTBridge and finally the office and site brokers. The [Quickstart](docs/quickstart.md#3-return-a-shift-report) also checks the return path and demonstrates how to detect an unwanted export.

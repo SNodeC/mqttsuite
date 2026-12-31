@@ -26,7 +26,7 @@ Read the exchanges from top to bottom. This example uses a clean session and a n
 
 ## 2. Resolve recipients
 
-Consider a message on `greenhouse/shade/east/set`. A monitor has `greenhouse/#` at QoS 0 and `greenhouse/shade/+/set` at QoS 1. Traversal can reach both matching nodes. The framework accumulates the maximum matching level for each client ID before dispatch.
+Consider a message on `workshop/machine/mode`. A monitor has `workshop/#` at QoS 0 and `workshop/+/mode` at QoS 1. Traversal can reach both matching nodes. The framework accumulates the maximum matching level for each client ID before dispatch.
 
 The broker then delegates to each destination session. It forwards at the lower of the publication’s level and the highest matching grant. Publish at 0 and even this monitor receives 0. When the session is retained but offline, level 0 is dropped and levels 1 and 2 enter its message queue. It does not hand the publisher’s network connection to the subscriber. Incoming and outgoing exchanges have different packet lifetimes. This explains why a successful publish can coexist with a downstream subscriber still reconnecting.
 
@@ -64,7 +64,7 @@ In terminal 2 use the [Quickstart reader](quickstart.md#2-a-live-message-has-a-m
 
 Repeat with an absent rule file and then a copy containing invalid JSON. Each should fail activation. A listening socket by itself cannot verify the intended rule. In a separate MQTTIntegrator process the transformation depends on that client’s own connection and subscription.
 
-Mapped output passes through the same mapping path again. A self-matching immediate rule can recurse, and a delayed cycle can keep scheduling work. Draw a directed edge for every input and output before enabling rules. For example, `vendor/roof` to `greenhouse/measurements` has a clear boundary until a bridge reintroduces the derived message as `vendor/roof`. Review the combined graph when a second service is added. A local rule review alone cannot rule out a distributed cycle.
+Mapped output passes through the same mapping path again. A self-matching immediate rule can recurse, and a delayed cycle can keep scheduling work. Draw a directed edge for every input and output before enabling rules. For example, `vendor/machine` to `workshop/measurements` has a clear boundary until a bridge reintroduces the derived message as `vendor/machine`. Review the combined graph when a second service is added. A local rule review alone cannot rule out a distributed cycle.
 
 ## 4. Understand recovery
 

@@ -22,7 +22,7 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 <text class="name" x="720" y="93">MariaDB</text>
 <path class="signal" d="M120 171H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="134" width="284" height="31"/>
-<text x="270" y="159">JSON without humidity</text>
+<text x="270" y="159">JSON without load</text>
 <path class="signal" d="M420 236H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="199" width="284" height="31"/>
 <text x="570" y="224">Insert raw message</text>
@@ -31,7 +31,7 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 <text x="570" y="289">Raw insert succeeds</text>
 <path class="signal" d="M420 366H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="329" width="284" height="31"/>
-<text x="570" y="354">Insert climate with NULL</text>
+<text x="570" y="354">Insert measurements with NULL</text>
 <path class="signal" d="M720 431H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="394" width="284" height="31"/>
 <text x="570" y="419">Constraint error</text>

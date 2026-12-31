@@ -18,7 +18,7 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <text class="badge" x="60" y="43" text-anchor="middle">1</text>
 <text class="lead teal" x="86" y="43">Prepare</text>
 <text class="lead" x="260" y="29">Create the schema and writer</text>
-<text class="muted" x="260" y="55">The administrator owns the climate table.</text>
+<text class="muted" x="260" y="55">The administrator owns the measurements table.</text>
 </g>
 <g transform="translate(0 155)">
 <rect class="card" x="30" width="760" height="72" rx="10"/>
@@ -26,7 +26,7 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <circle class="teal" cx="60" cy="36" r="16"/>
 <text class="badge" x="60" y="43" text-anchor="middle">2</text>
 <text class="lead teal" x="86" y="43">Subscribe</text>
-<text class="lead" x="260" y="29">Listen on greenhouse/#</text>
+<text class="lead" x="260" y="29">Listen on workshop/#</text>
 <text class="muted" x="260" y="55">Wait for the connection and subscription.</text>
 </g>
 <g transform="translate(0 238)">
@@ -36,7 +36,7 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <text class="badge" x="60" y="43" text-anchor="middle">3</text>
 <text class="lead teal" x="86" y="43">Publish</text>
 <text class="lead" x="260" y="29">Send five measurements together</text>
-<text class="muted" x="260" y="55">One report covers both sides of the roof.</text>
+<text class="muted" x="260" y="55">One report covers both sides of the machine.</text>
 </g>
 <g transform="translate(0 321)">
 <rect class="card" x="30" width="760" height="72" rx="10"/>

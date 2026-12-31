@@ -22,13 +22,13 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 <text class="name" x="720" y="93">Site display</text>
 <path class="signal" d="M420 171H120" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="134" width="284" height="31"/>
-<text x="270" y="159">Subscribe to vendor/roof</text>
+<text x="270" y="159">Subscribe to vendor/machine</text>
 <path class="signal" d="M720 236H120" marker-end="url(#arrow)"/>
 <rect class="paper" x="278" y="199" width="284" height="31"/>
-<text x="420" y="224">Subscribe to greenhouse/#</text>
+<text x="420" y="224">Subscribe to workshop/#</text>
 <path class="signal" d="M120 301H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="264" width="284" height="31"/>
-<text x="270" y="289">Roof sample</text>
+<text x="270" y="289">Machine sample</text>
 <path class="signal" d="M420 366H120" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="329" width="284" height="31"/>
 <text x="270" y="354">Normalised measurement</text>

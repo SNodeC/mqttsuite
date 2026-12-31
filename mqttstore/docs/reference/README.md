@@ -6,7 +6,7 @@
 
 # MQTTStore reference
 
-[Room temperature exercise](temperature.md#banner) · [Projection schema](../../lib/projection-schema.json) · [Climate table](../examples/climate.sql) · [Greenhouse mapping](../examples/greenhouse.json)
+[Room temperature exercise](temperature.md#banner) · [Projection schema](../../lib/projection-schema.json) · [Measurements table](../examples/measurements.sql) · [Workshop mapping](../examples/workshop.json)
 
 ## Connection hierarchy
 

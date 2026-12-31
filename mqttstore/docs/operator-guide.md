@@ -4,7 +4,7 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-Yesterday’s report printed the same temperature for three hours. Did the greenhouse really stay that steady, or did the reporting job keep showing an old row? Check the raw archive and the climate table separately before restarting the writer.
+Yesterday’s report printed the same temperature for three hours. Did the greenhouse really stay that steady, or did the reporting job keep showing an old row? Check the raw archive and the measurements table separately before restarting the writer.
 
 Use the two tables from [the Quickstart](quickstart.md). Keep a database client open on that disposable installation and the writer’s log visible beside it. You will need both to distinguish a gap in delivery from a report the database could not accept. For the recovery exercise you will also need an independent, empty test server.
 
@@ -16,7 +16,7 @@ Install the [writer](../README.md#installation) close to the database. Start Mar
 
 Protect the database path independently of MQTT TLS. The database options do not configure a trusted CA or verify a server name. Keep the exercise on a local socket or private loopback. If your broker enforces topic permissions, grant read access only to the filters you intend to archive. MQTTBroker has no built-in topic access control. Restrict its listener to trusted clients. Raw payloads and backups can reveal personal or operational information.
 
-The Quickstart gives its temporary user permission to create tables. In a managed service, have the schema owner provision both tables first. Give the writer INSERT on those tables, disable automatic creation under `db storage` and use a separate account with SELECT for reporting. Test the privileges separately. An INSERT-only account should fail a read of a climate row. Confirm a fresh measurement through the reporting account.
+The Quickstart gives its temporary user permission to create tables. In a managed service, have the schema owner provision both tables first. Give the writer INSERT on those tables, disable automatic creation under `db storage` and use a separate account with SELECT for reporting. Test the privileges separately. An INSERT-only account should fail a read of a measurements row. Confirm a fresh measurement through the reporting account.
 
 Run the service in the foreground with a dedicated identity. Make its working directory explicit so the private configuration, projection and socket names resolve to the intended files. Protect secrets with mode 0600. Provide a writable private runtime directory and use [service supervision](../../docs/guides/deployment.md#service-supervision) for restart policy and logs.
 
@@ -30,19 +30,19 @@ After a controlled service restart, check a fresh sample in both tables. Send a 
 
 ## 2. Detect loss and drift
 
-Check the subscription result in the writer terminal. A value of 128 means the broker refused that filter. If automatic creation is enabled, look for `ensured raw MQTT table`. In the verified database session compare the latest measurement time and count with the climate results. The third query shows the constraints each climate row must satisfy.
+Check the subscription result in the writer terminal. A value of 128 means the broker refused that filter. If automatic creation is enabled, look for `ensured raw MQTT table`. In the verified database session compare the latest measurement time and count with the measurements results. The third query shows the constraints each measurements row must satisfy.
 
 ```sql
 SELECT MAX(received_at), COUNT(*)
 FROM mqttsuite_demo.mqtt_messages
-WHERE topic = 'greenhouse/measurements';
-SELECT MAX(received_at), COUNT(*) FROM mqttsuite_demo.climate;
-SHOW CREATE TABLE mqttsuite_demo.climate;
+WHERE topic = 'workshop/measurements';
+SELECT MAX(received_at), COUNT(*) FROM mqttsuite_demo.measurements;
+SHOW CREATE TABLE mqttsuite_demo.measurements;
 ```
 
-If the raw table stays empty, run the [MQTTCLI monitor](user-guide.md#1-choose-the-subscription) on the same broker. If both are quiet, follow the sensor back to the broker. If the monitor sees reports, check the writer’s subscription and database connection. A climate row without a raw row is possible. Look for `raw MQTT message insert failed` and the MariaDB error number. Check permissions, schema, available space and the statement size limit.
+If the raw table stays empty, run the [MQTTCLI monitor](user-guide.md#1-choose-the-subscription) on the same broker. If both are quiet, follow the sensor back to the broker. If the monitor sees reports, check the writer’s subscription and database connection. A measurements row without a raw row is possible. Look for `raw MQTT message insert failed` and the MariaDB error number. Check permissions, schema, available space and the statement size limit.
 
-If only the archive grows, open the newest payload and the projection file side by side. Check the topic and follow each JSON Pointer. Compare the values with the column constraints. For the [incomplete sample](quickstart.md#4-test-an-incomplete-sample) the expected result is a new archive row, no new climate row and `projection 'roof' insert failed`. A skipped projection can also mean that the payload was text or the topic did not match.
+If only the archive grows, open the newest payload and the projection file side by side. Check the topic and follow each JSON Pointer. Compare the values with the column constraints. For the [incomplete sample](quickstart.md#4-test-an-incomplete-sample) the expected result is a new archive row, no new measurements row and `projection 'roof' insert failed`. A skipped projection can also mean that the payload was text or the topic did not match.
 
 **Before stopping.** Pause the isolated test publishers. Send the [unique check marker](user-guide.md#1-choose-the-subscription) and wait for its exact value in the raw table. Record the row ID and time and check the last expected measurement separately in both tables. Stop the writer with Ctrl+C. A disconnect cannot tell you whether the last outstanding statement finished. Let pending work settle, repeat the queries and record any gap before taking a backup or changing the schema.
 
@@ -121,13 +121,13 @@ printf 'Backup directory %s\n' "$backup"
 cutoff="SELECT 'raw',COUNT(*),MAX(id),MAX(UNIX_TIMESTAMP(received_at))
         FROM mqtt_messages
         UNION ALL
-        SELECT 'climate',COUNT(*),MAX(id),MAX(UNIX_TIMESTAMP(received_at))
-        FROM climate ORDER BY 1 DESC"
+        SELECT 'measurements',COUNT(*),MAX(id),MAX(UNIX_TIMESTAMP(received_at))
+        FROM measurements ORDER BY 1 DESC"
 mariadb "${source_db[@]}" -NB mqttsuite_demo -e "$cutoff" \
     > "$backup/source.tsv"
 mariadb-dump "${source_db[@]}" --single-transaction --hex-blob \
     --skip-add-drop-table --skip-add-locks --skip-disable-keys \
-    --skip-triggers mqttsuite_demo mqtt_messages climate \
+    --skip-triggers mqttsuite_demo mqtt_messages measurements \
     > "$backup/archive.sql"
 test -s "$backup/archive.sql"
 mariadb "${source_db[@]}" -NB mqttsuite_demo -e "$cutoff" \
@@ -163,13 +163,13 @@ Silence from `cmp` means both rows match the recorded cutoff. Confirm the last m
 ```sql
 SELECT id, UNIX_TIMESTAMP(received_at), HEX(payload)
 FROM recovered.mqtt_messages
-WHERE topic = 'greenhouse/check' ORDER BY id DESC LIMIT 1;
-SELECT id, UNIX_TIMESTAMP(received_at), temperature, humidity,
-       soil_moisture, solar_east, solar_west
-FROM recovered.climate ORDER BY id DESC LIMIT 1;
+WHERE topic = 'workshop/check' ORDER BY id DESC LIMIT 1;
+SELECT id, UNIX_TIMESTAMP(received_at), temperature, load,
+       coolant_level, spindle_power, pump_power
+FROM recovered.measurements ORDER BY id DESC LIMIT 1;
 ```
 
-A matching marker proves a particular byte sequence survived. The climate query checks all five numbers in the latest typed sample. Neither comparison proves that every row matches. For a full rehearsal compare ordered, complete exports of both tables under the same time zone and use binary-safe representations of raw payloads. The [isolated database test](system-guide.md#5-exercise-a-delayed-insert) compares the original topics and bytes and the five projected values for every sample in its fixture.
+A matching marker proves a particular byte sequence survived. The measurements query checks all five numbers in the latest typed sample. Neither comparison proves that every row matches. For a full rehearsal compare ordered, complete exports of both tables under the same time zone and use binary-safe representations of raw payloads. The [isolated database test](system-guide.md#5-exercise-a-delayed-insert) compares the original topics and bytes and the five projected values for every sample in its fixture.
 
 If a restored time or ID differs, leave both installations stopped. Check server identity, dump completion, the write pause and engine selection before retrying. Preserve the failed comparison and its cutoff. Avoid adjusting rows by hand to make the totals agree.
 
@@ -204,13 +204,13 @@ mqttstore \
             --client-id recovery-probe \
             --qos 1 \
         sub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
         db \
             --username archive_probe \
             --database recovered \
             storage \
                 --auto-create-raw-table=false \
-                --projection-file mqttstore/docs/examples/greenhouse.json
+                --projection-file mqttstore/docs/examples/workshop.json
 ```
 
 In the backup shell compare both sets of counts with the saved cutoff.
@@ -220,7 +220,7 @@ mariadb "${target_db[@]}" -NB recovered -e "$cutoff"
 mariadb "${source_db[@]}" -NB mqttsuite_demo -e "$cutoff"
 ```
 
-Each target count should increase by one. Both source counts should be unchanged. Check the target climate temperature of 34.8 °C. Stop the probe and private broker. Keep the original backup until the next recovery test succeeds.
+Each target count should increase by one. Both source counts should be unchanged. Check the target measurements temperature of 34.8 °C. Stop the probe and private broker. Keep the original backup until the next recovery test succeeds.
 
 ## 8. Change a schema
 

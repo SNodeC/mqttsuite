@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="473" viewBox="0 0 840 473" role="img" aria-labelledby="title description">
 <title id="title">One raw insert is submitted for each delivery</title>
-<desc id="description">Each delivery triggers a raw statement. A matching JSON measurement adds a climate statement. Inspect the result of each.</desc>
+<desc id="description">Each delivery triggers a raw statement. A matching JSON measurement adds a measurements statement. Inspect the result of each.</desc>
 <style>
 text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 .paper{fill:#f6f8fb}.actor{fill:#12354c}.name{fill:white;font-weight:bold}
@@ -34,11 +34,11 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 <text x="570" y="354">Submit bytes, text and JSON</text>
 <path class="signal" d="M420 431H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="394" width="284" height="31"/>
-<text x="570" y="419">Submit climate values</text>
+<text x="570" y="419">Submit measurements values</text>
 <text x="270" y="215">Check the raw row</text>
 <text x="270" y="240">or raw insert error</text>
 <text x="270" y="353">Check the raw row</text>
 <text x="270" y="378">or raw insert error</text>
-<text x="270" y="419">Check the climate row</text>
+<text x="270" y="419">Check the measurements row</text>
 <text x="270" y="444">or projection error</text>
 </svg>

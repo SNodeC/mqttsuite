@@ -24,7 +24,7 @@ Keep terminal numbers in this chapter when another book uses the same numbers. S
 | --- | --- | --- |
 | Site without agent, 1 | Checkout, you start the broker | The loopback listener on 18883 accepts the subscription in 3 |
 | Site with agent, 1 and CodexUI | Private application directory, the launcher starts the broker on 18883 | The saved conversation ID matches and the gateway has an active subscription |
-| Translator and site reader, 2 and 3 | Checkout, Integrator and CLI use 18883 | The translator covers `vendor/roof` and the reader has its grant |
+| Translator and site reader, 2 and 3 | Checkout, Integrator and CLI use 18883 | The translator covers `vendor/machine` and the reader has its grant |
 | Remote office, 4–6 | Checkout, second broker on 18884 and Bridge between both ports | Both connections are live and 6 has its grant |
 | Optional archive, 7 plus a SQL prompt | Checkout, Store uses 18883 and the database from its Quickstart | The writer connects and subscribes. Leave the SQL session open for the query |
 | Simulated sensor, 8 | Checkout, CLI publishes to 18883 | All selected readers are ready |
@@ -41,14 +41,14 @@ Compare the CodexUI thread ID with `provisioning/case/thread-id`. Check the comb
 
 ## Translate the sensor at the site
 
-In terminal 2 run [MQTTIntegrator](../../mqttintegrator/README.md#banner). Its [mapping](../../mqttintegrator/docs/examples/greenhouse.json) subscribes to `vendor/roof`. It turns `t` into `temperature` and `rh` into `humidity`, with separate fields for soil and sunlight. The mapped topic falls outside its own input filter.
+In terminal 2 run [MQTTIntegrator](../../mqttintegrator/README.md#banner). Its [mapping](../../mqttintegrator/docs/examples/workshop.json) subscribes to `vendor/machine`. It turns `t` into `temperature` and `ld` into `load`, with separate fields for soil and sunlight. The mapped topic falls outside its own input filter.
 
 ```bash
 mqttintegrator \
     --config-file "" \
     --log-component-level=iot.mqtt.client=5 \
     integrator \
-        --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
+        --mqtt-mapping-file mqttintegrator/docs/examples/workshop.json \
     in-http \
         --disabled=true \
     in-https \
@@ -60,7 +60,7 @@ mqttintegrator \
             --port 18883
 ```
 
-Wait for the request for `vendor/roof` and `Return codes: 0x01` in terminal 2. This broker has accepted the filter at QoS 1. A request alone leaves the outcome open. Stop on `0x80` and check the filter and broker policy.
+Wait for the request for `vendor/machine` and `Return codes: 0x01` in terminal 2. This broker has accepted the filter at QoS 1. A request alone leaves the outcome open. Stop on `0x80` and check the filter and broker policy.
 
 **Terminal 3.** Start [MQTTCLI](../../mqttcli/README.md#banner) as Mara’s independent observer. When the broker accepts the subscription you will be able to see both the measurement and any replies. If you followed the agent route, use this window in place of the subscriber terminal in chapter 9 of the Quickstart.
 
@@ -75,7 +75,7 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#'
+            --topic 'workshop/#'
 ```
 
 ## Connect the office
@@ -86,13 +86,13 @@ Start an independent broker in terminal 4. In a distributed installation the lis
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
 ```
 
-In terminal 5 start [MQTTBridge](../../mqttbridge/README.md#banner) with [two broker connections](../../mqttbridge/docs/examples/greenhouse.json). Wait for both sessions. The outbound filter covers measurements only. The return filter covers office reports. The prefixes keep both outputs outside their input filters.
+In terminal 5 start [MQTTBridge](../../mqttbridge/README.md#banner) with [two broker connections](../../mqttbridge/docs/examples/workshop.json). Wait for both sessions. The outbound filter covers measurements only. The return filter covers office reports. The prefixes keep both outputs outside their input filters.
 
 ```bash
 umask 077
 mkdir -p ../mqtt-work
 lab=$(mktemp -d ../mqtt-work/bridge.XXXXXXXX)
-cp mqttbridge/docs/examples/greenhouse.json "$lab/lab.json"
+cp mqttbridge/docs/examples/workshop.json "$lab/lab.json"
 
 mqttbridge \
     --config-file "" \
@@ -125,7 +125,7 @@ mqttcli \
 
 ## Record measurements and decisions
 
-If you want a record of the morning, open [Prepare the database](../../mqttstore/docs/quickstart.md#1-prepare-the-database) in the MQTTStore Quickstart. Complete chapter 1 including the [climate table](../../mqttstore/docs/examples/climate.sql) once and continue through the login check in chapter 2. Leave the database session open. The site broker is already running. Return here and start only the writer in terminal 7.
+If you want a record of the morning, open [Prepare the database](../../mqttstore/docs/quickstart.md#1-prepare-the-database) in the MQTTStore Quickstart. Complete chapter 1 including the [measurements table](../../mqttstore/docs/examples/measurements.sql) once and continue through the login check in chapter 2. Leave the database session open. The site broker is already running. Return here and start only the writer in terminal 7.
 
 ```bash
 mqttstore \
@@ -136,25 +136,25 @@ mqttstore \
             --host 127.0.0.1 \
             --port 18883 \
         session \
-            --client-id climate-archive \
+            --client-id measurements-archive \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#' \
+            --topic 'workshop/#' \
         db \
             --username mqttstore_demo \
             --database mqttsuite_demo \
             storage \
-                --projection-file mqttstore/docs/examples/greenhouse.json
+                --projection-file mqttstore/docs/examples/workshop.json
 ```
 
-Wait for the connection, raw table and subscription. The [projection](../../mqttstore/docs/examples/greenhouse.json) selects the measurement. Other greenhouse topics enter the raw archive only.
+Wait for the connection, raw table and subscription. The [projection](../../mqttstore/docs/examples/workshop.json) selects the measurement. Other greenhouse topics enter the raw archive only.
 
 ## Publish once and follow the reading
 
-In terminal 8 send the [manufacturer sample](../../mqttintegrator/docs/examples/roof.json).
+In terminal 8 send the [manufacturer sample](../../mqttintegrator/docs/examples/machine.json).
 
 ```bash
-reading=$(jq -c . mqttintegrator/docs/examples/roof.json)
+reading=$(jq -c . mqttintegrator/docs/examples/machine.json)
 
 mqttcli \
     --config-file "" \
@@ -168,7 +168,7 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic vendor/roof \
+            --topic vendor/machine \
             --message "$reading"
 ```
 
@@ -176,13 +176,13 @@ Compare observations in order. The exact timing of the different subscribers is 
 
 | Observer | Evidence |
 | --- | --- |
-| Site, terminal 3 | `greenhouse/measurements` with temperature 34.8 °C, humidity 82%, soil moisture 24%, east 820 and west 180 W/m² |
-| Office, terminal 6 | The same payload under `relay/site/office/greenhouse/measurements` |
-| Database, if selected | One raw measurement and one climate row for a single delivery |
+| Site, terminal 3 | `workshop/measurements` with temperature 34.8 °C, load 82%, soil moisture 24%, east 820 and west 180 W/m² |
+| Office, terminal 6 | The same payload under `relay/site/office/workshop/measurements` |
+| Database, if selected | One raw measurement and one measurements row for a single delivery |
 | Agent, if selected | An observation in the selected conversation and an explanation of the simulated targets |
 
 ```sql
-SELECT * FROM mqttsuite_demo.climate ORDER BY id DESC LIMIT 1;
+SELECT * FROM mqttsuite_demo.measurements ORDER BY id DESC LIMIT 1;
 SELECT topic, payload_text FROM mqttsuite_demo.mqtt_messages
 ORDER BY id DESC LIMIT 6;
 ```
@@ -205,7 +205,7 @@ In CodexUI claim control of the same conversation and ask why the humid morning 
 
 ## Diagnose and stop
 
-- **No site reading.** Subscribe to `vendor/roof` with a separate MQTTCLI instance, check the exact field names and read the translator log.
+- **No site reading.** Subscribe to `vendor/machine` with a separate MQTTCLI instance, check the exact field names and read the translator log.
 - **No office reading.** Verify both broker sessions, the office port and the full output prefix. A disconnected destination can miss a reading.
 - **Only the raw record appears.** Inspect the projection error, column types and required fields. Use the [archive recovery procedure](../../mqttstore/docs/operator-guide.md).
 - **No assessment.** Confirm the agent build, thread binding, commission, observation policy and tool grants. Check the [operator guide](../../mqttmcp/docs/operator-guide.md) before considering another sample.

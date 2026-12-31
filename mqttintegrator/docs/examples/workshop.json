@@ -10,16 +10,16 @@
         "will_retain": false,
         "will_topic": ""
     },
-    "discover_prefix": "greenhouse",
+    "discover_prefix": "workshop",
     "mapping": {
         "topic_level": {
             "name": "vendor",
             "topic_level": {
-                "name": "roof",
+                "name": "machine",
                 "subscription": {
                     "json": {
-                        "mapped_topic": "greenhouse/measurements",
-                        "mapping_template": "{\"temperature\":{{ message.t }},\"humidity\":{{ message.rh }},\"soil_moisture\":{{ message.soil }},\"solar_east\":{{ message.east }},\"solar_west\":{{ message.west }}}",
+                        "mapped_topic": "workshop/measurements",
+                        "mapping_template": "{\"temperature\":{{ message.t }},\"load\":{{ message.ld }},\"coolant_level\":{{ message.cl }},\"spindle_power\":{{ message.sp }},\"pump_power\":{{ message.pp }}}",
                         "qos": 1
                     },
                     "qos": 1

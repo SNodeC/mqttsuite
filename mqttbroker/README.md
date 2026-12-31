@@ -36,7 +36,7 @@ When the display connects, only the vent request should appear. Mara now knows t
 
 ## Architecture
 
-A listener is the address where clients reach the broker. Once a reader connects, it can subscribe to a topic such as `greenhouse/temperature`. When a matching reading arrives, the broker forwards it to that reader. A sender can also leave a value under the topic name for later readers.
+A listener is the address where clients reach the broker. Once a reader connects, it can subscribe to a topic such as `workshop/temperature`. When a matching reading arrives, the broker forwards it to that reader. A sender can also leave a value under the topic name for later readers.
 
 The broker shares those subscriptions and retained values across its listeners. A client’s session holds its subscriptions and unfinished exchanges. The [System Guide](docs/system-guide.md) follows the protocol from connection acceptance to delivery.
 
@@ -82,8 +82,8 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/vent/roof/set \
-            --message 80 \
+            --topic workshop/machine/mode \
+            --message running \
             --retain=true
 ```
 
@@ -100,10 +100,10 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic greenhouse/vent/roof/set
+            --topic workshop/machine/mode
 ```
 
-Look for `r: 1`, the subscription grant, and `80` with `Retain: true`. The snapshot can arrive before the grant. Keep terminal 3 listening and change `--message 80` to `--message 40` in terminal 2. This time expect `40` with `Retain: false`. The broker delivered the new request live. Stop and restart only terminal 3 to recover `40` as a retained value. Stop the subscriber, then the broker, with Ctrl+C.
+Look for `r: 1`, the subscription grant, and `80` with `Retain: true`. The snapshot can arrive before the grant. Keep terminal 3 listening and change `--message running` to `--message 40` in terminal 2. This time expect `40` with `Retain: false`. The broker delivered the new request live. Stop and restart only terminal 3 to recover `40` as a retained value. Stop the subscriber, then the broker, with Ctrl+C.
 
 ## Operating modes
 

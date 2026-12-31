@@ -77,11 +77,11 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/temperature \
+            --topic workshop/temperature \
             --message 34.8
 ```
 
-**Terminal 3.** Start the display. The `sub` action asks for a filter. The exact filter `greenhouse/temperature` would match just one topic. The final `#` in `greenhouse/#` includes the whole subtree. This reader requests level 1. Look for `r: 1` or a lower grant of 0. If you see 128 the broker refused the subscription. Resolve that before publishing again. Will the earlier reading appear?
+**Terminal 3.** Start the display. The `sub` action asks for a filter. The exact filter `workshop/temperature` would match just one topic. The final `#` in `workshop/#` includes the whole subtree. This reader requests level 1. Look for `r: 1` or a lower grant of 0. If you see 128 the broker refused the subscription. Resolve that before publishing again. Will the earlier reading appear?
 
 ```bash
 mqttcli \
@@ -94,7 +94,7 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#'
+            --topic 'workshop/#'
 ```
 
 There is no earlier sample waiting for this new subscription. Repeat the command from terminal 2 once. The display should show the exact topic, payload 34.8 and `Retain: false`. The timestamp in a client log describes that observation. It is not a sensor timestamp.
@@ -119,8 +119,8 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/vent/roof/set \
-            --message 80 \
+            --topic workshop/machine/mode \
+            --message running \
             --retain=true
 ```
 
@@ -137,10 +137,10 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic greenhouse/vent/roof/set
+            --topic workshop/machine/mode
 ```
 
-Look for `greenhouse/vent/roof/set` and `80` with `Retain: true`. A snapshot can appear before the grant. This time the broker delivers the snapshot at subscription. A fresh reader can use it as the last requested position. It says nothing about the actual angle of a physical vent.
+Look for `workshop/machine/mode` and `80` with `Retain: true`. A snapshot can appear before the grant. This time the broker delivers the snapshot at subscription. A fresh reader can use it as the last requested position. It says nothing about the actual angle of a physical vent.
 
 ## 4. Remove a snapshot
 
@@ -160,7 +160,7 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/vent/roof/set \
+            --topic workshop/machine/mode \
             --message "" \
             --retain=true
 ```

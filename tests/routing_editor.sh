@@ -27,7 +27,7 @@ function roundTrip(input) {
     return output;
 }
 
-for (const name of ['raw', 'greenhouse', 'alerts', 'summary', 'mapping']) {
+for (const name of ['raw', 'workshop', 'alerts', 'summary', 'mapping']) {
     const doc = sample(name);
     roundTrip(doc);
     delete doc.connection;

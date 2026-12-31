@@ -117,7 +117,7 @@ class Routing(unittest.TestCase):
         self.addCleanup(stack.close)
         self.root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
         self.file = self.root / "private.json"
-        self.definition = json.loads((ROOT / "mqttbridge/docs/examples/greenhouse.json").read_text())
+        self.definition = json.loads((ROOT / "mqttbridge/docs/examples/workshop.json").read_text())
         self.mapping = {"connection": {"client_id": "translator", "clean_session": False},
                         "mapping": {"topic_level": {"name": "vendor", "subscription": {
                             "value": {"mapped_topic": "mapped/text", "mapping_template": "{{ message }}"}}}}}
@@ -181,7 +181,7 @@ class Routing(unittest.TestCase):
             self.file.chmod(0o400)
 
             with route(self.root, "bridge", self.file) as port:
-                measurement = "greenhouse/measurements"
+                measurement = "workshop/measurements"
                 marker(self.root, site_port, desk, measurement, "relay/site/office/" + measurement, "before")
                 publish(self.root, site_port, "reports/shift", "forbidden")
                 marker(self.root, site_port, desk, measurement, "relay/site/office/" + measurement, "after")

@@ -6,13 +6,13 @@ Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Two reports leave the greenhouse a second apart. The first reaches the office and the second stays at the site. The definition file has not changed. What else determines where the reports can go?
 
-Open [greenhouse.json](examples/greenhouse.json) and follow its two connections through the diagram. The file names the brokers that could take part. Each time a message arrives, the bridge has to decide which of those brokers it can reach at that moment.
+Open [workshop.json](examples/workshop.json) and follow its two connections through the diagram. The file names the brokers that could take part. Each time a message arrives, the bridge has to decide which of those brokers it can reach at that moment.
 
 ![Which peers receive a publication?](figures/system-guide.svg)
 
 ## 1. From document to client
 
-The [bridge store](../lib/BridgeStore.cpp) reads the definition. Each named logical bridge owns routing policy. Each broker entry supplies connection settings, MQTT session options, ingress filters and an optional session file. The store validates the whole candidate before building any group. A group called `garden` with member `site` produces the SNode.C instance `garden+site`. Repeated group names could mix traffic from two supposed installations. The store rejects those names and repeated effective instances before changing any routes. Loading leaves the supplied bytes alone. A malformed definition stops startup with an error.
+The [bridge store](../lib/BridgeStore.cpp) reads the definition. Each named logical bridge owns routing policy. Each broker entry supplies connection settings, MQTT session options, ingress filters and an optional session file. The store validates the whole candidate before building any group. A group called `workshop` with member `site` produces the SNode.C instance `workshop+site`. Repeated group names could mix traffic from two supposed installations. The store rejects those names and repeated effective instances before changing any routes. Loading leaves the supplied bytes alone. A malformed definition stops startup with an error.
 
 The application selects a compiled client for the network family, encryption and transport. The schema permits IPv4, IPv6 and Unix sockets. Validation also checks availability in this build. Unix clients use `un.path` for streams and WebSockets with either encryption setting. An HTTP upgrade for a broker connection is independent of the web editor’s administration HTTP server.
 
@@ -30,7 +30,7 @@ The incoming MQTT exchange can finish independently of any outgoing acknowledgem
 
 ![One logical bridge, two distinct inputs](figures/directions.svg)
 
-The subscription lines abbreviate the site filter `greenhouse/measurements` and the office filter `reports/#`. Concatenation preserves the complete input name. For example, the last output is `relay/office/site/reports/shift`. An office filter of `#` would also see exported measurements and deserves a separate loop analysis.
+The subscription lines abbreviate the site filter `workshop/measurements` and the office filter `reports/#`. Concatenation preserves the complete input name. For example, the last output is `relay/office/site/reports/shift`. An office filter of `#` would also see exported measurements and deserves a separate loop analysis.
 
 ## 3. From update to restart
 

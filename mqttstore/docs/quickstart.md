@@ -45,18 +45,18 @@ GRANT CREATE, INSERT ON mqttsuite_demo.*
 ```
 
 ```sql
-CREATE TABLE mqttsuite_demo.climate (
+CREATE TABLE mqttsuite_demo.measurements (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   received_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   temperature DOUBLE NOT NULL,
-  humidity DOUBLE NOT NULL,
-  soil_moisture DOUBLE NOT NULL,
-  solar_east DOUBLE NOT NULL,
-  solar_west DOUBLE NOT NULL
+  `load` DOUBLE NOT NULL,
+  coolant_level DOUBLE NOT NULL,
+  spindle_power DOUBLE NOT NULL,
+  pump_power DOUBLE NOT NULL
 ) ENGINE=InnoDB;
 ```
 
-The writer can now create the raw archive when it first connects. You created `climate` yourself because you know what an acceptable greenhouse report looks like. Every measurement column requires a value. Keep that in mind when you send an incomplete report in chapter 4.
+The writer can now create the raw archive when it first connects. You created `measurements` yourself because you know what an acceptable greenhouse report looks like. Every measurement column requires a value. Keep that in mind when you send an incomplete report in chapter 4.
 
 ## 2. Connect the writer
 
@@ -86,7 +86,7 @@ mariadb --no-defaults --protocol=SOCKET \
     mqttsuite_demo -e 'SELECT CURRENT_USER(), @@server_id; SHOW TABLES'
 ```
 
-Expect `mqttstore_demo@localhost`, the same server ID and `climate`. If any differs, check the socket destination and grants before starting a writer.
+Expect `mqttstore_demo@localhost`, the same server ID and `measurements`. If any differs, check the socket destination and grants before starting a writer.
 
 ### Start the archive
 
@@ -98,9 +98,9 @@ Open three shell terminals at the top of the checkout. Keep the MariaDB prompt f
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**Terminal 2.** Confirm the loopback listener belongs to the broker you started. Open [greenhouse.json](examples/greenhouse.json) from `mqttstore/docs/examples/`. The rule called `roof` tells MQTTStore which five values to copy into `climate`. Find `temperature` under `columns`. The path `/temperature` means “read the member named temperature at the top of the JSON message”. The column name on the left tells the database where that number belongs.
+**Terminal 2.** Confirm the loopback listener belongs to the broker you started. Open [workshop.json](examples/workshop.json) from `mqttstore/docs/examples/`. The rule called `roof` tells MQTTStore which five values to copy into `measurements`. Find `temperature` under `columns`. The path `/temperature` means “read the member named temperature at the top of the JSON message”. The column name on the left tells the database where that number belongs.
 
-Start the writer with the rule file. Under `remote` you choose the broker. The client ID under `session` identifies this writer to the broker. Use it for only one running client. The filter `greenhouse/#` asks for all messages in the greenhouse, while the rule selects just the measurement topic. Under `db` you select the database account and schema.
+Start the writer with the rule file. Under `remote` you choose the broker. The client ID under `session` identifies this writer to the broker. Use it for only one running client. The filter `workshop/#` asks for all messages in the greenhouse, while the rule selects just the measurement topic. Under `db` you select the database account and schema.
 
 ```bash
 mqttstore \
@@ -111,25 +111,25 @@ mqttstore \
             --host 127.0.0.1 \
             --port 18883 \
         session \
-            --client-id climate-archive \
+            --client-id measurements-archive \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#' \
+            --topic 'workshop/#' \
         db \
             --username mqttstore_demo \
             --database mqttsuite_demo \
             storage \
-                --projection-file mqttstore/docs/examples/greenhouse.json
+                --projection-file mqttstore/docs/examples/workshop.json
 ```
 
 Wait for `MariaDB: connected`, `ensured raw MQTT table` and `r: 1`. The first confirms login. The second means the table creation statement succeeded. The third is the broker’s grant of delivery at quality of service (QoS) 1. A result of 128 means refusal. If authentication fails, compare the account host and socket. If the broker port is busy, stop and identify the listener.
 
 ## 3. Read the evidence
 
-**Terminal 3.** Once terminal 2 shows that the broker accepted the subscription, open `mqttcli/docs/examples/morning.json`. Find the air temperature and soil moisture. Run the block below to send that file as one MQTT message.
+**Terminal 3.** Once terminal 2 shows that the broker accepted the subscription, open `mqttcli/docs/examples/reading.json`. Find the air temperature and soil moisture. Run the block below to send that file as one MQTT message.
 
 ```bash
-reading=$(jq -c . mqttcli/docs/examples/morning.json)
+reading=$(jq -c . mqttcli/docs/examples/reading.json)
 
 mqttcli \
     --config-file "" \
@@ -143,7 +143,7 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
             --message "$reading"
 ```
 
@@ -152,24 +152,24 @@ Return to the MariaDB prompt you left open in chapter 1. Run both queries. In th
 ```sql
 SELECT topic, payload_format, payload_text
 FROM mqttsuite_demo.mqtt_messages ORDER BY id DESC LIMIT 1;
-SELECT temperature, humidity, soil_moisture, solar_east, solar_west
-FROM mqttsuite_demo.climate ORDER BY id DESC LIMIT 1;
+SELECT temperature, `load`, coolant_level, spindle_power, pump_power
+FROM mqttsuite_demo.measurements ORDER BY id DESC LIMIT 1;
 ```
 
-The raw row reports `greenhouse/measurements` and JSON. Read across the typed row. Air temperature is 34.8 °C and relative humidity is 82 percent. Soil moisture is 24 percent. East and west solar radiation are 820 and 180 W/m² respectively. The east side is receiving more sun. The report tells Mara where to look for heat stress. It cannot say whether either shade actually moved.
+The raw row reports `workshop/measurements` and JSON. Read across the typed row. Air temperature is 34.8 °C and relative load is 82 percent. Soil moisture is 24 percent. East and west solar radiation are 820 and 180 W/m² respectively. The east side is receiving more sun. The report tells Mara where to look for heat stress. It cannot say whether either shade actually moved.
 
 Run the same publisher a second time. Check both totals after sending the same message twice.
 
 ```sql
 SELECT COUNT(*) FROM mqttsuite_demo.mqtt_messages;
-SELECT COUNT(*) FROM mqttsuite_demo.climate;
+SELECT COUNT(*) FROM mqttsuite_demo.measurements;
 ```
 
 Each table should now have two rows even though the readings are identical. If either count is lower, check the last SQL error in terminal 2 before sending anything else.
 
 ## 4. Test an incomplete sample
 
-Keep this exercise isolated from automation. Send a payload that lacks humidity and the other fields.
+Keep this exercise isolated from automation. Send a payload that lacks load and the other fields.
 
 ```bash
 mqttcli \
@@ -184,11 +184,11 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
             --message '{"temperature":26}'
 ```
 
-Repeat the queries in the database terminal. The newest raw message now contains only a temperature. The newest `climate` row should still be the complete morning report. In terminal 2 look for the failure for `roof`. Starting with empty tables and two complete reports, you should now see three archive rows and two climate rows. Repeat the count queries from chapter 3.
+Repeat the queries in the database terminal. The newest raw message now contains only a temperature. The newest `measurements` row should still be the complete morning report. In terminal 2 look for the failure for `roof`. Starting with empty tables and two complete reports, you should now see three archive rows and two measurements rows. Repeat the count queries from chapter 3.
 
 The raw message tells you exactly which information went missing. If both counts increased, check the active projection file, whether the columns allow NULL and whether the server enforces strict SQL. If neither increased, check the subscription and database connection first.
 

@@ -2,20 +2,20 @@
     "projections": [
         {
             "columns": {
-                "humidity": {
-                    "json_pointer": "/humidity",
+                "load": {
+                    "json_pointer": "/load",
                     "required": true
                 },
-                "soil_moisture": {
-                    "json_pointer": "/soil_moisture",
+                "coolant_level": {
+                    "json_pointer": "/coolant_level",
                     "required": true
                 },
-                "solar_east": {
-                    "json_pointer": "/solar_east",
+                "spindle_power": {
+                    "json_pointer": "/spindle_power",
                     "required": true
                 },
-                "solar_west": {
-                    "json_pointer": "/solar_west",
+                "pump_power": {
+                    "json_pointer": "/pump_power",
                     "required": true
                 },
                 "temperature": {
@@ -23,9 +23,9 @@
                     "required": true
                 }
             },
-            "name": "roof",
-            "table": "climate",
-            "topic": "greenhouse/measurements"
+            "name": "machine",
+            "table": "measurements",
+            "topic": "workshop/measurements"
         }
     ]
 }

@@ -26,11 +26,11 @@ MQTTIntegrator translates messages between MQTT applications. It listens for a r
 
 ## Motivation
 
-Mara’s replacement roof sensor calls relative humidity `rh`. The greenhouse display, reporting database and agent all look for `humidity`. She could change each reader every time she replaces a sensor. With one mapping in MQTTIntegrator she can keep the names those readers already understand.
+Mara’s replacement roof sensor calls relative load `ld`. The greenhouse display, reporting database and agent all look for `load`. She could change each reader every time she replaces a sensor. With one mapping in MQTTIntegrator she can keep the names those readers already understand.
 
 ## Practical example
 
-Open [the sensor report](docs/examples/roof.json) beside [the roof mapping](docs/examples/greenhouse.json). Find `rh` in the report and `message.rh` in the template. The [Quickstart](docs/quickstart.md) lets you follow the number `82` from `vendor/roof` to the `humidity` field on `greenhouse/measurements`.
+Open [the sensor report](docs/examples/machine.json) beside [the roof mapping](docs/examples/workshop.json). Find `ld` in the report and `message.ld` in the template. The [Quickstart](docs/quickstart.md) lets you follow the number `82` from `vendor/machine` to the `load` field on `workshop/measurements`.
 
 Sometimes there are only two possible messages. In the [button exercise](docs/user-guide.md#1-make-a-lookup-visible), a switch sends `pressed` or `released` and a lamp expects `on` or `off`. Open the [lookup table](docs/examples/mapping.json) to see how to write that simpler rule.
 
@@ -69,7 +69,7 @@ mqttintegrator \
     --config-file "" \
     --log-component-level=iot.mqtt.client=5 \
     integrator \
-        --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
+        --mqtt-mapping-file mqttintegrator/docs/examples/workshop.json \
     in-http \
         --disabled=true \
     in-https \
@@ -81,7 +81,7 @@ mqttintegrator \
             --port 18883
 ```
 
-The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/roof`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/machine`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
 Terminal 3 observes the result. Wait for the grant and the integrator’s subscription.
 
@@ -96,18 +96,18 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#'
+            --topic 'workshop/#'
 ```
 
 Terminal 4 simulates the roof sensor.
 
 ```bash
 reading='{
-    "east": 820,
-    "rh": 82,
-    "soil": 24,
+    "sp": 820,
+    "ld": 82,
+    "cl": 24,
     "t": 34.8,
-    "west": 180
+    "pp": 180
 }'
 
 mqttcli \
@@ -122,11 +122,11 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic vendor/roof \
+            --topic vendor/machine \
             --message "$reading"
 ```
 
-Expect `temperature` 34.8 and `humidity` 82 in the output, along with soil 24 and east and west 820 and 180. Close clients before the broker.
+Expect `temperature` 34.8 and `load` 82 in the output, along with soil 24 and east and west 820 and 180. Close clients before the broker.
 
 ## Operating modes
 
@@ -150,7 +150,7 @@ The HTTP and HTTPS management listeners default to IPv4 loopback. A local user w
 
 ## Troubleshooting
 
-If the reader sees nothing, first listen on `vendor/roof` with a separate MQTTCLI client. Once you can see the input, follow the matching branch of the mapping. Check the spelling and case of each field and look for parsing or template errors in the translator’s log. If the rule ran, check whether it deliberately suppresses that result or schedules it for later. The [threshold exercise](docs/user-guide.md#5-exercise-a-threshold) shows how a valid input can produce silence on one output.
+If the reader sees nothing, first listen on `vendor/machine` with a separate MQTTCLI client. Once you can see the input, follow the matching branch of the mapping. Check the spelling and case of each field and look for parsing or template errors in the translator’s log. If the rule ran, check whether it deliberately suppresses that result or schedules it for later. The [threshold exercise](docs/user-guide.md#5-exercise-a-threshold) shows how a valid input can produce silence on one output.
 
 ## Detailed documentation and downloads
 

@@ -244,7 +244,7 @@ def acknowledgments(root):
                         if mode not in ("grant-only", "puback-first"):
                             send(connection, 0x40, pub_id)
                         if mode in ("puback-first", "suback-first", "partial"):
-                            for number, payload in enumerate((b"1e5000", b'{"humidity":82}', b"reading-arrived"), 1):
+                            for number, payload in enumerate((b"1e5000", b'{"load":82}', b"reading-arrived"), 1):
                                 packet_id = number.to_bytes(2, "big")
                                 send(connection, 0x32, text("test") + packet_id + payload)
                                 assert receive(connection) == (0x40, packet_id)
@@ -255,7 +255,7 @@ def acknowledgments(root):
                 output, _ = process.communicate(timeout=4)
                 if mode in ("puback-first", "suback-first"):
                     assert output.index(b"r: 1") < output.index(b"r: 0")
-                    assert b"1e5000" in output and b'"humidity": 82' in output and b"reading-arrived" in output
+                    assert b"1e5000" in output and b'"load": 82' in output and b"reading-arrived" in output
                     assert process.returncode == 0, process.returncode
                 else:
                     assert process.returncode > 0, mode
@@ -363,7 +363,7 @@ def documentation(root):
 
 def validation(root):
     script = EXAMPLES / "publish-reading.sh"
-    approved = json.loads((EXAMPLES / "morning.json").read_text())
+    approved = json.loads((EXAMPLES / "reading.json").read_text())
     stub = root / "mqttcli"
     stub.write_text('#!/bin/sh\nprintf "%s" "$@" > arguments\nexit "${RESULT:-0}"\n')
     stub.chmod(0o700)
@@ -372,8 +372,8 @@ def validation(root):
     recorded = root / "arguments"
     good = json.dumps(approved)
     invalid = ["", "not-json", "null", "{}", good + good, '{"temperature":0,' + good[1:]]
-    for field, value in (("humidity", 101), ("soil_moisture", -1), ("solar_east", -1),
-                         ("solar_west", -1), ("temperature", "21"), ("temperature", None)):
+    for field, value in (("load", 101), ("coolant_level", -1), ("spindle_power", -1),
+                         ("pump_power", -1), ("temperature", "21"), ("temperature", None)):
         invalid.append(json.dumps(dict(approved, **{field: value})))
     for bad in invalid:
         sample.write_text(bad)
@@ -389,7 +389,7 @@ def validation(root):
         assert json.loads(recorded.read_text().split("--message")[1]) == approved
     # Exercise the published script against this process's broker. Only change its peer port.
     with broker(root) as (observer, port, _):
-        topic = text("greenhouse/measurements")
+        topic = text("workshop/measurements")
         send(observer, 0x82, b"\x00\x01" + topic + b"\x00")
         assert receive(observer) == (0x90, b"\x00\x01\x00")
         stub.write_text("""#!/usr/bin/env bash

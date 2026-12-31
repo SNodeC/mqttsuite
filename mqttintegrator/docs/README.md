@@ -19,7 +19,7 @@ If you installed binaries, open the [MQTTSuite repository](https://github.com/SN
 
 [Mapping fields, button lookup and room summary](reference/mapping.md#banner) · [Browser edit](../ui/README.md#change-one-output) · [Drafts and rollback](reference/README.md#management-api)
 
-Choose a file by the input you have. [Button](examples/mapping.json) matches exact text. [Thermometer](examples/raw.json) copies arbitrary text. [Summary](examples/summary.json) reads two JSON fields. [Threshold](examples/alerts.json) can emit two outputs. [Greenhouse](examples/greenhouse.json) translates a [sensor report](examples/roof.json). Send the report as a message and load the mapping as configuration.
+Choose a file by the input you have. [Button](examples/mapping.json) matches exact text. [Thermometer](examples/raw.json) copies arbitrary text. [Summary](examples/summary.json) reads two JSON fields. [Threshold](examples/alerts.json) can emit two outputs. [Greenhouse](examples/workshop.json) translates a [sensor report](examples/machine.json). Send the report as a message and load the mapping as configuration.
 
 ## Figures
 

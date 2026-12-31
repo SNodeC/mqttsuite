@@ -22,20 +22,20 @@ mariadb --no-defaults --protocol=SOCKET \
     mqttsuite_demo -e 'SELECT CURRENT_USER(), @@server_id; SHOW TABLES'
 ```
 
-Look for your own user, mode 600, the expected socket, `mqttstore_demo@localhost`, the original server ID and both `mqtt_messages` and `climate`. Stop on a mismatch. A broken link can mean the server is down. Check its status and address before replacing anything.
+Look for your own user, mode 600, the expected socket, `mqttstore_demo@localhost`, the original server ID and both `mqtt_messages` and `measurements`. Stop on a mismatch. A broken link can mean the server is down. Check its status and address before replacing anything.
 
 **Database terminal.** Use the [Quickstart administrator login](quickstart.md#1-prepare-the-database) again for the test queries. In a managed archive use a separate reporting account. Record these two results before the restart.
 
 ```sql
 SELECT COUNT(*), MAX(id) FROM mqttsuite_demo.mqtt_messages;
-SELECT COUNT(*), MAX(id) FROM mqttsuite_demo.climate;
+SELECT COUNT(*), MAX(id) FROM mqttsuite_demo.measurements;
 ```
 
 **Terminals 1 and 2.** If the broker and writer are still running, leave them in place. Otherwise run the [private broker and writer commands](quickstart.md#start-the-archive) in that order. Confirm that the broker owns the loopback listener on port 18883, the writer reports `MariaDB: connected` and `ensured raw MQTT table`, and the broker grants `r: 1`.
 
 **Terminal 3.** Start a second subscriber to observe what the broker delivers. You will compare it with a fresh row in the archive.
 
-Which messages would you miss if you subscribed only to `greenhouse/measurements`? You would see the weather but miss Mara’s assessment and the requests for the vent and shades. The wider filter `greenhouse/#` includes those, too. Choose the narrower filter when you only need the measurements.
+Which messages would you miss if you subscribed only to `workshop/measurements`? You would see the weather but miss Mara’s assessment and the requests for the vent and shades. The wider filter `workshop/#` includes those, too. Choose the narrower filter when you only need the measurements.
 
 ```bash
 mqttcli \
@@ -48,12 +48,12 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#'
+            --topic 'workshop/#'
 ```
 
 ### Check a fresh reading
 
-**Terminal 4.** After the grant, send the [morning report](quickstart.md#3-read-the-evidence) once. A repeated value could be yesterday’s sample. How would you tell? Run both count queries again and look for a higher ID in each table. Compare the five numbers in terminal 3 with the latest `climate` row. If the reader sees a new message but a count stays still, [check each insert](operator-guide.md#2-detect-loss-and-drift) before continuing.
+**Terminal 4.** After the grant, send the [morning report](quickstart.md#3-read-the-evidence) once. A repeated value could be yesterday’s sample. How would you tell? Run both count queries again and look for a higher ID in each table. Compare the five numbers in terminal 3 with the latest `measurements` row. If the reader sees a new message but a count stays still, [check each insert](operator-guide.md#2-detect-loss-and-drift) before continuing.
 
 Send the following in terminal 4 to mark this restart with the current UTC time. Send it only once within that second so the marker is unique in your experiment. Keep the exercise on your isolated broker.
 
@@ -72,16 +72,16 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/check \
+            --topic workshop/check \
             --message "$marker"
 ```
 
-Compare the printed value with the monitor and this database result. Write down the ID, time and marker for your next restart. No climate row should appear for this topic.
+Compare the printed value with the monitor and this database result. Write down the ID, time and marker for your next restart. No measurements row should appear for this topic.
 
 ```sql
 SELECT id, received_at, payload_text
 FROM mqttsuite_demo.mqtt_messages
-WHERE topic = 'greenhouse/check' ORDER BY id DESC LIMIT 1;
+WHERE topic = 'workshop/check' ORDER BY id DESC LIMIT 1;
 ```
 
 The Quickstart requests QoS 1 for the session. To request that level for one subscription, append `##1`. For example, `'normalized/###1'` combines the filter `normalized/#` and the suffix. Delivery also depends on the publisher’s QoS and the grant returned by the broker.
@@ -90,7 +90,7 @@ A retained value may arrive immediately on subscription. Check `retain_flag` and
 
 ## 2. Design a projection
 
-Open [greenhouse.json](examples/greenhouse.json) and [climate.sql](examples/climate.sql) side by side in `mqttstore/docs/examples/`. Follow one value across the two files. The `topic` first selects the combined measurement. Inside `columns`, the JSON Pointer `/solar_east` finds the number in the message. The name `solar_east` tells the writer which column should receive it.
+Open [workshop.json](examples/workshop.json) and [measurements.sql](examples/measurements.sql) side by side in `mqttstore/docs/examples/`. Follow one value across the two files. The `topic` first selects the combined measurement. Inside `columns`, the JSON Pointer `/spindle_power` finds the number in the message. The name `spindle_power` tells the writer which column should receive it.
 
 This set of instructions is a **projection**. It keeps the east and west readings separate. If you need an average, calculate it when you query the table. The projection leaves the units unchanged.
 
@@ -121,7 +121,7 @@ This illustrates the mapping choices. A complete plan wraps the object in an arr
 
 Use a pointer such as `/beds/0/moisture` for an array element. Escape a slash in a member name as `~1` and a tilde as `~0`. Choose SQL types according to what the device actually sends. Quoted digits are strings. JSON objects and arrays arrive as serialised values. Check column sizes and the server SQL mode.
 
-Return to the [incomplete sample](quickstart.md#4-test-an-incomplete-sample). It contains a temperature and no humidity. The projection marks humidity as `required`, so the writer supplies SQL NULL for that missing value. The `humidity` column in `climate.sql` says `NOT NULL`. That explains why the database can accept the raw message and reject the climate row.
+Return to the [incomplete sample](quickstart.md#4-test-an-incomplete-sample). It contains a temperature and no load. The projection marks load as `required`, so the writer supplies SQL NULL for that missing value. The `load` column in `measurements.sql` says `NOT NULL`. That explains why the database can accept the raw message and reject the measurements row.
 
 For an optional field the writer normally leaves an absent column out of the INSERT, allowing a database default to apply. An explicit JSON null produces SQL NULL. If the writer has no columns to insert, it skips the projection row.
 
@@ -130,11 +130,11 @@ At the MariaDB prompt, run this query and look for the report containing only a 
 ```sql
 SELECT id, received_at, payload_text
 FROM mqttsuite_demo.mqtt_messages
-WHERE topic = 'greenhouse/measurements'
+WHERE topic = 'workshop/measurements'
 ORDER BY id DESC LIMIT 5;
 ```
 
-Imagine the producer now sends `{"temperature":26,"humidity":null}`. Humidity is present and explicitly unknown. The projection still supplies NULL, so the same climate constraint rejects it. A measured humidity of zero is different. If the other four values are present, zero meets this column’s constraint. Whether the reading makes physical sense is a separate question.
+Imagine the producer now sends `{"temperature":26,"load":null}`. Humidity is present and explicitly unknown. The projection still supplies NULL, so the same measurements constraint rejects it. A measured load of zero is different. If the other four values are present, zero meets this column’s constraint. Whether the reading makes physical sense is a separate question.
 
 When you design a new table, decide which distinctions matter. A nullable column with a default of zero can hide the difference between a missing reading and a real zero. A count of all reports next to a count of non-null readings lets a reader judge how much evidence supports an average.
 
@@ -146,8 +146,8 @@ At what hour did the greenhouse get hottest? In the MariaDB client run the follo
 SET time_zone = '+00:00';
 SELECT DATE_FORMAT(received_at, '%Y-%m-%d %H:00') AS hour_utc,
        COUNT(*) AS samples, AVG(temperature) AS mean_c,
-       MAX(temperature) AS peak_c, AVG(solar_west) AS west
-FROM mqttsuite_demo.climate
+       MAX(temperature) AS peak_c, AVG(pump_power) AS west
+FROM mqttsuite_demo.measurements
 GROUP BY hour_utc ORDER BY hour_utc;
 ```
 
@@ -156,8 +156,8 @@ With only Mara’s morning sample, the mean and peak should both be 34.8 °C. In
 ```sql
 SELECT received_at, topic, payload_text
 FROM mqttsuite_demo.mqtt_messages
-WHERE topic LIKE 'greenhouse/shade/%'
-   OR topic = 'greenhouse/assessment'
+WHERE topic LIKE 'workshop/%/mode'
+   OR topic = 'workshop/assessment'
 ORDER BY received_at, id;
 ```
 

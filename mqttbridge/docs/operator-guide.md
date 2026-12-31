@@ -32,7 +32,7 @@ Leave both running. Stop the bridge and pause the publishers. In terminal 3 at t
 umask 077
 mkdir -p ../mqtt-work
 export TMPDIR=$(mktemp -d "$PWD/../mqtt-work/bridge.XXXXXXXX")
-cp mqttbridge/docs/examples/greenhouse.json "$TMPDIR/lab.json"
+cp mqttbridge/docs/examples/workshop.json "$TMPDIR/lab.json"
 cp "$TMPDIR/lab.json" "$TMPDIR/backup.json"
 printf 'Working directory %s\n' "$TMPDIR"
 mqttbridge \
@@ -48,9 +48,9 @@ mqttbridge \
         --disabled=true
 ```
 
-The extra logging shows the broker’s reply to each subscription request. Look in terminal 3 for `Return codes: 0x01` beside each of `garden+site` and `garden+office`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
+The extra logging shows the broker’s reply to each subscription request. Look in terminal 3 for `Return codes: 0x01` beside each of `workshop+site` and `workshop+office`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
-On the same computer, open `http://127.0.0.1:18081/config/index.html`. Under **Bridges**, find `garden`. Expand **Broker 1** and **Broker 2** and compare their ports and topics with [the working definition](examples/greenhouse.json). Leave the fields alone for now. Moving out of an edited field can save a change. Anyone who can reach this listener can change the topology.
+On the same computer, open `http://127.0.0.1:18081/config/index.html`. Under **Bridges**, find `workshop`. Expand **Broker 1** and **Broker 2** and compare their ports and topics with [the working definition](examples/workshop.json). Leave the fields alone for now. Moving out of an edited field can save a change. Anyone who can reach this listener can change the topology.
 
 The two levels of naming prevent accidental sharing. Use one name per logical bridge and one instance label per member of a group. If a patch reports duplicate positions, compare both, including disabled entries. Reuse an instance label in a different group only when you intend two distinct clients. Broker-side controls must independently limit traffic.
 
@@ -65,7 +65,7 @@ curl -N -H 'Accept: text/event-stream' \
     http://127.0.0.1:18081/api/bridge/sse
 ```
 
-**Terminal 5.** The bridge prefix is in the JSON definition. Use the configuration API to change it. Run the first two lines below and check the response. You should see `garden` with prefix `relay/`. The `0` in the patch means the first bridge in that list. If you see another name, stop and check which service you opened.
+**Terminal 5.** The bridge prefix is in the JSON definition. Use the configuration API to change it. Run the first two lines below and check the response. You should see `workshop` with prefix `relay/`. The `0` in the patch means the first bridge in that list. If you see another name, stop and check which service you opened.
 
 Note the latest event ID and time in terminal 4. Run the PATCH request once. Its first operation checks the current prefix to prevent overwriting an intervening edit. The second requests the change. Every group will restart, so agree a quiet interval for all of them.
 
@@ -120,7 +120,7 @@ mqttcli \
 After the reader’s grant, publish in terminal 5.
 
 ```bash
-reading=$(jq -c . mqttcli/docs/examples/morning.json)
+reading=$(jq -c . mqttcli/docs/examples/reading.json)
 
 mqttcli \
     --config-file "" \
@@ -134,11 +134,11 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
             --message "$reading"
 ```
 
-Look for `audit/site/office/greenhouse/measurements` in terminal 6. Check the return route too. Start this site reader in terminal 7.
+Look for `audit/site/office/workshop/measurements` in terminal 6. Check the return route too. Start this site reader in terminal 7.
 
 ```bash
 mqttcli \
@@ -190,7 +190,7 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#'
+            --topic 'workshop/#'
 ```
 
 Keep the office observer ready. Stop the office broker with Ctrl+C in terminal 2. Wait until terminal 4 shows that the office has disconnected.

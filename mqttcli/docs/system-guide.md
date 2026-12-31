@@ -40,24 +40,24 @@ This is one possible ordering. The broker can forward the publication before the
 
 Each enabled instance starts as unfinished. A successfully completed set of actions removes its name from that set. A connection failure before MQTT starts, a local refusal, a missing acknowledgement on disconnect or a refused grant leaves work unfinished. If the event loop returns normally with unfinished instances, the command returns 1. Configuration errors and signals can have other nonzero results. Retry or reconnect can start another attempt. The [bounded probe](operator-guide.md#2-bound-a-scheduled-probe) turns those outcomes into an operator decision.
 
-Test this prediction in two terminals on the isolated broker. In the first, open the Quickstart reader. In the second, combine its `sub` section with the publisher by placing `sub --topic greenhouse/measurements` immediately before `pub`. The combined client can see its own report, yet it must remain connected for new ones even after the publication acknowledgement. Stop it with Ctrl+C. Leave the first reader running for chapter 3.
+Test this prediction in two terminals on the isolated broker. In the first, open the Quickstart reader. In the second, combine its `sub` section with the publisher by placing `sub --topic workshop/measurements` immediately before `pub`. The combined client can see its own report, yet it must remain connected for new ones even after the publication acknowledgement. Stop it with Ctrl+C. Leave the first reader running for chapter 3.
 
 ## 3. What reaches the terminal
 
 Compare the five fields of the morning report with the single line the publisher passed to MQTTCLI. The receiver writes a header with the topic, QoS, retain and duplicate flags. It then tries to parse the payload as JSON. It renders parsed values with two spaces of indentation and wraps ordinary text to fit the terminal. If a number exceeds the JSON parser’s range, the reader displays the original text and can receive the next message. The surrounding log frame can add more lines.
 
-For a small test, repeat the Quickstart publication once with `--message '{"humidity":82}'` and once with `--message '"{\"humidity\":82}"'`. Ignore the log border and compare the payloads. The first is an object. Its key and numeric value appear inside braces.
+For a small test, repeat the Quickstart publication once with `--message '{"load":82}'` and once with `--message '"{\"load\":82}"'`. Ignore the log border and compare the payloads. The first is an object. Its key and numeric value appear inside braces.
 
 ```text
 {
-  "humidity": 82
+  "load": 82
 }
 ```
 
-The second is a string containing JSON text. The escaped quotation marks show why a consumer looking for the numeric `humidity` property cannot find it.
+The second is a string containing JSON text. The escaped quotation marks show why a consumer looking for the numeric `load` property cannot find it.
 
 ```text
-"{\"humidity\":82}"
+"{\"load\":82}"
 ```
 
 Compare an observer and a broker-side capture with a payload containing escaped newlines. JSON formatting can change spacing without changing values. To investigate a duplicate, compare connection identities, reconnect times and the sender’s own event ID. The MQTT duplicate flag concerns a packet exchange.

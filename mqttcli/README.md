@@ -30,7 +30,7 @@ A sensor’s log says it sent a report. The display is still blank. You can use 
 
 ## Practical example
 
-In Mara’s greenhouse the two beds share the same warm air, but only the east bed is in full sun. How could a reader tell which bed needs shade? Open [the morning report](docs/examples/morning.json) and compare `solar_east` with `solar_west`. The sensor sends both numbers with the temperature, humidity and soil moisture so the reader knows they were measured together.
+In Mara’s greenhouse the two beds share the same warm air, but only the east bed is in full sun. How could a reader tell which bed needs shade? Open [the morning report](docs/examples/reading.json) and compare `spindle_power` with `pump_power`. The sensor sends both numbers with the temperature, load and soil moisture so the reader knows they were measured together.
 
 In the [Quickstart](docs/quickstart.md) you will send that file from one terminal and read it in another. Change only the soil measurement. The unchanged light readings help you check that the rest of the report survived.
 
@@ -62,7 +62,7 @@ Start in the repository root in each terminal. In terminal 1 confirm port 18883 
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**Terminal 2.** Start this reader. The empty configuration filename keeps personal settings out of the exercise. The `remote` section names the broker. The subscription filter `greenhouse/#` covers the whole subtree. The reader requests quality of service (QoS) 1 for acknowledged delivery. Wait for `r: 1` or a lower grant of 0. A reply of 128 is a refusal. The publisher sends a live measurement, so a reader that joins afterwards may miss it.
+**Terminal 2.** Start this reader. The empty configuration filename keeps personal settings out of the exercise. The `remote` section names the broker. The subscription filter `workshop/#` covers the whole subtree. The reader requests quality of service (QoS) 1 for acknowledged delivery. Wait for `r: 1` or a lower grant of 0. A reply of 128 is a refusal. The publisher sends a live measurement, so a reader that joins afterwards may miss it.
 
 ```bash
 mqttcli \
@@ -75,13 +75,13 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#'
+            --topic 'workshop/#'
 ```
 
-In terminal 3 load the [morning sample](docs/examples/morning.json) into the shell variable `reading`. Send it with the `pub` action and look for `PUBACK received`. That response comes from the broker.
+In terminal 3 load the [morning sample](docs/examples/reading.json) into the shell variable `reading`. Send it with the `pub` action and look for `PUBACK received`. That response comes from the broker.
 
 ```bash
-reading=$(jq -c . mqttcli/docs/examples/morning.json)
+reading=$(jq -c . mqttcli/docs/examples/reading.json)
 ```
 
 ```bash
@@ -96,14 +96,14 @@ mqttcli \
             --retry=false \
             --reconnect=false \
         session \
-            --client-id greenhouse-sensor \
+            --client-id workshop-sensor \
             --qos 1 \
         pub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
             --message "$reading"
 ```
 
-Check `greenhouse/measurements` in terminal 2. Expect 34.8 °C, 82% humidity, 24% soil moisture and east and west light readings of 820 and 180 W/m². Stop the subscriber and broker with Ctrl+C.
+Check `workshop/measurements` in terminal 2. Expect 34.8 °C, 82% load, 24% soil moisture and east and west light readings of 820 and 180 W/m². Stop the subscriber and broker with Ctrl+C.
 
 ## Operating modes
 
@@ -111,7 +111,7 @@ Use `pub` for one publication, `sub` for a continuing subscription or both when 
 
 ## Configuration
 
-Enable `in-mqtt` with `--disabled=false`, set `remote` host and port, then select `session` defaults and operations. Quote filters such as `'greenhouse/#'`. A trailing `##1` requests QoS 1 for that topic. See [settings](docs/reference/README.md#banner).
+Enable `in-mqtt` with `--disabled=false`, set `remote` host and port, then select `session` defaults and operations. Quote filters such as `'workshop/#'`. A trailing `##1` requests QoS 1 for that topic. See [settings](docs/reference/README.md#banner).
 
 ## Integration with other applications
 

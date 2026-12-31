@@ -9,20 +9,20 @@ reading=$(jq --stream -cne '
     [inputs] | select(length == 6) | fromstream(.[]) |
     select(type == "object") |
     select(keys == [
-        "humidity",
-        "soil_moisture",
-        "solar_east",
-        "solar_west",
+        "coolant_level",
+        "load",
+        "pump_power",
+        "spindle_power",
         "temperature"
     ]) |
     select(all(.[]; type == "number" and isfinite)) |
-    select(.humidity >= 0 and .humidity <= 100 and
-           .soil_moisture >= 0 and .soil_moisture <= 100 and
-           .solar_east >= 0 and .solar_west >= 0)
+    select(.load >= 0 and .load <= 100 and
+           .coolant_level >= 0 and .coolant_level <= 100 and
+           .spindle_power >= 0 and .pump_power >= 0)
 ' < "$1") || {
     status=$?
     if (( status == 4 || status == 5 )); then
-        echo 'Invalid greenhouse measurement' >&2
+        echo 'Invalid workshop measurement' >&2
         exit 65
     fi
     exit "$status"
@@ -39,8 +39,8 @@ timeout -k 2s 10s mqttcli \
             --retry=false \
             --reconnect=false \
         session \
-            --client-id greenhouse-sensor \
+            --client-id workshop-sensor \
             --qos 1 \
         pub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
             --message "$reading"

@@ -30,9 +30,9 @@ The thermometer in Mara’s greenhouse reads 21 °C now. How hot was it just bef
 
 ## Practical example
 
-In the [Quickstart](docs/quickstart.md) you will send [one morning report](../mqttcli/docs/examples/morning.json) and look for it in two tables. The archive keeps the original message. A **projection** tells MQTTStore which fields to copy into separate columns. Open [greenhouse.json](docs/examples/greenhouse.json) and follow `temperature` to its column in [the climate table](docs/examples/climate.sql).
+In the [Quickstart](docs/quickstart.md) you will send [one morning report](../mqttcli/docs/examples/reading.json) and look for it in two tables. The archive keeps the original message. A **projection** tells MQTTStore which fields to copy into separate columns. Open [workshop.json](docs/examples/workshop.json) and follow `temperature` to its column in [the measurements table](docs/examples/measurements.sql).
 
-Now consider the number `80` sent to a shade controller. It belongs in the archive alongside the time of the request. It has no temperature or soil reading, so the climate table should stay unchanged. Mara would need a separate measurement to tell when the shade actually moved.
+Now consider the number `80` sent to a shade controller. It belongs in the archive alongside the time of the request. It has no temperature or soil reading, so the measurements table should stay unchanged. Mara would need a separate measurement to tell when the shade actually moved.
 
 ## Architecture
 
@@ -82,10 +82,10 @@ GRANT CREATE, INSERT ON mqttsuite_demo.*
   TO 'mqttstore_demo'@'localhost';
 ```
 
-Now load [the table definition](docs/examples/climate.sql) in the same client. Its five measurement columns each need a number.
+Now load [the table definition](docs/examples/measurements.sql) in the same client. Its five measurement columns each need a number.
 
 ```sql
-source mqttstore/docs/examples/climate.sql
+source mqttstore/docs/examples/measurements.sql
 ```
 
 From another Bash terminal at the MQTTSuite root, create a private working directory and give the verified socket a local name. Paste the absolute name from `@@socket`. Stop on any error. An existing link or private file means you should [check the existing setup](docs/user-guide.md#1-choose-the-subscription) before proceeding.
@@ -114,7 +114,7 @@ mariadb --no-defaults --protocol=SOCKET \
     mqttsuite_demo -e 'SELECT CURRENT_USER(), @@server_id; SHOW TABLES'
 ```
 
-Expect `mqttstore_demo@localhost`, the same server ID and `climate`. If any differs, check the socket destination and grants before starting a writer.
+Expect `mqttstore_demo@localhost`, the same server ID and `measurements`. If any differs, check the socket destination and grants before starting a writer.
 
 With port 18883 free, run the private broker in terminal 1. Confirm the listener is yours before connecting the writer.
 
@@ -133,21 +133,21 @@ mqttstore \
             --host 127.0.0.1 \
             --port 18883 \
         session \
-            --client-id climate-archive \
+            --client-id measurements-archive \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#' \
+            --topic 'workshop/#' \
         db \
             --username mqttstore_demo \
             --database mqttsuite_demo \
             storage \
-                --projection-file mqttstore/docs/examples/greenhouse.json
+                --projection-file mqttstore/docs/examples/workshop.json
 ```
 
 Send one reading in terminal 3.
 
 ```bash
-reading=$(jq -c . mqttcli/docs/examples/morning.json)
+reading=$(jq -c . mqttcli/docs/examples/reading.json)
 
 mqttcli \
     --config-file "" \
@@ -161,7 +161,7 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
             --message "$reading"
 ```
 
@@ -170,8 +170,8 @@ In the database session compare the latest sample with the raw message.
 ```sql
 SELECT topic, payload_format, payload_text
 FROM mqttsuite_demo.mqtt_messages ORDER BY id DESC LIMIT 1;
-SELECT temperature, humidity, soil_moisture, solar_east, solar_west
-FROM mqttsuite_demo.climate ORDER BY id DESC LIMIT 1;
+SELECT temperature, `load`, coolant_level, spindle_power, pump_power
+FROM mqttsuite_demo.measurements ORDER BY id DESC LIMIT 1;
 ```
 
 Look for `34.8`, `82`, `24`, `820` and `180`. The original JSON remains in `mqtt_messages`. Stop the writer and broker with Ctrl+C. The rows remain available for queries.
@@ -186,7 +186,7 @@ Omit `--projection-file` for a raw archive. Include it for typed analysis alongs
 
 ## Integration with other applications
 
-Follow [the complete greenhouse](../docs/guides/greenhouse.md#record-measurements-and-decisions) to record a translated vendor measurement and compare it with a later assessment. Subscribe downstream of MQTTIntegrator to obtain stable names across device models. Capture MQTTMCP decisions on `greenhouse/#`. For central archiving via MQTTBridge change both the subscription and the projection filter to include the destination prefix.
+Follow [the complete greenhouse](../docs/guides/greenhouse.md#record-measurements-and-decisions) to record a translated vendor measurement and compare it with a later assessment. Subscribe downstream of MQTTIntegrator to obtain stable names across device models. Capture MQTTMCP decisions on `workshop/#`. For central archiving via MQTTBridge change both the subscription and the projection filter to include the destination prefix.
 
 ## Operation and maintenance
 

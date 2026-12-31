@@ -54,7 +54,7 @@ In terminal 2 stop the reader with Ctrl+C. Replace its filter with `--topic 'fac
 
 ## 2. Choose a delivery level per topic
 
-The session provides a default QoS for the connection. A final `##0`, `##1` or `##2` overrides the default for one topic. The suffix is consumed by MQTTCLI. For a subtree at level 1 use `'greenhouse/###1'`. The first hash belongs to the filter. Inspect the returned grant.
+The session provides a default QoS for the connection. A final `##0`, `##1` or `##2` overrides the default for one topic. The suffix is consumed by MQTTCLI. For a subtree at level 1 use `'workshop/###1'`. The first hash belongs to the filter. Inspect the returned grant.
 
 Stop the factory reader with Ctrl+C. In terminal 2 run the [greenhouse subscriber](quickstart.md#1-put-the-observer-in-place) and wait for its subscription to succeed. In terminal 3 send the vent request below. Read the topic on the receiving side carefully. Which part of the command did MQTTCLI use for delivery, and which part became the topic?
 
@@ -72,31 +72,31 @@ mqttcli \
         session \
             --qos 0 \
         pub \
-            --topic 'greenhouse/vent/roof/set##1' \
+            --topic 'workshop/machine/mode##1' \
             --message 40
 ```
 
 The reader sees a name ending in `set`. MQTTCLI used the suffix for the delivery level. The subscriber’s own grant can still limit that level. Look for `PUBACK received` in terminal 3 and the live `40` in terminal 2. With QoS 1 a retry may deliver the same request twice. Asking the vent to stay at 40% twice is very different from giving a plant two doses of water. Check the recipient’s state before repeating an action.
 
-Try two filters on the same connection. Restart terminal 2 with `--topic 'greenhouse/###0' 'greenhouse/vent/+/set##2'`. Expect two grants in order. With grants of 0 and 2, the broker uses the higher match for a live vent request, capped by the publisher’s level. Send `40` with `##1` as above and expect one copy at level 1. Change the publication suffix to `##0` and then `##2`. Check each incoming header. A malformed suffix such as `##1x` should fail. See the [reference](reference/README.md#connection-and-action-fields) for the full set of rules.
+Try two filters on the same connection. Restart terminal 2 with `--topic 'workshop/###0' 'workshop/+/mode##2'`. Expect two grants in order. With grants of 0 and 2, the broker uses the higher match for a live vent request, capped by the publisher’s level. Send `40` with `##1` as above and expect one copy at level 1. Change the publication suffix to `##0` and then `##2`. Check each incoming header. A malformed suffix such as `##1x` should fail. See the [reference](reference/README.md#connection-and-action-fields) for the full set of rules.
 
 ## 3. Make input predictable
 
 Why did the quotation marks around `'705 kPa'` matter? The shell would otherwise pass two words to MQTTCLI. Use single quotes for literal text such as `'cost $5'` and double quotes for the value of a variable.
 
-**Terminal 3.** Read the five fields from [the morning report](examples/morning.json) into a variable. Leave the subscriber running in terminal 2. You will send the report after you have checked it.
+**Terminal 3.** Read the five fields from [the morning report](examples/reading.json) into a variable. Leave the subscriber running in terminal 2. You will send the report after you have checked it.
 
 ```bash
 reading=$(jq -ce '
     select(keys == [
-        "humidity",
-        "soil_moisture",
-        "solar_east",
-        "solar_west",
+        "coolant_level",
+        "load",
+        "pump_power",
+        "spindle_power",
         "temperature"
     ]) |
     select(all(.[]; type == "number"))
-' mqttcli/docs/examples/morning.json)
+' mqttcli/docs/examples/reading.json)
 ```
 
 The assignment is quiet on success. Run `echo "$?"` straight away. A zero means jq found the expected keys and five numbers. A different result means you should stop and inspect the file. The `-e` option makes that distinction visible to the shell. The `-c` option keeps the object on one line.
@@ -115,7 +115,7 @@ For a long-lived observer choose a stable ID and inspect `session --retain-sessi
 
 Keep the private broker and the [Quickstart monitor](quickstart.md#1-put-the-observer-in-place) running. Open `mqttcli/docs/examples/publish-reading.sh` in your editor. The [supplied script](examples/publish-reading.sh) appears below from the first line after the Bash interpreter directive so you can follow what happens to one reading. You do not need to type it again. It uses Bash, jq and GNU timeout.
 
-The script accepts one file. It requires exactly one flat JSON object, one occurrence of each expected field and five finite numbers. Temperature has no agronomic range check. Relative humidity and soil moisture must each be between 0 and 100 inclusive. Neither radiation reading may be negative.
+The script accepts one file. It requires exactly one flat JSON object, one occurrence of each expected field and five finite numbers. Temperature has no agronomic range check. Relative load and soil moisture must each be between 0 and 100 inclusive. Neither radiation reading may be negative.
 
 Why read a stream of JSON tokens? A parser that builds an object first can hide a repeated key. Here `--stream` exposes five field values and one closing record. The `-s` option collects the entire input, so two complete reports cannot become one publication. Only a six-record candidate goes through `fromstream` to rebuild the object and check its keys and values. The checks in chapter 3 are useful for inspecting a trusted sample. Use the complete script for unattended input.
 
@@ -130,20 +130,20 @@ reading=$(jq --stream -cne '
     [inputs] | select(length == 6) | fromstream(.[]) |
     select(type == "object") |
     select(keys == [
-        "humidity",
-        "soil_moisture",
-        "solar_east",
-        "solar_west",
+        "coolant_level",
+        "load",
+        "pump_power",
+        "spindle_power",
         "temperature"
     ]) |
     select(all(.[]; type == "number" and isfinite)) |
-    select(.humidity >= 0 and .humidity <= 100 and
-           .soil_moisture >= 0 and .soil_moisture <= 100 and
-           .solar_east >= 0 and .solar_west >= 0)
+    select(.load >= 0 and .load <= 100 and
+           .coolant_level >= 0 and .coolant_level <= 100 and
+           .spindle_power >= 0 and .pump_power >= 0)
 ' < "$1") || {
     status=$?
     if (( status == 4 || status == 5 )); then
-        echo 'Invalid greenhouse measurement' >&2
+        echo 'Invalid workshop measurement' >&2
         exit 65
     fi
     exit "$status"
@@ -160,10 +160,10 @@ timeout -k 2s 10s mqttcli \
             --retry=false \
             --reconnect=false \
         session \
-            --client-id greenhouse-sensor \
+            --client-id workshop-sensor \
             --qos 1 \
         pub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
             --message "$reading"
 ```
 
@@ -173,11 +173,11 @@ In terminal 3, at the repository root, send one good sample. Confirm the five nu
 
 ```bash
 bash mqttcli/docs/examples/publish-reading.sh \
-    mqttcli/docs/examples/morning.json
+    mqttcli/docs/examples/reading.json
 umask 077
 mkdir -p ../mqtt-work
 sample_dir=$(mktemp -d "$PWD/../mqtt-work/sample.XXXXXXXX")
-printf '%s\n' '{"humidity":82}' > "$sample_dir/incomplete.json"
+printf '%s\n' '{"load":82}' > "$sample_dir/incomplete.json"
 if bash mqttcli/docs/examples/publish-reading.sh \
         "$sample_dir/incomplete.json"; then
     echo 'Unexpected success'

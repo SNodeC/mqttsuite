@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="820" height="414" viewBox="0 0 820 414" role="img" aria-labelledby="title description">
 <title id="title">Build a destination name</title>
-<desc id="description">Bridge relay/ A common namespace for imported traffic.. Origin site/ Where this publication entered the bridge.. Destination office/ Which member receives the new publication.. Original greenhouse/measurements The full incoming topic follows the prefixes.</desc>
+<desc id="description">Bridge relay/ A common namespace for imported traffic.. Origin site/ Where this publication entered the bridge.. Destination office/ Which member receives the new publication.. Original workshop/measurements The full incoming topic follows the prefixes.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 .paper{fill:#f6f8fb}.ink{fill:#152b42}.teal{fill:#006b70}.edge{stroke:#006b70}.muted{fill:#455c73}
@@ -44,7 +44,7 @@ text{font-family:Arial,Helvetica,sans-serif;font-size:19px;fill:#152b42}
 <circle class="teal" cx="60" cy="36" r="16"/>
 <text class="badge" x="60" y="43" text-anchor="middle">4</text>
 <text class="lead teal" x="86" y="43">Original</text>
-<text class="lead" x="260" y="29">greenhouse/measurements</text>
+<text class="lead" x="260" y="29">workshop/measurements</text>
 <text class="muted" x="260" y="55">The full incoming topic follows the prefixes.</text>
 </g>
 </svg>

@@ -180,10 +180,10 @@ mqttmcp \
 
 The subscription puts incoming measurements in the inbox. The resource gives you a second way to read the latest one. Call `mqtt_subscriptions` in the client and wait until the broker has accepted `greenhouse/measurements`. If you send the sample too early, the broker has no saved copy to deliver later.
 
-**Terminal 2.** From the same top-level directory, send [the morning reading](../mqttcli/docs/examples/morning.json) with [MQTTCLI’s sample publisher](../mqttcli/docs/examples/publish-reading.sh). It uses jq to check the file and GNU `timeout` to limit the time spent waiting for the broker.
+**Terminal 2.** From the same top-level directory, send [the morning reading](docs/examples/morning.json) with [MQTTCLI’s sample publisher](docs/examples/publish-reading.sh). It uses jq to check the file and GNU `timeout` to limit the time spent waiting for the broker.
 
 ```bash
-bash mqttcli/docs/examples/publish-reading.sh mqttcli/docs/examples/morning.json
+bash mqttmcp/docs/examples/publish-reading.sh mqttmcp/docs/examples/morning.json
 ```
 
 **Back in the MCP client**, call `mqtt_wait` with the following arguments. A zero timeout asks for an immediate answer.

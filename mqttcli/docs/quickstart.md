@@ -24,7 +24,7 @@ mqttbroker --config-file mqttbroker/docs/examples/private.conf
 
 Look for `listener started` for `in-mqtt` in terminal 1. In terminal 2 confirm `127.0.0.1:18883` with `ss -ltn`. This is the broker’s local address. Clients use it as their remote address.
 
-**Terminal 2.** Start the display. An instance selects a transport. Here `in-mqtt` uses IPv4. An empty `--config-file` keeps other settings out of this exercise. The `session` section sets delivery defaults. The `sub` action asks to hear matching topics. `greenhouse/#` includes the whole subtree, so the display can also see later assessments and requests.
+**Terminal 2.** Start the display. An instance selects a transport. Here `in-mqtt` uses IPv4. An empty `--config-file` keeps other settings out of this exercise. The `session` section sets delivery defaults. The `sub` action asks to hear matching topics. `workshop/#` includes the whole subtree, so the display can also see later assessments and requests.
 
 ```bash
 mqttcli \
@@ -37,27 +37,27 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic 'greenhouse/#'
+            --topic 'workshop/#'
 ```
 
 Wait for the broker to acknowledge the subscription. The client asks for quality of service (QoS) 1. Look for `r: 1` or a lower grant of 0. The number 128 means the broker refused the request. If you see only a connection attempt, check the address and the broker log in terminal 1 before sending the measurement.
 
 ## 2. Send the morning report
 
-In terminal 3 inspect the [five-field file](examples/morning.json). Temperature is in °C, both moisture readings are percentages, and east and west radiation are in W/m². Use `jq -c` to put the reading on one line. The file stays easy to inspect. Quoting `"$reading"` passes the complete object to MQTTCLI as one argument.
+In terminal 3 inspect the [five-field file](examples/reading.json). Temperature is in °C, both moisture readings are percentages, and east and west radiation are in W/m². Use `jq -c` to put the reading on one line. The file stays easy to inspect. Quoting `"$reading"` passes the complete object to MQTTCLI as one argument.
 
 ```json
 {
-    "humidity": 82,
-    "soil_moisture": 24,
-    "solar_east": 820,
-    "solar_west": 180,
+    "load": 82,
+    "coolant_level": 24,
+    "spindle_power": 820,
+    "pump_power": 180,
     "temperature": 34.8
 }
 ```
 
 ```bash
-reading=$(jq -c . mqttcli/docs/examples/morning.json)
+reading=$(jq -c . mqttcli/docs/examples/reading.json)
 ```
 
 ```bash
@@ -72,23 +72,23 @@ mqttcli \
             --retry=false \
             --reconnect=false \
         session \
-            --client-id greenhouse-sensor \
+            --client-id workshop-sensor \
             --qos 1 \
         pub \
-            --topic greenhouse/measurements \
+            --topic workshop/measurements \
             --message "$reading"
 ```
 
-Look for `PUBACK received` in terminal 3. That acknowledgement covers the publisher’s exchange with the broker. Terminal 2 should display `greenhouse/measurements` and all five fields. Any key order is acceptable. If you see one outer string with escaped quotation marks around keys, the producer may have encoded the JSON twice. Compare the [two representations](system-guide.md#3-what-reaches-the-terminal).
+Look for `PUBACK received` in terminal 3. That acknowledgement covers the publisher’s exchange with the broker. Terminal 2 should display `workshop/measurements` and all five fields. Any key order is acceptable. If you see one outer string with escaped quotation marks around keys, the producer may have encoded the JSON twice. Compare the [two representations](system-guide.md#3-what-reaches-the-terminal).
 
 ## 3. Change one variable
 
 Keep terminal 2 running. In terminal 3 update soil moisture while leaving the four other fields alone.
 
 ```bash
-reading=$(jq -c '.soil_moisture = 38' mqttcli/docs/examples/morning.json)
+reading=$(jq -c '.coolant_level = 38' mqttcli/docs/examples/reading.json)
 ```
 
-In terminal 3 run the long `mqttcli` command from chapter 2 again. Skip the earlier assignment to `reading`, which would put the original value back. In terminal 2 compare the two reports. Soil moisture should have risen from 24 to 38 while humidity stayed at 82. MQTTCLI delivered those values. Deciding whether to request water is a separate job for the [greenhouse agent](../../mqttmcp/docs/quickstart.md).
+In terminal 3 run the long `mqttcli` command from chapter 2 again. Skip the earlier assignment to `reading`, which would put the original value back. In terminal 2 compare the two reports. Soil moisture should have risen from 24 to 38 while load stayed at 82. MQTTCLI delivered those values. Deciding whether to request water is a separate job for the [greenhouse agent](../../mqttmcp/docs/quickstart.md).
 
 What happens while the display is off? Stop terminal 2 with Ctrl+C. Send the reading from terminal 3 and then restart the subscriber. This publisher did not ask the broker to keep a copy, so the display should stay quiet. Wait for the subscription acknowledgement and send one more reading to see the connection working again. Stop terminal 2 and then terminal 1 with Ctrl+C. To repeat the exercise, restart the broker and reader before loading the original file in terminal 3.

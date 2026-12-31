@@ -31,7 +31,7 @@
                     "topics": [
                         {
                             "qos": 1,
-                            "topic": "greenhouse/measurements"
+                            "topic": "workshop/measurements"
                         }
                     ]
                 },
@@ -70,7 +70,7 @@
                 }
             ],
             "disabled": false,
-            "name": "garden",
+            "name": "workshop",
             "prefix": "relay/"
         }
     ]

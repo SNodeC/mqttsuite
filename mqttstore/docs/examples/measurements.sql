@@ -1,9 +1,9 @@
-CREATE TABLE mqttsuite_demo.climate (
+CREATE TABLE mqttsuite_demo.measurements (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   received_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   temperature DOUBLE NOT NULL,
-  humidity DOUBLE NOT NULL,
-  soil_moisture DOUBLE NOT NULL,
-  solar_east DOUBLE NOT NULL,
-  solar_west DOUBLE NOT NULL
+  `load` DOUBLE NOT NULL,
+  coolant_level DOUBLE NOT NULL,
+  spindle_power DOUBLE NOT NULL,
+  pump_power DOUBLE NOT NULL
 ) ENGINE=InnoDB;

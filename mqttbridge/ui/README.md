@@ -6,17 +6,17 @@
 
 # MQTTBridge topology editor
 
-Mara wants to hear from the office when a shift report is ready. Does that subscription belong on the office side or the greenhouse side? Use the [private administration example](../docs/operator-guide.md#1-establish-a-maintenance-window) to start both brokers and a bridge with a writable copy of the definition. Then open [MQTT Bridge Configuration](http://127.0.0.1:18081/config/index.html) on the same computer.
+The office publishes shift reports for the workshop. The bridge needs a subscription at the office to receive them. Use the [private administration example](../docs/operator-guide.md#1-establish-a-maintenance-window) to start both brokers and a bridge with a writable copy of the definition. Then open [MQTT Bridge Configuration](http://127.0.0.1:18081/config/index.html) on the same computer.
 
 Work on the copy. The management listener defaults to loopback. Its unauthenticated response includes any credentials. Keep this browser and listener private. Use a distinct bridge name per group and a distinct instance label for each member of that group. The protocol menu offers IPv4, IPv6 and Unix sockets. Enter the full socket path for Unix. A save rejects a client combination missing from the installed build. The page can save changes as soon as you leave a field. An edit can interrupt both connections, even when you change only one subscription.
 
 ## Trace a direction
 
-Under **Bridges**, find `garden`. Expand **Broker 1** and **Broker 2**. The first connects to port 18883 at the greenhouse and the second to 18884 at the office. Scroll to **Topics** in each panel. The greenhouse supplies `greenhouse/measurements`. The shift report originates at the office, so that is where the bridge subscribes to `reports/#`.
+Under **Bridges**, find `workshop`. Expand **Broker 1** and **Broker 2**. The first connects to port 18883 at the workshop and the second to 18884 at the office. Scroll to **Topics** in each panel. The workshop supplies `workshop/measurements`. The shift report originates at the office, so that is where the bridge subscribes to `reports/#`.
 
 Try admitting just the shift reports. In **Broker 2**, replace `reports/#` with `reports/shift` and press Tab. Open [the active configuration](http://127.0.0.1:18081/api/bridge/config) in a second tab. A save notice confirms file replacement. Reload the configuration tab every second for up to 15 seconds and look for `reports/shift`. Stop editing on timeout. Compare the saved file to the active document and check both broker connections. A connected indicator can precede a subscription grant. Wait for both grants before sending. If the editor reports a save error, read the active value before trying again.
 
-Follow [Return a shift report](../docs/quickstart.md#3-return-a-shift-report). The message `checked` should still arrive at the greenhouse. Repeat the publication with `--topic reports/stock`. The reader should stay quiet. Restore `reports/#` in the office panel, press Tab and wait for reconnection. Send the stock report again. Now you should see `relay/office/site/reports/stock`.
+Follow [Return a shift report](../docs/quickstart.md#3-return-a-shift-report). The message `checked` should still arrive at the workshop. Repeat the publication with `--topic reports/stock`. The reader should stay quiet. Restore `reports/#` in the office panel, press Tab and wait for reconnection. Send the stock report again. Now you should see `relay/office/site/reports/stock`.
 
 This example uses clean sessions. When a broker resumes a persistent session, it may retain the wider filter. MQTTBridge checks each delivered name against the new list before forwarding. Verify `reports/stock` stays at the office and a new `reports/shift` still arrives. Inspect the broker’s actual filters and account for queued messages before retiring an obsolete session.
 

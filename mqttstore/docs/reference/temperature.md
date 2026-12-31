@@ -6,7 +6,7 @@
 
 # Record room temperatures
 
-Use the [Quickstart](../quickstart.md) disposable database, account and private file. If you are returning, follow the [socket and login checks](../user-guide.md#1-choose-the-subscription) and stop before starting a greenhouse writer. Stop any greenhouse writer you started for this test. Both exercises use the same MQTT client ID, so a second connection can displace the first. Start the loopback broker from the repository root in terminal 1 if it is offline.
+Use the [Quickstart](../quickstart.md) disposable database, account and private file. If you are returning, follow the [socket and login checks](../user-guide.md#1-choose-the-subscription) and stop before starting a workshop writer. Stop any workshop writer you started for this test. Both exercises use the same MQTT client ID, so a second connection can displace the first. Start the loopback broker from the repository root in terminal 1 if it is offline.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
@@ -43,7 +43,7 @@ mqttstore \
             --host 127.0.0.1 \
             --port 18883 \
         session \
-            --client-id climate-archive \
+            --client-id measurements-archive \
             --qos 1 \
         sub \
             --topic 'normalized/#' \

@@ -108,6 +108,6 @@ TMPDIR=$(mktemp -d "$PWD/../mqtt-work/admin.XXXXXXXX") \
     bash misc/mapping-admin-scenarios/run_all_scenarios.sh
 ```
 
-Each scenario starts its own service with a fresh copy of the greenhouse mapping. A listener ownership check precedes each request. Keep endpoint, mapping and process overrides unset. The harness refuses an external address. Wait for ten successful results. On failure inspect the named log and the status code before retrying. Keep the logs private.
+Each scenario starts its own service with a fresh copy of the workshop mapping. A listener ownership check precedes each request. Keep endpoint, mapping and process overrides unset. The harness refuses an external address. Wait for ten successful results. On failure inspect the named log and the status code before retrying. Keep the logs private.
 
 To simulate a consumer of the mapped messages, open [the button guide](../../APIs/SofaBatton/MQTTCommands) and its optional [local event blueprint](../../APIs/SofaBatton/blueprint). Keep home automation disconnected from real equipment.

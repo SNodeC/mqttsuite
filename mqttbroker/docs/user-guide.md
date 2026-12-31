@@ -12,7 +12,7 @@ Keep the [Quickstart](quickstart.md) beside this guide. You will reuse its priva
 
 ## 1. Design a topic tree
 
-Use a name such as `greenhouse/vent/roof/set` for a requested opening and a distinct `greenhouse/vent/roof/state` for feedback. The final level is part of the name. A subscription to `greenhouse/vent/+/state` covers a single vent name. `greenhouse/#` covers the subtree. Only filters contain wildcards. Case, empty levels and leading slashes matter.
+Use a name such as `workshop/machine/mode` for a requested opening and a distinct `workshop/machine/state` for feedback. The final level is part of the name. A subscription to `workshop/+/state` covers a single vent name. `workshop/#` covers the subtree. Only filters contain wildcards. Case, empty levels and leading slashes matter.
 
 For a warehouse, separate `warehouse/door/7/event` from `warehouse/door/7/state`. Keep a last state for a display and send an event for each crossing. A retained count cannot reconstruct the sequence. Use MQTTStore for that question.
 
@@ -29,7 +29,7 @@ mqttcli \
         session \
             --qos 1 \
         sub \
-            --topic greenhouse/vent/roof/set
+            --topic workshop/machine/mode
 ```
 
 Wait for `r: 1` in terminal 2. The reader requested a delivery level of 1 and the broker granted it. In terminal 3 use the [vent publisher](quickstart.md#3-a-target-has-a-lifetime). Change the last part of the topic to `state` and send a position reading. Terminal 2 should stay quiet. Now restore `set` and send the request. Seeing `80` only on the second attempt tells you the filter is doing its job. A reader that saw neither message might simply be disconnected.
@@ -46,7 +46,7 @@ When Mara publishes a request, there are two deliveries to consider. Her client 
 
 For one reader, take the highest matching grant and then the lower of that grant and the publication’s QoS. A reader granted level 1 still receives a level 0 sample at 0. While that reader is offline the broker drops the sample.
 
-Try overlapping filters. Restart terminal 2 with `--topic 'greenhouse/###0' 'greenhouse/vent/+/set##1'`. MQTTCLI removes the last two hashes and digit from each argument to set its requested level. The first hash remains a wildcard. Look for grants 0 and 1 in order. Let the retained copies arrive, then send `40` at level 1 in terminal 3. Expect one live delivery at level 1. Repeat with `--qos 0` and check the receiving header for level 0. The broker combines matches per client ID for live delivery. A second client ID would receive its own copy.
+Try overlapping filters. Restart terminal 2 with `--topic 'workshop/###0' 'workshop/+/mode##1'`. MQTTCLI removes the last two hashes and digit from each argument to set its requested level. The first hash remains a wildcard. Look for grants 0 and 1 in order. Let the retained copies arrive, then send `40` at level 1 in terminal 3. Expect one live delivery at level 1. Repeat with `--qos 0` and check the receiving header for level 0. The broker combines matches per client ID for live delivery. A second client ID would receive its own copy.
 
 Packet identifiers belong to one exchange on a connection. A later exchange can reuse an identifier. Use a separate event identifier for an operation you need to recognise after a retry.
 
@@ -69,7 +69,7 @@ mqttcli \
             --qos 1 \
             --retain-session=true \
         sub \
-            --topic greenhouse/temperature
+            --topic workshop/temperature
 ```
 
 **Terminal 3.** Run the temperature publisher from [A live message has a moment](quickstart.md#2-a-live-message-has-a-moment) twice while the archive is offline. First choose `--qos 0` and `--message 20.1`. Then use the original `--qos 1` and `--message 34.8`. Neither publication requests retention.
@@ -82,7 +82,7 @@ A second live connection using the same ID replaces the previous owner. Two supe
 
 How can the display warn Mara that a sensor has lost power? When it connects, the sensor can leave a message with the broker to publish if the connection ends unexpectedly. MQTT calls that message a **Last Will**.
 
-Stop `archive-reader` in terminal 2. Start only the [greenhouse monitor](../../mqttcli/docs/quickstart.md#1-put-the-observer-in-place) on `greenhouse/#` in that terminal. Wait for the grant. Run the simulated sensor below in terminal 3. It subscribes too, so it stays connected.
+Stop `archive-reader` in terminal 2. Start only the [greenhouse monitor](../../mqttcli/docs/quickstart.md#1-put-the-observer-in-place) on `workshop/#` in that terminal. Wait for the grant. Run the simulated sensor below in terminal 3. It subscribes too, so it stays connected.
 
 ```bash
 mqttcli \
@@ -94,14 +94,14 @@ mqttcli \
             --port 18883 \
         session \
             --client-id roof \
-            --will-topic greenhouse/roof/status \
+            --will-topic workshop/machine/status \
             --will-message offline \
             --will-retain=true \
         sub \
-            --topic greenhouse/roof/check
+            --topic workshop/machine/check
 ```
 
-Wait for the sensor’s subscription grant. Press Ctrl+C in terminal 3. MQTTCLI attempts an orderly DISCONNECT. Terminal 2 should see no `offline` on `greenhouse/roof/status`. For the abrupt test return to terminal 3 and run the same sensor command with `&` at the end of its final line. Immediately save its process ID with `sensor_pid=$!`.
+Wait for the sensor’s subscription grant. Press Ctrl+C in terminal 3. MQTTCLI attempts an orderly DISCONNECT. Terminal 2 should see no `offline` on `workshop/machine/status`. For the abrupt test return to terminal 3 and run the same sensor command with `&` at the end of its final line. Immediately save its process ID with `sensor_pid=$!`.
 
 Wait for the grant, then run `jobs -l` in terminal 3. Confirm that the running job is that simulated sensor and its PID matches `echo "$sensor_pid"`. Only then run `kill -KILL "$sensor_pid"` in that shell. This process cannot send DISCONNECT. Look for `offline` in terminal 2. Restart only the monitor and check that the retained status also reaches a late reader. The broker reports a lost connection. Delayed detection can depend on transport and keepalive, and a network outage can look like a power loss.
 
@@ -125,7 +125,7 @@ mqttcli \
         session \
             --qos 1 \
         pub \
-            --topic greenhouse/temperature \
+            --topic workshop/temperature \
             --message 26.2
 ```
 

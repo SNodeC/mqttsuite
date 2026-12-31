@@ -28,7 +28,7 @@ text{font:19px Arial,Helvetica,sans-serif;fill:#152b42;text-anchor:middle}
 <text x="570" y="224">Subscribe to reports/#</text>
 <path class="signal" d="M120 301H420" marker-end="url(#arrow)"/>
 <rect class="paper" x="128" y="264" width="284" height="31"/>
-<text x="270" y="289">Roof measurement</text>
+<text x="270" y="289">Machine measurement</text>
 <path class="signal" d="M420 366H720" marker-end="url(#arrow)"/>
 <rect class="paper" x="428" y="329" width="284" height="31"/>
 <text x="570" y="354">relay/site/office/…</text>
