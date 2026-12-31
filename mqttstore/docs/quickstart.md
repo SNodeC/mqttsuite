@@ -4,34 +4,34 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-MQTTStore records the messages it receives from an MQTT broker in a MariaDB database. When the publisher goes offline you can still inspect the original messages. If you also store the numbers from each report in separate columns, a database query can find the highest temperature without reading every message again.
+MQTTStore records messages from an MQTT broker in MariaDB so you can still inspect them after the publisher goes offline. You can also ask it to copy numbers from each message into database columns. A query can then find the highest temperature without unpacking every report again.
 
-Here MQTTCLI publishes a workshop machine’s readings to MQTTBroker. MQTTStore writes the original message to an archive and copies five numbers into a second table. You will see what happens to each table when the machine sends only a temperature.
+You will use MQTTCLI to send readings from a workshop machine to MQTTBroker. MQTTStore will put the original message in one table, the raw archive, and five numbers in another. Once you can find the same reading in both, you will send just the temperature and compare the two tables again.
 
 ![One sample in two tables](figures/quickstart.svg)
 
 ## 1. Prepare the database
 
-Install [MQTTStore, MQTTBroker and MQTTCLI](../README.md#installation), Bash, GNU coreutils, Python 3, `jq` and the MariaDB tools (`mariadb-server` and `mariadb-client` on Debian). Use an ordinary Linux account and keep this exercise separate from equipment and operational data.
+Use an ordinary Linux account and keep the exercise separate from equipment and operational data. Install [MQTTStore, MQTTBroker and MQTTCLI](../README.md#installation) along with Bash, GNU coreutils, Python 3, `jq` and the MariaDB tools. On Debian the database packages are `mariadb-server` and `mariadb-client`.
 
-Run each shell from the directory containing `mqttstore/`. For packaged binaries, get the matching revision of `SNodeC/mqttsuite` on GitHub with **Code → Download ZIP** and extract it first.
+If you installed packages, choose the matching revision of `SNodeC/mqttsuite` on GitHub and extract the archive from **Code → Download ZIP**. Start each shell in the directory containing `mqttstore/` so the commands can find the examples.
 
 ### Choose a disposable server
 
-Keep a dedicated database terminal open. If someone has provisioned a disposable instance for you, obtain its absolute Unix socket path, server ID and data directory from them. The socket is the local address of the database. Replace `test_admin` with the supplied administrator and disable client history before entering private values.
+Reserve one terminal for MariaDB and keep it open. If someone has set up a disposable server for you, ask them for its server ID, data directory and absolute Unix socket path. The socket is the local address you will use to connect. Replace `test_admin` with the supplied administrator. The login below disables client history so that private values stay out of it.
 
 ```bash
 read -r -p 'Test server socket: ' database_socket
 [[ $database_socket == /* && -S $database_socket ]] &&
-    MYSQL_HISTFILE='' mariadb --no-defaults --protocol=SOCKET \
+    MYSQL_HISTFILE=/dev/null mariadb --no-defaults --protocol=SOCKET \
         --socket="$database_socket" -u test_admin -p
 ```
 
-If the prompt opens, skip to **Verify the instance**. If you have no test instance, use the next three blocks instead. Stop on any error and check the private log before retrying.
+Once you reach the SQL prompt, go to **Verify the instance**. If you have no test server, use the next three blocks instead. Stop on any error and check the private log before retrying.
 
 ### Prepare once
 
-This procedure leaves system services and host configuration alone. Use a short path so the socket name fits. The installer ties administrator access to your operating system account.
+You can run your own MariaDB server without changing system services or host configuration. Choose a short path so the socket name fits. The installer uses your operating system account for administrator access.
 
 ```bash
 umask 077
@@ -45,11 +45,11 @@ test "$(id -u)" -ne 0 &&
     printf 'Private directory %s\n' "$lab"
 ```
 
-Save the printed directory privately. To return later, repeat only the first two lines and set `lab` to that exact path. Verify that you own it and its mode is 700. Never use an existing service for this procedure.
+Record the printed directory privately. When you return, repeat only the first two lines and set `lab` to that exact path. Check that you own the directory and its mode is 700. Never use this procedure with an existing service.
 
 ### Start or resume
 
-Start a server without host options or TCP access. Strict SQL mode lets the database reject incomplete rows. Keep its process ID in this shell. The loop waits up to 20 seconds for startup.
+Start MariaDB without host options or TCP access. Strict SQL mode lets it reject incomplete rows later. The shell saves the process ID in `server` so you can check it before logging in and again at shutdown. The loop gives MariaDB up to 20 seconds to start.
 
 ```bash
 database_socket="$lab/db.sock"
@@ -67,7 +67,7 @@ while (( SECONDS < deadline )) && kill -0 "$server" &&
 done
 ```
 
-Before logging in, check that the socket belongs to the process you just started and runs under your user ID. Then check the server ID, socket, data directory, disabled TCP port and strict mode. If any check fails, leave the server and files alone.
+A socket path alone cannot tell you which process answered. Before opening the SQL prompt, check that it is the process you just started under your user ID. Then verify the server ID, socket, data directory, disabled TCP port and strict mode. If any check fails, leave the server and files alone.
 
 ```bash
 check_fixture() {
@@ -91,13 +91,13 @@ check_fixture && "${admin[@]}"
 
 ### Verify the instance
 
-For either route, compare the account and server details with the independent values from setup. Stop on any mismatch. Require `STRICT_ALL_TABLES` or `STRICT_TRANS_TABLES` in the SQL mode.
+Whichever server you chose, compare the account and server details below with the values you obtained independently during setup. Stop on any mismatch or if the SQL mode includes neither `STRICT_ALL_TABLES` nor `STRICT_TRANS_TABLES`.
 
 ```sql
 SELECT CURRENT_USER(), @@server_id, @@socket, @@datadir, @@sql_mode;
 ```
 
-If resuming an existing archive, skip creation and follow the [login and count checks](user-guide.md#1-choose-the-subscription). Otherwise create a fresh database and local writer. Use a unique long random alphanumeric password in place of the marker. Stop on any SQL error. The writer needs CREATE to set up its archive and INSERT for deliveries. Keep the administrator session for reading results.
+If you are resuming an archive, skip creation and follow the [login and count checks](user-guide.md#1-choose-the-subscription). For a new archive, create a database and a local account for MQTTStore. The writer needs CREATE to set up the raw table and INSERT to record deliveries. Replace the marker with a unique long random alphanumeric password and stop on any SQL error. Keep this administrator session open to read the results.
 
 ```sql
 CREATE DATABASE mqttsuite_demo
@@ -110,13 +110,13 @@ GRANT CREATE, INSERT ON mqttsuite_demo.*
   TO 'mqttstore_demo'@'localhost';
 ```
 
-Load the table definition from the checkout at the same prompt.
+The writer will create its own archive, but it needs a table for the five numbers. Load that definition from the checkout at the same prompt.
 
 ```sql
 source mqttstore/docs/examples/measurements.sql
 ```
 
-This runs the following statement from `measurements.sql`. Read it here without running it twice.
+You have just run this statement from `measurements.sql`, so there is no need to enter it again.
 
 ```sql
 CREATE TABLE mqttsuite_demo.measurements (
@@ -130,11 +130,11 @@ CREATE TABLE mqttsuite_demo.measurements (
 ) ENGINE=InnoDB;
 ```
 
-The table assigns a row number and time to each insert. All five numbers must be present because each column specifies `NOT NULL`. MQTTStore creates the separate raw archive on connection.
+MariaDB assigns each row a number and an insertion time. Each measurement column specifies `NOT NULL`, so the writer must supply all five numbers. The raw archive that MQTTStore creates when it connects is separate.
 
 ## 2. Connect the writer
 
-Use another Bash terminal. Give the verified socket a stable local name by entering the absolute path from `@@socket`. Stop on errors. If the link or private configuration already exists, [check the existing setup](user-guide.md#1-choose-the-subscription).
+In another Bash terminal enter the absolute path you verified in `@@socket`. The link gives the writer a stable name for that socket. Stop on errors. If the link or private configuration already exists, [check the existing setup](user-guide.md#1-choose-the-subscription) before proceeding.
 
 ```bash
 umask 077
@@ -144,7 +144,7 @@ read -r -p 'Verified socket: ' database_socket
     ln -sT -- "$database_socket" ../mqtt-work/mariadb.sock
 ```
 
-In the same shell use your editor to create `../mqtt-work/store.conf`. Enter the writer password in place of the marker and keep all three lines separate.
+In the same shell open `../mqtt-work/store.conf` in your editor. Put the writer password in place of the marker and keep the three settings on separate lines.
 
 ```ini
 in-mqtt.db.host="localhost"
@@ -152,7 +152,7 @@ in-mqtt.db.socket="../mqtt-work/mariadb.sock"
 in-mqtt.db.password="REPLACE-WITH-A-UNIQUE-PASSWORD"
 ```
 
-Verify ownership and `-rw-------` with `ls -l ../mqtt-work/store.conf`. Check that the writer reaches the same server through the link. Enter its password when asked.
+Use `ls -l ../mqtt-work/store.conf` to check that you own the file and its permissions are `-rw-------`. Now try the link as the writer and enter its password at the prompt.
 
 ```bash
 mariadb --no-defaults --protocol=SOCKET \
@@ -160,19 +160,19 @@ mariadb --no-defaults --protocol=SOCKET \
     mqttsuite_demo -e 'SELECT CURRENT_USER(), @@server_id; SHOW TABLES'
 ```
 
-Look for `mqttstore_demo@localhost`, the verified server ID and `measurements`. On a mismatch inspect the link and account host grants before going further.
+You should see `mqttstore_demo@localhost`, the same server ID and the `measurements` table you created. If anything differs, check where the link points and which hosts the writer account can connect from before continuing.
 
 ### Start the archive
 
-Use three terminals at the checkout root and leave the database prompt open. In **terminal 1**, check that port 18883 is free. If it is busy identify its owner before proceeding. Start the private broker.
+Leave the database prompt open and use three terminals at the checkout root. Check that port 18883 is free in **terminal 1**. If it is busy, identify its owner before proceeding. Once it is free, start the private broker.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-Verify that your broker owns the loopback listener. In **terminal 2** inspect [workshop.json](examples/workshop.json). A projection tells the writer which values to copy into columns. The `machine` projection matches only the topic `workshop/measurements`. Under `columns`, the path `/temperature` selects the top-level JSON field. The key on the left names its destination column.
+Verify that the new broker owns the loopback listener. In **terminal 2** open [workshop.json](examples/workshop.json) to see how MQTTStore fills the table. The rule that copies values to columns is called a projection. Here `machine` selects only `workshop/measurements`. Under `columns`, the path `/temperature` selects the top-level JSON field and the key on the left names the column that receives it.
 
-Start the writer. The `remote` section selects the broker and `session` assigns a client ID that only one running client may use. A subscription asks the broker to deliver messages whose topics match a filter. The filter `workshop/#` includes the whole workshop. The `db` section selects the account and database.
+Start the writer with `remote` pointing to your broker. The `session` section gives it a client ID that only one running client may use. Under `sub` the writer asks the broker to deliver messages whose topics match a filter. The filter `workshop/#` covers the whole workshop. The `db` section tells the writer which account and database to use.
 
 ```bash
 mqttstore \
@@ -194,11 +194,13 @@ mqttstore \
                 --projection-file mqttstore/docs/examples/workshop.json
 ```
 
-Wait for `MariaDB: connected` and `ensured raw MQTT table`. These confirm login and completion of the table creation statement. Check the socket and account host if authentication fails. Wait also for `r: 1`, the broker’s grant of quality of service (QoS) 1. Stop if the grant is missing or different. A return code of 128 means refusal. Only a test write can confirm that inserts work.
+Wait for `MariaDB: connected` and `ensured raw MQTT table`. These confirm that the writer logged in and completed the table creation statement. If login fails, check the socket and account host.
+
+The writer also needs a subscription. Wait for `r: 1`, the broker’s grant of quality of service (QoS) 1. Stop if it is missing or different. A return code of 128 means the broker refused. You still need to send a message to verify that the writer can insert rows.
 
 ## 3. Read the evidence
 
-In **terminal 3**, inspect `mqttcli/docs/examples/reading.json`. Locate the temperature and coolant level. The `jq` command puts the report on one line so MQTTCLI can publish it as one message.
+In **terminal 3** find the temperature and coolant level in `mqttcli/docs/examples/reading.json` so you can recognise them in the database. Here `jq` puts the report on one line for MQTTCLI to publish as a single message.
 
 ```bash
 reading=$(jq -c . mqttcli/docs/examples/reading.json)
@@ -219,7 +221,7 @@ mqttcli \
             --message "$reading"
 ```
 
-In the administrator session retrieve the latest raw message and the latest typed row.
+At the administrator prompt retrieve the latest message from the archive and the latest row from the measurements table.
 
 ```sql
 SELECT topic, payload_format, payload_text
@@ -228,20 +230,20 @@ SELECT temperature, `load`, coolant_level, spindle_power, pump_power
 FROM mqttsuite_demo.measurements ORDER BY id DESC LIMIT 1;
 ```
 
-The first result should show JSON on `workshop/measurements`. Compare its fields with the second result. The machine is at 34.8 °C and 82% load with 24% coolant. Its spindle draws 820 W and its pump 180 W. This describes the machine at sampling time. A command in the archive alone could never confirm a physical response.
+The first query should return JSON on `workshop/measurements`. Compare its fields with the second result. At sampling time the machine was at 34.8 °C and 82% load with 24% coolant. The spindle drew 820 W and the pump 180 W. A command in the archive alone could not tell you how the machine responded.
 
-Repeat the publisher in terminal 3 and count both sets of rows.
+To check that the writer records a second delivery even when the readings are identical, publish again in terminal 3 and count the rows.
 
 ```sql
 SELECT COUNT(*) FROM mqttsuite_demo.mqtt_messages;
 SELECT COUNT(*) FROM mqttsuite_demo.measurements;
 ```
 
-Two identical reports should produce two rows in each table. If either count is lower, inspect the last SQL error in terminal 2 before publishing again.
+You should now have two rows in each table. If either count is lower, check the last SQL error in terminal 2 before sending another report.
 
 ## 4. Test an incomplete sample
 
-Keep automation disconnected. Publish a report with a temperature but no load, coolant level or power values.
+Keep automation disconnected. This time publish just the temperature, leaving out the load, coolant level and both power readings.
 
 ```bash
 mqttcli \
@@ -260,21 +262,21 @@ mqttcli \
             --message '{"temperature":26}'
 ```
 
-Repeat both pairs of queries from chapter 3. The latest raw message now contains only `{"temperature":26}`. The latest typed row should still have all five original readings. Starting with empty tables gives three raw rows and two typed rows. Look for `projection 'machine' insert failed` in terminal 2.
+Repeat both pairs of queries from chapter 3. The archive should now end with `{"temperature":26}` while the last typed row still shows all five original readings. If you started with empty tables, you should have three raw rows and two typed rows. Look for `projection 'machine' insert failed` in terminal 2 to confirm which write failed.
 
-If both counts advance, verify the active projection, the `NOT NULL` constraints and strict SQL mode. If neither advances, check the subscription and database connection.
+If both counts increased, check which projection is active, whether the columns specify `NOT NULL` and whether strict SQL mode is on. If neither increased, check the subscription and the database connection.
 
-Press Ctrl+C in terminal 2 and then in terminal 1. Run the queries again. MariaDB can answer even with the writer and broker offline.
+Stop the writer with Ctrl+C in terminal 2 and then the broker in terminal 1. Run the queries again to see that MariaDB can still return the stored readings with both programs offline.
 
 ### Keep or retire
 
-Leave the SQL prompt with `quit`. Only if you started the private instance above, use the original database shell to check its identity again before requesting shutdown.
+Leave the SQL prompt with `quit`. If you started the private instance above, return to its original shell so you can check its identity again before requesting shutdown. Use this command only for that instance.
 
 ```bash
 check_fixture && "${admin[@]}" -e SHUTDOWN && wait "$server" &&
     printf 'Stopped %s\n' "$lab"
 ```
 
-For a later session keep the directory, link and private file. The link will resolve after startup. Use the [restart checks](user-guide.md#1-choose-the-subscription) when you return.
+To continue later, keep the directory, link and private file. The link will resolve again once you start the server. Follow the [restart checks](user-guide.md#1-choose-the-subscription) before writing more data.
 
-To retire this private instance require the **Stopped** line first. Verify that `readlink ../mqtt-work/mariadb.sock` equals `$database_socket` and the configuration belongs to this lab. Remove only that link, the lab’s `store.conf`, the saved writer password and the printed private directory. This also removes the test account and both tables. Never remove the parent directory or a managed instance.
+To retire your private instance, first wait for **Stopped**. Check that `readlink ../mqtt-work/mariadb.sock` returns `$database_socket` and that the configuration belongs to this lab. Remove only that link, the lab’s `store.conf`, the saved writer password and the printed private directory. Removing that directory also removes the test account and both tables. Never remove the parent directory or a managed instance.
