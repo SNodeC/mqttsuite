@@ -16,7 +16,7 @@ How do you give an AI application the same information? How do you let the growe
 
 Follow a publication from an existing MQTT broker through five Model Context Protocol servers. Then examine seven ways of connecting MQTT traffic to an AI application. The same greenhouse supplies the measurements throughout the study.
 
-**MQTTMCP and AISuite** provide the reference implementation. The comparison follows the source code of each system and identifies the configuration needed to put the parts together.
+**About this comparison.** Volker Christian, a contributor to both MQTTMCP and AISuite, authored this project study. The sample covers contrasting designs, selected for [how they handle a reading](#p7). Scores reflect source review of the [server revisions](#p47) and [application revisions](#p48), including MQTTSuite `6498b7d43859`, its Quickstart `d4aab171db3c` and AISuite `dd9983fd359f`.
 
 [Findings](#p2)  ·  [Contents](#p3)  ·  [Server ranking](#p15)  ·  [Application ranking](#p39)
 

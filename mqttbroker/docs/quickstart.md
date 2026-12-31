@@ -113,6 +113,13 @@ mqttcli \
 
 Look for `greenhouse/vent/roof/set` and `80` with `Retain: true`. A snapshot can appear before the grant. This time the broker delivers the snapshot at subscription. A fresh reader can use it as the last requested position. It says nothing about the actual angle of a physical vent.
 
+**From the late reader.** These fields came from the local run. Times, packet IDs and wrapping vary. A live subscriber can receive the same number with the retain flag clear.
+
+```text
+MQTT Publish ┬ greenhouse/vent/roof/set │ QoS: 1 │ Retain: true
+             └ 80
+```
+
 ## 4. Remove a snapshot
 
 Stop the display in terminal 3 with Ctrl+C. Suppose Mara has taken the vent out of service. She wants a replacement display to start with no target. In terminal 2 send an empty retained payload to the same topic. The empty value tells the broker to remove its saved copy.

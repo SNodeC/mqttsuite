@@ -16,13 +16,15 @@
 
 ## Introduction
 
-MQTTMCP connects the world of sensors and machines with the world of AI agents. Either side can start the exchange.
+“How wet is the soil?” The **Model Context Protocol (MCP)** lets an application ask MQTTMCP for a reading through a tool or a named resource. MQTT carries the measurement from the probe. An optional agent can also bring a new reading to the conversation before anyone asks.
 
 | First task | What you need | Evidence and stopping point |
 | --- | --- | --- |
-| [Preview a stored example](examples/greenhouse/README.md#try-it) | Browser and extracted archive. No broker or charges. | Publish **Morning** offline. Look for 50 mL, then close the tab. |
+| [Preview a stored example](examples/greenhouse/README.md#try-it) | Browser and extracted archive. No broker or charges. | Open `static/greenhouse/index.html` and publish **Morning** offline. Look for 50 mL, then close the tab. |
 | [Read without a model](docs/user-guide.md#prepare-a-private-test-bench) | Private broker, MQTTCLI, MQTTMCP and an MCP client. No provider account. | Read one published value with a tool. Stop the clients and broker. |
 | [Let a measurement start a turn](docs/quickstart.md) | Agent build, bridge, CodexUI and provider. Setup and turns may cost money. | Compare the subscriber with the assessment. Stop the combined run with Ctrl+C. |
+
+**Two bridges have different jobs.** [MQTTBridge](../mqttbridge/README.md) forwards selected publications between MQTT brokers. AISuite’s `codex-bridge` connects a controller to the Codex app-server. The controller submits or observes work in a conversation. Codex is the harness that runs a turn, including tool calls. The provider runs the chosen model.
 
 ### AI-Driven MQTT Greenhouse
 
@@ -142,11 +144,15 @@ Look for `--agent-config` in the help text. If it is missing, compare the path p
 
 ## Quickstart
 
-Choose one exercise at a time. Both use a private MQTT broker on port 18883. Start in the top-level MQTTSuite directory, the one containing `mqttmcp/` and `mqttcli/`.
+Choose one exercise at a time. Only the connected exercises need a broker on port 18883. Start in the top-level MQTTSuite directory, the one containing `mqttmcp/` and `mqttcli/`.
 
 ### Preview the greenhouse without signing in
 
-Inspect the broker, agent and monitoring commands before creating a conversation.
+Extract the [archive](examples/greenhouse/AI-Driven-MQTT-Greenhouse.tar.gz) and open `static/greenhouse/index.html` directly. Under **Offline preview** select **Morning** and **Publish all sensors**. The answers are stored examples. Close the tab to finish.
+
+### Check the live installation
+
+With the [desktop prerequisites](docs/quickstart.md#3-prepare-the-desktop) installed, inspect the broker, agent and monitoring commands before creating a conversation. This dry run checks local programs. It does not open the offline preview or send a model request.
 
 ```bash
 cd mqttmcp/examples/greenhouse

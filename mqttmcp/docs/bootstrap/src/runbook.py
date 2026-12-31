@@ -262,8 +262,9 @@ def paper(sections, output, distribution, ref):
         pagebody(recipe, blocks, size)
         footer(label, recipe["role"], pg + 1)
         links.append((pg, (447, 8, 569, 39), 0))
+        if pg == len(pages):
+            ctx.tag_end("Document")
         ctx.show_page()
-    ctx.tag_end("Document")
     surface.finish()
 
     doc = PdfWriter(clone_from=PdfReader(data))

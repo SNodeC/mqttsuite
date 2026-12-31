@@ -151,8 +151,10 @@ async function test(browser,peer) {
   await reply('water/pot/set','50',true)
 
   try {
-    await page.goto(url+'#2d')
+    await page.goto(url)
     assert(await page.isDisabled('#three'))
+    assert.equal(await page.getAttribute('#two','aria-pressed'),'true')
+    assert.match(await value('hint'),/Drag to pan.*Scroll to zoom/)
     await page.click('#expand')
     assert.equal((await page.locator('#section').boundingBox()).width,1366)
     await page.keyboard.press('Escape')

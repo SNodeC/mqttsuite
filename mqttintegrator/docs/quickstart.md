@@ -125,3 +125,15 @@ Keep both readers listening. In terminal 4 change only the indicated argument fo
 | Original sample on `vendor/roof` | Sees the valid sample | New `greenhouse/measurements` with humidity 82 |
 
 If the last row is silent, check the grants and translator log. Silence alone cannot show that a filter worked. Stop the readers, mapper and broker when finished.
+
+**What the two readers saw.** These excerpts omit timestamps and connection IDs. Log wrapping varies.
+
+```text
+Vendor reader    MQTT Publish ┬ vendor/other
+Vendor reader    MQTT Publish ┬ vendor/roof
+                              └ bad-probe
+Mapped reader    MQTT Publish ┬ greenhouse/measurements
+                              │ "humidity": 82,
+```
+
+The final entry appeared only after the valid control. If even that entry is missing, check the translator’s grant and active rule before concluding it rejected the bad sample.

@@ -84,6 +84,19 @@ dialog .bar{justify-content:flex-start}#view{padding:20px;overflow-wrap:anywhere
 <body><nav><a href="#p3">Contents</a><a href="#p8">Servers</a><a href="#p16">Agents</a><a href="#p39">Ranking</a><button type="button" id="work">Scoring worksheet</button></nav>
 <!-- PAGES --><dialog><div class="bar"><button id="close">Close</button><b id="heading"></b></div><div id="view"></div></dialog><script>/* STUDY DATA */;
 const $=s=>document.querySelector(s),box=$('dialog'),view=$('#view');
+// Paper readers need image alternatives and data cells instead of interactive controls.
+for (const event of ["beforeprint", "afterprint"]) {
+ window.addEventListener(event, () => {
+  for (const element of document.querySelectorAll("img[data-figure], td[data-note]")) {
+   if (event === "beforeprint") {
+    element.removeAttribute("role");
+   } else {
+    element.setAttribute("role", "button");
+   }
+  }
+ });
+}
+
 function openPanel(heading,markup){
  $('#heading').textContent=heading;
  view.innerHTML=markup;

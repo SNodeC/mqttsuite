@@ -2,6 +2,8 @@
 
 Engineering study for IT professionals · 15 December 2026
 
+Volker Christian wrote this comparison and contributes to MQTTMCP and AISuite. The sample covers different ways to handle a measurement. It does not measure market share. See [the selection method](MQTT-and-AI-Agent-Integration.md#p7) and the [evaluated revisions](MQTT-and-AI-Agent-Integration.md#p47) before using the rankings.
+
 This experiment uses the [three-output recipe](https://github.com/SNodeC/mqttsuite/tree/d4aab171db3cd2f494c07a3dc1fda5d276e6f59c/mqttmcp), [MQTTMCP source](https://github.com/SNodeC/mqttsuite/tree/6498b7d4385903369e48fd8f10944dfbc81e8641/mqttmcp) and [AISuite controller](https://github.com/SNodeC/AISuite/tree/dd9983fd359f9ebaa5e887d37e3a67cd746811f6). That controller waits on an MQTT tool call. Count the assessment and two shade targets. The [current Quickstart](../quickstart.md) dispatches observations independently. A complete report calls for eight commands and one assessment. A partial report can produce fewer replies. Keep the study’s three-publication test separate.
 
 Open **[the PDF](MQTT-and-AI-Agent-Integration.pdf)** for the 48-page reading edition. The bookmarks follow the chapters. Page 8 shows the standalone MQTTMCP server. Page 16 adds the AISuite observation controller, bridge and Codex. The two rankings begin on pages 15 and 39.

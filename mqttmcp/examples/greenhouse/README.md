@@ -42,7 +42,7 @@ cd AI-Driven-MQTT-Greenhouse
 
 Open `static/greenhouse/index.html` directly. Select **Morning** and **Publish all sensors** for an offline example. Choose **Documentation** for the full guide.
 
-For live operation install MQTTBroker with WebSockets, agent-enabled MQTTMCP, AISuite’s codex-bridge, Codex CLI, CodexUI and snodec-mcp-client. Check the [desktop prerequisites](docs/greenhouse.md#2-start-the-live-demonstration). In this directory run the following commands.
+For live operation install MQTTBroker with WebSockets, MQTTCLI for independent observation, agent-enabled MQTTMCP, AISuite’s codex-bridge, Codex CLI, CodexUI and snodec-mcp-client. The dry run checks local programs. For the archive-only preview you can stop above. Check the [desktop prerequisites](docs/greenhouse.md#2-start-the-live-demonstration). In this directory run the following commands.
 
 ```bash
 ./start.sh --dry-run
@@ -116,6 +116,7 @@ Edit [the manuscript](docs/greenhouse.md), [illustrations](docs/figures/) and [p
 ```bash
 python3 -B ../../docs/src/check_examples.py --refresh
 pandoc --standalone -f markdown-smart --toc --toc-depth=2 \
+    --variable edition="$(../../../docs/src/publication-ref)" \
     --section-divs --embed-resources --template=docs/handbook.html \
     --resource-path=docs --syntax-highlighting=none \
     docs/greenhouse.md -o static/greenhouse/documentation.html

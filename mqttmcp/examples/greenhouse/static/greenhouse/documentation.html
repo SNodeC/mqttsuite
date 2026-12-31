@@ -382,6 +382,9 @@ Shift-drag. Pinch, scroll or use + and − to zoom in either view. With
 the view focused, arrow keys pan in 2D and rotate in 3D. Each view keeps
 its own framing. <strong>Reset camera</strong> restores the current
 view.</p>
+<p>If WebGL 2 is unavailable the console starts in 2D and keeps the same
+MQTT controls. The page follows the system colour scheme. The sun or
+moon button overrides it until you reload the page.</p>
 <p><strong>Grow lights.</strong> The yellow glow uses a logarithmic
 scale so low settings stay visible. Read the exact power requested for
 each bed under <strong>East LEDs</strong> and <strong>West
@@ -1435,9 +1438,9 @@ resending an uncertain dose.</td>
 <h2>19. Mix virtual and physical devices</h2>
 <p><strong>One publisher per reading, several subscribers per
 command.</strong> The agent handles the same MQTT messages whether they
-come from a browser or a device. Try both sides with the optional
-Mosquitto clients. Use the running local demonstration with no equipment
-attached.</p>
+come from a browser or a device. Try both sides with MQTTCLI or the
+optional Mosquitto clients. Use the running local demonstration with no
+equipment attached.</p>
 <section id="hand-the-soil-reading-to-a-second-client" class="level3">
 <h3>Hand the soil reading to a second client</h3>
 <ol type="1">
@@ -1447,26 +1450,40 @@ for the assessment and the 50 mL request. The soil slider reads
 <li>In a terminal on the same computer, start a subscriber in the role
 of the valve controller. Leave it listening.</li>
 </ol>
-<pre class="bash"><code>mosquitto_sub -h 127.0.0.1 -p 18883 -q 1 -v \
-  -t greenhouse/water/pot/set</code></pre>
+<pre class="bash"><code>mqttcli --config-file &quot;&quot; in-mqtt --disabled=false \
+    remote --host 127.0.0.1 --port 18883 session --qos 1 \
+    sub --topic greenhouse/water/pot/set</code></pre>
 <ol start="3" type="1">
-<li>In another terminal, take the place of the soil probe. Send a fresh
-38% reading at QoS 1 with retain off.</li>
+<li>Wait for <code>r: 1</code> in the reader terminal. Stop on refusal
+or no grant. In another terminal, take the place of the soil probe. Send
+a fresh 38% reading at QoS 1 with retain off.</li>
 </ol>
+<pre class="bash"><code>mqttcli --config-file &quot;&quot; in-mqtt --disabled=false \
+    remote --host 127.0.0.1 --port 18883 socket --reconnect=false \
+    session --qos 1 pub --topic greenhouse/sensor/soil_moisture \
+        --message 38</code></pre>
+<ol start="4" type="1">
+<li>Look for payload <code>0</code> on
+<code>greenhouse/water/pot/set</code> in the first terminal and
+<strong>0 mL</strong> in the console. Check each receipt time. The soil
+slider should now read <strong>38%</strong> with the other seven
+unchanged. The command carries no sample ID or delivery
+confirmation.</li>
+</ol>
+<p>Move the slider to 39% without sending. Publish a new probe reading
+with <code>--message 42</code>. The slider follows the probe to 42%
+without sending a message. Stop the subscriber with Ctrl+C. Use
+<strong>Send</strong> on other rows while a probe supplies soil
+moisture. <strong>Publish all sensors</strong> includes soil again and
+could trigger another dose.</p>
+<p><strong>Optional Mosquitto clients.</strong> Use these in place of
+the two MQTTCLI commands. Start the first in the reader terminal and
+check the SUBACK for a grant of 1 before using the second in the sender
+terminal. Choose one publisher per reading.</p>
+<pre class="bash"><code>mosquitto_sub -h 127.0.0.1 -p 18883 -q 1 -v -d \
+  -t greenhouse/water/pot/set</code></pre>
 <pre class="bash"><code>mosquitto_pub -h 127.0.0.1 -p 18883 -q 1 \
   -t greenhouse/sensor/soil_moisture -m 38</code></pre>
-<ol start="4" type="1">
-<li>Look for <code>greenhouse/water/pot/set 0</code> in the first
-terminal and <strong>0 mL</strong> in the console. Both clients received
-the same command. The soil slider now reads <strong>38%</strong>. The
-other seven sliders have stayed in place. Stop the subscriber with
-Ctrl+C.</li>
-</ol>
-<p>Move the slider to 39% without sending. Repeat the terminal command
-with <code>-m 42</code>. The slider follows the probe to 42% without
-sending a message. Use <strong>Send</strong> on other rows while a probe
-supplies soil moisture. <strong>Publish all sensors</strong> includes
-soil again and could trigger another dose.</p>
 </section>
 <section id="move-from-the-bench-to-devices" class="level3">
 <h3>Move from the bench to devices</h3>

@@ -34,8 +34,6 @@ A listener is the address where clients reach the broker. Once a reader connects
 
 The broker shares those subscriptions and retained values across its listeners. A client’s session holds its subscriptions and unfinished exchanges. The [System Guide](docs/system-guide.md) follows the protocol from connection acceptance to delivery.
 
-![From socket to subscriber](docs/figures/system-guide.svg)
-
 ## Communication possibilities
 
 Use IPv4, IPv6 or Unix streams, with TLS where built. For browser clients use WebSocket or WSS with subprotocol `mqtt`. Treat HTTP and HTTPS as **administration interfaces**. Anyone reaching the management routes can disconnect clients, change subscriptions and clear retained messages. Their IP bindings default to loopback. Keep them private. The [listener reference](docs/reference/README.md#banner) pairs server and client instances.
@@ -52,52 +50,9 @@ For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC
 
 ## Quickstart
 
-In terminal 1 confirm with `ss -ltn` that port 18883 is free on this private Linux host and start with the supplied [private configuration](docs/examples/private.conf). It disables the other eleven listeners of a full build.
+**Which message survives?** Start at the repository root. With MQTTBroker and MQTTCLI installed, inspect [private.conf](docs/examples/private.conf). Check the available listeners with `mqttbroker --help` and reserve loopback port 18883.
 
-```bash
-mqttbroker --config-file mqttbroker/docs/examples/private.conf
-```
-
-Look for `listener started` for `in-mqtt`. In terminal 2 use `ss -ltn` to confirm `127.0.0.1:18883`. The broker binds this local address. Clients select it under `remote`. On the client, `--config-file ""` prevents a personal configuration from enabling other connections, `in-mqtt` selects IPv4 and `session --qos 1` asks for an acknowledged exchange.
-
-**Terminal 2.** Leave the display off for now. Send the value `80` on the vent topic. The final retain option asks the broker to remember this value after the publisher exits. No equipment is connected to this demonstration.
-
-```bash
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        socket \
-            --retry=false \
-            --reconnect=false \
-        session \
-            --qos 1 \
-        pub \
-            --topic greenhouse/vent/roof/set \
-            --message 80 \
-            --retain=true
-```
-
-After `PUBACK received` in terminal 2, run the reader below in terminal 3. Replace the publisher’s `pub` action with `sub` to ask for just this topic.
-
-```bash
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        session \
-            --qos 1 \
-        sub \
-            --topic greenhouse/vent/roof/set
-```
-
-Look for `r: 1`, the subscription grant, and `80` with `Retain: true`. The snapshot can arrive before the grant. Keep terminal 3 listening and change `--message 80` to `--message 40` in terminal 2. This time expect `40` with `Retain: false`. The broker delivered the new request live. Stop and restart only terminal 3 to recover `40` as a retained value. Stop the subscriber, then the broker, with Ctrl+C.
+Start the [three-terminal exercise](docs/quickstart.md#1-start-in-isolation). Send a temperature before starting the reader, then repeat with a retained target. A fresh reader should see `greenhouse/vent/roof/set` with `80`. Clear the retained target before closing the lab. The [Quickstart PDF](docs/quickstart.pdf) contains the same steps for use beside the terminals.
 
 ## Operating modes
 

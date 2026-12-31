@@ -30,8 +30,6 @@ Sometimes there are only two possible messages. In the [button exercise](docs/us
 
 ## Architecture
 
-![Mapping a publication](docs/figures/system-guide.svg)
-
 A client receives publications from a broker. The shared mapper selects a topic level and renders zero or more outputs. The client publishes those outputs on its connection. Management uses separate HTTP listeners.
 
 ## Communication possibilities
@@ -50,77 +48,9 @@ If you installed binaries, open the [MQTTSuite repository](https://github.com/SN
 
 ## Quickstart
 
-**Terminal 1.** Start the private broker on port 18883. Keep it running while you open the translator and the two MQTTCLI terminals.
+**Where did the new topic come from?** Start at the repository root. Install MQTTIntegrator, MQTTBroker, MQTTCLI and jq. Inspect the incoming report with `jq . mqttintegrator/docs/examples/roof.json`.
 
-```bash
-mqttbroker --config-file mqttbroker/docs/examples/private.conf
-```
-
-Terminal 2 loads the mapping and disables administration.
-
-```bash
-mqttintegrator \
-    --config-file "" \
-    --log-component-level=iot.mqtt.client=5 \
-    integrator \
-        --mqtt-mapping-file mqttintegrator/docs/examples/greenhouse.json \
-    in-http \
-        --disabled=true \
-    in-https \
-        --disabled=true \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883
-```
-
-The extra logging shows the broker’s reply to each subscription request. Look in terminal 2 for `Return codes: 0x01` after the request for `vendor/roof`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
-
-Terminal 3 observes the result. Wait for the grant and the integrator’s subscription.
-
-```bash
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        session \
-            --qos 1 \
-        sub \
-            --topic 'greenhouse/#'
-```
-
-Terminal 4 simulates the roof sensor.
-
-```bash
-reading='{
-    "east": 820,
-    "rh": 82,
-    "soil": 24,
-    "t": 34.8,
-    "west": 180
-}'
-
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        socket \
-            --reconnect=false \
-        session \
-            --qos 1 \
-        pub \
-            --topic vendor/roof \
-            --message "$reading"
-```
-
-Expect `temperature` 34.8 and `humidity` 82 in the output, along with soil 24 and east and west 820 and 180. Close clients before the broker.
+Follow the [input and mapping exercise](docs/quickstart.md#1-inspect-the-input). Listen for `greenhouse/measurements` before sending to `vendor/roof`. Watch the raw and mapped topics separately while testing a wrong topic and a malformed sample. The [Quickstart PDF](docs/quickstart.pdf) contains the same steps for use beside the terminals.
 
 ## Operating modes
 

@@ -95,9 +95,17 @@ Decide first who must remain available when a user closes a window. An HTTP(S) s
 
 ![Choose a broker, a process owner and an AI host. Combine the relevant procedures when those responsibilities belong to different people.](figures/deployment-selection.svg)
 
-The letters identify procedures in this guide. Start with **A** for a local test, **B** for an existing broker or **C** for a separate MCP service. **D** distributes services, **E** separates applications, **F** adds a graphical frontend and **G** covers Claude Code.
+The letters describe operational tasks. The numbers in the [Bootstrap catalogue](bootstrap/MQTTMCP-bootstrap.md) identify who launches each process. Choose by lifetime first. For scenarios 1–8, `.1` is an agent and `.2` offers ordinary tools. Scenarios 9–11 require the agent. The numbers below are starting points. Transport, trust and broker placement need separate decisions.
 
-The letters in this guide describe the work you need to do. The [Bootstrap Guide](bootstrap/MQTTMCP-bootstrap.md) uses numbers to identify who starts each program. Open its contents page and find the row that matches your installation. In rows 1–8, choose the **Agent** column for automatic observations (`.1`) or **Tools** for calls you initiate (`.2`). In rows 9–11 the agent starts the bridge, so only the first choice applies.
+| Task in this guide | Which Bootstrap arrangement fits? |
+| --- | --- |
+| A · Local installation | For a private stdio tool try 1.2. For a separate local HTTP tool use 2.2 or 6.2. A gateway that starts its own bridge and app-server uses 9.1. |
+| B · Existing broker | Keep any compatible scenario. Omit broker startup and configure its actual endpoint. |
+| C · Separate MCP service | 2 and 4 put CodexUI in charge of the bridge. In 6 and 8 the bridge starts independently. Both 9 and 10 let the gateway start it. |
+| D · Several hosts | 6 keeps the app-server with the bridge. In 8 all four services launch separately. Choose protected listeners across hosts. |
+| E · Independent applications | Repeat the chosen arrangement with separate identities, filters and conversations. There is no single E topology. |
+| F · Graphical management | CodexUI starts the bridge in 1–4 and joins a listener in 5–11. A separate app-server distinguishes 3, 4, 7, 8 and 10. In 11 the app-server launches MQTTMCP, which starts the bridge back to it. |
+| G · Claude Code | No direct number. This client can use tools or channels without the Codex process chain. |
 
 An app-server can launch several stdio children. Each can subscribe and attempt control. Check client IDs and filters. For one shared consumer, register a single HTTP(S) endpoint.
 

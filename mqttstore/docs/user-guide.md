@@ -14,7 +14,7 @@ Mara wants to know what the sensor actually sent at midday and how often the gre
 
 On a new installation, complete the [Quickstart](quickstart.md) first. Reuse a previous lab only with its owner’s agreement. If it was retired, request a fresh test instance and repeat setup. Start every shell at the MQTTSuite root. You will need the server ID and socket path you verified during setup.
 
-**Returning to the archive.** Check the file owner and mode, inspect the link destination and log in using the writer account. Never print the password from the file.
+**Returning to the archive.** For a stopped private server, first [resume the same data directory](quickstart.md#start-or-resume). Keep the verified SQL session for the queries below. Check the file owner and mode, inspect the link destination and log in using the writer account. Never print the password from the file.
 
 ```bash
 stat -c '%U %a %n' ../mqtt-work/store.conf

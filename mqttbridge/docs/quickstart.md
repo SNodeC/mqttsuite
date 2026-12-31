@@ -169,3 +169,12 @@ mqttcli \
 Watch terminal 4 for `relay/site/office/reports/shift`. It should stay absent because the site client selects only measurements. Repeat the morning measurement with a different value. In terminal 5 set `reading=$(jq -c '.humidity = 81' mqttcli/docs/examples/morning.json)`, then run `send_site "$reading"`. Expect the new measurement on 18884. Two successful measurements surrounding the missing report distinguish a selective route from a broken reader.
 
 Stop the subscriber, bridge and both brokers. In terminal 3 record the location of `$lab/lab.json` if you plan to continue. Otherwise retire just this private lab copy after the bridge stops. Keep the original example unchanged. If you see repeated prefixes, disconnect the bridge first and check for broad filters before testing again.
+
+**Office reader, last two measurements.** The timestamps and alignment vary. The two visible markers bracket the local-only publication.
+
+```text
+relay/site/office/greenhouse/measurements   "humidity": 82
+relay/site/office/greenhouse/measurements   "humidity": 81
+```
+
+If both markers are missing, check for `garden+office` and `Return codes: 0x01` on the same connection. A grant from before a disconnect describes an older subscription.

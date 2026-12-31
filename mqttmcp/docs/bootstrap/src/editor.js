@@ -397,14 +397,18 @@ function refresh() {
     byId("title").textContent = c.title + (c.agent ? " · Unit converter" : " · Read a measurement");
     byId("terminals").textContent = recipe.steps.length + (recipe.steps.length === 1 ? " runtime terminal" : " runtime terminals");
     byId("description").textContent = describe(recipe);
-    const change = variant === "https" ? "The MCP listener uses HTTPS." :
-        variant.startsWith("provider") ? "The app-server link uses " + recipe.link.providerLabel + "." :
-        variant ? "CodexUI joins the bridge over " + recipe.link.frontLabel + "." : "Local preset.";
-    const trust = recipe.link.secure ? " Check client trust before connecting." : "";
-    byId("route").textContent = change + trust + " Start after setup · " + recipe.steps.map(step => step.role).join(" → ");
+    const changes = [
+        c.frontend !== "unix" && "CodexUI → bridge · " + recipe.link.frontLabel,
+        c.provider !== "unix" && "Bridge → app-server · " + recipe.link.providerLabel,
+        c.https && "App-server → MQTTMCP · HTTPS",
+        c.mqtts && "MQTTMCP → broker · TLS"
+    ].filter(Boolean);
+    const trust = recipe.link.secure || c.mqtts ? " Check client trust before connecting." : "";
+    const route = changes.length ? changes.join(" / ") : "Local links";
+    byId("route").textContent = route + "." + trust + " Start after setup · " + recipe.steps.map(step => step.role).join(" → ");
     byId("modeNote").textContent = c.owner === "mqtt" ? "In this arrangement MQTTMCP starts the bridge. Leave MQTTMCP running when you close CodexUI." : c.agent ? "MQTTMCP can send readings to the conversation. To answer a prompt, choose Claim control in CodexUI." : "Open the conversation in CodexUI and ask Codex to read a message with the MQTT tools.";
     const errors = problems(c);
-    byId("preset").options[0].textContent = variant ? "Default · local" : (c.frontend !== "unix" || c.provider !== "unix" || c.https || c.mqtts ? "Custom links" : "Default · local");
+    byId("preset").options[0].textContent = variant ? "Default · local" : (changes.length ? "Custom links" : "Default · local");
     for (const field of container.querySelectorAll("input:invalid")) {
         errors.push(field.getAttribute("aria-label") + " must be an integer from " + field.min + " to " + field.max + ".");
     }

@@ -124,6 +124,8 @@ Sliders follow MQTT automatically. A valid reading replaces any unsent edit on t
 
 **Pan and zoom.** In **2D**, drag with one finger or the left mouse button to pan. In **3D**, the same drag rotates at a fixed scale. Pan in 3D with two fingers, right-drag or Shift-drag. Pinch, scroll or use + and − to zoom in either view. With the view focused, arrow keys pan in 2D and rotate in 3D. Each view keeps its own framing. **Reset camera** restores the current view.
 
+If WebGL 2 is unavailable the console starts in 2D and keeps the same MQTT controls. The page follows the system colour scheme. The sun or moon button overrides it until you reload the page.
+
 **Grow lights.** The yellow glow uses a logarithmic scale so low settings stay visible. Read the exact power requested for each bed under **East LEDs** and **West LEDs**.
 
 **Agent assessment** contains the agent’s explanation. **MQTT activity** shows the console’s own publications and the replies it receives. A dash means no value has been seen. A prior value can stay visible when the latest turn omits a command. Look at the log before interpreting an unchanged position.
@@ -201,7 +203,7 @@ Create a project key in the [Claude Console](https://platform.claude.com/setting
 codex-bridge codex --model-provider anthropic --model MODEL_ID
 ```
 
-See the [AISuite provider guide](https://github.com/SNodeC/AISuite/blob/master/docs/guides/agent-providers.md) for the adapter’s supported tools and limits. The default opening helper talks directly to Codex. An adapter deployment must also create its conversation through the configured bridge or bind a prequalified conversation from that environment.
+See the [current AISuite provider guide](https://github.com/SNodeC/AISuite/blob/master/docs/guides/agent-providers.md) for the adapter’s supported tools and limits. The default opening helper talks directly to Codex. An adapter deployment must also create its conversation through the configured bridge or bind a prequalified conversation from that environment.
 
 ## 10. Publish individual sensor values
 
@@ -669,7 +671,7 @@ Read each time as the browser’s local receipt time. A full send waits for eigh
 
 ## 19. Mix virtual and physical devices
 
-**One publisher per reading, several subscribers per command.** The agent handles the same MQTT messages whether they come from a browser or a device. Try both sides with the optional Mosquitto clients. Use the running local demonstration with no equipment attached.
+**One publisher per reading, several subscribers per command.** The agent handles the same MQTT messages whether they come from a browser or a device. Try both sides with MQTTCLI or the optional Mosquitto clients. Use the running local demonstration with no equipment attached.
 
 ### Hand the soil reading to a second client
 
@@ -677,20 +679,35 @@ Read each time as the browser’s local receipt time. A full send waits for eigh
 2. In a terminal on the same computer, start a subscriber in the role of the valve controller. Leave it listening.
 
 ```bash
-mosquitto_sub -h 127.0.0.1 -p 18883 -q 1 -v \
-  -t greenhouse/water/pot/set
+mqttcli --config-file "" in-mqtt --disabled=false \
+    remote --host 127.0.0.1 --port 18883 session --qos 1 \
+    sub --topic greenhouse/water/pot/set
 ```
 
-3. In another terminal, take the place of the soil probe. Send a fresh 38% reading at QoS 1 with retain off.
+3. Wait for `r: 1` in the reader terminal. Stop on refusal or no grant. In another terminal, take the place of the soil probe. Send a fresh 38% reading at QoS 1 with retain off.
+
+```bash
+mqttcli --config-file "" in-mqtt --disabled=false \
+    remote --host 127.0.0.1 --port 18883 socket --reconnect=false \
+    session --qos 1 pub --topic greenhouse/sensor/soil_moisture \
+        --message 38
+```
+
+4. Look for payload `0` on `greenhouse/water/pot/set` in the first terminal and **0 mL** in the console. Check each receipt time. The soil slider should now read **38%** with the other seven unchanged. The command carries no sample ID or delivery confirmation.
+
+Move the slider to 39% without sending. Publish a new probe reading with `--message 42`. The slider follows the probe to 42% without sending a message. Stop the subscriber with Ctrl+C. Use **Send** on other rows while a probe supplies soil moisture. **Publish all sensors** includes soil again and could trigger another dose.
+
+**Optional Mosquitto clients.** Use these in place of the two MQTTCLI commands. Start the first in the reader terminal and check the SUBACK for a grant of 1 before using the second in the sender terminal. Choose one publisher per reading.
+
+```bash
+mosquitto_sub -h 127.0.0.1 -p 18883 -q 1 -v -d \
+  -t greenhouse/water/pot/set
+```
 
 ```bash
 mosquitto_pub -h 127.0.0.1 -p 18883 -q 1 \
   -t greenhouse/sensor/soil_moisture -m 38
 ```
-
-4. Look for `greenhouse/water/pot/set 0` in the first terminal and **0 mL** in the console. Both clients received the same command. The soil slider now reads **38%**. The other seven sliders have stayed in place. Stop the subscriber with Ctrl+C.
-
-Move the slider to 39% without sending. Repeat the terminal command with `-m 42`. The slider follows the probe to 42% without sending a message. Use **Send** on other rows while a probe supplies soil moisture. **Publish all sensors** includes soil again and could trigger another dose.
 
 ### Move from the bench to devices
 

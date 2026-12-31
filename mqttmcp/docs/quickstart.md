@@ -20,13 +20,15 @@ A building casts a long shadow across the west bed. The plants on the east side 
 
 Two roof shades, a separate vent shade and a hinged vent control light and air. Each bed has three grow lights that share one power setting. An infrared heater serves both beds. The dripper serves only the test pot.
 
-Open `static/greenhouse/index.html` from the extracted [application archive](../examples/greenhouse/AI-Driven-MQTT-Greenhouse.tar.gz) in a browser. Check for **Offline preview**. Choose **Morning** in Presets and publish all sensors. The reply is an example stored in the page. A changed custom value needs the live agent.
+Open `static/greenhouse/index.html` from the extracted [application archive](../examples/greenhouse/AI-Driven-MQTT-Greenhouse.tar.gz) in a browser. Check for **Offline preview**. Choose **Morning** in Presets and publish all sensors. The reply is an example stored in the page. In the offline check the page showed **Example · Morning** and **50 mL**. If it says **Offline preview** after you intended to connect, check that you opened the broker’s HTTP page instead of the extracted file. A changed custom value needs the live agent.
 
 ## 2. Keep the greenhouse running
 
 ![MQTTMCP starts the bridge. The bridge starts the app-server, and CodexUI joins the same conversation.](figures/local-deployment.svg)
 
 MQTTBroker serves the console and carries MQTT messages. MQTTMCP sends observations to a saved conversation via AISuite’s codex-bridge. Codex manages the conversation, invokes tools and sends inference requests to the configured model. OpenAI is the default. The [handbook](../examples/greenhouse/docs/greenhouse.md) describes other providers, including local models and Claude via AISuite.
+
+The **commission** selects eligible messages and the action to take. A **binding** identifies the saved conversation. A subscription **grant** is the broker’s permission to receive matching publications. A **turn** is one request to the model and the work it prompts. Receiving a grant alone cannot establish that a turn ran.
 
 MQTTMCP owns the bridge in both modes. Who stops the run when you close CodexUI?
 

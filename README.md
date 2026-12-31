@@ -42,7 +42,7 @@ In the [AI-Driven MQTT Greenhouse](mqttmcp/examples/greenhouse/README.md), the b
 
 ## Install
 
-Use the [source version](VERSION) with the matching examples. A release badge and a package feed answer different questions. Check the installed version with your package manager and inspect the programs on your PATH.
+This checkout declares [2.0.0](VERSION). GitHub’s latest Release and each distribution feed advance separately. [Identify your package](docs/guides/packages.md#match-an-installed-package) before copying commands. For example, a 1.5.0 package belongs with the [v1.5.0 instructions](https://github.com/SNodeC/mqttsuite/tree/v1.5.0). For these exact examples, build this revision with its matching dependencies.
 
 | Goal | Packages or source build | Dependencies and evidence |
 | --- | --- | --- |
@@ -69,6 +69,8 @@ Check the installed service state before starting an extra broker. Use only a fr
 Use the [complete Linux build](docs/guides/build-from-source.md#native-linux-build) for this checkout. Install SNode.C 7 into a private prefix, point CMake at that prefix and build MQTTSuite. The independent build includes the MQTTMCP tool server. For autonomous operation build AISuite 4 first and select `-DMQTTMCP_AGENT=ON`. The guide includes CodexUI for sharing an agent conversation.
 
 ## First success
+
+**MQTT in a minute.** A publisher sends a payload such as `24` under a case-sensitive topic such as `garden/soil`. The broker routes it to subscribers whose filters match. The filter `garden/+` matches one level below `garden`. The filter `garden/#` matches the whole branch. Use a concrete topic to publish. A new subscriber normally sees future traffic. A retained value can also reach it immediately. This first exchange uses a live reader and no retained value.
 
 You need `mqttbroker` and `mqttcli` on your PATH. Open three terminals in the repository root. For a package-only installation download [private.conf](mqttbroker/docs/examples/private.conf) and substitute its path below. The profile binds the IPv4 listener to `127.0.0.1:18883` and disables the other listeners.
 
@@ -119,7 +121,16 @@ mqttcli \
             --message 'Hello from MQTTSuite!'
 ```
 
-Terminal 2 should report `demo/hello` and `Hello from MQTTSuite!`. That receipt verifies the route. If it stays quiet, compare the broker address, port and case of the topic in both terminals. Check the [diagnostic steps](docs/guides/deployment.md#troubleshoot-the-first-connection). Stop the subscriber and then the broker with Ctrl+C.
+Here are excerpts from a local run. Timestamps, connection IDs and spacing vary. The two terminals can print in either order after the send.
+
+```text
+Reader      r: 1
+Publisher   PUBACK received
+Reader      MQTT Publish ┬ demo/hello │ QoS: 1 │ Retain: false
+                         └ Hello from MQTTSuite!
+```
+
+The last line verifies delivery to this reader. If the reader stays quiet, compare the broker address, port and case of the topic in both terminals. Check the [diagnostic steps](docs/guides/deployment.md#troubleshoot-the-first-connection). Stop the subscriber and then the broker with Ctrl+C.
 
 ## Architecture
 

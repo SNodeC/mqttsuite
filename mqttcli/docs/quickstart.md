@@ -100,3 +100,10 @@ publish_reading "$reading"
 The two numbers in terminal 3 should be 38 and 82. The function from chapter 2 sends the edited object. In terminal 2 compare the two reports. Soil moisture should have risen from 24 to 38 while humidity stayed at 82. MQTTCLI delivered those values. Deciding whether to request water is a separate job for the [greenhouse agent](../../mqttmcp/docs/quickstart.md).
 
 What happens while the display is off? Stop terminal 2 with Ctrl+C. Send the reading from terminal 3 and then restart the subscriber. This publisher did not ask the broker to keep a copy, so the display should stay quiet. Wait for the subscription acknowledgement and send one more reading to see the connection working again. Stop terminal 2 and then terminal 1 with Ctrl+C. To repeat the exercise, restart the broker and reader before loading the original file in terminal 3.
+
+**Compare the two receipts.** These are selected fields from the reader, with times and log decoration omitted. If both rows say 24, check whether you reloaded the input file after editing.
+
+| Receipt | Humidity | Soil moisture |
+| --- | --- | --- |
+| First | `"humidity": 82` | `"soil_moisture": 24` |
+| Second | `"humidity": 82` | `"soil_moisture": 38` |

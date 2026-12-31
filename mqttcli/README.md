@@ -32,8 +32,6 @@ In the [Quickstart](docs/quickstart.md) you will send that file from one termina
 
 Each enabled instance opens a connection. Choose a transport and tell it where the broker listens. Session settings identify the client and can leave a message for an unexpected departure, called a Will. Once the broker accepts the connection (CONNACK), the client can publish or subscribe. A publisher can wait for an acknowledgement (PUBACK or PUBCOMP). A reader stays connected for new messages.
 
-![Read the command in layers](docs/figures/user-guide.svg)
-
 ## Communication possibilities
 
 Choose native MQTT or MQTT over WebSocket with the matching TLS variant. IPv4, IPv6 and Unix sockets depend on the build. Set the peer port explicitly. Direct TLS starts at 1883 for MQTTCLI and 8883 for MQTTBroker. For TLS, use `--ca-cert` to trust the issuer and `--sni` to [request a virtual host independently of the connection address](../docs/guides/deployment.md#choose-the-server-name-independently). SNI requests a name without checking whether the certificate matches it. Verify the intended peer identity separately.
@@ -50,54 +48,9 @@ For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC
 
 ## Quickstart
 
-Start in the repository root in each terminal. In terminal 1 confirm port 18883 is free with `ss -ltn`. On a private host run this broker on loopback and look for `listener started` for `in-mqtt`.
+**Which field changed?** Start at the repository root. Install MQTTCLI, MQTTBroker and jq. Preview the [sample](docs/examples/morning.json) with `jq .soil_moisture mqttcli/docs/examples/morning.json`. Expect 24.
 
-```bash
-mqttbroker --config-file mqttbroker/docs/examples/private.conf
-```
-
-**Terminal 2.** Start this reader. The empty configuration filename keeps personal settings out of the exercise. The `remote` section names the broker. The subscription filter `greenhouse/#` covers the whole subtree. The reader requests quality of service (QoS) 1 for acknowledged delivery. Wait for `r: 1` or a lower grant of 0. A reply of 128 is a refusal. The publisher sends a live measurement, so a reader that joins afterwards may miss it.
-
-```bash
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        session \
-            --qos 1 \
-        sub \
-            --topic 'greenhouse/#'
-```
-
-In terminal 3 load the [morning sample](docs/examples/morning.json) into the shell variable `reading`. Send it with the `pub` action and look for `PUBACK received`. That response comes from the broker.
-
-```bash
-reading=$(jq -c . mqttcli/docs/examples/morning.json)
-```
-
-```bash
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        socket \
-            --retry=false \
-            --reconnect=false \
-        session \
-            --client-id greenhouse-sensor \
-            --qos 1 \
-        pub \
-            --topic greenhouse/measurements \
-            --message "$reading"
-```
-
-Check `greenhouse/measurements` in terminal 2. Expect 34.8 °C, 82% humidity, 24% soil moisture and east and west light readings of 820 and 180 W/m². Stop the subscriber and broker with Ctrl+C.
+In the [three-terminal exercise](docs/quickstart.md#1-put-the-observer-in-place) wait for the display’s grant before sending. Keep the sender open to publish the edited report. Check that the soil value becomes 38 while humidity stays at 82. The [Quickstart PDF](docs/quickstart.pdf) contains the same steps for use beside the terminals.
 
 ## Operating modes
 

@@ -8,6 +8,19 @@
 
 Start with the [source build](build-from-source.md#native-linux-build). Keep application changes with the instance, protocol handler or shared library that owns the behavior. A change to a mapping rule can affect both broker and integrator. A change to a WebSocket plugin can leave plain MQTT working. Reproduce the problem with the smallest pair of programs and inspect the actual destination.
 
+## Where to make a change
+
+Follow a message across the boundary you want to change. Each application’s main program selects its instances. Start with the owners below, then check both ends of the route.
+
+| Behavior | Implementation | First check |
+| --- | --- | --- |
+| Connect, subscribe and retain | [Broker](../../mqttbroker/lib/) and [CLI](../../mqttcli/lib/) | [Broker with real clients](../../tests/broker_cli.py) |
+| Translate a payload | [Shared mapper](../../lib/MqttMapper.cpp), [plugins](../../lib/plugins/) and [Integrator](../../mqttintegrator/lib/) | [Route tests](../../tests/routing.py) and a subscriber on the translated topic |
+| Forward between brokers | [Bridge](../../mqttbridge/lib/) | [Routing](../../tests/routing.py) in both directions |
+| Archive and project | [Store](../../mqttstore/lib/) | [Private database test](../../tests/mqttstore.py) |
+| Serve tools or admit an observation | [Gateway](../../mqttmcp/lib/) | [Tool protocol](../../tests/mqttmcp_test.py) and [agent](../../tests/mqttmcp_agent.py) |
+| Change a deployment or the browser | [Bootstrap](../../mqttmcp/bootstrap/) and [console sources](../../mqttmcp/examples/greenhouse/console/) | [Scenario checks](../../tests/mqttmcp_scenarios.py) and [console checks](../../mqttmcp/examples/greenhouse/console/verify.cjs) |
+
 ## Test at the interface
 
 Use `ctest --test-dir "$suite" -N` to see which tests the selected build provides. Run `ctest --test-dir "$suite" -R 'smoke_broker_pubsub|smoke_.*web_ui|broker_cli|routing' --output-on-failure` for a broker or management change. For deployment examples run `python3 -B tests/mqttmcp_scenarios.py` from the repository root with Bash, Node, jq and Python jsonschema available. Keep test accounts, paths, ports, database state and credentials isolated. The [CI notes](../../ci/README.md) describe packaging and the [engineering instructions](../../AGENTS.md) cover local conventions.
@@ -71,7 +84,7 @@ output=$(mktemp -d "$PWD/../mqtt-build/guides.XXXXXXXX")
 
 For the unchanged baseline require `test ! -s "$output/changed"` as well as a successful loop. For edited manuscripts, keep the list and compare the affected pages with `pdftoppm`. Check the [Bootstrap bundle and gallery checks](../../mqttmcp/docs/README.md#rebuild-all-five-guides) and rebuild the [study](../../mqttmcp/docs/comparative-study/README.md#editing-the-study) separately. Run again in a new directory and compare the two generated editions. In each application’s output `edition.txt` records the base revision, tool versions, fonts and the source and output checksums. Share that manifest with the matching checkout and PDFs. Uncommitted files must travel with the source snapshot.
 
-A changed manuscript should change its PDF. Check rendered pages and the HTML preview. Inspect the outline, table headers, figure alternatives, page locators and reading order with `pdfinfo -struct-text` and an assistive reader. Compare copied commands and arguments using both `pdftotext -layout` and pypdf. The shared [Pandoc filter](../src/layout.lua), [theme](../src/theme.css) and [tagged printer](../src/print.py) use the same HTML for screen and print. MQTTMCP retains chapter groups, schema navigation and individual figure widths.
+Run `python3 -B tests/documentation.py` against the refreshed editions with pypdf and Poppler installed. This checks the PDF structure, the copied build command, the study’s current comparison and the handbook locators. A changed manuscript should change its PDF. Check rendered pages and the HTML preview. Inspect the outline, table headers, figure alternatives, page locators and reading order with `pdfinfo -struct-text` and an assistive reader. Compare copied commands and arguments using both `pdftotext -layout` and pypdf. The shared [Pandoc filter](../src/layout.lua), [theme](../src/theme.css) and [tagged printer](../src/print.py) use the same HTML for screen and print. MQTTMCP retains chapter groups, schema navigation and individual figure widths.
 
 ## Navigation ownership
 
