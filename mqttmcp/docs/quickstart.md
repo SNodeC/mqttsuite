@@ -2,6 +2,8 @@
 
 *A day in the tomato greenhouse*
 
+[Guide collection](README.md) · [Install MQTTMCP](../README.md#installation) · [Examples](../examples/greenhouse/README.md) · [Next · User’s Guide](user-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Mara sees a request for water even though the air is humid. Follow the reading from the soil probe to the agent and back to the dripper. Then change just one measurement and watch what happens.
@@ -18,7 +20,7 @@ A building casts a long shadow across the west bed. The plants on the east side 
 
 Two roof shades, a separate vent shade and a hinged vent control light and air. Each bed has three grow lights that share one power setting. An infrared heater serves both beds. The dripper serves only the test pot.
 
-Open `static/greenhouse/index.html` from the extracted [application archive](../examples/greenhouse/AI-Driven-MQTT-Greenhouse.tar.gz) in a browser. Check for **Offline preview**. Choose **Morning** in Presets and publish all sensors. The reply is an example stored in the page. A changed custom value needs the live agent.
+Open `static/greenhouse/index.html` from the extracted [application archive](../examples/greenhouse/AI-Driven-MQTT-Greenhouse.tar.gz) in a browser. Check for **Offline preview**. Choose **Morning** in Presets and publish all sensors. The reply is an example stored in the page. In the offline check the page showed **Example · Morning** and **50 mL**. If it says **Offline preview** after you intended to connect, check that you opened the broker’s HTTP page instead of the extracted file. A changed custom value needs the live agent.
 
 ## 2. Keep the greenhouse running
 
@@ -26,25 +28,32 @@ Open `static/greenhouse/index.html` from the extracted [application archive](../
 
 MQTTBroker serves the console and carries MQTT messages. MQTTMCP sends observations to a saved conversation via AISuite’s codex-bridge. Codex manages the conversation, invokes tools and sends inference requests to the configured model. OpenAI is the default. The [handbook](../examples/greenhouse/docs/greenhouse.md) describes other providers, including local models and Claude via AISuite.
 
-The combined launcher supervises the whole demonstration. Closing CodexUI ends that run. If you need the monitor to come and go independently, use the separate launchers described in chapter 8.
+The **commission** selects eligible messages and the action to take. A **binding** identifies the saved conversation. A subscription **grant** is the broker’s permission to receive matching publications. A **turn** is one request to the model and the work it prompts. Receiving a grant alone cannot establish that a turn ran.
+
+MQTTMCP owns the bridge in both modes. Who stops the run when you close CodexUI?
+
+| Start mode | What stops |
+| --- | --- |
+| `start.sh` supervises the group | Closing CodexUI stops this run, including the broker and gateway. |
+| Separate launchers in chapter 8 | Only the monitor closes. Stop the gateway and broker in their terminals. |
 
 ## 3. Prepare the desktop
 
-Extract the application archive into a private, short, permanent Linux directory. Alternatively use `mqttmcp/examples/greenhouse` in the checkout. Start a terminal there. The application uses the installed MQTTBroker with HTTP and WebSocket support, MQTTMCP built with `MQTTMCP_AGENT=ON`, AISuite, Codex CLI, CodexUI and the SNode.C MCP client.
+Extract the application archive into a private, short, permanent Linux directory. Alternatively use `mqttmcp/examples/greenhouse` in the checkout. Start a terminal there. Use the archive from your checkout or the exact source edition in the PDF footer. The application uses the installed MQTTBroker with HTTP and WebSocket support, MQTTMCP built with `MQTTMCP_AGENT=ON`, AISuite, Codex CLI, CodexUI and the SNode.C MCP client.
 
 ### Check the programs and private directory
 
 ```bash
-for command in mqttbroker mqttmcp codex-bridge codex codex-ui \
+for command in mqttbroker mqttcli mqttmcp codex-bridge codex codex-ui \
     snodec-mcp-client bash jq openssl python3 curl ss \
     flock setsid pgrep pkill timeout; do
-    command -v "$command"
+    command -v "$command" || printf 'Missing %s\n' "$command"
 done
 mqttmcp --config-file /dev/null mcp --help
 ./start.sh --dry-run
 ```
 
-Look for `--agent-config` and `--agent-token-file`. The private socket pathname ending in `provisioning/case/run/bridge.sock` must fit in 107 bytes. Use Bash, Python 3.11 or later and the normal desktop environment. If any listener is already in use, identify its owner before continuing.
+Stop before sign-in if any program is missing. MQTTCLI is the independent observer. Check that the selected MQTTMCP offers `--agent-config` and `--agent-token-file`. The private socket pathname ending in `provisioning/case/run/bridge.sock` must fit in 107 bytes. Use Bash, Python 3.11 or later and the normal desktop environment. If any listener is already in use, identify its owner before continuing.
 
 ## 4. Read the deployment file
 
@@ -122,14 +131,16 @@ For independent terminals instead of the supervised launch, run `./setup.sh` onc
 
 ## 9. Send a sunny morning
 
-Open [Greenhouse Console](http://127.0.0.1:18080/clients/greenhouse/index.html). Wait for **Connected**. For an independent view start a subscriber before publishing.
+Open [Greenhouse Console](http://127.0.0.1:18080/clients/greenhouse/index.html). Wait for **Connected**. In a separate terminal, start the MQTTCLI subscriber before publishing. Keep it open until the last turn ends.
 
 ```bash
 mqttcli --config-file "" in-mqtt --disabled=false \
     remote --host 127.0.0.1 --port 18883 \
-    socket --reconnect=false session --client-id site-observer \
+    socket --reconnect=false session --qos 1 --client-id site-observer \
     sub --topic 'greenhouse/#'
 ```
+
+In the subscriber terminal wait for `r: 1` for `greenhouse/#`. Stop on refusal (`r: 128`), a lower grant or no acknowledgement. Check the broker, filter and access before sending.
 
 ### Publish the first measurement
 

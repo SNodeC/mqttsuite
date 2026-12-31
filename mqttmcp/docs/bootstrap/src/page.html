@@ -95,6 +95,9 @@ button,pre,.hint{background:#24394f;color:var(--ink)}
 }
 @media(max-width:940px){main,nav>div{padding-inline:16px}#layout,#layout.editing{grid-template-columns:100%}.editing #results{position:static;max-height:none}.choose{grid-template-columns:1fr 1fr}nav small{display:none}.panel{padding:16px}}
 .diagram-help{display:none}
+#route,.choose>*{min-width:0;overflow-wrap:anywhere}
+#route{padding:10px 14px;border-left:3px solid currentColor}
+@media(max-width:400px){.brand{font-size:14px}.tabs{flex-wrap:wrap}select{width:100%}main,nav>div{padding-inline:8px}}
 @media(max-width:760px){.diagram-help{display:block}}
 @media(max-width:550px){.brand{width:100%}.choose,.fields{grid-template-columns:100%}#figure svg{min-width:600px}.tabs button{padding:8px 6px}.row,header{gap:8px}.panel{padding:13px}nav button{padding:7px 11px}}
 @media print{body{background:white}button,nav,.choose,#settings{display:none}#layout,#layout.editing{display:block}#results{position:static!important;max-height:none!important}#figure svg{min-width:0}pre,.action{break-inside:avoid}}
@@ -104,16 +107,17 @@ button,pre,.hint{background:#24394f;color:var(--ink)}
 <body>
 <nav><div>
 <div class="brand space"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 16h9V6h9M16 16v10h9" fill="none" stroke="#77ddc2" stroke-width="2.5"/><g fill="#77ddc2"><circle cx="7" cy="16" r="4"/><circle cx="25" cy="6" r="4"/><circle cx="25" cy="26" r="4"/></g></svg>MQTTMCP <span>Bootstrap</span></div>
-<small>Offline edition</small><button id="read">Guide</button><button id="edit">Generate scripts</button>
+<small>Offline edition · @edition@</small><button id="read">Guide</button><button id="edit">Generate scripts</button>
 </div></nav>
 <main>
 <div class="choose">
 <label><span>Startup topology</span><select id="topology"></select></label>
 <label><span>Operating mode</span><select id="mode"></select></label>
-<p><a href="@reference@">AI-Driven MQTT Greenhouse</a><br>Complete application using topology 9.1</p>
+<div><button id="converter">Open unit converter 9.1</button><br><a href="@reference@">AI-Driven MQTT Greenhouse</a></div>
 <label><span>Transport preset</span><select id="preset"></select></label>
 </div>
 <p id="modeNote"></p>
+<p id="route" aria-live="polite"></p>
 <section class="panel" id="overview">
 <header><div class="space"><div id="kicker" class="kicker"></div><h1 id="title"></h1></div><div class="row"><span id="terminals" class="badge"></span><button class="primary" id="configure">Configure this scenario</button></div></header>
 <p class="diagram-help">Scroll the diagram sideways or focus it and use the arrow keys. The description follows.</p>

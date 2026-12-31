@@ -2,13 +2,15 @@
 
 *Trace one MQTT publication through the broker*
 
+[Guide collection](README.md) · [Install MQTTBroker](../README.md#installation) · [Examples](examples/) · [Next · Quickstart](quickstart.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 The sensor has disconnected. The first display saw its last report as it arrived, the second display can still retrieve it and a third sees nothing. How can one publication have three different outcomes? Follow the connection, the subscription and the lifetime of the retained value separately.
 
 Open [the broker Quickstart](quickstart.md) beside this guide. Its temperature report and vent request give you two concrete messages to follow through the diagrams.
 
-![From socket to subscriber](figures/system-guide.svg)
+**Predict before you start.** Where can a message disappear between a network read and a subscriber queue?
 
 ## 1. Connection ownership
 

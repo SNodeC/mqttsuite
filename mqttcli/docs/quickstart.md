@@ -2,6 +2,8 @@
 
 *Simulate a greenhouse sensor*
 
+[Guide collection](README.md) · [Install MQTTCLI](../README.md#installation) · [Examples](examples/) · [Next · User’s Guide](user-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 The air in Mara’s greenhouse is humid, yet the soil in her test pot is dry. Before asking an agent what to do, she wants to check what the sensor actually sent. Did the receiver get both readings in the same message? Did the value for the soil arrive as a number?
@@ -10,7 +12,7 @@ Use MQTTCLI twice. One copy listens like the display in Mara’s packing room. T
 
 The broker and client come from the same suite. Use `command -v mqttbroker mqttcli jq` to check what each shell will run. For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
 
-![A controlled exchange](figures/quickstart.svg)
+**Predict before you start.** What do you expect the publisher to print if no subscriber is listening?
 
 ## 1. Put the observer in place
 
@@ -61,22 +63,26 @@ reading=$(jq -c . mqttcli/docs/examples/morning.json)
 ```
 
 ```bash
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        socket \
-            --retry=false \
-            --reconnect=false \
-        session \
-            --client-id greenhouse-sensor \
-            --qos 1 \
-        pub \
-            --topic greenhouse/measurements \
-            --message "$reading"
+publish_reading() {
+    mqttcli \
+        --config-file "" \
+        in-mqtt \
+            --disabled=false \
+            remote \
+                --host 127.0.0.1 \
+                --port 18883 \
+            socket \
+                --retry=false \
+                --reconnect=false \
+            session \
+                --client-id greenhouse-sensor \
+                --qos 1 \
+            pub \
+                --topic greenhouse/measurements \
+                --message "$1"
+}
+
+publish_reading "$reading"
 ```
 
 Look for `PUBACK received` in terminal 3. That acknowledgement covers the publisher’s exchange with the broker. Terminal 2 should display `greenhouse/measurements` and all five fields. Any key order is acceptable. If you see one outer string with escaped quotation marks around keys, the producer may have encoded the JSON twice. Compare the [two representations](system-guide.md#3-what-reaches-the-terminal).
@@ -86,9 +92,18 @@ Look for `PUBACK received` in terminal 3. That acknowledgement covers the publis
 Keep terminal 2 running. In terminal 3 update soil moisture while leaving the four other fields alone.
 
 ```bash
-reading=$(jq -c '.soil_moisture = 38' mqttcli/docs/examples/morning.json)
+reading=$(jq -c '.soil_moisture = 38' <<< "$reading")
+jq '.soil_moisture, .humidity' <<< "$reading"
+publish_reading "$reading"
 ```
 
-In terminal 3 run the long `mqttcli` command from chapter 2 again. Skip the earlier assignment to `reading`, which would put the original value back. In terminal 2 compare the two reports. Soil moisture should have risen from 24 to 38 while humidity stayed at 82. MQTTCLI delivered those values. Deciding whether to request water is a separate job for the [greenhouse agent](../../mqttmcp/docs/quickstart.md).
+The two numbers in terminal 3 should be 38 and 82. The function from chapter 2 sends the edited object. In terminal 2 compare the two reports. Soil moisture should have risen from 24 to 38 while humidity stayed at 82. MQTTCLI delivered those values. Deciding whether to request water is a separate job for the [greenhouse agent](../../mqttmcp/docs/quickstart.md).
 
 What happens while the display is off? Stop terminal 2 with Ctrl+C. Send the reading from terminal 3 and then restart the subscriber. This publisher did not ask the broker to keep a copy, so the display should stay quiet. Wait for the subscription acknowledgement and send one more reading to see the connection working again. Stop terminal 2 and then terminal 1 with Ctrl+C. To repeat the exercise, restart the broker and reader before loading the original file in terminal 3.
+
+**Compare the two receipts.** These are selected fields from the reader, with times and log decoration omitted. If both rows say 24, check whether you reloaded the input file after editing.
+
+| Receipt | Humidity | Soil moisture |
+| --- | --- | --- |
+| First | `"humidity": 82` | `"soil_moisture": 24` |
+| Second | `"humidity": 82` | `"soil_moisture": 38` |

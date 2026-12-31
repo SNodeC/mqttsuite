@@ -84,6 +84,19 @@ dialog .bar{justify-content:flex-start}#view{padding:20px;overflow-wrap:anywhere
 <body><nav><a href="#p3">Contents</a><a href="#p8">Servers</a><a href="#p16">Agents</a><a href="#p39">Ranking</a><button type="button" id="work">Scoring worksheet</button></nav>
 <!-- PAGES --><dialog><div class="bar"><button id="close">Close</button><b id="heading"></b></div><div id="view"></div></dialog><script>/* STUDY DATA */;
 const $=s=>document.querySelector(s),box=$('dialog'),view=$('#view');
+// Paper readers need image alternatives and data cells instead of interactive controls.
+for (const event of ["beforeprint", "afterprint"]) {
+ window.addEventListener(event, () => {
+  for (const element of document.querySelectorAll("img[data-figure], td[data-note]")) {
+   if (event === "beforeprint") {
+    element.removeAttribute("role");
+   } else {
+    element.setAttribute("role", "button");
+   }
+  }
+ });
+}
+
 function openPanel(heading,markup){
  $('#heading').textContent=heading;
  view.innerHTML=markup;
@@ -105,7 +118,7 @@ function evidence(group,name,col){
 }
 function worksheet(group,name,col){
  const m=data[group], names=Object.keys(m.weights);
- openPanel('Scoring worksheet','<select id="group" aria-label="Comparison">'+data.map((d,i)=>'<option value="'+i+'">'+d.title+'</option>').join('')+'</select><select id="profile" aria-label="Weights">'+names.concat('Custom').map(x=>'<option>'+x+'</option>').join('')+'</select><p>Change the weights or select a rating to inspect the evidence. Zero means neither rating level was established. It does not prove a feature is absent. Choose a preset to restore its weights. The study follows a waiting controller with three greenhouse outputs. See the MQTTMCP Quickstart for five outputs and independent observations.</p><div class="weights">'+m.cols.map(([key])=>'<label>'+key+'<input type="number" min="0" max="99" step="1"></label>').join('')+'</div><div class="scroll" id="results" aria-live="polite"></div><div id="explain"></div>');
+ openPanel('Scoring worksheet','<select id="group" aria-label="Comparison">'+data.map((d,i)=>'<option value="'+i+'">'+d.title+'</option>').join('')+'</select><select id="profile" aria-label="Weights">'+names.concat('Custom').map(x=>'<option>'+x+'</option>').join('')+'</select><p>Change the weights or select a rating to inspect the evidence. Zero means neither rating level was established. It does not prove a feature is absent. Choose a preset to restore its weights. The study follows a waiting controller with three greenhouse outputs. The Quickstart dispatches observations independently. Expect eight commands and one assessment for a full report. Partial reports can yield fewer.</p><div class="weights">'+m.cols.map(([key])=>'<label>'+key+'<input type="number" min="0" max="99" step="1"></label>').join('')+'</div><div class="scroll" id="results" aria-live="polite"></div><div id="explain"></div>');
  $('#group').value=group;
  $('#group').onchange=e=>worksheet(Number(e.target.value));
  const inputs=[...view.querySelectorAll('input')];

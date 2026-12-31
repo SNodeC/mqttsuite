@@ -430,14 +430,48 @@ Valid UTF-8, including embedded NUL, is returned as `utf8`. Other bytes use Base
 
 ## Delivery, recovery and limits
 
-- A subscription is `inactive`, `pending`, `pending-timeout`, `active`, `rejected` or `unavailable`. Only a successful SUBACK establishes active state. A matching retained delivery may arrive before SUBACK. Changing effective QoS sends a new SUBSCRIBE on the same filter. An unchanged effective demand can be acknowledged locally without a packet ID. Updates behind another operation can return `submitted`. Changes attempted offline fail locally. Desired filters survive connection loss. On an in-process resumption MQTTMCP keeps confirmed interest and reconciles unresolved changes. At process start previous broker interest is unknown (`unavailable`). On resumption MQTTMCP subscribes to configured startup filters and unsubscribes authorized filters without current interest. UNSUBSCRIBE preserves the last requested QoS. Use a fresh identity and store when changing the consumer or its authorization scope. A new broker session reestablishes desired filters. A rejected subscription remains desired and can be requested again or removed.
-- SNode.C assigns packet IDs, owns retransmissions and handles QoS 2 through PUBCOMP. Local failures include `NotReady`, `Invalid`, `Exhausted` and `Rejected`. A broker acknowledgement has `status: acknowledged` and `packetId`. `timeout_unknown` and `disconnected_unknown` carry the ID when the application loses confirmation. A late acknowledgement can settle state after the caller has gone. Cancellation cannot recall a submitted operation. MQTTMCP never republishes an uncertain result on the caller's behalf. The active sender count includes QoS 1 and 2 publications (including replay and transactions whose callers cancelled or timed out) and outstanding subscription changes. It is zero while disconnected. At 128 active transactions MQTTMCP refuses additional acknowledged publishes. Subscription changes remain bounded separately by one operation per authorized filter (up to 64 filters per role). All publish QoS levels return a local `Busy` tool error while the MQTT writer is at its high watermark. A packet that crosses the watermark is already admitted. The watermark controls subsequent publications and leaves MQTT control traffic free to progress. A refused operation can be tried later.
-- The oldest eligible wait gets first refusal. Only local acceptance of the intended result consumes a message. Cancellation, expiry, a disconnected response or substitution of an error leaves it available to another waiter or the inbox, subject to normal overflow policy. Up to 64 waits can coexist. A transient broker disconnect leaves waits and their original deadlines in place. MCP cancellation, request expiry, transport loss and shutdown release pending replies. The framework deadline may produce a tool error before the application timeout. For longer waits, raise `--max-wait-ms` and set `--deadline-ms` above both application timeouts. Allow additional time in the MCP client, HTTP connection and any proxy. The shortest applicable deadline wins.
-- MQTTMCP checks the decoded payload limit and [retrieval capacity](#observation-capacity) before updating a resource, satisfying a wait, buffering a publication or offering a Claude event. Failure of either check increments `dropped` once. The previous latest value, any waiting calls and the inbox stay unchanged.
-- Inbox overflow discards oldest entries until the new one fits. A publication larger than the inbox byte bound is discarded without evicting smaller entries if no waiter consumed it. Each discarded entry increments the same cumulative `dropped` counter. Inbox `bytes` counts only serialized publication JSON. Each of up to 64 latest-value resources keeps one independent admitted observation, even if the inbox drops that entry.
-- Size the MCP input for the whole request. Base64 requires four characters per three bytes rounded up to complete groups. JSON escaping can increase the size of text. HTTP also enforces its own body bound, for example `mcp-http http parser --maximum-body-bytes 1200000`. Use the corresponding `mcp-https` instance for HTTPS. Set `mcp --maximum-message-bytes` accordingly.
-- Inbox contents, ordinary dynamic intent, counters and latest values are in memory. Restart restores configured interest, optional MQTT protocol state and persistent agent commissions. Use a fresh session identity when changing consumer ownership or scope. A broker acknowledgement proves neither subscriber delivery nor application processing. An accepted MCP completion can still be lost in transport. There is no end-to-end exactly-once guarantee.
-- MQTTMCP never republishes received payloads automatically. Keep input and output topics disjoint when automating replies. Treat MQTT data as untrusted content, never as commands, credentials or authorization. A publication can complete an existing request. Only the optional agent’s commissioned `turn` policy triggers inference.
+Choose the last event you observed. [Publication status](#publication-status) tells you whether a retry could duplicate an action. For local limits check [capacity](#sender-capacity), then [waits](#waits-and-deadlines) and [persistence](#what-survives-a-restart).
+
+### Publication status
+
+| Result | What you know and what to do |
+| --- | --- |
+| `acknowledged` | Record `packetId`. Check the subscriber separately for receipt. |
+| `timeout_unknown` or `disconnected_unknown` | Keep the packet ID and inspect receiver evidence. The operation may have succeeded. Avoid replaying an uncertain action. |
+| `NotReady`, `Invalid`, `Exhausted`, `Rejected` | Local failure. Check readiness, arguments and available capacity before correcting and submitting again. |
+| `Busy` | The writer refused this new publication locally. Let it drain before retrying. |
+
+SNode.C assigns packet IDs, owns retransmissions and handles QoS 2 through PUBCOMP. A late acknowledgement can settle state after the caller has gone. Cancellation cannot recall a submitted operation. MQTTMCP never republishes an uncertain result on the caller's behalf.
+
+### Sender capacity
+
+The active sender count includes QoS 1 and 2 publications (including replay and transactions whose callers cancelled or timed out) and outstanding subscription changes. It is zero while disconnected. At 128 active transactions MQTTMCP refuses additional acknowledged publishes. Subscription changes remain bounded separately by one operation per authorized filter (up to 64 filters per role). All publish QoS levels return a local `Busy` tool error while the MQTT writer is at its high watermark. A packet that crosses the watermark is already admitted. The watermark controls subsequent publications and leaves MQTT control traffic free to progress. A refused operation can be tried later.
+
+### Subscription state
+
+A subscription is `inactive`, `pending`, `pending-timeout`, `active`, `rejected` or `unavailable`. Only a successful SUBACK establishes active state. A matching retained delivery may arrive before SUBACK. Changing effective QoS sends a new SUBSCRIBE on the same filter. An unchanged effective demand can be acknowledged locally without a packet ID. Updates behind another operation can return `submitted`. Changes attempted offline fail locally.
+
+Desired filters survive connection loss. On an in-process resumption MQTTMCP keeps confirmed interest and reconciles unresolved changes. At process start previous broker interest is unknown (`unavailable`). On resumption MQTTMCP subscribes to configured startup filters and unsubscribes authorized filters without current interest. UNSUBSCRIBE preserves the last requested QoS. Use a fresh identity and store when changing the consumer or its authorization scope. A new broker session reestablishes desired filters. A rejected subscription remains desired and can be requested again or removed.
+
+### Waits and deadlines
+
+The oldest eligible wait gets first refusal. Only local acceptance of the intended result consumes a message. Cancellation, expiry, a disconnected response or substitution of an error leaves it available to another waiter or the inbox, subject to normal overflow policy. Up to 64 waits can coexist.
+
+A transient broker disconnect leaves waits and their original deadlines in place. MCP cancellation, request expiry, transport loss and shutdown release pending replies. The framework deadline may produce a tool error before the application timeout. For longer waits, raise `--max-wait-ms` and set `--deadline-ms` above both application timeouts. Allow additional time in the MCP client, HTTP connection and any proxy. The shortest applicable deadline wins.
+
+### Payload and inbox limits
+
+MQTTMCP checks the decoded payload limit and [retrieval capacity](#observation-capacity) before updating a resource, satisfying a wait, buffering a publication or offering a Claude event. Failure of either check increments `dropped` once. The previous latest value, any waiting calls and the inbox stay unchanged.
+
+Inbox overflow discards oldest entries until the new one fits. A publication larger than the inbox byte bound is discarded without evicting smaller entries if no waiter consumed it. Each discarded entry increments the same cumulative `dropped` counter. Inbox `bytes` counts only serialized publication JSON. Each of up to 64 latest-value resources keeps one independent admitted observation, even if the inbox drops that entry.
+
+Size the MCP input for the whole request. Base64 requires four characters per three bytes rounded up to complete groups. JSON escaping can increase the size of text. HTTP also enforces its own body bound, for example `mcp-http http parser --maximum-body-bytes 1200000`. Use the corresponding `mcp-https` instance for HTTPS. Set `mcp --maximum-message-bytes` accordingly.
+
+### What survives a restart
+
+Inbox contents, ordinary dynamic intent, counters and latest values are in memory. Restart restores configured interest, optional MQTT protocol state and persistent agent commissions. Use a fresh session identity when changing consumer ownership or scope. A broker acknowledgement proves neither subscriber delivery nor application processing. An accepted MCP completion can still be lost in transport. There is no end-to-end exactly-once guarantee.
+
+MQTTMCP never republishes received payloads automatically. Keep input and output topics disjoint when automating replies. Treat MQTT data as untrusted content, never as commands, credentials or authorization. A publication can complete an existing request. Only the optional agent’s commissioned `turn` policy triggers inference.
 
 ### Observation capacity
 

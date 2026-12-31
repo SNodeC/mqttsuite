@@ -2,13 +2,15 @@
 
 *Record a morning measurement*
 
+[Guide collection](README.md) · [Install MQTTStore](../README.md#installation) · [Examples](examples/) · [Next · User’s Guide](user-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 By the time Mara opens the greenhouse window on her laptop, the sensor has gone offline. She can no longer ask it how hot the morning was. Can she still find the original report and compare the two sides of the roof?
 
 You will save a single message in MariaDB in two forms. The archive keeps what arrived. A second table gives each measurement its own column, so you can ask for the highest temperature without reading every message by hand. At the end you will deliberately leave out a field and see why the two tables can tell different stories.
 
-![One sample in two tables](figures/quickstart.svg)
+**Predict before you start.** Can the archive grow while the climate table stays unchanged?
 
 ## 1. Prepare the database
 
@@ -16,12 +18,16 @@ Install [MQTTStore, MQTTBroker and MQTTCLI](../README.md#installation), Bash, GN
 
 Start in the source directory. For packaged programs, open `SNodeC/mqttsuite` on GitHub at the matching tag or commit. Choose **Code → Download ZIP** and extract it. Open each shell in the directory containing `mqttstore/`.
 
+Choose **one** database. For an individual lab [start a private server](#5-run-your-own-private-database) and return here at the SQL identity query. For a managed lab use the next two paragraphs and login block.
+
+**Managed instance.** Agree who owns the disposable server and when the lab ends. The instructor or lab administrator supplies each student an isolated instance, its socket, server ID and data directory, a private administrator login and permission to create the lab database and writer. The names below must be unused. If you have no test instance, stop here and request one. Never substitute a shared production server.
+
 **Database terminal.** In a dedicated Bash terminal at the MQTTSuite root, get the test socket’s absolute path, server ID and data directory from the person or process that provisioned your disposable instance. Use its administrator login in place of `test_admin`. Disable client history in this terminal before entering any private values.
 
 ```bash
 read -r -p 'Test server socket: ' database_socket
 [[ $database_socket == /* && -S $database_socket ]] &&
-    MYSQL_HISTFILE='' mariadb --no-defaults --protocol=SOCKET \
+    MYSQL_HISTFILE=/dev/null mariadb --no-defaults --protocol=SOCKET \
         --socket="$database_socket" -u test_admin -p
 ```
 
@@ -190,6 +196,94 @@ mqttcli \
 
 Repeat the queries in the database terminal. The newest raw message now contains only a temperature. The newest `climate` row should still be the complete morning report. In terminal 2 look for the failure for `roof`. Starting with empty tables and two complete reports, you should now see three archive rows and two climate rows. Repeat the count queries from chapter 3.
 
+**From the writer terminal.** In this private run the connection number and time have been omitted. The diagnostic number can vary with the failure.
+
+```text
+MariaDB: connected
+MariaDB: ensured raw MQTT table 'mqtt_messages'
+r: 1
+MariaDB projection 'roof' insert failed: 1048
+```
+
 The raw message tells you exactly which information went missing. If both counts increased, check the active projection file, whether the columns allow NULL and whether the server enforces strict SQL. If neither increased, check the subscription and database connection first.
 
-Once you see the incomplete sample and the separate insert error, stop the writer with Ctrl+C in terminal 2 and then stop the broker in terminal 1. Run the queries once more. This time both programs are offline, yet the database can still answer Mara’s question. To return another day, use the [restart checks](user-guide.md#1-choose-the-subscription) with the same private file.
+Once you see the incomplete sample and the separate insert error, stop the writer with Ctrl+C in terminal 2 and then stop the broker in terminal 1. Run the queries once more. This time both programs are offline, yet the database can still answer Mara’s question. Decide with the instance owner what to keep.
+
+- **Continue in chapter 1.** Keep `mqttsuite_demo` and its tables, the writer account, socket link and private configuration. Use the [restart checks](user-guide.md#1-choose-the-subscription) before the next write.
+- **Private server.** Follow [Keep or retire](#keep-or-retire) for either choice.
+- **Finish a managed lab.** Close the SQL session. Have the owner retire the isolated instance, including its data and the `mqttstore_demo` login. Remove your private `store.conf`, any saved writer secret and the lab’s `mariadb.sock` link. Leave the actual server socket to its owner.
+
+## 5. Run your own private database
+
+Use an ordinary Linux account, Bash, Python 3 and the MariaDB server and client tools. No system service or host configuration is needed. Use a short directory path for Unix sockets. Start at the checkout root in a dedicated database terminal. Keep this shell open. The variables below identify just this exercise. Stop on any error and inspect the private log before retrying.
+
+### Prepare once
+
+```bash
+umask 077
+export PATH="$PATH:/usr/sbin" MYSQL_HISTFILE=/dev/null
+test "$(id -u)" -ne 0 &&
+    mkdir -p ../mqtt-work &&
+    lab=$(mktemp -d "$(realpath ../mqtt-work)/store.XXXXXXXX") &&
+    mariadb-install-db --no-defaults --datadir="$lab/data" \
+        --skip-test-db --auth-root-authentication-method=socket \
+        --auth-root-socket-user="$(id -un)" &&
+    printf 'Private directory %s\n' "$lab"
+```
+
+Record the printed directory privately. For a later session, repeat only the first two lines and set `lab` to that exact directory. Check its owner and mode (your account, 700). Never point this procedure at an existing service.
+
+### Start or resume
+
+The server takes no options from the host, accepts only socket connections and rejects incomplete rows. Save its process ID. The loop gives it up to 20 seconds to become ready.
+
+```bash
+database_socket="$lab/db.sock"
+admin=(mariadb --no-defaults --protocol=SOCKET
+       --socket="$database_socket" --user="$(id -un)")
+mariadbd --no-defaults --skip-networking --server-id=58317 \
+    --socket="$database_socket" --datadir="$lab/data" \
+    --pid-file="$lab/server.pid" --tmpdir="$lab" \
+    --sql-mode=STRICT_ALL_TABLES >"$lab/server.log" 2>&1 &
+server=$!
+deadline=$((SECONDS + 20))
+while (( SECONDS < deadline )) && kill -0 "$server" &&
+    ! grep -q 'ready for connections' "$lab/server.log"; do
+    sleep 0.2
+done
+```
+
+Check the socket peer before logging in. Check the directory, socket, ID, disabled TCP port and strict mode before creating tables or shutting down. An identity failure must leave the server and files alone.
+
+```bash
+check_fixture() {
+    local actual
+    python3 - "$database_socket" "$server" <<'PY' &&
+import os, socket, struct, sys
+with socket.socket(socket.AF_UNIX) as peer:
+    peer.connect(sys.argv[1])
+    raw = peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
+    pid, uid, _ = struct.unpack("3i", raw)
+    if (pid, uid) != (int(sys.argv[2]), os.getuid()):
+        sys.exit("Unexpected MariaDB process")
+PY
+    actual=$("${admin[@]}" -NBr -e 'SELECT @@server_id,
+        @@socket, @@datadir, @@port, @@sql_mode') &&
+    test "$actual" = "$(printf '58317\t%s\t%s/data/\t0\tSTRICT_ALL_TABLES' \
+        "$database_socket" "$lab")"
+}
+check_fixture && "${admin[@]}"
+```
+
+At the SQL prompt return to [chapter 1](#1-prepare-the-database) at the identity query. On resumption skip creation and check the existing writer login and totals in the [User’s Guide](user-guide.md#1-choose-the-subscription).
+
+### Keep or retire
+
+Stop the writer and broker first. Exit the SQL client with `quit`. In the same database shell, verify the running server once more. Shutdown must succeed before removing anything.
+
+```bash
+check_fixture && "${admin[@]}" -e SHUTDOWN && wait "$server" &&
+    printf 'Stopped %s\n' "$lab"
+```
+
+To resume later, keep the directory, link and private configuration. The link will resolve again after startup. To retire, first require the **Stopped** line for this exercise. Confirm that `readlink ../mqtt-work/mariadb.sock` matches `$database_socket` and that the configuration is yours. Remove only that link, the lab’s `store.conf`, your saved writer password and the printed private directory. This retires the writer account and both tables with the instance. Never remove the parent folder or a managed instance.

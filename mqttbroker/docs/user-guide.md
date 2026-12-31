@@ -2,13 +2,15 @@
 
 *Choose topics, delivery and session lifetimes*
 
+[Guide collection](README.md) · [Install MQTTBroker](../README.md#installation) · [Examples](examples/) · [Next · Operator’s Guide](operator-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 The roof controller received a request to open the vent to 80%. Should the display already show the vent as 80% open? A motor may still be moving, or a switch may have stopped it halfway. A useful topic name lets a reader tell a request from a measurement before it even opens the message.
 
 Keep the [Quickstart](quickstart.md) beside this guide. You will reuse its private broker and two MQTTCLI terminals to see what the broker remembers when a reader leaves and what it tells everyone else when a sensor disappears.
 
-![Broker state and external history](figures/user-guide.svg)
+**Predict before you start.** Can a fresh subscriber distinguish a retained value from one the sensor just sent?
 
 ## 1. Design a topic tree
 

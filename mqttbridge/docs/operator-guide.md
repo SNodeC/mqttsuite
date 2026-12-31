@@ -2,13 +2,15 @@
 
 *Maintain a live topology*
 
+[Guide collection](README.md) · [Install MQTTBridge](../README.md#installation) · [Examples](examples/) · [Next · System Guide](system-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 The office wants greenhouse reports to appear under `audit/` instead of `relay/`. Changing that prefix can briefly disconnect a working bridge. How will you tell the difference between a missed report and a reader that is still listening under the old name?
 
 Make the edit on a private copy. Keep the old file, watch the connections as you save and follow a fresh reading all the way to the office.
 
-![Change a live route](figures/operator-guide.svg)
+**Predict before you start.** How will you tell a rule change from a disconnected office?
 
 ## 1. Establish a maintenance window
 
@@ -197,7 +199,7 @@ Keep the office observer ready. Stop the office broker with Ctrl+C in terminal 2
 
 In terminal 5 repeat the measurement publication with `--message 'office-offline'` in place of `--message "$reading"`. Watch terminal 7. The site still has a working broker, so its reader should see the text. The bridge has no connected office client to send it to.
 
-In terminal 2 repeat the [office broker command](quickstart.md#1-start-two-brokers). Wait for the bridge to reconnect. In terminal 6 restart the office reader if needed and check its subscription. Publish `office-back` from terminal 5. Both readers should see that marker. Receiving the second message tells you the route works again. It cannot tell you how many reports the office missed.
+In terminal 2 repeat the [office broker command](quickstart.md#1-start-two-brokers). The [private office profile](../../mqttbroker/docs/examples/central.conf) enables address reuse so closed connections can finish while the new listener starts. A live listener still owns the port. If you see `Address already in use`, check `ss -ltnp sport = :18884` before starting anything else. Wait for a new `listener started` in terminal 2, then `transport connected` and a fresh `Return codes: 0x01` for `garden+office` in terminal 3. In terminal 6 restart the office reader if needed and check its subscription. Publish `office-back` from terminal 5. Both readers should see that marker. Receiving the second message tells you the route works again. It cannot tell you how many reports the office missed.
 
 Persistent MQTT sessions can preserve protocol work under the configured IDs. A retained topic can answer a later subscription. Neither is a complete audit trail. Use local storage for gap analysis and establish an explicit backfill procedure for historical records. Keep backfill away from live command filters.
 

@@ -2,13 +2,15 @@
 
 *Operate a private broker and recover its state*
 
+[Guide collection](README.md) · [Install MQTTBroker](../README.md#installation) · [Examples](examples/) · [Next · System Guide](system-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 A grower reports that the replacement display is blank. You can open the broker’s dashboard, but that tells you little about the display. Does the broker see the client? Did the client subscribe to the right topic? Is there still a saved value to send it?
 
 Use the local dashboard to watch a retained value appear. Then restart the broker and check whether a new subscriber can read it. Work on an isolated test host so the exercise cannot interrupt another reader.
 
-![A restart you can verify](figures/operator-guide.svg)
+**Predict before you start.** If one listener fails, which other bindings should you check before a restart?
 
 ## 1. Inventory the attack surface
 

@@ -2,13 +2,15 @@
 
 *Diagnose connections and run safe probes*
 
+[Guide collection](README.md) · [Install MQTTCLI](../README.md#installation) · [Examples](examples/) · [Next · System Guide](system-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 A greenhouse display uses MQTT over WebSocket and has stopped showing measurements. Can a second reader on the same transport receive a known report? Start a native MQTT publisher and listen over WebSocket. The broker’s own dashboard uses a different channel for retained values. Its panel can remain unchanged while this ordinary report reaches the display.
 
 Use a separate test host. You will need MQTTBroker with its dashboard, MQTTCLI with WebSocket support and the files from the [Quickstart](quickstart.md).
 
-![Where does the trace stop?](figures/operator-guide.svg)
+**Predict before you start.** When a scheduled job times out, what evidence would justify another attempt?
 
 ## 1. Compare transport paths
 

@@ -21,6 +21,15 @@ The examples below are alternatives. For a first greenhouse installation follow 
 | [Distributed hosts](../bootstrap/deployment.distributed.json) | Each service starts separately. | [Place the files](operator-guide.md#place-the-distributed-files) on the hosts that use them. |
 | [Greenhouse](../examples/greenhouse/provisioning/deployment.json) | MQTTMCP owns the bridge and the bridge starts the app-server. | CodexUI uses the Unix listener while the agent uses private pipes. |
 
+### Who stops the greenhouse?
+
+```text
+start.sh supervises [ broker | MQTTMCP → bridge → app-server | CodexUI ]
+separate terminals   broker   MQTTMCP → bridge → app-server   CodexUI
+```
+
+Arrows show child ownership. The brackets mark one supervised run. Closing CodexUI ends that run. With separate terminals, closing CodexUI leaves the broker and gateway running. In either mode, stopping MQTTMCP ends its bridge.
+
 By default a private deployment with a `controller` object gives that terminal process ownership of the bridge. Omitting the object selects CodexUI. A listener requires `controller` or `codex-ui`. Give the bridge an explicit owner to add a private pipe alongside the listener. Without an owner the listener runs independently.
 
 For a complete example open [Reading a deployment description](operator-guide.md#reading-a-deployment-description). Chapter 3 of the Operator’s Guide walks through the controller file and the schema together, then explains [each available field](operator-guide.md#which-settings-belong-together). Chapter 4 follows the [prepared deployment](operator-guide.md#take-over-an-installation) through setup. To check a field in the formal definition, open the [complete schema](operator-guide.md#complete-deploymentschemajson).

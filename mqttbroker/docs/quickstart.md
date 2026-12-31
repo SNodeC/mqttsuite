@@ -2,6 +2,8 @@
 
 *Give a late subscriber a useful answer*
 
+[Guide collection](README.md) · [Install MQTTBroker](../README.md#installation) · [Examples](examples/) · [Next · User’s Guide](user-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Mara plugs in a replacement display after the greenhouse has already asked for the roof vent to open. What should the screen show while she waits for the next measurement? If the last request is still useful, the sender can ask the broker to keep a copy. MQTT calls this a **retained message**.
@@ -10,7 +12,7 @@ You will try the same late arrival twice. First, let a temperature report pass w
 
 The broker and client come from the same suite. Use `command -v mqttbroker mqttcli` to check what each shell will run. For a package installation, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite), select the tag or commit that matches the package source, then choose **Code → Download ZIP**. Extract the whole tree so relative links between books, examples and PDFs work offline. For a source build, use the checkout you built. In each terminal start in the directory containing `mqttbroker/` and `mqttcli/`.
 
-![A late reader tests two deliveries](figures/quickstart.svg)
+**Predict before you start.** Which of the two publications can a replacement display see after the sender disconnects?
 
 ## 1. Start in isolation
 
@@ -24,38 +26,7 @@ mqttbroker --config-file mqttbroker/docs/examples/private.conf
 
 Look for `listener started` for `in-mqtt`. Leave terminal 1 running. In terminal 2 use `ss -ltn` and confirm `127.0.0.1:18883`. Stop if you see a different binding. The ordinary startup message does not need to include the address.
 
-The longer command below is an alternative to the file. The empty configuration filename suppresses personal settings. A named *instance* selects one connection type. Here `in-mqtt` selects IPv4 and its `local` section sets the listening address. If you already used the file, read the equivalent settings and go straight to chapter 2.
-
-```bash
-mqttbroker \
-    --config-file "" \
-    in-mqtt \
-        local \
-            --host 127.0.0.1 \
-            --port 18883 \
-    in-mqtts \
-        --disabled=true \
-    in6-mqtt \
-        --disabled=true \
-    in6-mqtts \
-        --disabled=true \
-    un-mqtt \
-        --disabled=true \
-    un-mqtts \
-        --disabled=true \
-    in-http \
-        --disabled=true \
-    in-https \
-        --disabled=true \
-    in6-http \
-        --disabled=true \
-    in6-https \
-        --disabled=true \
-    un-http \
-        --disabled=true \
-    un-https \
-        --disabled=true
-```
+Send the first reading in terminal 2. The [expanded profile](#5-expanded-profile) is optional.
 
 ## 2. A live message has a moment
 
@@ -142,6 +113,13 @@ mqttcli \
 
 Look for `greenhouse/vent/roof/set` and `80` with `Retain: true`. A snapshot can appear before the grant. This time the broker delivers the snapshot at subscription. A fresh reader can use it as the last requested position. It says nothing about the actual angle of a physical vent.
 
+**From the late reader.** These fields came from the local run. Times, packet IDs and wrapping vary. A live subscriber can receive the same number with the retain flag clear.
+
+```text
+MQTT Publish ┬ greenhouse/vent/roof/set │ QoS: 1 │ Retain: true
+             └ 80
+```
+
 ## 4. Remove a snapshot
 
 Stop the display in terminal 3 with Ctrl+C. Suppose Mara has taken the vent out of service. She wants a replacement display to start with no target. In terminal 2 send an empty retained payload to the same topic. The empty value tells the broker to remove its saved copy.
@@ -168,3 +146,40 @@ mqttcli \
 In terminal 3 run the vent subscriber from chapter 3 again. The broker should acknowledge the subscription and the display should remain quiet. To check that the connection still works, repeat the `80` publication from chapter 3 in terminal 2 while the display is listening. Look for a fresh delivery.
 
 A payload of `0` is a perfectly meaningful target. An empty retained publication clears a snapshot. Silence provides no new instruction. Keep these cases separate in any display or rule. Stop terminal 3 and then terminal 1 with Ctrl+C. Start again at chapter 1 to repeat the test. This profile does not select a shutdown file, so even the final retained target is gone.
+
+## 5. Expanded profile
+
+Only use this alternative after stopping the first broker. Compare the instance names with `mqttbroker --help` and omit options for absent instances. Confirm the same single loopback listener before sending.
+
+The longer command below is an alternative to the file. The empty configuration filename suppresses personal settings. A named *instance* selects one connection type. Here `in-mqtt` selects IPv4 and its `local` section sets the listening address. If you already used the file, read the equivalent settings and go straight to chapter 2.
+
+```bash
+mqttbroker \
+    --config-file "" \
+    in-mqtt \
+        local \
+            --host 127.0.0.1 \
+            --port 18883 \
+    in-mqtts \
+        --disabled=true \
+    in6-mqtt \
+        --disabled=true \
+    in6-mqtts \
+        --disabled=true \
+    un-mqtt \
+        --disabled=true \
+    un-mqtts \
+        --disabled=true \
+    in-http \
+        --disabled=true \
+    in-https \
+        --disabled=true \
+    in6-http \
+        --disabled=true \
+    in6-https \
+        --disabled=true \
+    un-http \
+        --disabled=true \
+    un-https \
+        --disabled=true
+```

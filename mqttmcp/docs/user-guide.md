@@ -2,13 +2,15 @@
 
 *Building interactive and event-driven AI applications with MQTT*
 
+[Guide collection](README.md) · [Install MQTTMCP](../README.md#installation) · [Examples](../examples/greenhouse/README.md) · [Next · Operator’s Guide](operator-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Why did Mara’s greenhouse request 50 mL of water on a humid morning? Who will receive the next request when she closes the browser?
 
 The live console publishes readings and receives actuator commands over MQTT. Physical sensors and controllers can share those topics or replace the browser. Follow the connections, then deploy the system with `bootstrap.sh` and by hand.
 
-> **Where would you like to begin?** To run the greenhouse, open [A day in the tomato greenhouse](quickstart.md). To see how five text files give the agent its job, turn to [chapter 9](#provision-the-greenhouse-agent-with-text). To follow a reading with no model or login, turn to [chapter 13](#13-making-information-accessible). If a colleague already runs the service, [chapter 19](#19-operating-in-a-distributed-world) helps you identify the connection you were given.
+> **Choose one path.** To run the greenhouse, open [A day in the tomato greenhouse](quickstart.md). To see how five text files give the agent its job, turn to [chapter 9](#provision-the-greenhouse-agent-with-text). To follow a reading with no model or login, turn to [chapter 13](#13-making-information-accessible). If a colleague already runs the service, [chapter 19](#19-operating-in-a-distributed-world) helps you identify the connection you were given.
 
 ## 1. Who should keep the greenhouse running?
 
@@ -22,13 +24,13 @@ The greenhouse sends a report while Mara is away. Later she asks about it from t
 
 ### What changes during the day?
 
-Compare four of the eight outputs across six readings in the chart. The console adds independent vent shading, heat and two lighting groups. Its nine presets include transitions between zero sunlight during daytime and night.
+Compare four of the eight actuator commands across six readings in the chart. The console adds independent vent shading, heat and two lighting groups. Its nine presets include transitions between zero sunlight during daytime and night.
 
 For the full application use the [handbook](../examples/greenhouse/docs/greenhouse.md). The [Bootstrap creator](bootstrap/README.md) shows the same startup topology in the 9.1 unit converter.
 
 ![The four columns follow a subset of the targets. Shade percentages in sunlight illustrate one possible choice.](figures/greenhouse-rounds.svg)
 
-**Read down a column.** The soil probe goes from 24% to 38% on the second reading. The sun changes sides on the third. The fourth brings cloud cover. Air temperature falls from 34.8 to 21 °C on the fifth and relative humidity falls from 82% to 72% on the sixth. The vent stays open long after the shades have opened.
+**Read down a column.** The soil probe goes from 24% to 38% on the second reading. In **Afternoon** the brighter bed changes sides. **Cloud cover** opens the shades. **Cool air** drops the temperature to 21 °C. In **Evening** humidity falls to 72%. The vent stays open long after the shades have opened.
 
 **Read across the last row.** The two shades should admit all available daylight, the vent should shut and the pot should get no new dose. One number means three different things. You need the destination as well as the payload to understand what happened.
 
@@ -1608,7 +1610,7 @@ Exit with `/exit`. The private server ends with the session. Use `cd -` in termi
 
 ## 17. Turning interpretation into action
 
-Return to Mara’s shade maintenance test. This separate conversation will receive the same five fields as the Quickstart greenhouse. It can publish only the assessment and shade requests. The technician can now test a moving shadow without sending a vent position or a water dose.
+Return to Mara’s shade maintenance test. This separate conversation uses five of the Quickstart’s eight fields. It omits outdoor temperature, cloud cover and daylight. It can publish only the assessment and shade requests. The technician can now test a moving shadow without sending a vent position or a water dose.
 
 ![The first two readings test which shade receives the larger target. Under cloud both shades should receive an opening request.](figures/greenhouse-shade-targets.svg)
 
@@ -2180,7 +2182,7 @@ The grower can now ask what happened this afternoon. A week later the question w
 
 An MQTT retained publication can supply a new subscriber with the last retained value for a topic. The examples here use non-retained messages. MQTTMCP keeps a bounded inbox and, for configured topics, one latest value in process memory. A conversation preserves the exchange for later discussion within the available context. None of these gives the grower a complete series of measurements.
 
-[MQTTStore](../../mqttstore/docs/reference/README.md) can subscribe independently and write the original messages to MariaDB. For the Quickstart greenhouse, record measurements, assessments, both shade topics, the vent position request and the water dose request. Retain the original topic and payload alongside the reception time. Project numeric fields such as temperature and irradiance into typed columns when you need to compare days.
+[MQTTStore](../../mqttstore/docs/reference/README.md) can subscribe independently and write the original messages to MariaDB. For the Quickstart greenhouse, capture `greenhouse/#` to include combined and individual readings, the assessment and all eight command topics. Count three shades, one roof vent, two lighting groups, the heater and the dripper. Retain the original topic and payload alongside the reception time. Project numeric fields such as temperature and irradiance into typed columns when you need to compare days.
 
 Store the sample time separately from the insertion time. Nearby timestamps alone cannot tie a decision to a particular measurement. Check for gaps and duplicates before reporting totals.
 
@@ -2190,7 +2192,7 @@ A dashboard that subscribes alongside MQTTMCP can update on every report, even w
 
 Show east and west irradiance beside the **requested** shade positions. Pair the vent opening with air temperature and relative humidity. Display the soil reading next to the last dose requested, with millilitres clearly labelled. Give the assessment its own arrival time. Show the age of each reading too. A plausible temperature can hide a silent sensor.
 
-[MQTTBroker’s web interface](../../mqttbroker/docs/operator-guide.md#2-observe-delivery) provides a retained-message view. These non-retained examples need a live subscriber. The local bootstrap enables only the selected MQTT listener, so there is no web dashboard in this deployment.
+[MQTTBroker’s web interface](../../mqttbroker/docs/operator-guide.md#2-observe-delivery) provides a retained-message view. These non-retained examples need a live subscriber. The generic MQTT-only lab has no web listener. The greenhouse launcher also serves the broker dashboard at `/clients/index.html` and the console at `/clients/greenhouse/index.html` on port 18080.
 
 A useful greenhouse view pairs the sensor time, requested target and measured position. For a history of the last hour, use the timestamped record. A retained topic or a resource can answer a different question about the latest sample.
 

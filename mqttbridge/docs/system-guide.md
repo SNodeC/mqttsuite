@@ -2,13 +2,15 @@
 
 *Trace membership and fan-out*
 
+[Guide collection](README.md) · [Install MQTTBridge](../README.md#installation) · [Examples](examples/) · [Next · Quickstart](quickstart.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Two reports leave the greenhouse a second apart. The first reaches the office and the second stays at the site. The definition file has not changed. What else determines where the reports can go?
 
 Open [greenhouse.json](examples/greenhouse.json) and follow its two connections through the diagram. The file names the brokers that could take part. Each time a message arrives, the bridge has to decide which of those brokers it can reach at that moment.
 
-![Which peers receive a publication?](figures/system-guide.svg)
+**Predict before you start.** Which connection owns the return route?
 
 ## 1. From document to client
 

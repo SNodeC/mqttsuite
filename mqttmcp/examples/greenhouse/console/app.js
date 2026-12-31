@@ -18,14 +18,14 @@ function time() {
   return new Date().toLocaleTimeString('en-GB')
 }
 
-function record(direction,topic,payload) {
+function record(direction,topic,payload,stamp = time()) {
   const events = el('events')
   if (!events.childElementCount) {
     events.textContent = ''
   }
   const line = document.createElement('div')
   line.className = 'event'
-  for (const [tag,value] of [['time',time()],['b',direction],['code',topic],['code',payload]]) {
+  for (const [tag,value] of [['time',stamp],['b',direction],['code',topic],['code',payload]]) {
     const item = document.createElement(tag)
     item.textContent = value
     line.append(item)
@@ -65,9 +65,10 @@ function edit(readings) {
   }
 }
 
-function outcome(key,value,instant = false) {
+function outcome(key,value,instant = false,stamp = '') {
   el(key+'-request').textContent = value === null ? '—' : value + (key === 'water' ? ' mL' : '%')
   el(key+'-unit').textContent = value === null ? '' : actuators[key][3]
+  el(key+'-seen').textContent = stamp
   setTarget(key,value ?? 0,instant)
 }
 
@@ -118,7 +119,7 @@ function progress() {
   } else if (publishing) {
     note = 'Waiting for broker acknowledgement…'
   } else if (pending) {
-    note = 'Broker acknowledged. Waiting for replies…'
+    note = 'Broker acknowledged. Watching subscribed topics…'
   } else if (connected) {
     note = 'Send publishes one value. Publish all sends one message.'
   }
@@ -126,7 +127,7 @@ function progress() {
   el('progress').replaceChildren()
   if (pending) {
     const waiting = [...pending].map(key => actuators[key]?.[1] || 'Assessment')
-    el('progress').textContent = `Waiting for ${waiting.join(', ')}. `
+    el('progress').textContent = `Topics still unseen · ${waiting.join(', ')}. `
     if (!publishing) {
       const stop = document.createElement('button')
       stop.textContent = 'Stop waiting'
@@ -183,11 +184,12 @@ function receive(topic,bytes,packet) {
     const reason = packet.retain ? 'Retained' : valid ? 'Duplicate' : 'Invalid'
     record(reason,topic,text)
   } else {
-    record('Received',topic,text)
+    const stamp = time()
+    record('Received',topic,text,stamp)
     if (key === 'assessment') {
-      assess(text,'MQTT · '+time())
+      assess(text,'Assessment seen · '+stamp)
     } else {
-      outcome(key,Number(text))
+      outcome(key,Number(text),false,stamp)
     }
     if (pending) {
       pending.delete(key)
@@ -225,7 +227,7 @@ function send(only) {
     const session = client
     publishing = readings
     pending = new Set(only ? ['assessment'] : Object.values(targets))
-    assess('Waiting for the agent to assess the new readings. The greenhouse keeps its previous positions until commands arrive.','MQTT')
+    assess('Watching for an assessment. Earlier requests stay visible until another command arrives.','MQTT')
     progress()
     record('Sending',topic,payload)
     session.publish(topic,payload,{qos:1,retain:false},error => {
@@ -303,7 +305,7 @@ function start(address) {
 for (const [name,[,label,icon]] of Object.entries(actuators)) {
   el('actuators').insertAdjacentHTML('beforeend',`<div class="output">
     <i data-icon="${icon}"></i><div><small>${label}</small>
-    <b id="${name}-request"></b> <span id="${name}-unit"></span></div></div>`)
+    <b id="${name}-request"></b> <span id="${name}-unit"></span><time id="${name}-seen"></time></div></div>`)
 }
 for (const sensor of sensors) {
   const [name,label,,min,max,step,icon,color] = sensor
