@@ -4,27 +4,31 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-MQTTBroker distributes messages between clients. A publisher sends data, called the payload, under a name called a topic. A subscriber tells the broker which topic names to match. For data that should still be available when a subscriber joins later, the publisher can ask the broker to save the latest value as a **retained message**.
+MQTTBroker passes messages from one client to another. The client sending the data is the publisher. It puts the data, or payload, on a named topic. A subscriber tells the broker which topic names it wants to hear from. Usually it starts with the next message. If the publisher asks the broker to save the latest value, a new subscriber can also receive that **retained message**.
 
-A workshop display can wait for the next temperature reading, but it needs the machine’s operating mode as soon as it starts. MQTTCLI will play both the sender and the display. Leave equipment disconnected. Never retain a one-time command such as `start`. A controller that reconnects could act on it again.
+In the workshop a display can wait for the next temperature reading. It needs the machine’s operating mode as soon as you switch it on, even if the mode last changed hours ago. You will use MQTTCLI for both the machine and the display. Keep equipment disconnected. Never retain a one-time command such as `start` because a controller could execute it again on reconnect.
 
-Install the programs from [signed packages](../../docs/guides/packages.md) or a [source build](../../docs/guides/build-from-source.md). Check both paths with `command -v mqttbroker mqttcli`. For a package installation, select the matching source tag or commit on [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the entire archive to keep the offline links between guides, examples and PDFs intact. If you compiled the programs, use that checkout. Start each terminal in the directory containing `mqttbroker/` and `mqttcli/`.
+Install MQTTBroker and MQTTCLI from [signed packages](../../docs/guides/packages.md) or a [source build](../../docs/guides/build-from-source.md) and check their paths with `command -v mqttbroker mqttcli`. If you installed packages, open [MQTTSuite on GitHub](https://github.com/SNodeC/mqttsuite) at the matching tag or commit and choose **Code → Download ZIP**. Extract the entire archive so the offline links between guides, examples and PDFs work. For a source build use your checkout. Start each terminal in the directory containing `mqttbroker/` and `mqttcli/`.
 
 ![A late reader tests two deliveries](figures/quickstart.svg)
 
 ## 1. Start in isolation
 
-Start with three terminals on a private Linux host. Check `ss -ltn` for a free port 18883. If another service occupies it, change the port in a private copy of the profile and in every client command. Open [private.conf](examples/private.conf) in a text editor. It keeps one IPv4 listener on this computer and disables the other eleven in a full build. Compare the instance names with `mqttbroker --help` if a transport is missing.
+Open three terminals on a private Linux host. The exercise uses port 18883, so check with `ss -ltn` that it is free. If another service is using it, choose a free port in a private copy of [private.conf](examples/private.conf) and use that port in every client command.
 
-In terminal 1 run the broker with that profile.
+Open the profile in a text editor. It keeps one IPv4 listener on this computer and disables the other eleven in a full build. If your build lacks a transport, compare the instance names with `mqttbroker --help`.
+
+Start MQTTBroker in terminal 1 and leave it running so the other two terminals can connect to it.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-Leave it running after `listener started` for `in-mqtt`. In terminal 2 confirm `127.0.0.1:18883` with `ss -ltn`. The startup line can omit the address. Stop if the binding differs.
+When `in-mqtt` reports `listener started`, use `ss -ltn` in terminal 2 to verify `127.0.0.1:18883`. The startup message can omit the address. Stop if the broker is listening elsewhere.
 
-The following command spells out the same listener selection. Read it if the file is already in use. An empty filename suppresses personal settings. Each named instance represents one connection type. Here `in-mqtt local` sets the IPv4 address at which the broker accepts clients.
+**The following command is optional.** If the broker is running with the profile, go straight to chapter 2.
+
+To select the same listener from the command line instead, pass an empty filename to suppress personal settings. Each named instance represents one connection type. Under `in-mqtt local` you set the IPv4 address where the broker accepts clients.
 
 ```bash
 mqttbroker \
@@ -59,7 +63,7 @@ mqttbroker \
 
 ## 2. A live message has a moment
 
-In terminal 2 use MQTTCLI as a temperature sensor. The client chooses its destination under `remote`. Disabling both socket retries and reconnects keeps this a single attempt. The session’s quality of service (QoS) sets the delivery protocol. Level 1 asks for acknowledgement. Use `pub` to send a message before starting the display.
+MQTTCLI now plays the temperature sensor in terminal 2. Under `remote` you tell it where the broker is. With retries and reconnects switched off, it makes exactly one attempt. The session’s quality of service (QoS) determines how MQTT delivers the message. With `--qos 1` the broker confirms that it has accepted the message. Use `pub` to send the reading before you start the display.
 
 ```bash
 mqttcli \
@@ -79,7 +83,7 @@ mqttcli \
             --message 34.8
 ```
 
-`PUBACK received` confirms that the broker accepted the publication even though no display was listening. In terminal 3 start MQTTCLI as the display. The `sub` action requests a filter. The exact name `workshop/temperature` selects one topic. The final `#` in this filter includes the whole branch.
+The sensor reports `PUBACK received` even though no display was listening. The broker accepted the reading. Now start MQTTCLI as the display in terminal 3. With `sub` you supply a filter for the topics you want. The exact name `workshop/temperature` would select just the temperature. The final `#` below includes the whole workshop branch.
 
 ```bash
 mqttcli \
@@ -95,13 +99,17 @@ mqttcli \
             --topic 'workshop/#'
 ```
 
-Look for the grant `r: 1`. A grant of 0 limits delivery to level 0. A reply of 128 means refusal. Resolve a refusal or a missing reply before sending again.
+Wait for `r: 1`, which means the broker granted level 1. A grant of 0 limits delivery to level 0 and 128 means the broker refused the subscription. Resolve a refusal or a missing reply before publishing again.
 
-The first reading is absent. If anything arrives immediately, check for an older retained value or another publisher and start on a fresh port if necessary. Repeat the command in terminal 2. Terminal 3 now shows `workshop/temperature`, `34.8` and `Retain: false`. Its timestamp records when the client observed the message. The sensor supplied no time. Stop only the display with Ctrl+C.
+The display missed the first reading. If a value appears immediately, check for another publisher or an older retained message and use a fresh port if necessary.
 
-## 3. A target has a lifetime
+Repeat the sensor command in terminal 2. This time terminal 3 should show `workshop/temperature`, `34.8` and `Retain: false`. The timestamp tells you when MQTTCLI saw the reading because the sensor supplied no time. Press Ctrl+C in terminal 3 to stop just the display.
 
-In terminal 2 send the operating mode with `--retain=true` so the broker will keep it while the display is off.
+<a id="3-a-target-has-a-lifetime"></a>
+
+## 3. The last mode is remembered
+
+With the display off again, send the operating mode from terminal 2. Adding `--retain=true` asks the broker to remember this value for the next subscriber.
 
 ```bash
 mqttcli \
@@ -122,7 +130,7 @@ mqttcli \
             --retain=true
 ```
 
-After `PUBACK received`, start a fresh subscription to the exact topic in terminal 3.
+Wait for `PUBACK received` so you know the broker has the mode. Then start the display in terminal 3, subscribing to that topic alone.
 
 ```bash
 mqttcli \
@@ -138,13 +146,13 @@ mqttcli \
             --topic workshop/machine/mode
 ```
 
-Expect `r: 1` and `running` with `Retain: true` on `workshop/machine/mode`. The saved copy can arrive before the grant. It records the last reported mode. Confirm physical motion separately.
+You should see both `r: 1` and `running` on `workshop/machine/mode`. The saved copy carries `Retain: true` and may arrive before the grant. It tells you the last mode reported by the machine. You need independent feedback to confirm motion.
 
-Leave the display connected and repeat the publication with `--message standby`. The live update has `Retain: false`. Stop and restart only terminal 3. The same `standby` now arrives with `Retain: true` because the broker replaced the saved value.
+Keep the display connected and publish again with `--message standby`. The display sees `Retain: false` because it received the update live. Stop and restart only the display in terminal 3. Now `standby` arrives with `Retain: true` because the broker replaced its saved copy of `running`.
 
 ## 4. Remove a snapshot
 
-Stop terminal 3. When the machine leaves service, clear its saved mode by publishing an empty retained payload to the same topic in terminal 2.
+When you take a machine out of service, its last mode can mislead a new reader. Stop the display in terminal 3 and clear that value from terminal 2 by publishing an empty retained payload on the same topic.
 
 ```bash
 mqttcli \
@@ -165,6 +173,8 @@ mqttcli \
             --retain=true
 ```
 
-Repeat the chapter 3 subscription. You should get a grant and no mode. Repeat the `running` publication to check that live delivery still works. The digit `0` can be a valid target and occupies one byte. Only a zero-length retained payload clears the copy. Silence gives the display no new instruction.
+Repeat the subscription from chapter 3. The broker grants it without sending a mode. Publish `running` again to confirm that the display still receives live updates.
 
-Stop the subscriber and then the broker with Ctrl+C. To repeat, start at chapter 1. This profile has no shutdown file, so even the last mode disappears.
+The digit `0` can be a valid target and takes one byte. Only a retained payload of zero length clears the saved copy. A display that receives nothing has no new instruction.
+
+Stop the subscriber and then the broker with Ctrl+C. This profile uses no shutdown file, so even the last mode disappears. To repeat the exercise, start at chapter 1.
