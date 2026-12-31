@@ -10,6 +10,8 @@
 
 Start with two programs on a test host. The broker routes messages and the command-line client proves a publication arrived. Core CI builds packages for distribution through the configured feeds. Choose the feed matching the installed OS, release **and** package architecture. An ARM CPU name alone cannot identify its user-space ABI.
 
+[Match the source, dependencies and examples](../../README.md#install) before choosing a feed. The [VERSION file](../../VERSION) describes this source tree. Check the package version and origin in the selected distribution. A release badge cannot establish availability in that feed.
+
 ## Choose a feed
 
 These distribution directories correspond to the configured build targets. Use the raw URLs in the commands for the package manager.
@@ -38,13 +40,17 @@ The two OpenWrt target sets include `aarch64_cortex-a53`, `aarch64_generic`, `ar
 | `mqttsuite-mapping-storage` | Mapping storage extension |
 | `mqttsuite` | Full collection including the mapping extensions |
 
-**Agent support.** Distribution builds of MQTTSuite 2.0.0 and later enable [MQTTMCP_AGENT](../../mqttmcp/CMakeLists.txt). The agent stays inactive until configured. Only MQTTMCP links the static AISuite SDK. Install the AISuite bridge separately if you plan to run it locally. For a build without the agent, leave the [source option](build-from-source.md#optional-aisuite-and-graphical-client) off.
+**Agent support.** The distribution recipes in this 2.0.0 tree enable [MQTTMCP_AGENT](../../mqttmcp/CMakeLists.txt). The agent stays inactive until configured. Only MQTTMCP links the static AISuite SDK. Install the AISuite bridge separately if you plan to run it locally. For a build without the agent, leave the [source option](build-from-source.md#optional-aisuite-and-graphical-client) off.
 
 Each application requires the framework modules it uses, including its WebSocket upgrades. The mapping extensions have no SNode.C dependency. The [native hook](../../ci/package/dependencies.cmake) and [OpenWrt recipe](../../ci/openwrt/README.md) bind modules to the selected framework version and package revision. Upgrade them together through the package manager. An explicitly installed `snodec` collection remains installed.
 
 ## Verify the key on native Linux
 
 Read `os-release` in the system configuration directory (`etc`). At the prompt below enter that directory’s full name on this host. Check that it belongs to the system before using it with administrator privileges. Install `curl`, CA certificates and GnuPG from the OS first, for example `sudo apt-get install curl ca-certificates gnupg` or `sudo dnf install curl ca-certificates gnupg2`. Use Bash in a private `mqtt-work` folder. Compare the fingerprint with the one approved for your deployment through a trusted channel. Stop on mismatch, even when the file downloads successfully. These commands apply to both APT and RPM.
+
+### Verify the signing identity
+
+If your organisation has no approved value, use the [SNode.C maintainer contact](https://github.com/SNodeC/.github/blob/main/SECURITY.md) to request the full key fingerprint or the OpenWrt key digest for your feed, release and signing date. Authenticate the response through an established independent channel, such as a contact you already verified or a signature from a previously trusted key. An email address alone does not authenticate a key. If you have no such channel, stop before importing anything. On rotation, obtain independent approval for the replacement and verify it again. Never take the expected value from the download you are checking.
 
 Obtain the **full primary fingerprint** from an independently authenticated release contact or your organisation’s approved key register before downloading. A value from the same feed cannot establish trust in it. The procedure accepts exactly one approved primary key and its subkeys. A rotation, a second primary key or a mismatch requires a fresh approval. Stop and repeat in a new directory after confirmation. Check expiry and revocation as well. Never import an unverified download into a system keyring.
 
@@ -119,7 +125,7 @@ rpm -q mqttsuite-broker mqttsuite-cli
 
 Use a device administration shell, with working HTTPS, a correct clock, free overlay space and a configuration backup. Check `ubus call system board` and `df -h` to inspect available overlay space. Use only one block. The example architecture for opkg must appear in its output with the appropriate priority. Verify the approved public key checksum before trusting its contents. Add each feed once. Inspect existing entries before repeating registration.
 
-Obtain the SHA-256 digest of the correct public key through an independent trusted channel. Enter it as 64 lower-case hexadecimal digits. Run each step interactively. Stop if the comparison fails. Use the usign key for opkg and the apk key for apk.
+Follow [Verify the signing identity](#verify-the-signing-identity) to obtain the independent SHA-256 digest for this public key. Enter it as 64 lower-case hexadecimal digits. Run each step interactively. Stop if the comparison fails. Use the usign key for opkg and the apk key for apk.
 
 Start in a private `mqtt-work` folder on the test device. Set `sysconf` to the system configuration directory (`etc`) on this device. Check the directory before proceeding. Run only the section for your package manager.
 

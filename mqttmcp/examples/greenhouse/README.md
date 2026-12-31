@@ -121,4 +121,4 @@ pandoc --standalone -f markdown-smart --toc --toc-depth=2 \
     docs/greenhouse.md -o static/greenhouse/documentation.html
 ```
 
-Print the resulting page to `static/greenhouse/documentation.pdf` in Chromium using A4, the document’s margins, background graphics, no browser headers or footers and the document outline. Verify the table of contents, illustrations and local links.
+With Google Chrome, Python Playwright and pypdf installed, run `python3 -B ../../../docs/src/print.py static/greenhouse/documentation.html`. This calculates the 19 print locators from the actual destinations, checks the second layout and writes the tagged A4 PDF beside the page. Verify the contents, illustrations and local links before packaging.

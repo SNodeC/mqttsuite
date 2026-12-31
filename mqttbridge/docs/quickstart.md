@@ -2,13 +2,15 @@
 
 *Carry a report to the office and send a reply*
 
+[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · User’s Guide](user-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 The office needs Mara’s measurements, but a reader in the office should not have to connect to the greenhouse broker. Each site already has a broker of its own. You will connect the two, send one report to the office and return a note from the next shift.
 
 With both sites on one computer, the clearest way to tell them apart is the port number. Write **site · 18883** and **office · 18884** beside your terminals. The port tells you which broker you are talking to. The topic tells you what you are sending or listening for.
 
-![Two independent routes](figures/quickstart.svg)
+**Predict before you start.** If the office receives a prefixed topic, can publishing that name send it back?
 
 ## 1. Start two brokers
 
@@ -49,22 +51,34 @@ mqttbridge \
 
 The extra logging shows the broker’s reply to each subscription request. Look in terminal 3 for `Return codes: 0x01` beside each of `garden+site` and `garden+office`. The broker granted quality of service (QoS) 1. In MQTTCLI look for `r: 1`. A grant of 0 means delivery at QoS 0. Stop on `0x80` or `r: 128`, which mean refusal.
 
+Leave terminals 1–3 running. Use the same two Bash shells for the remaining roles. Stop the old reader with Ctrl+C before changing sides and wait for the new grant.
+
+| Phase | Terminal 4 reads | Terminal 5 sends |
+| --- | --- | --- |
+| Export | Office 18884 | Site 18883, morning with humidity 82 |
+| Return | Site 18883 | Office 18884, `checked` |
+| Filter check | Office 18884 | Site 18883, morning then `site-only` then humidity 81 |
+
 ## 2. Export a measurement
 
 **Terminal 4.** Listen at the office. The filter starts with `relay/site/office/` because the bridge adds the route to the front of the topic. That makes it possible to tell where a report came from.
 
 ```bash
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18884 \
-        session \
-            --qos 1 \
-        sub \
-            --topic 'relay/site/office/#'
+office_reader() {
+    mqttcli \
+        --config-file "" \
+        in-mqtt \
+            --disabled=false \
+            remote \
+                --host 127.0.0.1 \
+                --port 18884 \
+            session \
+                --qos 1 \
+            sub \
+                --topic 'relay/site/office/#'
+}
+
+office_reader
 ```
 
 **Terminal 5.** Once terminal 4 shows that the office broker accepted the subscription, publish the morning report to the site. Check the port in this command. You are sending to 18883 and listening on 18884.
@@ -72,20 +86,24 @@ mqttcli \
 ```bash
 reading=$(jq -c . mqttcli/docs/examples/morning.json)
 
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        socket \
-            --reconnect=false \
-        session \
-            --qos 1 \
-        pub \
-            --topic greenhouse/measurements \
-            --message "$reading"
+send_site() {
+    mqttcli \
+        --config-file "" \
+        in-mqtt \
+            --disabled=false \
+            remote \
+                --host 127.0.0.1 \
+                --port 18883 \
+            socket \
+                --reconnect=false \
+            session \
+                --qos 1 \
+            pub \
+                --topic greenhouse/measurements \
+                --message "$1"
+}
+
+send_site "$reading"
 ```
 
 Expect the topic `relay/site/office/greenhouse/measurements`. The payload still has five numbers. A subscriber to just `greenhouse/#` at the office misses this name. A subscriber on the site sees the original name.
@@ -127,7 +145,7 @@ mqttcli \
             --message checked
 ```
 
-Look for `relay/office/site/reports/shift` with `checked`. No rule consumes this result again. Now check that the site cannot send reports the wrong way. Keep a reader at the receiving end throughout this test. Stop terminal 4’s site reader with Ctrl+C and run the office reader again from chapter 2. Wait for its subscription grant. In terminal 5 repeat the morning measurement command. Confirm it arrives at the office.
+Look for `relay/office/site/reports/shift` with `checked`. No rule consumes this result again. Now check that the site cannot send reports the wrong way. Keep a reader at the receiving end throughout this test. Stop terminal 4’s site reader with Ctrl+C and run `office_reader` on 18884. Wait for its grant. In terminal 5 run `send_site "$reading"` on 18883 with the original humidity of 82. Confirm it arrives at the office.
 
 In terminal 5 send this report to the **site**.
 
@@ -148,6 +166,6 @@ mqttcli \
             --message site-only
 ```
 
-Watch terminal 4 for `relay/site/office/reports/shift`. It should stay absent because the site client selects only measurements. Repeat the morning measurement with a different value. In terminal 5 set `reading=$(jq -c '.humidity = 81' mqttcli/docs/examples/morning.json)`, then repeat just the MQTTCLI publication from chapter 2. Expect the new measurement on 18884. Two successful measurements surrounding the missing report distinguish a selective route from a broken reader.
+Watch terminal 4 for `relay/site/office/reports/shift`. It should stay absent because the site client selects only measurements. Repeat the morning measurement with a different value. In terminal 5 set `reading=$(jq -c '.humidity = 81' mqttcli/docs/examples/morning.json)`, then run `send_site "$reading"`. Expect the new measurement on 18884. Two successful measurements surrounding the missing report distinguish a selective route from a broken reader.
 
-Stop the subscriber, bridge and both brokers. If you see repeated prefixes, disconnect the bridge first and check for broad filters before testing again.
+Stop the subscriber, bridge and both brokers. In terminal 3 record the location of `$lab/lab.json` if you plan to continue. Otherwise retire just this private lab copy after the bridge stops. Keep the original example unchanged. If you see repeated prefixes, disconnect the bridge first and check for broad filters before testing again.

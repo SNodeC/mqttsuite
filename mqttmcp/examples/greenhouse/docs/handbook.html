@@ -54,6 +54,7 @@ pre { background: var(--wash); padding: .9rem 1rem; border-left: 3px solid var(-
   main, nav, article { display: block; position: static; width: 100%; max-width: none; height: auto; margin: 0; padding: 0; overflow: visible }
   body { font: 10.5pt/1.46 Arial, sans-serif }
   nav { break-after: page }
+  nav a:after { float: right; content: attr(data-page); font-weight: bold }
   nav a { font-size: 11pt; padding: .19rem 0 }
   nav > ul > li > a { font-size: 22pt; margin-bottom: .8rem }
   h1, h2, h3 { margin: 1.2rem 0 .75rem; break-after: avoid }

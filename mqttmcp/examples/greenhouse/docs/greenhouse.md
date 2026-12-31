@@ -28,7 +28,9 @@ The preview plays recorded examples for matching readings. If the combination is
 
 Use a private Linux desktop directory. Extract the application there once, or work from `mqttmcp/examples/greenhouse` in the checkout. Choose a short, permanent location. The path ending in `provisioning/case/run/bridge.sock` must fit in 107 bytes. A saved profile records its absolute paths.
 
-Install MQTTBroker with HTTP and WebSocket support, MQTTMCP built with `MQTTMCP_AGENT=ON`, AISuite’s `codex-bridge`, Codex CLI, CodexUI and `snodec-mcp-client`. Use matching installed libraries. Use Bash, Python 3.11 or later, jq, OpenSSL, curl, GNU coreutils, ss, flock, setsid, pgrep and pkill. Running the distributed pages needs a modern browser. All graphics and scripts are local.
+Install MQTTBroker with HTTP and WebSocket support, MQTTCLI for the independent check, MQTTMCP built with `MQTTMCP_AGENT=ON`, AISuite’s `codex-bridge`, Codex CLI, CodexUI and `snodec-mcp-client`. Use matching installed libraries. Use Bash, Python 3.11 or later, jq, OpenSSL, curl, GNU coreutils, ss, flock, setsid, pgrep and pkill. Running the distributed pages needs a modern browser. All graphics and scripts are local.
+
+Before sign-in run `command -v mqttcli`. Stop if it prints no path. Check `mqttmcp mcp --help` for `--agent-config` and `--agent-token-file`. Use the source and examples from the same revision if the installed package lacks either option.
 
 In the application folder, inspect the commands first.
 
@@ -49,6 +51,16 @@ Sign in on first use. Setup creates a private profile and conversation, sends th
 | [Greenhouse Console](http://127.0.0.1:18080/clients/greenhouse/index.html) | **Connected** and two views of the same greenhouse |
 | [MQTTBroker dashboard](http://127.0.0.1:18080/clients/index.html) | The gateway and browser as broker clients |
 | [Documentation](http://127.0.0.1:18080/clients/greenhouse/documentation.html) | This combined handbook and its PDF |
+
+Before publishing, open a second terminal and start an independent reader.
+
+```bash
+mqttcli --config-file "" in-mqtt --disabled=false \
+    remote --host 127.0.0.1 --port 18883 \
+    session --qos 1 sub --topic 'greenhouse/#'
+```
+
+Wait for `r: 1` in this reader. Stop if the subscription is refused (`r: 128`), downgraded or unconfirmed. Keep the reader running until the last turn finishes.
 
 ## 3. Choose how to sign in
 
@@ -165,6 +177,8 @@ The launcher’s sign-in methods cover OpenAI. Other providers require their own
 | Codex to a compatible local endpoint | Ollama or LM Studio, a loaded model and support for Responses streaming and tool calls |
 | Codex through AISuite’s Responses adapter | An Anthropic model, AISuite’s adapter configuration and an Anthropic API key |
 
+**Where the supplied launcher stops.** `start.sh` checks the private profile’s Codex sign-in state. The instructions below test another provider separately. They do not configure that launcher or establish an end-to-end local greenhouse installation.
+
 ### Try a local model
 
 Load a tool-capable Qwen or GPT-OSS model in a local service. Check the exact model ID in that service. Test the service with Codex in a separate private profile. For example, with Ollama running, substitute the installed ID in this command.
@@ -172,6 +186,8 @@ Load a tool-capable Qwen or GPT-OSS model in a local service. Check the exact mo
 ```bash
 codex --oss --local-provider ollama --model MODEL_ID
 ```
+
+Before relying on a separate deployment, use its dedicated profile through the bridge. Verify a read-only tool call against a known MQTT reading, close and resume the same thread, then confirm a second reading reaches it. Keep actuators disconnected. A text response from the probe alone establishes none of these checks.
 
 In a configured deployment use the [Codex provider settings](https://learn.chatgpt.com/docs/config-file/config-advanced) in the dedicated profile. Check context capacity, structured tool arguments and one complete turn. A text response by itself is insufficient. Verify the nine expected publications using a test broker before connecting devices.
 
@@ -377,6 +393,21 @@ The third shade rolls across the glass of the hinged roof vent. It moves with th
 
 Use the mqtt-reading skill for each new greenhouse observation. Keep the latest valid measurements in this conversation. Never replay a previous observation.
 ```
+
+### Is 24% a new measurement?
+
+The simulator treats the shape of the message as evidence of intent. It has no sample identifier. Assume the last soil reading was 24% and all new messages are valid unless stated otherwise.
+
+| Observation | Water command |
+| --- | --- |
+| New scalar soil reading of 24%, even if equal | One 50 mL request |
+| Partial object with changed humidity and the previous 24% carried along | 0 mL. Carried soil cannot trigger another dose. |
+| Humidity alone, remembered soil 24% | No water publication. The previous request may remain visible. |
+| New complete eight-field report including 24% | One 50 mL request. Resubmitting the full report can water twice. |
+| Retained or duplicate-flagged receipt | Reject the observation. No publication. |
+| Previous delivery uncertain | Do not retry. Check the subscriber and independent delivery evidence first. |
+
+For a fresh soil value of 30% or higher the command is 0 mL. A device installation needs its own sample identity and safeguards against repeated actions.
 
 ### The decision procedure
 
@@ -621,6 +652,8 @@ Wait for the current turn to finish. Press Ctrl+C in the startup terminal or clo
 If a turn was interrupted, first inspect the conversation and broker evidence. A broker acknowledgement proves that the broker received the measurement. It cannot establish that the agent completed a turn, the console received all requests or a physical device moved.
 
 ## 18. Diagnose a missing reply
+
+Read each time as the browser’s local receipt time. A full send waits for eight command topics and the assessment. A single-row send waits only for the assessment. The browser clears each destination when it sees a valid message there. A delayed or concurrent publication can end a wait. There is no measurement ID. An unchanged time can mean an older request is still on display. Compare the activity log with the independent subscriber and the saved turn before attributing a response. Only separate device feedback can confirm movement or delivery.
 
 | Observation | Next check |
 | --- | --- |

@@ -118,7 +118,7 @@ for number, page in enumerate(manuscript.strip().split("\n\n---\n\n"), 1):
     content = re.sub(r"<table>(.*?)</table>", table, content, flags=re.S)
     pages.append(f'<article class="page" id="p{number}"><header><a href="#p3">MQTTMCP</a> '
                  f'<b> / &nbsp;Comparative study</b><span>{header}</span></header><main>{content}</main>'
-                 f'<footer>SNode.C &nbsp;/&nbsp; MQTTSuite<a href="#p3">{number}</a></footer></article>')
+                 f'<footer>SNode.C &nbsp;/&nbsp; MQTTSuite · {ref[:12]}<a href="#p3">{number}</a></footer></article>')
 
 template = (source / "page.html").read_text()
 values = "const data=" + json.dumps(data, ensure_ascii=False) + ", sources=" + json.dumps(sources, ensure_ascii=False)
@@ -140,6 +140,7 @@ with tempfile.TemporaryDirectory(dir=output) as directory:
     reader = PdfReader(printed)
     assert len(reader.pages) == len(pages)
     pdf = PdfWriter(clone_from=reader)
+    pdf.pdf_header = "%PDF-1.7"
     # Use the manuscript date so two prints of this edition agree.
     pdf.add_metadata({"/CreationDate": "D:20261215000000Z", "/ModDate": "D:20261215000000Z"})
     pdf.page_mode = "/UseOutlines"

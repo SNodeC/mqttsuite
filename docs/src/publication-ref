@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Keep the ref safe in URLs, the TeX footer and template substitutions.
+# Keep the ref safe in URLs, the PDF footer and template substitutions.
 ref=${MQTTSUITE_DOC_REF-master}
-if [[ ! $ref =~ ^(master|v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-    echo "MQTTSUITE_DOC_REF must be master or a release tag (vA.B.C)." >&2
+if [[ ! $ref =~ ^(master|[0-9a-f]{40}|v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+    echo "MQTTSUITE_DOC_REF must be master, a full commit ID or a release tag (vA.B.C)." >&2
     exit 1
 fi
 printf '%s\n' "$ref"

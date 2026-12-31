@@ -2,13 +2,15 @@
 
 *Follow a client from configuration to disconnect*
 
+[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · Quickstart](quickstart.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Start the private broker and display in [Quickstart chapter 1](quickstart.md#1-put-the-observer-in-place). Then send the [morning report](quickstart.md#2-send-the-morning-report). The publisher returns to the shell. The reader stays connected. Both ran the same executable and both exchanged MQTT packets with the same broker. Which decision lets one finish while the other waits?
 
 Follow the publisher and the reader through the same connection steps below. They part company after the broker accepts the session.
 
-![One connection lifecycle](figures/system-guide.svg)
+**Predict before you start.** At which step can a successful TCP connection still fail to deliver a message?
 
 ## 1. From options to a connection
 

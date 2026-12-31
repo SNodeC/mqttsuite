@@ -2,13 +2,15 @@
 
 *Choose the simplest mapping that fits the message*
 
+[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · Operator’s Guide](operator-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 A wall switch sends `pressed` and `released`. A lamp expects `on` and `off`. With just two answers, you can write down every possible translation in a small table. A room sensor is different. You need to build a fresh sentence from the temperature and humidity in each report.
 
 Start with the switch. Once you can predict when the lamp should stay silent, use the same test broker to explore templates and decide when a humid room deserves an alert.
 
-![From a filter to an output](figures/user-guide.svg)
+**Predict before you start.** Which fields survive the change from a vendor payload to a greenhouse report?
 
 ## 1. Make a lookup visible
 

@@ -2,6 +2,8 @@
 
 *Commissioning MQTT tools, autonomous observations and replies*
 
+[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](../bootstrap/) · [Next · System Guide](system-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 An operator can see a temperature reading on the broker, but the desk display is blank. Should anyone expect a reply? A client might simply be collecting readings. The agent might be saving them for a question at the end of the shift. Or it might have been asked to assess every reading and send a report. Decide which result you expect before testing the installation.
@@ -60,7 +62,10 @@ cmake -S ../AISuite -B "$aisuite" -G Ninja \
 cmake --build "$aisuite" --parallel 4
 cmake --install "$aisuite"
 
-cmake -S . -B "$suite" -G Ninja -DMQTTMCP_AGENT=ON -DBUILD_PACKAGING_TESTS=ON -DBUILD_DEVELOPMENT_TESTS=ON \
+cmake -S . -B "$suite" -G Ninja \
+  -DMQTTMCP_AGENT=ON \
+  -DBUILD_PACKAGING_TESTS=ON \
+  -DBUILD_DEVELOPMENT_TESTS=ON \
   -DCMAKE_PREFIX_PATH="$aisuite/stage;$framework/stage" \
   -DCMAKE_INSTALL_PREFIX="$suite/stage"
 cmake --build "$suite" --parallel 4
@@ -2717,6 +2722,8 @@ For example, find `mqttbroker` in the outer properties and follow its `$ref` to 
 
 To find a nested setting such as `mqttmcp.mcp.allow-publish`, start at `properties`, follow the `mqttmcp` reference into `$defs`, then find `mcp` and its `properties`. Compare the allowed forms with [the field tables](#which-settings-belong-together) in chapter 3 and [the topology 9.1 deployment](#read-the-prepared-deployment) in chapter 4. Use the definitions list and return links in print or search for the quoted field in the source.
 
+For validation use the [machine-readable schema](../bootstrap/deployment.schema.json) from the same checkout. The listing below is for reading.
+
 <!-- file: deployment.schema.json -->
 ```json
 {
@@ -2741,7 +2748,7 @@ To find a nested setting such as `mqttmcp.mcp.allow-publish`, start at `properti
                         },
                         "security": {
                             "const": "legacy",
-                            "description": "The Codex app-server has no WSS listener. Opt in to plain WebSocket explicitly."
+                            "description": "Opt into plain WS. WSS unavailable."
                         },
                         "transport": {
                             "const": "ws"
@@ -2796,7 +2803,7 @@ To find a nested setting such as `mqttmcp.mcp.allow-publish`, start at `properti
                     "$ref": "#/$defs/application"
                 }
             ],
-            "description": "A listener, a private pipe, or a listener alongside a pipe to the named parent.",
+            "description": "A listener, a pipe to the named parent, or both.",
             "oneOf": [
                 {
                     "$ref": "#/$defs/stdioEndpoint"
@@ -3161,7 +3168,7 @@ To find a nested setting such as `mqttmcp.mcp.allow-publish`, start at `properti
         },
         "security": {
             "default": "tls",
-            "description": "Use TLS unless the endpoint explicitly selects an unencrypted connection.",
+            "description": "TLS is the default. Select legacy for cleartext.",
             "enum": [
                 "legacy",
                 "tls"
@@ -3223,7 +3230,7 @@ To find a nested setting such as `mqttmcp.mcp.allow-publish`, start at `properti
             "properties": {
                 "path": {
                     "$ref": "#/$defs/nonEmptyString",
-                    "description": "Relative socket names start beside the deployment file."
+                    "description": "Resolve paths beside the deployment file."
                 },
                 "transport": {
                     "const": "unix"
@@ -3353,7 +3360,7 @@ To find a nested setting such as `mqttmcp.mcp.allow-publish`, start at `properti
         "bridge"
     ],
     "then": {
-        "description": "On private stdio the controller, when present, owns the bridge. Omit it for CodexUI ownership."
+        "description": "On stdio the controller owns the bridge, else CodexUI."
     },
     "title": "MQTTMCP Deployment",
     "type": "object"

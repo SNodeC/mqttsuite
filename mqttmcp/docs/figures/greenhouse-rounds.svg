@@ -44,7 +44,7 @@
   </g>
   <g transform="translate(0 157)">
     <rect x="12" width="576" height="42" rx="7" class="white"/>
-    <text x="24" y="27" class="b small">Sun moves west</text>
+    <text x="24" y="27" class="b small">Afternoon</text>
     <rect x="187" y="5" width="78" height="32" rx="6" class="lilac"/>
     <text x="226" y="27" class="plum b" text-anchor="middle">15</text>
     <rect x="291" y="5" width="78" height="32" rx="6" class="lilac"/>
@@ -55,7 +55,7 @@
   </g>
   <g transform="translate(0 204)">
     <rect x="12" width="576" height="42" rx="7" class="white"/>
-    <text x="24" y="27" class="b small">Cloud arrives</text>
+    <text x="24" y="27" class="b small">Cloud cover</text>
     <text x="226" y="27" class="plum b" text-anchor="middle">0</text>
     <text x="330" y="27" class="plum b" text-anchor="middle">0</text>
     <rect x="395" y="5" width="78" height="32" rx="6" class="sky"/>
@@ -64,7 +64,7 @@
   </g>
   <g transform="translate(0 251)">
     <rect x="12" width="576" height="42" rx="7" class="white"/>
-    <text x="24" y="27" class="b small">Air cools</text>
+    <text x="24" y="27" class="b small">Cool air</text>
     <text x="226" y="27" class="plum b" text-anchor="middle">0</text>
     <text x="330" y="27" class="plum b" text-anchor="middle">0</text>
     <rect x="395" y="5" width="78" height="32" rx="6" class="sky"/>
@@ -73,7 +73,7 @@
   </g>
   <g transform="translate(0 298)">
     <rect x="12" width="576" height="42" rx="7" class="white"/>
-    <text x="24" y="27" class="b small">Humidity falls</text>
+    <text x="24" y="27" class="b small">Evening</text>
     <text x="226" y="27" class="plum b" text-anchor="middle">0</text>
     <text x="330" y="27" class="plum b" text-anchor="middle">0</text>
     <text x="434" y="27" class="blue b" text-anchor="middle">0</text>

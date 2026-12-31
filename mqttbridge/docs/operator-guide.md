@@ -2,13 +2,15 @@
 
 *Maintain a live topology*
 
+[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · System Guide](system-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 The office wants greenhouse reports to appear under `audit/` instead of `relay/`. Changing that prefix can briefly disconnect a working bridge. How will you tell the difference between a missed report and a reader that is still listening under the old name?
 
 Make the edit on a private copy. Keep the old file, watch the connections as you save and follow a fresh reading all the way to the office.
 
-![Change a live route](figures/operator-guide.svg)
+**Predict before you start.** How will you tell a rule change from a disconnected office?
 
 ## 1. Establish a maintenance window
 

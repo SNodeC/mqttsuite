@@ -8,7 +8,7 @@ h1,h2,h3{line-height:1.2;text-wrap:balance}
 h1{font-size:clamp(1.9rem,4.1vw,2.55rem);letter-spacing:-.035em;margin:.42em 0 .25em}
 h1+p{font-size:1.24rem;color:var(--soft);margin-top:0}
 h1+p em{font-style:normal}
-h1+p+p{font-size:.95rem;color:var(--soft);margin-top:.65rem}
+h1+p+p,h1+p+p+p{font-size:.95rem;color:var(--soft);margin-top:.65rem}
 table{width:100%;border-collapse:collapse;font-size:.94rem;line-height:1.45}
 th,td{text-align:left;vertical-align:top;padding:.65rem .6rem;border-bottom:1px solid var(--line)}
 th{color:var(--accent);background:var(--panel)}
@@ -41,7 +41,6 @@ figcaption:before{color:var(--accent);font-weight:bold;content:"Figure " counter
 #TOC{position:fixed;left:calc(50vw - 530px);width:248px;top:3rem;padding:0 1.45rem 0 0;margin:0;border:0;border-right:1px solid var(--line);border-radius:0;max-height:88vh;overflow-y:auto}}
 @media(max-width:1119px){#TOC:before{display:none}#TOC ul ul{columns:2;column-gap:1.4em}#TOC li{break-inside:avoid}}
 @media(max-width:640px){body{font-size:16px;padding:1rem 1rem 3rem}#TOC ul ul{columns:1}pre{padding:.75rem}h2{font-size:1.54rem}}
-@media print{body{left:auto;font-size:11pt;padding:0}#TOC{display:none}h1,h2,h3{break-after:avoid}figure,pre,blockquote{break-inside:avoid}pre{white-space:pre-wrap}p{orphans:3;widows:3}}
 
 #TOC ul ul ul{font-size:.865rem;margin:.5rem 0 1rem .7rem}
 #TOC ul ul ul a{color:var(--soft);padding:.25rem .4rem}
@@ -49,4 +48,43 @@ figcaption:before{color:var(--accent);font-weight:bold;content:"Figure " counter
 #TOC ul ul ul>li>a{font-weight:400}
 @media(min-width:1120px){#TOC{scrollbar-width:thin;padding-right:.6rem}}
 @media(max-width:1119px){#TOC ul ul ul{display:none}}
-@media print{figure img{max-height:58vh}a{text-decoration:none}h2{break-before:page}}
+@page {
+  size: A4;
+  margin: 18mm 18mm 19mm;
+  @top-left {content: "@application@     /     @guide@"; font: bold 9pt Arimo; color: #006b70}
+  @bottom-left {content: "MQTTSuite    /    @ref@"; font: 9pt Arimo; color: #455c73}
+  @bottom-right {content: counter(page); font: bold 10pt Arimo; color: #006b70}
+}
+@media print {
+  html,body {color-scheme:light; print-color-adjust:exact; background:white}
+  body {left:auto; width:auto; max-width:none; padding:0; font:11pt/1.35 Arimo; color:#152b42}
+  body:before {display:none}
+  h1 {font-size:23pt}
+  h2 {font-size:18pt; margin-top:1.6em; padding-top:.65em}
+  h3 {font-size:13pt}
+  h1,h2,h3,h4 {break-after:avoid}
+  h1+p {font-size:14pt}
+  p,li {orphans:3; widows:3}
+  #TOC {display:block; break-inside:avoid; position:static; width:100%; max-height:none; overflow:visible; margin:0; padding:0; border:0; break-after:page}
+  #TOC:before {display:block; content:"Contents"; font-size:12pt; break-after:avoid}
+  #TOC>ul>li>a,#TOC ul ul ul {display:none}
+  #TOC ul ul {columns:1; margin:0}
+  #TOC ul ul a {display:block; font-size:10pt; padding:3pt 0; border-bottom:.5pt solid var(--line); color:var(--ink)}
+  #TOC a:after {float:right; content:attr(data-page); font-weight:bold; color:var(--accent)}
+  #TOC a[data-group]:before {content:attr(data-group); display:inline-block; width:37%; font-weight:bold; color:var(--accent)}
+  figure,blockquote,pre,tr {break-inside:avoid}
+  figure {margin:1em auto}
+  figure img {width:var(--width); max-height:130mm; object-fit:contain}
+  figcaption {font-size:10pt}
+  pre {margin:.8em 0; padding:8pt; overflow:visible; line-height:1.22}
+  pre code {font-size:9.5pt; line-height:1.3}
+  pre.long code {font-size:8.5pt}
+  .listing {break-before:page}
+  .listing h4 {margin:0}
+  .listing a {float:right}
+  #schema-index a {display:inline-block; padding:2pt 5pt}
+  #schema-index a:after {content:" · p. " attr(data-page)}
+  table {font-size:10pt; line-height:1.3}
+  td,th {padding:4pt 5pt}
+  a {text-decoration:none}
+}

@@ -2,15 +2,17 @@
 
 *Turn publications into a time series*
 
+[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · Operator’s Guide](operator-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 Mara wants to know what the sensor actually sent at midday and how often the greenhouse got too hot. For the first question she needs the original messages. For the second she needs numbers she can group by hour. MQTTStore can keep both, and you decide which messages belong in each table.
 
-![Choose a useful record](figures/user-guide.svg)
+**Predict before you start.** Which question needs the original payload, and which can a numeric column answer?
 
 ## 1. Choose the subscription
 
-On a new installation, complete the [Quickstart](quickstart.md) first. If you have already recorded a sample, leave the schema, private file and socket link in place. Start every shell at the MQTTSuite root. You will need the server ID and socket path you verified during setup.
+On a new installation, complete the [Quickstart](quickstart.md) first. Reuse a previous lab only with its owner’s agreement. If it was retired, request a fresh test instance and repeat setup. Start every shell at the MQTTSuite root. You will need the server ID and socket path you verified during setup.
 
 **Returning to the archive.** Check the file owner and mode, inspect the link destination and log in using the writer account. Never print the password from the file.
 

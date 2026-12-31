@@ -44,7 +44,7 @@ The one-point lead depends on what you value. Give more weight to structured out
 
 ### Check the outcome at the right place
 
-The study’s external controller waits for a tool reply and requests three publications. The [MQTTMCP Quickstart](../quickstart.md) uses independent observation dispatch and five outputs. A completed model turn tells you very little about which ones reached a subscriber. For a useful acceptance test, record the assessment and both targets and compare them. To confirm that a shade moved, you would also need a position report.
+This study checks three publications after a tool reply. The [MQTTMCP Quickstart](../quickstart.md) dispatches observations independently. A complete report calls for eight commands and an assessment. Partial reports can yield fewer. In this study, compare the assessment and both shade targets at a subscriber. Only position feedback can confirm movement.
 
 **Scope.** These results describe capabilities found in the selected code and interfaces. We reviewed the code and test fixtures without running a common live trial. The scores cover integration features. They do not measure model accuracy or throughput.
 
@@ -87,7 +87,7 @@ Follow a letter under a figure to open the first source for that marker. In the 
 
 ## 1. The greenhouse changes during the day
 
-At `greenhouse/measurements` compare temperature, humidity, soil moisture and light on each bed. Here a separate controller waits for a reading. Count three outputs. The application Quickstart uses gateway observations and adds vent and water requests.
+Here the controller waits for five fields on `greenhouse/measurements` and requests three publications. The Quickstart’s full eight-field report calls for nine. Compare east and west sunlight before predicting which shade will close further.
 
 ![Compare the darker bands on the roof. The morning and afternoon examples differ only in which side receives more sunlight.](figures/F00.svg)
 

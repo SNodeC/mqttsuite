@@ -15,8 +15,7 @@ out = Path(os.environ["TMPDIR"])
 out.mkdir(parents=True, exist_ok=True)
 stem = "MQTTMCP-bootstrap"
 ref = subprocess.check_output([src.parents[3] / "docs/src/publication-ref"], text=True).strip()
-namespace = "tags" if ref.startswith("v") else "heads"
-distribution = f"https://github.com/SNodeC/mqttsuite/raw/refs/{namespace}/{ref}/mqttmcp/docs/bootstrap/{stem}.zip"
+distribution = f"https://github.com/SNodeC/mqttsuite/raw/{ref}/mqttmcp/docs/bootstrap/{stem}.zip"
 root = "./scenarios"
 shared = {
     p.relative_to(scenarios / "common").as_posix(): p.read_text()
@@ -51,6 +50,7 @@ assert len(recipes) == 31
 html = (
     (src / "page.html")
     .read_text()
+    .replace("@edition@", ref[:12])
     .replace("@distribution@", distribution)
     .replace("@reference@", f"https://github.com/SNodeC/mqttsuite/tree/{ref}/mqttmcp/examples/greenhouse")
     .replace("/* SOURCE */", (program + (src / "editor.js").read_text()).replace("</script", "<\\/script"))
@@ -391,7 +391,7 @@ reference = {
     "groups": reference_pages(),
 }
 sections.append(reference)
-paper(sections, out / (stem + ".pdf"), distribution)
+paper(sections, out / (stem + ".pdf"), distribution, ref)
 
 
 def markdown(name, blocks, level="###"):
@@ -430,7 +430,7 @@ readme = [
     "For the fields and their effects, see the [deployment tables](../operator-guide.md#which-settings-belong-together).",
     "## Unit converter · 9.1",
     "### Prepare the example",
-    "For this exercise select topology 9 in agent mode. Open `scenarios/09/agent/deployment.json` under `mqttmcp/bootstrap/` or in the complete ZIP. Check the executable paths. You need a Linux desktop, Bash, Python 3.11+, jq, OpenSSL, an agent-enabled MQTTMCP, Codex, the bridge, CodexUI, MQTTCLI, snodec-mcp-client and a test broker at `127.0.0.1:1883`.",
+    "Open the saved creator and choose **Open unit converter 9.1**. Confirm topology 9, Autonomous agent and the MQTTMCP-owned bridge. The default catalogue still opens at 1.1. Open `scenarios/09/agent/deployment.json` under `mqttmcp/bootstrap/` or in the complete ZIP. Check the executable paths. You need a Linux desktop, Bash, Python 3.11+, jq, OpenSSL, an agent-enabled MQTTMCP, Codex, the bridge, CodexUI, MQTTCLI, snodec-mcp-client and a test broker at `127.0.0.1:1883`.",
     "Extract the complete ZIP into a private `mqtt-work` directory or copy the contents of `mqttmcp/bootstrap/` there. Start each terminal beside `bootstrap.sh`. Reserve the setup terminal for the scenario folder and checks.",
     "On the isolated host check `ss -H -ltn 'sport = :1883'`. If a service is already listening, stop here unless you started it as your private test broker.",
     "In the **setup terminal**, first run `cd scenarios/09/agent`.",

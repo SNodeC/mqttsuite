@@ -2,19 +2,23 @@
 
 *Record a morning measurement*
 
+[Guide collection](README.md) · [Programs](../README.md#installation) · [Examples](examples/) · [Next · User’s Guide](user-guide.md)
+
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
 By the time Mara opens the greenhouse window on her laptop, the sensor has gone offline. She can no longer ask it how hot the morning was. Can she still find the original report and compare the two sides of the roof?
 
 You will save a single message in MariaDB in two forms. The archive keeps what arrived. A second table gives each measurement its own column, so you can ask for the highest temperature without reading every message by hand. At the end you will deliberately leave out a field and see why the two tables can tell different stories.
 
-![One sample in two tables](figures/quickstart.svg)
+**Predict before you start.** Can the archive grow while the climate table stays unchanged?
 
 ## 1. Prepare the database
 
 Install [MQTTStore, MQTTBroker and MQTTCLI](../README.md#installation), Bash, GNU coreutils, jq and MariaDB (Debian packages `mariadb-server` and `mariadb-client`). Use a disposable test server separate from real equipment.
 
 Start in the source directory. For packaged programs, open `SNodeC/mqttsuite` on GitHub at the matching tag or commit. Choose **Code → Download ZIP** and extract it. Open each shell in the directory containing `mqttstore/`.
+
+**Before class.** Agree who owns the disposable server and when the lab ends. The instructor or lab administrator supplies each student an isolated instance, its socket, server ID and data directory, a private administrator login and permission to create the lab database and writer. The names below must be unused. If you have no test instance, stop here and request one. Never substitute a shared production server.
 
 **Database terminal.** In a dedicated Bash terminal at the MQTTSuite root, get the test socket’s absolute path, server ID and data directory from the person or process that provisioned your disposable instance. Use its administrator login in place of `test_admin`. Disable client history in this terminal before entering any private values.
 
@@ -192,4 +196,7 @@ Repeat the queries in the database terminal. The newest raw message now contains
 
 The raw message tells you exactly which information went missing. If both counts increased, check the active projection file, whether the columns allow NULL and whether the server enforces strict SQL. If neither increased, check the subscription and database connection first.
 
-Once you see the incomplete sample and the separate insert error, stop the writer with Ctrl+C in terminal 2 and then stop the broker in terminal 1. Run the queries once more. This time both programs are offline, yet the database can still answer Mara’s question. To return another day, use the [restart checks](user-guide.md#1-choose-the-subscription) with the same private file.
+Once you see the incomplete sample and the separate insert error, stop the writer with Ctrl+C in terminal 2 and then stop the broker in terminal 1. Run the queries once more. This time both programs are offline, yet the database can still answer Mara’s question. Decide with the instance owner what to keep.
+
+- **Continue in chapter 1.** Keep `mqttsuite_demo` and its tables, the writer account, socket link and private configuration. Use the [restart checks](user-guide.md#1-choose-the-subscription) before the next write.
+- **Finish the lab.** Close the SQL session. Have the owner retire the isolated instance, including its data and the `mqttstore_demo` login. Remove your private `store.conf`, any saved writer secret and the lab’s `mariadb.sock` link. Leave the actual server socket to its owner.

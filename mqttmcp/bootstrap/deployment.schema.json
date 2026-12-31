@@ -20,7 +20,7 @@
                         },
                         "security": {
                             "const": "legacy",
-                            "description": "The Codex app-server has no WSS listener. Opt in to plain WebSocket explicitly."
+                            "description": "Opt into plain WS. WSS unavailable."
                         },
                         "transport": {
                             "const": "ws"
@@ -75,7 +75,7 @@
                     "$ref": "#/$defs/application"
                 }
             ],
-            "description": "A listener, a private pipe, or a listener alongside a pipe to the named parent.",
+            "description": "A listener, a pipe to the named parent, or both.",
             "oneOf": [
                 {
                     "$ref": "#/$defs/stdioEndpoint"
@@ -440,7 +440,7 @@
         },
         "security": {
             "default": "tls",
-            "description": "Use TLS unless the endpoint explicitly selects an unencrypted connection.",
+            "description": "TLS is the default. Select legacy for cleartext.",
             "enum": [
                 "legacy",
                 "tls"
@@ -502,7 +502,7 @@
             "properties": {
                 "path": {
                     "$ref": "#/$defs/nonEmptyString",
-                    "description": "Relative socket names start beside the deployment file."
+                    "description": "Resolve paths beside the deployment file."
                 },
                 "transport": {
                     "const": "unix"
@@ -632,7 +632,7 @@
         "bridge"
     ],
     "then": {
-        "description": "On private stdio the controller, when present, owns the bridge. Omit it for CodexUI ownership."
+        "description": "On stdio the controller owns the bridge, else CodexUI."
     },
     "title": "MQTTMCP Deployment",
     "type": "object"
