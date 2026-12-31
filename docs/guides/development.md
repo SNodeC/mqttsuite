@@ -73,7 +73,7 @@ A changed manuscript should change the corresponding PDF. Review both rendered p
 
 ## Navigation ownership
 
-The organization’s `navigation/plan.yml` supplies page paths, labels and parents. The [proposed plan change](../src/navigation.patch) records the moves for coordination with that repository. Use its `tools/snodec_sync page-headers --repo CHECKOUT --check` and `docs-audit --repo CHECKOUT` with the coordinated plan. Never edit generated blocks by hand. Manuscripts feed the print and standalone HTML editions. Their index and application README provide the repository navigation.
+The organization’s `navigation/plan.yml` supplies page paths, labels and parents. The [navigation patch](../src/navigation.patch) records the changes from the previous plan for review. The [shared plan](https://github.com/SNodeC/.github/blob/main/navigation/plan.yml) remains the source for regeneration. Use its `tools/snodec_sync page-headers --repo CHECKOUT --check` and `docs-audit --repo CHECKOUT` with the coordinated plan. Never edit generated blocks by hand. Manuscripts feed the print and standalone HTML editions. Their index and application README provide the repository navigation.
 
 ## Shared artwork
 

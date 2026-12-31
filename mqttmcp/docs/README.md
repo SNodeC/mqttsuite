@@ -116,4 +116,13 @@ The [comparative study](comparative-study/README.md) evaluates a separate waitin
 
 ## Unit converter exercise
 
-Use the [scenario scripts](../bootstrap/scenarios/README.md) with the [measurement procedure](../bootstrap/scenarios/common/agent/SKILL.md). Review the [terminal arrangement](figures/terminals.svg), [room temperature conversion](figures/event-driven-inference.svg) and [boundary cases](figures/mqtt-triggered-inference.svg).
+Compare two sets of instructions for the [scenario scripts](../bootstrap/scenarios/README.md). Read the opening prompt last. Both conversations should begin with `Ready`. Only the converter receives a publication grant in the agent exercise.
+
+| Step | Inspect readings on request | Convert incoming readings |
+| --- | --- | --- |
+| Define the role | [Reviewer](../bootstrap/scenarios/common/tools/base.md) | [Sensor specialist](../bootstrap/scenarios/common/agent/base.md) |
+| Set tool limits | [Read only](../bootstrap/scenarios/common/tools/developer.md) | [Publish a conversion](../bootstrap/scenarios/common/agent/developer.md) |
+| Describe the workspace | [Preserve units](../bootstrap/scenarios/common/tools/AGENTS.md) | [Apply the skill](../bootstrap/scenarios/common/agent/AGENTS.md) |
+| Start the conversation | [Reviewer prompt](../bootstrap/scenarios/common/tools/first-turn.md) | [Converter prompt](../bootstrap/scenarios/common/agent/first-turn.md) |
+
+Follow the [measurement procedure](../bootstrap/scenarios/common/agent/SKILL.md) and review the [terminal arrangement](figures/terminals.svg), [room temperature conversion](figures/event-driven-inference.svg) and [boundary cases](figures/mqtt-triggered-inference.svg).

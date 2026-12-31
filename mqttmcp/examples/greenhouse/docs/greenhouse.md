@@ -215,14 +215,14 @@ Use `greenhouse/measurements` with one nonempty JSON object. The following repor
 
 ```json
 {
-  "temperature": 34.8,
-  "temperature_outside": 24,
-  "humidity": 82,
-  "soil_moisture": 24,
-  "solar_east": 820,
-  "solar_west": 180,
-  "cloud_cover": 15,
-  "daylight": 1
+    "temperature": 34.8,
+    "temperature_outside": 24,
+    "humidity": 82,
+    "soil_moisture": 24,
+    "solar_east": 820,
+    "solar_west": 180,
+    "cloud_cover": 15,
+    "daylight": 1
 }
 ```
 
