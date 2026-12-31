@@ -22,53 +22,53 @@
 
 ## Introduction
 
-MQTTBridge connects independent MQTT brokers. It acts as a client of each broker, subscribes to selected topic names and forwards matching messages to the other connected members of a group.
+MQTTBridge lets applications exchange messages across independent MQTT brokers. You group the brokers that should exchange data and tell the bridge which topics to follow on each one. It connects as a client and forwards matching messages to the other connected members of the group.
 
 ## Motivation
 
-A workshop can keep measurements and local displays on its own broker even when the office link fails. The office needs copies of the measurements and a route back for shift reports. Each side can keep its other traffic local.
+A workshop display needs the latest measurements even when the link to the office fails. Keeping the display and the machine on the same local broker lets them carry on working. The bridge can then take copies to the office and bring shift reports back while everything else stays local.
 
 ## Practical example
 
-The [two-broker Quickstart](docs/quickstart.md) runs both brokers and the bridge in three terminals. Use two more terminals to publish and listen. Send a sample to port 18883, check delivery on 18884 and then send `checked` in the opposite direction.
+In the [two-broker Quickstart](docs/quickstart.md) you run the brokers and the bridge in three terminals. With two more you can send a measurement to port 18883, watch it arrive on 18884 and send `checked` back the other way.
 
-In [workshop.json](docs/examples/workshop.json) each connection’s subscriptions specify what to take from that broker. The site supplies measurements and the office supplies reports. Forwarded names begin with `relay/`, outside both sets of subscriptions.
+Open [workshop.json](docs/examples/workshop.json) to see why the return trip works. The bridge subscribes to measurements at the site and reports at the office. It puts `relay/` at the front of every name it forwards, so neither subscription picks up the result.
 
 ## Architecture
 
 ![Bridge delivery](docs/figures/system-guide.svg)
 
-One process manages the topology, the arrangement of brokers in logical groups. Each client owns one connection. Each group tracks its connected members.
+One process manages the arrangement of brokers in groups, called the topology. Each client handles one connection, so the group can track which members are available to receive a message.
 
 ## Communication possibilities
 
-For each broker choose IPv4 (`in`), IPv6 (`in6`) or Unix (`un`), then stream or WebSocket, plain or TLS. Unix connections need the concrete socket name in `un.path`. The schema excludes Bluetooth. Only clients built into your installation can start. Separate web listeners handle administration. Their TLS settings cannot encrypt broker traffic.
+For each broker choose IPv4 (`in`), IPv6 (`in6`) or Unix (`un`). For Unix, supply the socket name in `un.path`. The schema excludes Bluetooth. Choose a stream or WebSocket client with or without TLS from those built into your installation. To encrypt broker traffic, enable TLS on that connection. The web listeners have their own TLS settings for administration.
 
 ## Capabilities and limitations
 
-The bridge prefixes the name while passing on the message data, called the payload, and the received delivery level and retain flag. A disconnected destination can miss messages. Forwarding does not synchronise complete broker databases.
+The bridge changes the topic name but forwards the message data, or payload, with the delivery level and retain flag it received. Because it forwards individual messages without synchronising broker databases, a destination can miss traffic while disconnected.
 
 ## Installation
 
-Install `mqttsuite-bridge`, `mqttsuite-broker` and `mqttsuite-cli` or build from source. Check `mqttbridge bridge --help` and install jq for the sample file. Use five terminals on a private host with both loopback ports free.
+Install `mqttsuite-bridge`, `mqttsuite-broker` and `mqttsuite-cli` or build them from source. Check your options with `mqttbridge bridge --help`. You will need jq to read the sample file and five terminals on a private host with both loopback ports free.
 
-For installed binaries select the matching tag or revision in the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the archive and run each terminal from the folder containing `mqttbroker` and `mqttbridge`. For a source build use that checkout.
+For installed binaries, choose the matching revision or tag in the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite) and select **Code → Download ZIP**. Extract it and open each terminal in the folder containing `mqttbroker` and `mqttbridge`. If you built from source, use your checkout.
 
 ## Quickstart
 
-Start the site broker on 18883 in terminal 1.
+Start the workshop broker in terminal 1 so the machine has somewhere to publish on port 18883.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-Start the office broker on 18884 in terminal 2. Keep both running.
+The office needs its own broker. Start it on 18884 in terminal 2 and leave both running.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
 ```
 
-In terminal 3 give the bridge a private copy. Startup only reads the file, but later administration can replace it.
+In terminal 3 start the bridge with a private copy of its definition. Startup only reads the file, but later changes through the administration interface can replace it.
 
 ```bash
 umask 077
@@ -87,9 +87,9 @@ mqttbridge \
         --disabled=true
 ```
 
-For both `workshop+site` and `workshop+office` check the subscription acknowledgement (SUBACK) in terminal 3. The extra logging shows `Return codes: 0x01` for quality of service (QoS) 1. MQTTCLI reports `r: 1`. A grant of 0 limits delivery to level 0. Stop on `0x80` or `r: 128`, which indicate refusal.
+The bridge needs a subscription at each end. In terminal 3 look for the broker’s acknowledgement (SUBACK) for both `workshop+site` and `workshop+office`. The extra logging shows `Return codes: 0x01` for a grant of quality of service (QoS) 1. MQTTCLI displays that as `r: 1`. A grant of 0 limits delivery to level 0. Stop if you see `0x80` or `r: 128` because the broker refused the subscription.
 
-In terminal 4 listen at the office for the bridge, origin and destination prefixes, in that order.
+To see everything that reaches the office from the workshop, listen in terminal 4 for the bridge, origin and destination prefixes in that order.
 
 ```bash
 mqttcli \
@@ -105,7 +105,7 @@ mqttcli \
             --topic 'relay/site/office/#'
 ```
 
-After the grant, send the site measurement from terminal 5.
+Once the office broker grants the subscription, use terminal 5 to publish the machine’s reading at the site.
 
 ```bash
 reading=$(jq -c . mqttcli/docs/examples/reading.json)
@@ -126,13 +126,13 @@ mqttcli \
             --message "$reading"
 ```
 
-Verify all five numbers on the office topic.
+Look for all five numbers in terminal 4 under the new name.
 
 ```text
 relay/site/office/workshop/measurements
 ```
 
-Stop the reader and reverse direction. Listen at the site in terminal 4.
+To follow the reply, stop the office reader and use terminal 4 to listen at the site instead.
 
 ```bash
 mqttcli \
@@ -148,7 +148,7 @@ mqttcli \
             --topic 'relay/office/site/#'
 ```
 
-After its grant send the office reply in terminal 5.
+Once the site grants the subscription, send the reply from the office in terminal 5.
 
 ```bash
 mqttcli \
@@ -167,9 +167,9 @@ mqttcli \
             --message checked
 ```
 
-Check for `checked` on `relay/office/site/reports/shift`. Follow the [Quickstart](docs/quickstart.md#3-return-a-shift-report) to check that a report cannot travel the wrong way.
+You should see `checked` on `relay/office/site/reports/shift`. The last test in the [Quickstart](docs/quickstart.md#3-return-a-shift-report) uses the same topic to show why a report stays local if you send it from the site.
 
-Return terminal 4 to the office reader above. Wait for its grant and send the measurement again. Once it arrives, keep this reader connected. In terminal 5 publish a shift report to the **site** broker.
+In terminal 4 restart the office reader. Wait for its grant and send the measurement again. When it arrives, leave the reader connected and use terminal 5 to publish a shift report at the **site**.
 
 ```bash
 mqttcli \
@@ -188,35 +188,35 @@ mqttcli \
             --message site-only
 ```
 
-There should be no `relay/site/office/reports/shift` because the site connection selects only measurements. To check that the reader still works, set `reading=$(jq -c '.load = 81' mqttcli/docs/examples/reading.json)` in terminal 5. Repeat only the measurement’s `mqttcli` command. Expect load 81 at the office. Two successful deliveries around the absent one distinguish a selective route from a broken connection.
+The office should see nothing on `relay/site/office/reports/shift` because the bridge takes only measurements from the site. To rule out a lost connection, set `reading=$(jq -c '.load = 81' mqttcli/docs/examples/reading.json)` in terminal 5. Repeat just the measurement’s `mqttcli` command so you keep the new value. When load 81 arrives, you have seen a measurement on each side of the missing report.
 
-Stop the subscriber, bridge and both brokers with Ctrl+C. If prefixes repeat, disconnect the bridge first and check for filters accepting their own output.
+Use Ctrl+C to stop the reader, bridge and both brokers. If you see repeated prefixes, disconnect the bridge first because a filter may be accepting the bridge’s own output.
 
 ## Operating modes
 
-Keep administration disabled for a fixed definition. For live changes expose the [topology editor](ui/README.md#banner) on a protected interface.
+You can leave administration disabled while the definition stays fixed. If you need to change routes during operation, make the [topology editor](ui/README.md#banner) available on a protected interface.
 
 ## Configuration
 
-Select the JSON file with `bridge --definition`. Configure an instance name, distinct client ID, endpoint, MQTT policy, prefix and input filters per member. See [the field reference](docs/reference/topology.md#banner).
+Use `bridge --definition` to select the JSON file. For each member, give the connection an instance name and a distinct client ID, then set its endpoint, MQTT policy, prefix and input filters as described in [the field reference](docs/reference/topology.md#banner).
 
 ## Integration with other applications
 
-Use [MQTTCLI](../mqttcli/README.md#banner) to inspect the central topics and point [MQTTStore projections](../mqttstore/README.md#banner) at their new names. Keep agent output grants local unless the route explicitly requires otherwise.
+Use [MQTTCLI](../mqttcli/README.md#banner) to check the topic names that arrive at the central broker so you can point [MQTTStore projections](../mqttstore/README.md#banner) at the right ones. Give agents permission to publish only locally unless a route explicitly requires more.
 
 ## Operation and maintenance
 
-Back up the active definition and per-connection session files. Monitor connection events and send a fresh test on each route after restart. Measure gaps separately from reconnect successes.
+Back up the active definition and each connection’s session files. Monitor connection events and send a fresh message along each route after a restart. Count gaps separately because a successful reconnect says nothing about missed traffic.
 
 ## Security
 
-The topology API defaults to IPv4 loopback, exposes all settings including credentials and has no built-in authentication. Anyone with local access could change every route. Isolate the host and secure the API before opening access. Disable both unused administration listeners. Protect definition credentials, keys, backups and debug logs.
+The topology API binds to IPv4 loopback by default. It exposes every setting, including credentials, without built-in authentication, so even a local user could change every route. Isolate the host and secure the API before opening access. Disable both administration listeners when unused and protect the definition, credentials, keys, backups and debug logs.
 
 ## Troubleshooting
 
-For missing traffic, compare the original topic with the site filter and confirm both connections were up at publication. Assemble the bridge, origin and destination prefixes and compare the resulting name with the office filter.
+If a measurement is missing, check that the original topic matched the site filter and both connections were up when the machine sent it. Put the bridge, origin and destination prefixes in front of that topic and compare the result with the office reader’s filter.
 
-If names grow with each delivery, stop the bridge and trace the return path through every bridge. A filter may be accepting imported traffic and adding another prefix on each pass.
+If a name gets longer on every delivery, stop the bridge. Trace the return path through all the bridges to find the filter that accepts an imported message and sends it round again with another prefix.
 
 ## Detailed documentation and downloads
 

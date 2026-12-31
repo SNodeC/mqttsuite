@@ -4,31 +4,33 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-MQTTBridge allows clients at different sites to exchange messages while each stays on its own broker. A publisher gives each message a topic name. The bridge subscribes to selected names at one broker and publishes the messages it receives to the other.
+MQTTBridge carries messages between MQTT brokers so that applications at each site can keep using their local broker. When an application publishes a message, it gives it a name called a topic. The bridge subscribes to selected topics at one broker and publishes the messages it receives at the other.
 
-Here the workshop sends measurements to the office and the office sends a shift report back. Both brokers run on one computer. Port **18883** identifies the site and **18884** the office. The topic identifies the data within each broker.
+You will send a measurement from a workshop to an office and return a shift report. Both brokers run on your computer, so the port tells you which one you are using. The site listens on **18883** and the office on **18884**. Within each broker the topic tells you what the message contains.
 
 ![Two independent routes](figures/quickstart.svg)
 
 ## 1. Start two brokers
 
-For installed binaries select the matching tag or revision in the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the archive and run each terminal from the folder containing `mqttbroker` and `mqttbridge`. For a source build use that checkout.
+If you installed the programs, select the matching tag or revision in the [MQTTSuite repository](https://github.com/SNodeC/mqttsuite) and choose **Code → Download ZIP**. Extract the archive and open each terminal in the folder containing `mqttbroker` and `mqttbridge`. For a source build, work from that checkout.
 
-Use five terminals, the full MQTTBroker build, MQTTBridge, MQTTCLI, jq and the supplied examples. Check that both ports are free and keep equipment disconnected.
+You will use five terminals to run the full MQTTBroker build, MQTTBridge, MQTTCLI and jq with the supplied examples. Make sure both ports are free and keep equipment disconnected.
 
-In terminal 1 start the site broker with [private.conf](../../mqttbroker/docs/examples/private.conf).
+Start the workshop broker in terminal 1. The settings in [private.conf](../../mqttbroker/docs/examples/private.conf) put it on 18883.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-Keep it running. In terminal 2 start the office broker on 18884 with [central.conf](../../mqttbroker/docs/examples/central.conf). Leave both open.
+Leave it running and start the office broker in terminal 2. With [central.conf](../../mqttbroker/docs/examples/central.conf) it listens on 18884, so both brokers can stay open.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/central.conf
 ```
 
-Open [workshop.json](examples/workshop.json) under `mqttbridge/docs/examples/`. Match each port to its `topics` list. Each client has a fixed ID, so run just one bridge. Startup reads the definition without rewriting it. Give terminal 3 a private copy so a later editor session cannot overwrite the example. Here both administration listeners stay off.
+To see which messages the bridge takes from each broker, open [workshop.json](examples/workshop.json) in `mqttbridge/docs/examples/` and compare the `topics` lists for the two ports. Run only one bridge because each client has a fixed ID.
+
+In terminal 3 start it with a private copy. Startup only reads the file and both administration listeners stay off here. Using a copy protects the example if you later change the definition in the editor.
 
 ```bash
 umask 077
@@ -47,11 +49,11 @@ mqttbridge \
         --disabled=true
 ```
 
-For both `workshop+site` and `workshop+office` check the subscription acknowledgement (SUBACK) in terminal 3. The extra logging shows `Return codes: 0x01` for quality of service (QoS) 1. MQTTCLI reports `r: 1`. A grant of 0 limits delivery to level 0. Stop on `0x80` or `r: 128`, which indicate refusal.
+In terminal 3 look for a subscription acknowledgement (SUBACK) from each broker. The extra logging should show `Return codes: 0x01` for both `workshop+site` and `workshop+office`. That grants quality of service (QoS) 1. MQTTCLI shows the same grant as `r: 1`. A grant of 0 limits delivery to level 0. Stop on `0x80` or `r: 128` because the broker refused the subscription.
 
 ## 2. Export a measurement
 
-In terminal 4 listen at the office. The bridge adds `relay/`, the sending endpoint adds `site/` and the receiving endpoint adds `office/`. The filter ends with `#` to include all topics under that route.
+To catch the measurement at the office, you need to allow for the prefixes the bridge adds. The name starts with `relay/` for the bridge, then `site/` for the sender and `office/` for the receiver. In terminal 4 use `#` to listen for every topic under that route.
 
 ```bash
 mqttcli \
@@ -67,7 +69,7 @@ mqttcli \
             --topic 'relay/site/office/#'
 ```
 
-Wait for the grant on 18884. In terminal 5 send one complete workshop report to 18883.
+Once the office broker on 18884 grants the subscription, use terminal 5 to send a complete report to the site on 18883.
 
 ```bash
 reading=$(jq -c . mqttcli/docs/examples/reading.json)
@@ -88,11 +90,11 @@ mqttcli \
             --message "$reading"
 ```
 
-Look for all five numbers unchanged on `relay/site/office/workshop/measurements`. A site subscriber sees the original name. An office subscriber using only `workshop/#` misses the prefixed name.
+In terminal 4 you should see all five numbers unchanged on `relay/site/office/workshop/measurements`. A reader at the site still sees the original name. At the office a reader listening only to `workshop/#` would miss the message because the name now starts with `relay/`.
 
 ## 3. Return a shift report
 
-To return a shift report, stop the office reader in terminal 4 with Ctrl+C and start a site reader on 18883.
+The report will travel in the opposite direction. Stop the office reader with Ctrl+C in terminal 4 and listen at the site on 18883. In the filter, `office/` now comes before `site/`.
 
 ```bash
 mqttcli \
@@ -108,7 +110,7 @@ mqttcli \
             --topic 'relay/office/site/#'
 ```
 
-Wait for the grant. In terminal 5 send `checked` to the office broker on 18884. Its bridge client subscribes to `reports/#`.
+After the grant, use terminal 5 to send `checked` to the office broker on 18884. The bridge picks it up there because `reports/shift` matches `reports/#`.
 
 ```bash
 mqttcli \
@@ -127,9 +129,9 @@ mqttcli \
             --message checked
 ```
 
-Expect `checked` on `relay/office/site/reports/shift`. Neither input filter matches this result again.
+Look for `checked` on `relay/office/site/reports/shift`. The new name matches neither input filter, so the message stops here.
 
-Return terminal 4 to the office reader from chapter 2. Wait for its grant and send the measurement again. Once it arrives, keep this reader connected. In terminal 5 publish a shift report to the **site** broker.
+Now send a report from the **site** to see whether it stays there. First restart the office reader from chapter 2 in terminal 4. Wait for its grant and send the measurement again. Once you see it, keep that reader connected and publish the report from terminal 5.
 
 ```bash
 mqttcli \
@@ -148,6 +150,6 @@ mqttcli \
             --message site-only
 ```
 
-There should be no `relay/site/office/reports/shift` because the site connection selects only measurements. To check that the reader still works, set `reading=$(jq -c '.load = 81' mqttcli/docs/examples/reading.json)` in terminal 5. Repeat only the measurement’s `mqttcli` command. Expect load 81 at the office. Two successful deliveries around the absent one distinguish a selective route from a broken connection.
+You should see nothing on `relay/site/office/reports/shift` because the bridge takes only measurements from the site. To check the connection, set `reading=$(jq -c '.load = 81' mqttcli/docs/examples/reading.json)` in terminal 5 and repeat only the measurement’s `mqttcli` command. If load 81 arrives, the office received measurements both before and after the report that stayed on site.
 
-Stop the subscriber, bridge and both brokers with Ctrl+C. If prefixes repeat, disconnect the bridge first and check for filters accepting their own output.
+Stop the reader, bridge and both brokers with Ctrl+C. If any prefix repeats, disconnect the bridge first and check whether a filter accepts its own output.
