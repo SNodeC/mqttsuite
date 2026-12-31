@@ -20,7 +20,7 @@
 
 <!-- snodec:end menu -->
 
-Start with the [first exchange](../README.md#first-success) or follow [Mara’s greenhouse](guides/greenhouse.md#banner) across all six applications. Install [signed packages](guides/packages.md#banner) or [build from source](guides/build-from-source.md#banner).
+Start with the [first exchange](../README.md#first-success) or follow [one workshop report](guides/greenhouse.md#banner) across all six applications. Install [signed packages](guides/packages.md#banner) or [build from source](guides/build-from-source.md#banner).
 
 ## Sections
 
@@ -36,13 +36,13 @@ Each collection includes Markdown, PDFs, original figures, examples and referenc
 | Application | Hands-on exercise | Guides and downloads |
 | --- | --- | --- |
 | [MQTTBroker](../mqttbroker/README.md#banner) | [Route and retain a message](../mqttbroker/docs/quickstart.md) | [Collection](../mqttbroker/docs/README.md#banner) |
-| [MQTTCLI](../mqttcli/README.md#banner) | [Simulate a sensor](../mqttcli/docs/quickstart.md) | [Collection](../mqttcli/docs/README.md#banner) |
-| [MQTTIntegrator](../mqttintegrator/README.md#banner) | [Translate a roof reading](../mqttintegrator/docs/quickstart.md) | [Collection](../mqttintegrator/docs/README.md#banner) |
+| [MQTTCLI](../mqttcli/README.md#banner) | [Publish a machine report](../mqttcli/docs/quickstart.md) | [Collection](../mqttcli/docs/README.md#banner) |
+| [MQTTIntegrator](../mqttintegrator/README.md#banner) | [Translate a machine report](../mqttintegrator/docs/quickstart.md) | [Collection](../mqttintegrator/docs/README.md#banner) |
 | [MQTTBridge](../mqttbridge/README.md#banner) | [Reach a remote office](../mqttbridge/docs/quickstart.md) | [Collection](../mqttbridge/docs/README.md#banner) |
 | [MQTTStore](../mqttstore/README.md#banner) | [Query an archive](../mqttstore/docs/quickstart.md) | [Collection](../mqttstore/docs/README.md#banner) |
 | [MQTTMCP](../mqttmcp/README.md#banner) | [Share an agent conversation](../mqttmcp/docs/quickstart.md) | [Collection](../mqttmcp/docs/README.md#banner) |
 
-Explore the [AI-Driven MQTT Greenhouse](../mqttmcp/examples/greenhouse/README.md) or use the [Bootstrap creator](../mqttmcp/docs/bootstrap/README.md) to compare generic deployment arrangements.
+Set up an [MQTTMCP agent](../mqttmcp/docs/quickstart.md) or use the [Bootstrap creator](../mqttmcp/docs/bootstrap/README.md) to compare generic deployment arrangements.
 
 ## Shared tasks
 

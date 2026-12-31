@@ -4,44 +4,60 @@
 <p><a href="README.md#banner" title="Up to Guides"><picture><source media="(prefers-color-scheme: dark)" srcset="../media/nav/up-guides-dark.svg"><img src="../media/nav/up-guides-light.svg" alt="Up to Guides" title="Up to Guides" width="160" height="28"></picture></a><a href="https://github.com/VolkerChristian#banner" title="Volker Christian account"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../media/nav/account-icon-dark.svg"><source media="(max-width: 640px)" srcset="../media/nav/account-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../media/nav/account-dark.svg"><img align="right" src="../media/nav/account-light.svg" alt="Volker Christian account" title="Volker Christian account"></picture></a><a href="https://github.com/SNodeC#banner" title="SNode.C organization"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../media/nav/organization-icon-dark.svg"><source media="(max-width: 640px)" srcset="../media/nav/organization-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../media/nav/organization-dark.svg"><img align="right" src="../media/nav/organization-light.svg" alt="SNode.C organization" title="SNode.C organization"></picture></a><a href="../../README.md#banner" title="MQTTSuite repository"><picture><source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="../media/nav/repository-icon-dark.svg"><source media="(max-width: 640px)" srcset="../media/nav/repository-icon-light.svg"><source media="(prefers-color-scheme: dark)" srcset="../media/nav/repository-dark.svg"><img align="right" src="../media/nav/repository-light.svg" alt="MQTTSuite repository" title="MQTTSuite repository"></picture></a><br clear="all"></p>
 <!-- snodec:end page-header -->
 
-# A day in Mara’s tomato greenhouse
+# Follow a workshop report through MQTTSuite
 
-Mara can see sunlight on one bed of tomatoes and shade on the other. From the packing room she wants to know which side of the roof needs shade, why one pot needs water and what the office can see. Follow a single morning report from the sensor to each of those places. You can try the journey with the broker and command-line tools first, then add a database or ask an agent to interpret the readings.
+An MQTT publisher sends a message under a name called a topic. A broker delivers it to clients that have subscribed to a matching name. MQTTSuite lets you translate messages, move them between brokers, keep a database archive and give applications access through the Model Context Protocol (MCP). Each function can run independently.
 
-![Mara’s two beds, shade rollers, roof vent, soil probe and simulated dripper](../../mqttmcp/docs/figures/greenhouse-climate.svg)
+Here one machine sends five numbers. You will follow the same temperature from the vendor’s `t` field to a display at the office, a row in MariaDB and a tool result in an MCP client. The client calls MQTTMCP directly. No model or provider account is needed.
 
-Open the MQTTSuite folder that contains `mqttbroker/`, `mqttcli/` and `mqttintegrator/`. Start each numbered terminal in that folder on a private Linux host. Keep this exercise disconnected from all equipment. Check that ports 18883 and 18884 are free. Use the [package](packages.md#banner) or [source](build-from-source.md#banner) instructions for the programs you need and install `jq` for the publisher.
+<a id="decide-who-starts-the-site"></a>
 
-**Where to watch.** Terminals 1 and 2 run the site broker and the translator. Terminal 3 is Mara’s view of the greenhouse. Terminals 4 to 6 add the office. Terminal 7 records measurements if you choose to use MQTTStore. Keep terminal 8 for sending the sensor report. Wait until your readers are listening before you send it.
+## Prepare the two brokers
 
-## Decide who starts the site
+Use a private Linux host with all six [applications](../../README.md#install), `jq`, OpenSSL, Bash, `snodec-mcp-client` and the [matching checkout and MCP client build](../../mqttmcp/docs/reference/tools.md#build-from-the-matching-sources). Start each shell in the top-level directory. Reserve loopback ports 18883, 18884 and 3337. Keep equipment disconnected.
 
-Decide whether you want the agent to respond today. Both routes use the same local port, so choose one before you start.
+Keep the terminal numbers below when following instructions in another guide. Start just one broker per port. If you later try the agent application with its own broker, stop this exercise first.
 
-Keep terminal numbers in this chapter when another book uses the same numbers. Start each numbered shell in the MQTTSuite checkout unless the table says otherwise. Use a private test host with free ports and no connected equipment.
-
-| Job and terminal | Directory and owner | Ready to continue when |
+| Terminal | Process | Check before publishing |
 | --- | --- | --- |
-| Site without agent, 1 | Checkout, you start the broker | The loopback listener on 18883 accepts the subscription in 3 |
-| Site with agent, 1 and CodexUI | Private application directory, the launcher starts the broker on 18883 | The saved conversation ID matches and the gateway has an active subscription |
-| Translator and site reader, 2 and 3 | Checkout, Integrator and CLI use 18883 | The translator covers `vendor/machine` and the reader has its grant |
-| Remote office, 4–6 | Checkout, second broker on 18884 and Bridge between both ports | Both connections are live and 6 has its grant |
-| Optional archive, 7 plus a SQL prompt | Checkout, Store uses 18883 and the database from its Quickstart | The writer connects and subscribes. Leave the SQL session open for the query |
-| Simulated sensor, 8 | Checkout, CLI publishes to 18883 | All selected readers are ready |
+| 1 and 2 | Workshop and office brokers | Each owns its loopback listener |
+| 3 | Translator | The broker accepts `vendor/machine` |
+| 4 and 5 | Bridge and office reader | Both bridge connections and the reader have grants |
+| 6 plus SQL prompt | Archive writer | The database and subscription are ready |
+| 7 and 8 | MQTTMCP and its client | The subscription is active |
+| 9 and 10 | Machine and workshop display | The display has its grant before the machine sends |
 
-**To observe the messages yourself**, run [MQTTBroker](../../mqttbroker/README.md#banner) in terminal 1. Leave it running while you open terminal 2.
+First follow [the database setup](../../mqttstore/docs/quickstart.md#1-prepare-the-database) and [the writer login check](../../mqttstore/docs/quickstart.md#2-connect-the-writer). Stop before **Start the archive**. Keep the verified SQL session open.
+
+In terminal 1 start the broker for the workshop. Leave it running.
 
 ```bash
 mqttbroker --config-file mqttbroker/docs/examples/private.conf
 ```
 
-**To include the agent**, start the [reference application](../../mqttmcp/examples/greenhouse/README.md) in terminal 1 with `./start.sh`. Its broker replaces the separate broker above. Wait for readiness and leave the console drafts unsent while you test the translator.
+In terminal 2 start a second broker for the office. Confirm that your processes own ports 18883 and 18884 respectively.
 
-Compare the CodexUI thread ID with `provisioning/case/thread-id`. Check the combined input and eight individual subscriptions with `./check.sh`. The manufacturer’s sensor will supply a partial report through MQTTIntegrator.
+```bash
+mqttbroker --config-file mqttbroker/docs/examples/central.conf
+```
 
-## Translate the sensor at the site
+The second loopback listener lets you test both directions without exposing either port to the network. A separate office host would need its own access controls.
 
-In terminal 2 run [MQTTIntegrator](../../mqttintegrator/README.md#banner). Its [mapping](../../mqttintegrator/docs/examples/workshop.json) subscribes to `vendor/machine`. It turns `t` into `temperature` and `ld` into `load`, with separate fields for soil and sunlight. The mapped topic falls outside its own input filter.
+<a id="translate-the-sensor-at-the-site"></a>
+
+## Translate the machine report
+
+Examine [the vendor message](../../mqttintegrator/docs/examples/machine.json) beside [the mapping](../../mqttintegrator/docs/examples/workshop.json). MQTTIntegrator subscribes to `vendor/machine` at the workshop. Its rule publishes on `workshop/measurements` with longer field names and the original units. The output topic falls outside the input filter.
+
+| Vendor | Workshop | Meaning | Sample |
+| --- | --- | --- | ---: |
+| `t` | `temperature` | Temperature in °C | 34.8 |
+| `ld` | `load` | Load in percent | 82 |
+| `cl` | `coolant_level` | Coolant level in percent | 24 |
+| `sp` | `spindle_power` | Spindle power in W | 820 |
+| `pp` | `pump_power` | Pump power in W | 180 |
+
+Start the translator in terminal 3. The extra logging shows whether the broker granted the requested quality of service (QoS).
 
 ```bash
 mqttintegrator \
@@ -60,33 +76,11 @@ mqttintegrator \
             --port 18883
 ```
 
-Wait for the request for `vendor/machine` and `Return codes: 0x01` in terminal 2. This broker has accepted the filter at QoS 1. A request alone leaves the outcome open. Stop on `0x80` and check the filter and broker policy.
-
-**Terminal 3.** Start [MQTTCLI](../../mqttcli/README.md#banner) as Mara’s independent observer. When the broker accepts the subscription you will be able to see both the measurement and any replies. If you followed the agent route, use this window in place of the subscriber terminal in chapter 9 of the Quickstart.
-
-```bash
-mqttcli \
-    --config-file "" \
-    in-mqtt \
-        --disabled=false \
-        remote \
-            --host 127.0.0.1 \
-            --port 18883 \
-        session \
-            --qos 1 \
-        sub \
-            --topic 'workshop/#'
-```
+Look for `Return codes: 0x01`. This means QoS 1. For each subscription requesting level 1 below, wait for that grant or its MQTTCLI equivalent `r: 1`. Stop on a lower grant, refusal (`0x80` or `r: 128`) or no reply.
 
 ## Connect the office
 
-Start an independent broker in terminal 4. In a distributed installation the listener would live on another machine and require appropriate access controls. The lab uses a second loopback port to exercise the routing without exposing a network listener.
-
-```bash
-mqttbroker --config-file mqttbroker/docs/examples/central.conf
-```
-
-In terminal 5 start [MQTTBridge](../../mqttbridge/README.md#banner) with [two broker connections](../../mqttbridge/docs/examples/workshop.json). Wait for both sessions. The outbound filter covers measurements only. The return filter covers office reports. The prefixes keep both outputs outside their input filters.
+In terminal 4 start one bridge with a private copy of [its routes](../../mqttbridge/docs/examples/workshop.json). The bridge uses a different client identity on each broker.
 
 ```bash
 umask 077
@@ -105,9 +99,7 @@ mqttbridge \
         --disabled=true
 ```
 
-The definition is a private copy. Before continuing, look for `Return codes: 0x01` for **both** `garden+site` and `garden+office`. If only one succeeds, check the other port and filter in `"$lab/lab.json"`. Stop Bridge before correcting the copy and repeat the `mqttbridge` command in that terminal.
-
-In terminal 6 subscribe at the office. Wait for `r: 1` here and in terminal 3. A refusal (`r: 128`) or a lower grant (`r: 0`) means the experiment will not have the requested delivery guarantee.
+Check the grants for both `workshop+site` and `workshop+office`. If one is missing, verify that port and filter in `"$lab/lab.json"`. Stop the bridge before correcting its copy and repeat the `mqttbridge` command in that terminal. Both routes add prefixes that keep forwarded traffic outside their input filters. The outbound name includes the bridge prefix `relay/`, the sending prefix `site/` and the destination prefix `office/`. In terminal 5 start an office display that accepts any topic below that prefix.
 
 ```bash
 mqttcli \
@@ -123,9 +115,11 @@ mqttcli \
             --topic 'relay/site/office/#'
 ```
 
+Wait for the grant. An office subscription to `workshop/#` would miss this message.
+
 ## Record measurements and decisions
 
-If you want a record of the morning, open [Prepare the database](../../mqttstore/docs/quickstart.md#1-prepare-the-database) in the MQTTStore Quickstart. Complete chapter 1 including the [measurements table](../../mqttstore/docs/examples/measurements.sql) once and continue through the login check in chapter 2. Leave the database session open. The site broker is already running. Return here and start only the writer in terminal 7.
+In terminal 6 run MQTTStore against the workshop broker. Its subscription covers all topics under `workshop/`. The [projection](../../mqttstore/docs/examples/workshop.json) copies the five fields on the measurement topic into individual columns. A text decision elsewhere under `workshop/` would reach the raw archive alone.
 
 ```bash
 mqttstore \
@@ -147,11 +141,76 @@ mqttstore \
                 --projection-file mqttstore/docs/examples/workshop.json
 ```
 
-Wait for the connection, raw table and subscription. The [projection](../../mqttstore/docs/examples/workshop.json) selects the measurement. Other greenhouse topics enter the raw archive only.
+Wait for `MariaDB: connected`, `ensured raw MQTT table` and `r: 1`. These establish the login, table setup and subscription. After publishing you will verify the inserts themselves.
+
+## Read the topic without a model
+
+In terminal 7 generate a temporary credential and start MQTTMCP. It offers an HTTP endpoint on loopback and subscribes to just the measurement topic.
+
+```bash
+umask 077
+mkdir -p ../mqtt-work
+lab=$(mktemp -d ../mqtt-work/reader.XXXXXXXX)
+openssl rand -hex 32 > "$lab/token"
+printf 'Reader directory %s\n' "$lab"
+mqttmcp \
+    --config-file "" \
+    mcp \
+        --transport http \
+        --token-file "$lab/token" \
+        --subscribe workshop/measurements \
+    session \
+        --client-id workshop-reader \
+    in-mqtt \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+    mcp-http \
+        local \
+            --host 127.0.0.1 \
+            --port 3337
+```
+
+Wait for `MQTT session accepted`. Copy the printed directory name to terminal 8 when prompted. Keep the credential private. Define a client command in that shell so subsequent calls reach the same server.
+
+```bash
+read -r -p 'Reader directory: ' lab
+export MCP_BEARER_TOKEN="$(cat "$lab/token")"
+workshop_client() {
+    snodec-mcp-client \
+        --config-file "" \
+        --log-console stderr \
+        client \
+            "$@" \
+        mcp-client-http \
+            remote \
+                --host 127.0.0.1 \
+                --port 3337
+}
+workshop_client --command call --name mqtt_subscriptions --arguments '{}'
+```
+
+Require `state` to be `active` for `workshop/measurements`. This subscription uses the default QoS 0. Keep terminal 8 open.
 
 ## Publish once and follow the reading
 
-In terminal 8 send the [manufacturer sample](../../mqttintegrator/docs/examples/machine.json).
+In terminal 10 start a second display on the workshop broker. It shows the local name without the bridge prefixes.
+
+```bash
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        session \
+            --qos 1 \
+        sub \
+            --topic 'workshop/#'
+```
+
+Wait for `r: 1`. In terminal 9 use MQTTCLI to send the vendor file to the workshop broker.
 
 ```bash
 reading=$(jq -c . mqttintegrator/docs/examples/machine.json)
@@ -172,14 +231,16 @@ mqttcli \
             --message "$reading"
 ```
 
-Compare observations in order. The exact timing of the different subscribers is independent.
+The publisher’s acknowledgement covers the first broker exchange. The subscribers can receive their copies in any order. Compare these results before sending anything else.
 
 | Observer | Evidence |
 | --- | --- |
-| Site, terminal 3 | `workshop/measurements` with temperature 34.8 °C, load 82%, soil moisture 24%, east 820 and west 180 W/m² |
-| Office, terminal 6 | The same payload under `relay/site/office/workshop/measurements` |
-| Database, if selected | One raw measurement and one measurements row for a single delivery |
-| Agent, if selected | An observation in the selected conversation and an explanation of the simulated targets |
+| Workshop, terminal 10 | Five fields on `workshop/measurements` with `temperature` equal to 34.8 |
+| Office, terminal 5 | The same payload on `relay/site/office/workshop/measurements` |
+| Database | One raw message and one typed row for a single delivery |
+| MCP client, terminal 8 | A message in the inbox under the local name |
+
+At the SQL prompt compare the original translated JSON and the typed row.
 
 ```sql
 SELECT * FROM mqttsuite_demo.measurements ORDER BY id DESC LIMIT 1;
@@ -187,27 +248,57 @@ SELECT topic, payload_text FROM mqttsuite_demo.mqtt_messages
 ORDER BY id DESC LIMIT 6;
 ```
 
-The greenhouse agent gets its role, publishing instructions, workspace description, decision procedure and first prompt from [five text files](../../mqttmcp/examples/greenhouse/README.md#provision-the-greenhouse-agent-with-text). The skill explains why 24% means a 50 mL request for one test pot. A later air temperature reading alone cannot authorize another dose.
+Both results should contain 34.8 °C, 82% load, 24% coolant and power values of 820 and 180 W. Now inspect the oldest message in the MQTTMCP inbox from terminal 8.
 
-With the agent enabled, compare each receipt against [the decision procedure](../../mqttmcp/examples/greenhouse/provisioning/SKILL.md). The translator supplies five of the eight fields. Expect assessment, water, ventilation, heating and three shade targets. With no daylight history the agent leaves lighting alone. A prior daylight and cloud reading can change that result.
+```bash
+workshop_client --command call --name mqtt_peek --arguments '{}'
+```
 
-## Follow the afternoon
+Look in `structuredContent` for `status` equal to `message`. The payload on `workshop/measurements` contains `temperature` with value 34.8. The call leaves that message available. To configure an agent to act on incoming messages, follow the [MQTTMCP Quickstart](../../mqttmcp/docs/quickstart.md) in a separate session.
 
-![Six rounds from the warm morning to the cooler, drier air](../../mqttmcp/docs/figures/greenhouse-rounds.svg)
+<a id="follow-the-afternoon"></a>
 
-To try the rest of the day use **Presets** in the [console](http://127.0.0.1:18080/clients/greenhouse/index.html). Its combined reports bypass the translator and exercise all eight inputs. The chart above follows four of the eight outputs.
+## Return a report
 
-Choose **Pot rechecked** and publish all once. Follow [the moving shadow](../../mqttmcp/docs/quickstart.md#10-follow-the-moving-shadow), waiting for the assessment after each new observation. To compare darkness at noon and at night, keep both solar readings at zero and send just the daylight change.
+Stop the office display with Ctrl+C. In terminal 5 listen on the workshop broker for messages coming back from the office.
 
-For each reading compare the subscriber, the conversation and the output targets. An omitted target and an explicit zero mean different things.
+```bash
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18883 \
+        session \
+            --qos 1 \
+        sub \
+            --topic 'relay/office/site/#'
+```
 
-In CodexUI claim control of the same conversation and ask why the humid morning still called for water. Request an explanation without tools. Observation input can remain active during interactive control. Pause the simulated publisher while reviewing the reply. Release control when finished.
+Once the subscription is active use terminal 9 to publish on the office broker.
+
+```bash
+mqttcli \
+    --config-file "" \
+    in-mqtt \
+        --disabled=false \
+        remote \
+            --host 127.0.0.1 \
+            --port 18884 \
+        socket \
+            --reconnect=false \
+        session \
+            --qos 1 \
+        pub \
+            --topic reports/shift \
+            --message checked
+```
+
+The workshop reader should see `checked` on `relay/office/site/reports/shift`. The bridge imports `reports/#` from the office. The machine’s original vendor report stays at the workshop.
 
 ## Diagnose and stop
 
-- **No site reading.** Subscribe to `vendor/machine` with a separate MQTTCLI instance, check the exact field names and read the translator log.
-- **No office reading.** Verify both broker sessions, the office port and the full output prefix. A disconnected destination can miss a reading.
-- **Only the raw record appears.** Inspect the projection error, column types and required fields. Use the [archive recovery procedure](../../mqttstore/docs/operator-guide.md).
-- **No assessment.** Confirm the agent build, thread binding, commission, observation policy and tool grants. Check the [operator guide](../../mqttmcp/docs/operator-guide.md) before considering another sample.
+If a result is missing, [trace the message](deployment.md#where-did-the-message-stop) before sending it again. For a missing local measurement subscribe separately to `vendor/machine` with MQTTCLI and compare field names with the translator log. At the office verify both sessions, the port and the full prefix. A disconnected destination can miss a reading. If only raw data arrives, check the projection error, required fields and column types before [archive recovery](../../mqttstore/docs/operator-guide.md).
 
-Stop sending. Wait for the last turn to finish. Stop the writer, office observer, bridge, office broker, site observer and translator with Ctrl+C. Stop the site broker last. Protect the private database and conversation files.
+In terminal 8 unset the credential with `unset MCP_BEARER_TOKEN`. Protect the private credential and database files. Stop both displays, MQTTMCP, MQTTStore, MQTTBridge and MQTTIntegrator with Ctrl+C, then the two brokers. Follow [the private shutdown checks](../../mqttstore/docs/quickstart.md#keep-or-retire) before retiring the database.

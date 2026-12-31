@@ -49,7 +49,7 @@ Start with a broker and a command-line client. Add a translator when devices dis
 
 **[Install signed packages](docs/guides/packages.md#banner) · [Build from source](docs/guides/build-from-source.md#banner) · [Open the guide collection](docs/README.md#banner)**
 
-Run the [first exchange](#first-success) with two programs. In the [six-application example](docs/guides/greenhouse.md#banner), follow a sensor report through MQTTBroker, inspect it with MQTTCLI, translate it with MQTTIntegrator, forward it with MQTTBridge, record it with MQTTStore and interpret it with MQTTMCP.
+Run the [first exchange](#first-success) with two programs. In the [six-application example](docs/guides/greenhouse.md#banner), follow a workshop report through MQTTBroker, inspect it with MQTTCLI, translate it with MQTTIntegrator, forward it with MQTTBridge, record it with MQTTStore and read it with MQTTMCP without a model.
 
 ## Choose an application
 
@@ -141,9 +141,9 @@ Terminal 2 should report `demo/hello` and `Hello from MQTTSuite!`. That receipt 
   <img src="docs/media/message-flow.svg" alt="The site broker exchanges messages with MQTTCLI, MQTTIntegrator, MQTTBridge and MQTTMCP. MQTTStore receives deliveries and writes them to MariaDB. The bridge exchanges selected topics with the office." width="100%">
 </picture>
 
-A room sensor calls the temperature `t`. MQTTCLI simulates that device on `vendor/room`. MQTTIntegrator reads the sample and republishes it with the key `temperature` under `site/measurements`. The broker routes each publication independently. MQTTBridge sends the measurement to the office and MQTTStore records it locally.
+MQTTBroker routes messages by topic. Each of the other programs connects as a client and can run on a separate host. In the [workshop walkthrough](docs/guides/greenhouse.md#banner), MQTTCLI simulates a machine on `vendor/machine`. MQTTIntegrator reads `t` and publishes the temperature along with four other values on `workshop/measurements`. The broker routes this second message independently. MQTTStore records it locally and MQTTBridge sends it to the office as `relay/site/office/workshop/measurements`.
 
-MQTTMCP can expose the latest sample to an MCP client. With an agent and an observation commission (a rule selecting which messages the agent may receive), the same sample can start a turn in a conversation shared with the operator through CodexUI. A tool call can request different temperature settings for two rooms. The [working simulation](docs/guides/greenhouse.md#banner) keeps control requests away from real equipment.
+An application can use the Model Context Protocol (MCP) to read the report from MQTTMCP without a model. MQTTMCP can also expose the latest sample as a resource. With the optional agent, an observation commission specifies which messages may start a turn in a conversation shared with the operator through CodexUI. A tool call could then request a change of operating mode. Keep equipment disconnected during the exercise.
 
 ## Configuration
 

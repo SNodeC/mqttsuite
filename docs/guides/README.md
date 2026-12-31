@@ -8,7 +8,7 @@
 
 Choose a task below. For individual settings, worked examples and PDF editions open the [application handbooks](../README.md#application-handbooks).
 
-Start with the [local broker and reader](../../README.md#first-success). Follow [one measurement through the suite](greenhouse.md#banner), or run the [AI-Driven MQTT Greenhouse](../../mqttmcp/examples/greenhouse/README.md) with its interactive console.
+Start with the [local broker and reader](../../README.md#first-success). Follow [a workshop report through all six applications](greenhouse.md#banner), or set up an agent with the [MQTTMCP Quickstart](../../mqttmcp/docs/quickstart.md).
 
 ## Sections
 
@@ -17,5 +17,5 @@ Start with the [local broker and reader](../../README.md#first-success). Follow 
 - [Configure and deploy MQTTSuite](deployment.md#banner)
 - [Install signed packages](packages.md#banner)
 - [Develop, test and rebuild the guides](development.md#banner)
-- [A day in Mara’s tomato greenhouse](greenhouse.md#banner)
+- [Follow a workshop report through MQTTSuite](greenhouse.md#banner)
 <!-- snodec:end section-pages -->

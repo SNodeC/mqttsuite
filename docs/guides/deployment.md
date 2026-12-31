@@ -8,6 +8,19 @@
 
 The example clients connect through loopback, with disposable IDs and small topic filters. Broker listeners retain their defaults unless explicitly bound or disabled; a loopback client address does not make every listener private. A deployment also needs explicit network access, credentials, state ownership and recovery policy.
 
+## Where did the message stop?
+
+Use evidence from the last attempt. Do not send an uncertain command again to diagnose the connection.
+
+| Last event you saw | Check next |
+| --- | --- |
+| No connection or no subscription grant | [Check the listener and logs](#troubleshoot-the-first-connection), then the client ID, exact filter and access rights. A refusal is different from silence. |
+| Publisher received PUBACK | Look for the same topic and payload in an independent reader that already had a grant. Acknowledgement alone says nothing about another client. |
+| Raw input reached the site, mapped output is missing | Compare the input topic and JSON types with the [translation test](../../mqttintegrator/docs/quickstart.md#3-exercise-both-sides). |
+| Site reader received a message, office reader did not | Check both bridge grants and the [destination prefix](../../mqttbridge/docs/quickstart.md#2-export-a-measurement) on the office broker. |
+| Reader received data, database query is empty | Check the Store grant, [raw archive and projection](../../mqttstore/docs/quickstart.md) in order. With a raw row, inspect conversion and insert errors. |
+| Agent turn ended, command is missing | Check the [tool result](../../mqttmcp/docs/reference/tools.md#tool-contracts), topic permissions and receiver log. Preserve packet IDs for uncertain outcomes. |
+
 ## Configuration
 
 Run the exercises from the top of the MQTTSuite checkout. Keep private files in a directory called `mqtt-work` beside it. Use `umask 077` before creating the directory. If you already have one, check that only your account can access it. Each exercise uses its own subdirectory. A client with `--config-file ""` starts without reading saved options. The quotes pass an empty filename to the program.
@@ -84,7 +97,7 @@ mqttcli \
 
 Keep the original publication command. Copy the standard output below the legend to a private file, restore `--config-file ""` directly beneath the program name with the same continuation style and check it with `bash -n`. Insert `--command-line=standard` again to check that the argument list reproduces the same command. Remove inspection only when the independent reader is waiting.
 
-For multiple publication grants, repeat `--allow-publish` once per filter as in the [manual greenhouse launch](../../mqttmcp/docs/user-guide.md). The native inspection can list several values after one option. Pasting that list as a single occurrence produces unexpected arguments. Check that the reloaded settings contain all five topics. Leave inspection output containing private paths, identity or tokens out of reports.
+For multiple publication grants, repeat `--allow-publish` once per filter as in the [manual MQTTMCP launch](../../mqttmcp/docs/user-guide.md). The native inspection can list several values after one option. Pasting that list as a single occurrence produces unexpected arguments. Check that the reloaded settings contain all five topics. Leave inspection output containing private paths, identity or tokens out of reports.
 
 ## Save and reload a reader
 
@@ -175,7 +188,7 @@ The IP dashboard and administration listeners default to loopback. Before changi
 
 ## Configure TLS
 
-Mara wants to protect the connection to her greenhouse broker. She also wants to check who issued its certificate and which names it covers. In this exercise you create a private certificate authority (CA), sign a certificate for `localhost` and exchange a message over TLS on `127.0.0.1:18884`. Start with a certificate on the broker. Then [require client certificates with mutual TLS](#check-mutual-tls-with-two-certificate-authorities). MQTT topic permissions are a separate decision.
+To protect the connection to the workshop broker, check who issued its certificate and which names it covers. In this exercise you create a private certificate authority (CA), sign a certificate for `localhost` and exchange a message over TLS on `127.0.0.1:18884`. Start with a certificate on the broker. Then [require client certificates with mutual TLS](#check-mutual-tls-with-two-certificate-authorities). MQTT topic permissions are a separate decision.
 
 Use Bash, OpenSSL 3, MQTTBroker and MQTTCLI with TLS support. Use three terminals on the same machine. Check that loopback port 18884 is free and start in the MQTTSuite repository root. Stop if a preparation command fails.
 
@@ -286,12 +299,12 @@ openssl s_client -connect 127.0.0.1:18884 -servername localhost \
 
 ### Choose the server name independently
 
-A single address can serve several virtual hosts. For example, Mara can connect to the loopback address and request a virtual host called `greenhouse.example` without creating a DNS record for it. Three choices determine what happens during the handshake.
+A single address can serve several virtual hosts. For example, a client can connect to the loopback address and request a virtual host called `workshop.example` without creating a DNS record for it. Three choices determine what happens during the handshake.
 
 | Choice | MQTTCLI | OpenSSL client |
 | --- | --- | --- |
 | Where to connect | `remote --host 127.0.0.1 --port 18884` | `-connect 127.0.0.1:18884` |
-| Which name to send to the broker | `tls --sni greenhouse.example` | `-servername greenhouse.example` |
+| Which name to send to the broker | `tls --sni workshop.example` | `-servername workshop.example` |
 | Which issuer to trust | `tls --ca-cert ca.pem` | `-CAfile ca.pem` |
 
 You can choose the SNI name independently of the connection address and the certificate names. The broker uses SNI to select a certificate. In this example it serves its default certificate for an unrecognised name. A broker configured with `--force-sni=true` rejects an unrecognised name sent by the client.
@@ -299,11 +312,11 @@ You can choose the SNI name independently of the connection address and the cert
 In **terminal 2**, change the requested virtual host while keeping the expected certificate name `localhost`.
 
 ```bash
-openssl s_client -connect 127.0.0.1:18884 -servername greenhouse.example \
+openssl s_client -connect 127.0.0.1:18884 -servername workshop.example \
     -verify_hostname localhost -verify_return_error -CAfile ca.pem < <(:)
 ```
 
-Expect a warning about the unknown SNI name in terminal 1 and successful verification in terminal 2. OpenSSL checks the default certificate against `localhost`. To establish the identity of `greenhouse.example` itself, the certificate would need to cover that name and the client would need to verify it.
+Expect a warning about the unknown SNI name in terminal 1 and successful verification in terminal 2. OpenSSL checks the default certificate against `localhost`. To establish the identity of `workshop.example` itself, the certificate would need to cover that name and the client would need to verify it.
 
 MQTTCLI validates the chain with `--ca-cert`. Its `--sni` option sends the chosen name without checking it against the certificate. An OpenSSL probe checks only its own connection. If your deployment requires hostname verification, use a client or trusted TLS endpoint that enforces the expected identity on each connection. Keep unknown issuers disabled.
 
@@ -350,7 +363,7 @@ Expect `Hello over TLS` on `demo/tls` in terminal 2. If the handshake succeeds b
 
 ### Check mutual TLS with two certificate authorities
 
-Mara wants only clients with greenhouse credentials to reach her MQTT listener. With mutual TLS (mTLS), the broker also requests a certificate from each client. Each peer proves possession of its own private key and checks the other peer’s certificate chain. SNode.C supplies both sides of this exchange.
+The workshop broker should accept only clients with workshop credentials. With mutual TLS (mTLS), the broker also requests a certificate from each client. Each peer proves possession of its own private key and checks the other peer’s certificate chain. SNode.C supplies both sides of this exchange.
 
 Continue in the private directory from [the TLS exercise](#configure-tls). Stop the subscriber and broker, keep the files and check that loopback port 18885 is free. The negative tests use GNU `timeout` from coreutils. Start with `secure.conf`, `server.pem`, `server.key`, `ca.pem`, `ca.key` and `ca.srl`. You will use the existing CA for the broker and a second CA for clients. Separate issuers let you test each direction independently.
 
@@ -369,7 +382,7 @@ In **terminal 1**, generate the second CA. Use the same private directory for th
 ```bash
 umask 077
 openssl req -x509 -newkey rsa:3072 -noenc -sha256 -days 30 \
-    -subj '/CN=Greenhouse client CA' \
+    -subj '/CN=Workshop client CA' \
     -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
     -addext 'keyUsage=critical,keyCertSign,cRLSign' \
     -keyout client-ca.key -out client-ca.pem
@@ -386,7 +399,7 @@ EOF
 
 for client in observer sensor; do
     openssl req -new -newkey rsa:3072 -noenc -sha256 \
-        -subj "/CN=greenhouse-$client" \
+        -subj "/CN=workshop-$client" \
         -keyout "$client.key" -out "$client.csr" &&
     openssl x509 -req -in "$client.csr" -CA client-ca.pem -CAkey client-ca.key \
         -CAcreateserial -days 7 -sha256 -extfile client.ext \
@@ -495,7 +508,7 @@ mqttcli \
             --ca-cert ca.pem \
             --sni localhost \
         session \
-            --client-id greenhouse-observer \
+            --client-id workshop-observer \
         sub \
             --topic demo/mtls
 ```
@@ -519,13 +532,13 @@ mqttcli \
             --ca-cert ca.pem \
             --sni localhost \
         session \
-            --client-id greenhouse-sensor \
+            --client-id workshop-sensor \
         pub \
             --topic demo/mtls \
-            --message 'Greenhouse sensor online'
+            --message 'Workshop sensor online'
 ```
 
-Look for `Greenhouse sensor online` on `demo/mtls` in terminal 2 and both client IDs in the broker log. Check delivery even when the publisher exits successfully. With retries off, expect a failed handshake to end the pending publish with a nonzero status. Check the subscriber separately.
+Look for `Workshop sensor online` on `demo/mtls` in terminal 2 and both client IDs in the broker log. Check delivery even when the publisher exits successfully. With retries off, expect a failed handshake to end the pending publish with a nonzero status. Check the subscriber separately.
 
 To repeat the issuer checks with MQTTCLI, run the publisher with `--cert other-issuer.pem` and its matching `--cert-key sensor.key`. Then restore `--cert sensor.pem` and change only `--ca-cert` to `client-ca.pem`. Neither attempt should deliver another marker. Compare the direction of each alert with the OpenSSL checks.
 

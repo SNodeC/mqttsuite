@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title description">
 <title id="title">MQTTSuite message flow</title>
-<desc id="description">MQTTCLI and MQTTIntegrator publish and receive through the site broker. MQTTBridge exchanges selected traffic with an office broker. MQTTStore writes deliveries to MariaDB. MQTTMCP connects the broker to MCP tools and optional inference in a conversation shared with CodexUI. Arrows trace data, not process startup.</desc>
+<desc id="description">MQTTCLI publishes on vendor/machine. MQTTIntegrator translates the report to workshop/measurements on the site broker. MQTTBridge exchanges selected traffic with an office broker. MQTTStore writes deliveries to MariaDB. MQTTMCP connects the broker to MCP tools and optional inference in a conversation shared with CodexUI. Arrows trace data, not process startup.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;fill:#123248;font-size:19px}
 .paper{fill:#f4f8fc} .card{fill:white;stroke:#bfced9;stroke-width:1.6}
@@ -29,14 +29,14 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#123248;font-size:19px}
 <path class="link" d="M251 162H413" marker-start="url(#head)" marker-end="url(#head)"/>
 <text x="332" y="150" text-anchor="middle" class="note">Publish • read</text>
 <text x="1002" y="157" text-anchor="middle" class="label">Operator’s terminals</text>
-<text x="1002" y="186" text-anchor="middle" class="muted">Sensor input and requests</text>
+<text x="1002" y="186" text-anchor="middle" class="muted">Machine and display</text>
 <rect class="card" x="418" y="228" width="286" height="96" rx="15"/>
 <text x="561" y="271" text-anchor="middle" class="label">MQTTIntegrator</text>
-<text x="561" y="300" text-anchor="middle" class="muted">Translate the room sensor</text>
+<text x="561" y="300" text-anchor="middle" class="muted">Translate the report</text>
 <path class="link" d="M251 276H413" marker-start="url(#head)" marker-end="url(#head)"/>
 <text x="332" y="264" text-anchor="middle" class="note">Map • return</text>
-<text x="1002" y="271" text-anchor="middle" class="label">vendor/room</text>
-<text x="1002" y="300" text-anchor="middle" class="muted">site/measurements</text>
+<text x="1002" y="271" text-anchor="middle" class="label">vendor/machine</text>
+<text x="1002" y="300" text-anchor="middle" class="muted">workshop/measurements</text>
 <rect class="card" x="418" y="342" width="286" height="96" rx="15"/>
 <text x="561" y="385" text-anchor="middle" class="label">MQTTBridge</text>
 <text x="561" y="414" text-anchor="middle" class="muted">Route selected topics</text>
@@ -56,7 +56,7 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#123248;font-size:19px}
 <path class="link" d="M709 504H825" marker-end="url(#head)"/>
 <text x="767" y="492" text-anchor="middle" class="note">SQL</text>
 <text x="1002" y="499" text-anchor="middle" class="label">MariaDB</text>
-<text x="1002" y="528" text-anchor="middle" class="muted">Raw messages and climate rows</text>
+<text x="1002" y="528" text-anchor="middle" class="muted">Raw and typed rows</text>
 <rect class="card" x="418" y="570" width="286" height="96" rx="15"/>
 <text x="561" y="613" text-anchor="middle" class="label">MQTTMCP</text>
 <text x="561" y="642" text-anchor="middle" class="muted">Tools and optional agent</text>

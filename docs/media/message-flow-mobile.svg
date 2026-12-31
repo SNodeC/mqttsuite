@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="970" viewBox="0 0 520 970" role="img" aria-labelledby="title description">
 <title id="title">MQTTSuite message flow</title>
-<desc id="description">MQTTCLI and MQTTIntegrator publish and receive through the site broker. MQTTBridge exchanges selected traffic with an office broker. MQTTStore writes deliveries to MariaDB. MQTTMCP connects the broker to MCP tools and optional inference in a conversation shared with CodexUI. Arrows trace data, not process startup.</desc>
+<desc id="description">MQTTCLI publishes on vendor/machine. MQTTIntegrator translates the report to workshop/measurements on the site broker. MQTTBridge exchanges selected traffic with an office broker. MQTTStore writes deliveries to MariaDB. MQTTMCP connects the broker to MCP tools and optional inference in a conversation shared with CodexUI. Arrows trace data, not process startup.</desc>
 <style>
 text{font-family:Arial,Helvetica,sans-serif;fill:#123248;font-size:19px}
 .paper{fill:#f4f8fc} .card{fill:white;stroke:#bfced9;stroke-width:1.6}
@@ -25,12 +25,12 @@ text{font-family:Arial,Helvetica,sans-serif;fill:#123248;font-size:19px}
 <path class="link" d="M149 184H183" marker-start="url(#head)" marker-end="url(#head)"/>
 <text x="345" y="150" text-anchor="middle" class="label">MQTTCLI</text>
 <text x="345" y="184" text-anchor="middle" class="muted">Simulate and observe</text>
-<text x="345" y="219" text-anchor="middle" class="note">Readings and requests</text>
+<text x="345" y="219" text-anchor="middle" class="note">vendor/machine</text>
 <rect class="card" x="188" y="276" width="314" height="148" rx="15"/>
 <path class="link" d="M149 350H183" marker-start="url(#head)" marker-end="url(#head)"/>
 <text x="345" y="316" text-anchor="middle" class="label">MQTTIntegrator</text>
-<text x="345" y="350" text-anchor="middle" class="muted">Translate the room sensor</text>
-<text x="345" y="385" text-anchor="middle" class="note">vendor/room to measurements</text>
+<text x="345" y="350" text-anchor="middle" class="muted">Translate the report</text>
+<text x="345" y="385" text-anchor="middle" class="note">workshop/measurements</text>
 <rect class="card" x="188" y="442" width="314" height="148" rx="15"/>
 <path class="link" d="M149 516H183" marker-start="url(#head)" marker-end="url(#head)"/>
 <text x="345" y="482" text-anchor="middle" class="label">MQTTBridge</text>
