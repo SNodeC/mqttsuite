@@ -43,6 +43,7 @@
 
 #include "Mqtt.h"
 
+#include "lib/Log.h"
 #include "lib/MappingAdminRouter.h"
 #include "lib/MqttMapper.h"
 
@@ -53,6 +54,7 @@
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include <algorithm>
+#include <iomanip>
 #include <tuple>
 
 #endif
@@ -128,7 +130,10 @@ namespace mqtt::mqttintegrator::lib {
 
     void Mqtt::onConnack(const iot::mqtt::packets::Connack& connack) {
         if (connack.getReturnCode() == 0 && !currentSubscriptions.empty()) {
-            sendSubscribe(currentSubscriptions);
+            if (sendSubscribe(currentSubscriptions).status != Submission::Status::Pending) {
+                snode::log::application(mqttsuite::log::integrator).error()
+                    << connectionName << " SUBSCRIBE rejected locally  Filters: " << currentSubscriptions.size();
+            }
         }
     }
 
@@ -140,8 +145,16 @@ namespace mqtt::mqttintegrator::lib {
         }
 
         for (const iot::mqtt::packets::Publish& immediatePublish : immediatePublishes) {
-            sendPublish(
-                immediatePublish.getTopic(), immediatePublish.getMessage(), immediatePublish.getQoS(), immediatePublish.getRetain());
+            submitMapping(immediatePublish);
+        }
+    }
+
+    void Mqtt::submitMapping(const iot::mqtt::packets::Publish& publish) const {
+        const auto topic = publish.getTopic();
+        const auto result = sendPublish(topic, publish.getMessage(), publish.getQoS(), publish.getRetain());
+        if (result.status != Submission::Status::Pending && result.status != Submission::Status::Submitted) {
+            snode::log::application(mqttsuite::log::integrator).error()
+                << connectionName << " Mapping rejected locally  Topic: " << std::quoted(topic);
         }
     }
 
@@ -160,7 +173,10 @@ namespace mqtt::mqttintegrator::lib {
         }
 
         if (!topicsToUnsubscribe.empty()) {
-            sendUnsubscribe(topicsToUnsubscribe);
+            if (sendUnsubscribe(topicsToUnsubscribe).status != Submission::Status::Pending) {
+                snode::log::application(mqttsuite::log::integrator).error()
+                    << connectionName << " UNSUBSCRIBE rejected locally  Filters: " << topicsToUnsubscribe.size();
+            }
         }
 
         std::list<iot::mqtt::Topic> topicsToSubscribe;
@@ -175,7 +191,10 @@ namespace mqtt::mqttintegrator::lib {
         }
 
         if (!topicsToSubscribe.empty()) {
-            sendSubscribe(topicsToSubscribe);
+            if (sendSubscribe(topicsToSubscribe).status != Submission::Status::Pending) {
+                snode::log::application(mqttsuite::log::integrator).error()
+                    << connectionName << " SUBSCRIBE rejected locally  Filters: " << topicsToSubscribe.size();
+            }
         }
 
         currentSubscriptions = newSubscriptions;
@@ -206,7 +225,7 @@ namespace mqtt::mqttintegrator::lib {
             const iot::mqtt::packets::Publish duePublish = top().publish;
             pop();
 
-            mqtt->sendPublish(duePublish.getTopic(), duePublish.getMessage(), duePublish.getQoS(), duePublish.getRetain());
+            mqtt->submitMapping(duePublish);
         }
     }
 

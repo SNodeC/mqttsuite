@@ -20,9 +20,6 @@
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
-#include "lib/Log.h"
-
-#include <exception>
 #include <utility>
 
 #endif
@@ -64,14 +61,7 @@ namespace mqtt::mqttstore::websocket {
         const lib::ConfigDatabase* configDatabase = configInstance->getSubCommand<lib::ConfigDatabase>();
         const lib::ConfigStorage* configStorage = configDatabase->getSubCommand<lib::ConfigStorage>();
         const StorageOptions storageOptions = getStorageOptions(configStorage);
-        lib::StoragePlan storagePlan;
-        try {
-            storagePlan = lib::StoragePlan::fromFile(storageOptions.projectionFile);
-        } catch (const std::exception& exception) {
-            mqttsuite::log::storeLog().info()
-                << subProtocolContext->getSocketConnection()->getConnectionName() << " MQTTStore startup failed: " << exception.what();
-            throw;
-        }
+        auto storagePlan = lib::StoragePlan::fromFile(storageOptions.projectionFile);
 
         return new iot::mqtt::client::SubProtocol(
             subProtocolContext,

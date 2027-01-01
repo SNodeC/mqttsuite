@@ -43,6 +43,7 @@
 
 #include "config.h"
 #include "lib/JsonFile.h"
+#include "lib/Log.h"
 #include "lib/SSEDistributor.h"
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
@@ -50,7 +51,6 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <list>
 #include <map>
 #include <nlohmann/json-schema.hpp>
@@ -143,9 +143,9 @@ namespace mqtt::bridge::lib {
             activateStaged();
             success = true;
         } catch (const std::invalid_argument& error) {
-            std::cerr << "Bridge startup failed: " << error.what() << "\n";
+            mqttsuite::log::bridgeLog().error() << "Bridge startup failed: " << error.what();
         } catch (const std::exception&) {
-            std::cerr << "Cannot read the bridge definition as JSON\n";
+            mqttsuite::log::bridgeLog().error() << "Cannot read the bridge definition as JSON";
         }
 
         return success;

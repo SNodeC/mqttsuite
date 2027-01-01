@@ -113,8 +113,8 @@ static void upgrade APPLICATION(req, res) {
     const bool tls = connection->getConfigInstance()->getSubCommand<net::config::ConfigTls>() != nullptr;
     const bool enabled = tls ? CONFIG_MQTTSUITE_BROKER_WSS : CONFIG_MQTTSUITE_BROKER_WS;
     if (enabled && req->get("sec-websocket-protocol").find("mqtt") != std::string::npos) {
-        res->upgrade(req, [connectionName = connection->getConnectionName()](const std::string& name) {
-            mqttsuite::log::brokerLog().debug() << connectionName << ": WebSocket upgrade " << (name.empty() ? "failed" : "accepted");
+        res->upgrade(req, [log = snode::log::forConnection(*connection, mqttsuite::log::broker)](const std::string& name) {
+            (name.empty() ? log.warn() : log.debug()) << "WebSocket upgrade " << (name.empty() ? "failed" : "accepted");
         });
     } else {
         res->sendStatus(404);
@@ -221,20 +221,7 @@ static express::Router getRouter(std::shared_ptr<iot::mqtt::server::broker::Brok
 
 static void
 reportState(const std::string& instanceName, const core::socket::SocketAddress& socketAddress, const core::socket::State& state) {
-    switch (state) {
-        case core::socket::State::OK:
-            mqttsuite::log::brokerLog().debug() << instanceName << ": listening on '" << socketAddress.toString() << "'";
-            break;
-        case core::socket::State::DISABLED:
-            mqttsuite::log::brokerLog().debug() << instanceName << ": disabled";
-            break;
-        case core::socket::State::ERROR:
-            mqttsuite::log::brokerLog().debug() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
-            break;
-        case core::socket::State::FATAL:
-            mqttsuite::log::brokerLog().debug() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
-            break;
-    }
+    mqttsuite::log::reportState(mqttsuite::log::broker, instanceName, socketAddress, state);
 }
 
 int main(int argc, char* argv[]) {

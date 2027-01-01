@@ -95,6 +95,7 @@ namespace mqtt::mqttintegrator::lib {
         void onConnack(const iot::mqtt::packets::Connack& connack) final;
         void onPublish(const iot::mqtt::packets::Publish& publish) final;
 
+        void submitMapping(const iot::mqtt::packets::Publish& publish) const;
         std::pair<std::size_t, std::size_t> resubscribe();
 
         std::shared_ptr<mqtt::lib::MqttMapper> mqttMapper;
