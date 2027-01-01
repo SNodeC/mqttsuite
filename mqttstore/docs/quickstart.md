@@ -72,15 +72,15 @@ A socket path alone cannot tell you which process answered. Before opening the S
 ```bash
 check_fixture() {
     local actual
-    python3 - "$database_socket" "$server" <<'PY' &&
-import os, socket, struct, sys
-with socket.socket(socket.AF_UNIX) as peer:
-    peer.connect(sys.argv[1])
-    raw = peer.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
-    pid, uid, _ = struct.unpack("3i", raw)
-    if (pid, uid) != (int(sys.argv[2]), os.getuid()):
-        sys.exit("Unexpected MariaDB process")
-PY
+    python3 -c 'import os, socket, struct, sys; \
+        peer = socket.socket(socket.AF_UNIX); \
+        peer.connect(sys.argv[1]); \
+        raw = peer.getsockopt(socket.SOL_SOCKET, \
+            socket.SO_PEERCRED, 12); \
+        pid, uid, _ = struct.unpack("3i", raw); \
+        sys.exit((pid, uid) != (int(sys.argv[2]), os.getuid()) \
+            and "Unexpected MariaDB process")' \
+        "$database_socket" "$server" &&
     actual=$("${admin[@]}" -NBr -e 'SELECT @@server_id,
         @@socket, @@datadir, @@port, @@sql_mode') &&
     test "$actual" = "$(printf '58317\t%s\t%s/data/\t0\tSTRICT_ALL_TABLES' \

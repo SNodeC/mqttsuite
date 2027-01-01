@@ -4,7 +4,7 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-MQTTMCP is an MCP server and an AI agent for MQTT in one program. As a server it gives AI applications tools to read messages, wait for the next one, manage subscriptions and publish. As an agent it works on its own: an incoming MQTT message starts an inference, the model assesses the message and decides what to do, and MQTTMCP publishes the result. The operator decides beforehand which topics may be used in each direction, and MQTTMCP checks this on every request.
+MQTTMCP is an MCP server and an AI agent for MQTT in one program. As a server it gives AI applications tools to read messages, wait for the next one, manage subscriptions and publish. As an agent it works on its own: an incoming MQTT message can start an inference, the model assesses the message and decides what to do, and it asks MQTTMCP to publish if an action is needed. You can also have messages only displayed, or added to the conversation without an inference. The operator decides beforehand which topics may be used in each direction, and MQTTMCP checks this on every request.
 
 The first step can therefore come from either side. A person asks a question, and the application gets the answer from MQTT. Or a device publishes a reading, and the agent starts to work without anyone asking. It keeps its conversation, so a person can open it later and see how a decision was reached. The agent runs through Codex, with OpenAI, another provider or a local model. It stays inactive until you configure it, and the tools work without it.
 

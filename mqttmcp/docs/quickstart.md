@@ -4,7 +4,7 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-MQTTMCP is an MCP server and an AI agent for MQTT in one program. This guide sets up the agent. An incoming MQTT message starts an inference, the agent assesses the message and decides what to do, and MQTTMCP checks every topic on which it wants to publish. What the agent does with a message is written in plain text files. To give it a different job, you edit the text. There is nothing to program and nothing to recompile. The same program can serve an energy meter, a house or a pump.
+MQTTMCP is an MCP server and an AI agent for MQTT in one program. This guide sets up the agent. In this setup a matching MQTT message starts an inference, the agent assesses the message and decides what to do, and MQTTMCP checks every topic on which it wants to publish. What the agent does with a message is written in plain text files. To give it a different job, you edit the text. There is nothing to program and nothing to recompile. The same program can serve an energy meter, a house or a pump.
 
 In this guide the job is a greenhouse, the complete demonstrator for MQTTMCP. Mara grows young tomato plants in two beds. In the morning the sun reaches the east bed while the building next door shades the west. Sensors report the temperature, the humidity, the sunlight on each bed and the soil moisture of a test pot. From these readings the agent decides when to request water, shade, fresh air, light or heat.
 
@@ -63,7 +63,7 @@ jq -r '.mqttmcp.mcp["allow-publish"][]' \
     provisioning/deployment.json
 ```
 
-The nine commissions cover one combined report and eight individual sensors. Each has a distinct source number, a topic filter and a requested quality of service (QoS) of 1. A retained message cannot start this exercise.
+The nine commissions cover one combined report and eight individual sensors. Each has a distinct source number, a topic filter and a requested quality of service (QoS) of 1. A retained message that the broker delivers when the agent subscribes cannot start this exercise. A live message can, even if the publisher also asked the broker to retain it.
 
 The second list limits publication to the agent’s assessment and actuator commands. MQTTMCP checks each request. Giving the model a new rule cannot widen that grant.
 

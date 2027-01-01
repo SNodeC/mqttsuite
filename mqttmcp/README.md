@@ -24,7 +24,7 @@
 
 ## Introduction
 
-MQTTMCP is an MCP server and an AI agent for MQTT in one program. As a server it gives AI applications tools to read messages, wait for the next one, manage subscriptions and publish. As an agent it works on its own: an incoming MQTT message starts an inference, the model assesses the message and decides what to do, and MQTTMCP publishes the result. The operator decides beforehand which topics may be used in each direction, and MQTTMCP checks this on every request.
+MQTTMCP is an MCP server and an AI agent for MQTT in one program. As a server it gives AI applications tools to read messages, wait for the next one, manage subscriptions and publish. As an agent it works on its own: an incoming MQTT message can start an inference, the model assesses the message and decides what to do, and it asks MQTTMCP to publish if an action is needed. You can also have messages only displayed, or added to the conversation without an inference. The operator decides beforehand which topics may be used in each direction, and MQTTMCP checks this on every request.
 
 The first step can therefore come from either side. A person asks a question, and the application gets the answer from MQTT. Or a device publishes a reading, and the agent starts to work without anyone asking. It keeps its conversation, so a person can open it later and see how a decision was reached. The agent runs through Codex, with OpenAI, another provider or a local model. It stays inactive until you configure it, and the tools work without it.
 
@@ -38,9 +38,9 @@ The AI-Driven MQTT Greenhouse is the complete demonstrator for MQTTMCP. Mara gro
 
 [Five text files](#configuration) provision the agent for a new conversation. Mara has a test pot with a soil probe and a dripper. The rule in [SKILL.md](examples/greenhouse/provisioning/SKILL.md) tells the agent when to request 50 mL for that pot. The same MQTTMCP executable serves other applications.
 
-Each bed has a roof shade. When Mara asks which bed needs protection, the agent can use the Model Context Protocol (MCP) to read the latest measurements through MQTTMCP. It can explain the readings and request a setting for each shade over MQTT. In autonomous operation, a sensor report can start an exchange with the agent, called a turn, while Mara is away. MQTTMCP checks each publication against the permitted topics.
+Each bed has a roof shade. A fresh sensor report starts an exchange with the agent, called a turn, even while Mara is away. The agent can request a setting for each shade, and MQTTMCP checks each publication against the permitted topics. Later Mara can ask why it chose those settings. The agent answers from the same conversation and sends no command. Another AI application can read the latest measurements if you connect it to MQTTMCP as an ordinary Model Context Protocol (MCP) client and permit the topics.
 
-Codex manages the conversation, turns and tools. AISuite’s `codex-bridge` starts the Codex app-server and connects the agent and its monitor, CodexUI, to that conversation. Mara can return to it later and ask why the agent chose those settings.
+Codex manages the conversation, turns and tools. AISuite’s `codex-bridge` starts the Codex app-server and connects the agent and its monitor, CodexUI, to that conversation.
 
 ![MQTT traffic flows both ways. The bridge connects monitoring and agent turns to the app-server, which calls MCP tools and selects an inference provider.](examples/greenhouse/docs/figures/architecture.svg)
 
