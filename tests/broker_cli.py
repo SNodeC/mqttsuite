@@ -178,7 +178,45 @@ def submissions(root):
         for qos, cue in enumerate((b"PUBLISH submitted", b"PUBACK received", b"PUBCOMP received")):
             output = run(root, port, "pub", "--topic", f"snodec/ci/smoke##{qos}", "--message", str(qos))
             assert cue in output
+            receipt = output.split(b"PUBLISH submitted", 1)[1].split(b"Bytes:", 1)[0]
+            assert b'Topic: "snodec/ci/smoke"' in receipt and f"QoS: {qos}".encode() in receipt
+            assert b"Retain: false" in receipt and b"DUP: false" in receipt
+            assert (b"Packet ID: 0x" in receipt) == bool(qos)
             assert receive(reader) == (0x30, TOPIC + str(qos).encode())
+    with socket.socket() as endpoint:
+        endpoint.bind(("127.0.0.1", 0))
+        endpoint.listen()
+        endpoint.settimeout(4)
+        cmd = command(endpoint.getsockname()[1], "sub", "--topic", "test/#", log_format="json")
+        with tempfile.TemporaryFile() as logs, subprocess.Popen(cmd, cwd=root, env=websocket_env(root, CLI),
+                                                               stdout=logs, stderr=logs) as process:
+            try:
+                peer, _ = endpoint.accept()
+                with peer:
+                    peer.settimeout(3)
+                    assert receive(peer)[0] == 0x10
+                    send(peer, 0x20, b"\0\0")
+                    header, body = receive(peer)
+                    assert header == 0x82
+                    send(peer, 0x90, body[:2] + b"\0")
+                    for number, payload in enumerate((b"alpha   beta", b"", b"\xff\x80\0B"), 1):
+                        identifier = number.to_bytes(2, "big")
+                        send(peer, 0x33, text("test/two  spaces") + identifier + payload)
+                        assert receive(peer) == (0x40, identifier)
+                assert process.wait(timeout=4) == 0
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+            logs.seek(0)
+            rows = [row for row in map(json.loads, logs) if row["component"] == "mqttsuite.cli"
+                    and row["message"].startswith("PUBLISH received")]
+            assert len(rows) == 3 and all(row["instance"] == "in-mqtt" and row["connection"] for row in rows)
+            messages = [row["message"] for row in rows]
+            assert all('Topic: "test/two  spaces"' in msg and "Retain: true" in msg for msg in messages)
+            assert '"alpha   beta"' in messages[0] and "empty (0 bytes)" in messages[1]
+            assert "binary (4 bytes)" in messages[2] and "ff 80 00 42" in messages[2].lower()
+
     print("Malformed suffixes, invalid filters, invalid destination, TLS refusal and QoS 0/1/2 receipts passed")
 
 
@@ -255,6 +293,8 @@ def acknowledgments(root):
                 output, _ = process.communicate(timeout=4)
                 if mode in ("puback-first", "suback-first"):
                     assert output.index(b"r: 1") < output.index(b"r: 0")
+                    assert b'Request: "test##1"  Granted QoS (r: 1)' in output
+                    assert b'Request: "other##0"  Granted QoS (r: 0)' in output
                     assert b"1e5000" in output and b'"load": 82' in output and b"reading-arrived" in output
                     assert process.returncode == 0, process.returncode
                 else:

@@ -47,15 +47,6 @@
 #include <core/socket/stream/SocketConnection.h>
 #include <iot/mqtt/SocketContext.h>
 
-#ifndef DOXYGEN_SHOULD_SKIP_THIS
-
-#include "lib/Log.h"
-
-#include <cstdint>
-#include <list>
-
-#endif
-
 namespace mqtt::bridge {
 
     core::socket::stream::SocketContext* SocketContextFactory::create(core::socket::stream::SocketConnection* socketConnection) {
@@ -64,19 +55,6 @@ namespace mqtt::bridge {
         mqtt::bridge::lib::Broker* broker = mqtt::bridge::lib::BridgeStore::instance().getBroker(socketConnection->getInstanceName());
 
         if (broker != nullptr) {
-            mqttsuite::log::bridgeLog().debug()
-                << "  Creating Broker instance '" << broker->getName() << "' of Bridge '" << broker->getBridge().getName() << "'";
-            mqttsuite::log::bridgeLog().debug() << "    Bridge client id : " << broker->getClientId();
-            mqttsuite::log::bridgeLog().debug() << "    Transport: " << broker->getTransport();
-            mqttsuite::log::bridgeLog().debug() << "    Protocol: " << broker->getProtocol();
-            mqttsuite::log::bridgeLog().debug() << "    Encryption: " << broker->getEncryption();
-
-            mqttsuite::log::bridgeLog().debug() << "    Topics:";
-            const std::list<iot::mqtt::Topic>& topics = broker->getTopics();
-            for (const iot::mqtt::Topic& topic : topics) {
-                mqttsuite::log::bridgeLog().debug() << "      " << static_cast<uint16_t>(topic.getQoS()) << ":" << topic.getName();
-            }
-
             socketContext =
                 new iot::mqtt::SocketContext(socketConnection, new mqtt::bridge::lib::Mqtt(socketConnection->getConnectionName(), *broker));
         }

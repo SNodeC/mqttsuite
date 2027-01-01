@@ -51,6 +51,7 @@
 #include <ctime>
 #include <iomanip>
 #include <nlohmann/json.hpp>
+#include <optional>
 #include <sstream>
 
 #endif // DOXYGEN_SHOULD_SKIP_THIS
@@ -108,8 +109,6 @@ namespace mqtt::bridge::lib {
     }
 
     void SSEDistributor::sendEvent(const std::string& data, const std::string& event, const std::string& id) {
-        mqttsuite::log::bridgeLog().info() << "Server sent event: " << event << "\n" << data;
-
         for (const auto& eventReceiver : eventReceiverList) {
             if (const auto& response = eventReceiver.getResponse()) {
                 sendEvent(response, data, event, id);
@@ -120,6 +119,11 @@ namespace mqtt::bridge::lib {
     }
 
     void SSEDistributor::sendJsonEvent(const nlohmann::json& json, const std::string& event, const std::string& id) {
+        auto log = snode::log::application(
+            mqttsuite::log::bridge,
+            {.instance = json.contains("instance") ? std::optional(json.at("instance").get<std::string>()) : std::nullopt});
+        log.event(snode::log::Level::Info, event, "{} {}", event, json.value("bridge", json.value("name", "")));
+
         sendEvent(json.dump(), event, id);
     }
 

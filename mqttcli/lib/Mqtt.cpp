@@ -45,168 +45,27 @@
 
 #include <core/socket/stream/SocketConnection.h>
 #include <iot/mqtt/MqttContext.h>
+#include <iot/mqtt/SemanticLog.h>
 #include <iot/mqtt/Topic.h>
 #include <iot/mqtt/packets/Connack.h>
+#include <iot/mqtt/packets/Puback.h>
+#include <iot/mqtt/packets/Pubcomp.h>
 #include <iot/mqtt/packets/Publish.h>
 #include <iot/mqtt/packets/Suback.h>
+#include <iot/mqtt/types/String.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include "lib/Log.h"
 
-#include <cstring>
+#include <iomanip>
 #include <list>
+#include <nlohmann/json.hpp>
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <string_view>
-#include <sys/ioctl.h>
-#include <termios.h>
-#include <tuple>
-#include <unistd.h>
-#include <utils/system/signal.h>
-#include <vector>
 
 #endif
-
-#include <nlohmann/json.hpp>
-
-// get current terminal width, fallback to 80
-static int getTerminalWidth() {
-    int termWidth = 80;
-
-    struct winsize w;
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == 0 && w.ws_col > 0) {
-        termWidth = w.ws_col;
-    }
-
-    return termWidth;
-}
-
-// split one paragraph of text into lines of at most `width` characters
-static std::vector<std::string> wrapParagraph(const std::string& text, std::size_t width) {
-    std::istringstream words(text);
-    std::string word, line;
-    std::vector<std::string> lines;
-    while (words >> word) {
-        if (line.empty()) {
-            line = word;
-        } else if (line.size() + 1 + word.size() <= width) {
-            line += ' ' + word;
-        } else {
-            lines.push_back(line);
-            line = word;
-        }
-    }
-
-    if (!line.empty()) {
-        lines.push_back(line);
-    }
-
-    return lines;
-}
-
-///
-/// Formats:
-///   prefix ┬ headLine
-///          ├ <first message line>
-///          │ <middle lines>
-///          └ <last message line>
-///
-/// If `message` parses as JSON, we pretty‐print it (indent=2).
-/// Otherwise we wrap it to the terminal width.
-///
-/// Returns the whole formatted string (with trailing newline on each line).
-///
-std::vector<std::string> static myformat(const std::string& prefix,
-                                         const std::string& headLine,
-                                         const std::string& message,
-                                         std::size_t initialPrefixLength = 0) {
-    // how many spaces before the box‐drawing char on subsequent lines?
-    const size_t prefixLen = prefix.size();
-    const size_t indentCount = prefixLen + 1;
-    const std::string indent(indentCount, ' ');
-
-    std::vector<std::string> lines;
-
-    const int termWidth = getTerminalWidth();
-
-    const auto margin = indentCount + 2 + initialPrefixLength;
-    const auto width = static_cast<std::size_t>(termWidth);
-    const auto avail = width > margin ? width - margin : 20u;
-
-    auto wrapped = wrapParagraph(prefix + " ┬ " + headLine, width);
-
-    bool first = true;
-    for (const auto& line : wrapped) {
-        lines.emplace_back((first ? "" : indent + "│ ") + line);
-        first = false;
-    }
-
-    // try parsing as JSON
-    try {
-        auto j = nlohmann::json::parse(message);
-        // pretty‐print with 2-space indent
-        std::string pretty = j.dump(2);
-        // split into lines
-        std::istringstream prettyIStringStream(pretty);
-
-        for (auto [line, lineNumnber] = std::tuple{std::string(""), 0}; std::getline(prettyIStringStream, line); lineNumnber++) {
-            if (lineNumnber == 0 && !prettyIStringStream.eof()) {
-                lines.push_back(indent + "├ " + line);
-            } else if (prettyIStringStream.eof()) {
-                lines.push_back(indent + "└ " + line);
-            } else {
-                lines.push_back(indent + "│ " + line);
-            }
-        }
-    } catch (const nlohmann::json::exception&) {
-        // Plain text and out-of-range JSON numbers still carry an observable value.
-        std::istringstream messageIStringStream(message);
-        std::vector<std::string> allLines;
-        for (std::string line; std::getline(messageIStringStream, line);) {
-            wrapped = wrapParagraph(line, avail);
-
-            if (wrapped.empty()) {
-                wrapped.push_back("");
-            }
-
-            allLines.insert(allLines.end(), wrapped.begin(), wrapped.end());
-        }
-
-        if (!allLines.empty() && allLines.back().empty()) {
-            allLines.pop_back();
-        }
-
-        // emit with ├, │ and └
-        for (std::size_t lineNumber = 0; lineNumber < allLines.size(); ++lineNumber) {
-            if (lineNumber == 0 && lineNumber + 1 != allLines.size()) {
-                lines.push_back(indent + "├ " + allLines[lineNumber]);
-            } else if (lineNumber + 1 == allLines.size()) {
-                lines.push_back(indent + "└ " + allLines[lineNumber]);
-            } else {
-                lines.push_back(indent + "│ " + allLines[lineNumber]);
-            }
-        }
-    }
-
-    return lines;
-}
-
-// 2025-05-28 17:46:11 0000000014358
-static const std::string formatAsLogString(const std::string& prefix, const std::string& headLine, const std::string& message) {
-    std::ostringstream formatAsLogStringStream;
-
-    for (const std::string& line : myformat(prefix, headLine, message, 34)) {
-        formatAsLogStringStream << (formatAsLogStringStream.view().empty() ? "" : "                                  ") << line << "\n";
-    }
-
-    std::string formatStr = formatAsLogStringStream.str();
-
-    formatStr.pop_back();
-
-    return formatStr;
-}
 
 namespace mqtt::mqttcli::lib {
 
@@ -249,20 +108,19 @@ namespace mqtt::mqttcli::lib {
     }
 
     bool Mqtt::onSignal(int signum) {
-        mqttsuite::log::cliLog().debug() << "MQTT: On Exit due to '" << strsignal(signum) << "' (SIG" << utils::system::sigabbrev_np(signum)
-                                         << " = " << signum << ")";
-
         sendDisconnect();
 
         return Super::onSignal(signum);
     }
 
     void Mqtt::onConnackRejected(const iot::mqtt::packets::Connack& connack) {
-        mqttsuite::log::cliLog().error() << "CONNECT refused, code " << static_cast<int>(connack.getReturnCode());
+        snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::cli).error()
+            << "CONNECT refused, code " << static_cast<int>(connack.getReturnCode());
         mqttContext->close();
     }
 
     void Mqtt::onConnack(const iot::mqtt::packets::Connack&) {
+        const auto log = snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::cli);
         try {
             const auto destination = mqtt::lib::splitTopic(pubTopic, qoSDefault);
             if (!pubTopic.empty() && !iot::mqtt::isValidTopicName(destination.getName())) {
@@ -272,8 +130,7 @@ namespace mqtt::mqttcli::lib {
             if (!subTopics.empty()) {
                 std::list<iot::mqtt::Topic> filters;
                 for (const auto& value : subTopics) {
-                    const auto& filter = filters.emplace_back(mqtt::lib::splitTopic(value, qoSDefault));
-                    mqttsuite::log::cliLog().info() << "  t: " << static_cast<int>(filter.getQoS()) << " | " << filter.getName();
+                    filters.emplace_back(mqtt::lib::splitTopic(value, qoSDefault));
                 }
 
                 if (sendSubscribe(filters).status != Submission::Status::Pending) {
@@ -282,23 +139,31 @@ namespace mqtt::mqttcli::lib {
             }
 
             if (!pubTopic.empty()) {
-                const auto status = sendPublish(destination.getName(), pubMessage, destination.getQoS(), pubRetain).status;
-                if (status != Submission::Status::Pending && status != Submission::Status::Submitted) {
+                const auto result = sendPublish(destination.getName(), pubMessage, destination.getQoS(), pubRetain);
+                if (result.status != Submission::Status::Pending && result.status != Submission::Status::Submitted) {
                     throw std::invalid_argument("PUBLISH rejected locally");
                 }
-                mqttsuite::log::cliLog().info() << "PUBLISH submitted";
+
+                if (log.enabled(snode::log::Level::Info)) {
+                    auto record = log.info();
+                    record << "PUBLISH submitted";
+                    iot::mqtt::semantic::publishFields(
+                        record, clientId, destination.getName(), destination.getQoS(), pubRetain, false, result.packetIdentifier);
+                    record << "\n    Bytes: " << pubMessage.size();
+                }
             }
         } catch (const std::invalid_argument& error) {
             refused = true;
-            mqttsuite::log::cliLog().error() << error.what();
+            log.error() << error.what();
         }
 
         finishIfReady();
     }
 
     void Mqtt::onSuback(const iot::mqtt::packets::Suback& suback) {
+        mqttsuite::log::reportSuback(
+            snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::cli), suback, subTopics);
         for (const auto code : suback.getReturnCodes()) {
-            mqttsuite::log::cliLog().info() << "  r: " << static_cast<int>(code);
             listening |= code <= 2;
             refused |= code == 128;
         }
@@ -319,21 +184,43 @@ namespace mqtt::mqttcli::lib {
     }
 
     void Mqtt::onPublish(const iot::mqtt::packets::Publish& publish) {
-        std::string prefix = "MQTT Publish";
-        std::string headLine = publish.getTopic() + " │ QoS: " + std::to_string(static_cast<uint16_t>(publish.getQoS())) +
-                               " │ Retain: " + (publish.getRetain() != 0 ? "true" : "false") +
-                               " │ Dup: " + (publish.getDup() != 0 ? "true" : "false");
+        const auto log = snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::cli);
+        if (log.enabled(snode::log::Level::Info)) {
+            std::ostringstream record;
+            record << "PUBLISH received";
+            iot::mqtt::semantic::publishFields(record,
+                                               clientId,
+                                               publish.getTopic(),
+                                               publish.getQoS(),
+                                               publish.getRetain(),
+                                               publish.getDup(),
+                                               publish.getPacketIdentifier());
 
-        mqttsuite::log::cliLog().info() << formatAsLogString(prefix, headLine, publish.getMessage());
+            const auto message = publish.getMessage();
+            if (message.empty()) {
+                log.info() << record.view() << "\n  Payload: empty (0 bytes)";
+            } else if (!iot::mqtt::types::String::isValidUtf8(message) || message.find('\0') != std::string::npos) {
+                record << "\n  Payload: binary";
+                log.hexDump(snode::log::Level::Info, record.view(), message);
+            } else {
+                const auto json = nlohmann::json::parse(message, nullptr, false);
+                const bool structured = json.is_object() || json.is_array();
+                record << "\n  Payload: " << (structured ? "JSON" : "text") << " (" << message.size() << " bytes)\n"
+                       << (structured ? json.dump(2) : nlohmann::json(message).dump());
+                log.info() << record.view();
+            }
+        }
     }
 
-    void Mqtt::onPuback(const iot::mqtt::packets::Puback&) {
-        mqttsuite::log::cliLog().info() << "PUBACK received";
+    void Mqtt::onPuback(const iot::mqtt::packets::Puback& packet) {
+        snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::cli).info()
+            << "PUBACK received  Packet ID: 0x" << std::hex << std::setfill('0') << std::setw(4) << packet.getPacketIdentifier();
         finishIfReady();
     }
 
-    void Mqtt::onPubcomp(const iot::mqtt::packets::Pubcomp&) {
-        mqttsuite::log::cliLog().info() << "PUBCOMP received";
+    void Mqtt::onPubcomp(const iot::mqtt::packets::Pubcomp& packet) {
+        snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::cli).info()
+            << "PUBCOMP received  Packet ID: 0x" << std::hex << std::setfill('0') << std::setw(4) << packet.getPacketIdentifier();
         finishIfReady();
     }
 

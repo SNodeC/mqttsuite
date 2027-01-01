@@ -68,6 +68,7 @@
 #include <net/in6/stream/tls/SocketClient.h>
 #include <net/un/stream/legacy/SocketClient.h>
 #include <net/un/stream/tls/SocketClient.h>
+#include <web/http/client/Response.h>
 #include <web/http/legacy/in/Client.h>
 #include <web/http/legacy/in6/Client.h>
 #include <web/http/legacy/un/Client.h>
@@ -93,20 +94,7 @@
 
 static void
 reportState(const std::string& instanceName, const core::socket::SocketAddress& socketAddress, const core::socket::State& state) {
-    switch (state) {
-        case core::socket::State::OK:
-            mqttsuite::log::integratorLog().debug() << instanceName << ": connected to '" << socketAddress.toString() << "'";
-            break;
-        case core::socket::State::DISABLED:
-            mqttsuite::log::integratorLog().debug() << instanceName << ": disabled";
-            break;
-        case core::socket::State::ERROR:
-            mqttsuite::log::integratorLog().debug() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
-            break;
-        case core::socket::State::FATAL:
-            mqttsuite::log::integratorLog().debug() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
-            break;
-    }
+    mqttsuite::log::reportState(mqttsuite::log::integrator, instanceName, socketAddress, state);
 }
 
 template <template <typename SocketContextFactoryT, typename... ArgsT> typename SocketClientT, typename... Args>
@@ -138,27 +126,29 @@ HttpClient startClient(const std::string& name, const std::function<void(typenam
     const HttpClient httpClient(
         name,
         [](const std::shared_ptr<web::http::client::MasterRequest>& req) {
-            const std::string connectionName = req->getSocketContext()->getSocketConnection()->getConnectionName();
+            const auto log = snode::log::forConnection(*req->getSocketContext()->getSocketConnection(), mqttsuite::log::integrator);
 
             req->set("Sec-WebSocket-Protocol", "mqtt");
 
             req->upgrade(
                 "/ws",
                 "websocket",
-                [connectionName](bool success) {
-                    mqttsuite::log::integratorLog().debug() << connectionName << ": HTTP Upgrade (http -> websocket||"
-                                                            << "mqtt" << ") start " << (success ? "success" : "failed");
+                [log](bool success) {
+                    if (!success) {
+                        log.error() << "WebSocket upgrade request failed";
+                    }
                 },
-                []([[maybe_unused]] const std::shared_ptr<web::http::client::Request>& req,
-                   [[maybe_unused]] const std::shared_ptr<web::http::client::Response>& res,
-                   [[maybe_unused]] bool success) {
+                [log](const std::shared_ptr<web::http::client::Request>&,
+                      const std::shared_ptr<web::http::client::Response>& response,
+                      bool success) {
+                    (success ? log.debug() : log.error())
+                        << "WebSocket upgrade " << (success ? "accepted" : "refused") << "  HTTP status: " << response->statusCode;
                 },
-                [connectionName](const std::shared_ptr<web::http::client::Request>&, const std::string& message) {
-                    mqttsuite::log::integratorLog().debug() << connectionName << ": Request parse error: " << message;
+                [log](const std::shared_ptr<web::http::client::Request>&, const std::string&) {
+                    log.error() << "WebSocket upgrade failed: invalid HTTP response";
                 });
         },
-        []([[maybe_unused]] const std::shared_ptr<web::http::client::Request>& req) {
-            mqttsuite::log::integratorLog().debug() << "Session ended";
+        [](const std::shared_ptr<web::http::client::Request>&) {
         });
 
     if (configurator != nullptr) {

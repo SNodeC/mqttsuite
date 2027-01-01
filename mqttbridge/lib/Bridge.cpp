@@ -41,6 +41,7 @@
 
 #include "lib/Bridge.h"
 
+#include "lib/Log.h"
 #include "lib/Mqtt.h"
 #include "lib/SSEDistributor.h"
 
@@ -51,6 +52,7 @@
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include <compare>
+#include <iomanip>
 #include <map>
 #include <utility>
 
@@ -106,14 +108,18 @@ namespace mqtt::bridge::lib {
 
     void Bridge::publish(const mqtt::bridge::lib::Mqtt* originMqtt, const iot::mqtt::packets::Publish& publish) {
         for (const mqtt::bridge::lib::Mqtt* destinationMqtt : mqttList) {
-            if (originMqtt != destinationMqtt) {    // Do not reflect message to origin broker. Avoid message looping
-                destinationMqtt->sendPublish(prefix //
-                                                 + originMqtt->getBroker().getPrefix()      //
-                                                 + destinationMqtt->getBroker().getPrefix() //
-                                                 + publish.getTopic(),
-                                             publish.getMessage(),
-                                             publish.getQoS(),
-                                             publish.getRetain());
+            if (originMqtt != destinationMqtt) { // Do not reflect message to origin broker. Avoid message looping
+                const auto topic =
+                    prefix + originMqtt->getBroker().getPrefix() + destinationMqtt->getBroker().getPrefix() + publish.getTopic();
+                const auto result = destinationMqtt->sendPublish(topic, publish.getMessage(), publish.getQoS(), publish.getRetain());
+
+                using Status = iot::mqtt::Mqtt::Submission::Status;
+                const bool accepted = result.status == Status::Submitted || result.status == Status::Pending;
+                const auto log =
+                    snode::log::forConnection(*destinationMqtt->getMqttContext()->getSocketConnection(), mqttsuite::log::bridge);
+                (accepted ? log.debug() : log.error())
+                    << "Forward " << (accepted ? "submitted" : "rejected locally") << "  From: " << originMqtt->getBroker().getName()
+                    << "  Topic: " << std::quoted(topic);
             }
         }
     }
