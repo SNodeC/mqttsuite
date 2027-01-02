@@ -21,9 +21,9 @@ FILES = [
     ('deployment.json','Architecture, connections and permissions'),
     ('mqttmcp.conf','Technical configuration'),
 ]
-revision='221105f9d59c485464cadcd7174279827536dc0b'
+public_reference='50117eb708c7aad9d07beaeeea2c3fe523088fcc'
 def git_text(path):
-    return sp.check_output(['git','-C',REPO,'show',revision+':'+path])
+    return sp.check_output(['git','-C',REPO,'show',public_reference+':'+path])
 sources={n:(INPUTS / "provisioning" / n).read_bytes() for n,_ in FILES}
 units=dict(FILES)
 pages={}
@@ -62,7 +62,7 @@ def verify():
     status=load(QUALIFIED/'evidence/startup-status.json')
     assert status['connected'] and status['mcpReady'] and all(status['agent'][k] for k in ['providerReady','controller','bindingReady'])
     assert witness('sunset')['greenhouse/sensor/daylight']==0
-    return {'revision':revision,'digests':{n:hashlib.sha256(v).hexdigest() for n,v in sources.items()},'template_differences':['private paths and ports'],'loaded_markdown_identical':list(actual),'status':status}
+    return {'revision':'221105f9d59c485464cadcd7174279827536dc0b','digests':{n:hashlib.sha256(v).hexdigest() for n,v in sources.items()},'template_differences':['private paths and ports'],'loaded_markdown_identical':list(actual),'status':status}
 
 def header(im,name):
     txt(im,72,48,name,54,'h')

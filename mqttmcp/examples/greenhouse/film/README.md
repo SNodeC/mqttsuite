@@ -23,6 +23,6 @@ The recording owner can rebuild from the original takes and repeat the checks ag
 mqttmcp/examples/greenhouse/film/build.sh /path/to/qualified
 ```
 
-This mode also uses OpenCV, Inkscape, Tesseract with English data and the recorded source revision. It reads `recording.sha256` from the external inputs and verifies the original recording before rendering. Keep the environment referenced by the recording available for checks of the deployed instructions.
+This mode also uses OpenCV, Inkscape, Tesseract with English data and the repository’s Git history. It reads the pump example and broker schema from published commit `50117eb`, where both match the sources used for the recording. It reads `recording.sha256` from the external inputs and verifies the original recording before rendering. Keep the environment referenced by the recording available for checks of the deployed instructions.
 
 To voice a changed passage, use the original recording with its private `Narrator/` reference. Set `FILM_TTS_MODEL` to the local Qwen3-TTS Base snapshot and `FILM_SPEECH_PYTHON` to the Python interpreter with Qwen3-TTS and PyTorch. The build reuses approved takes and caches newly voiced passages in the build directory. For a local transcription check, set `FILM_ASR_MODEL` to the Whisper model directory.
