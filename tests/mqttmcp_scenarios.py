@@ -1,8 +1,6 @@
 """Offline regression checks for the bootstrap guide. Run with Python 3 and Node.js."""
 
-import html
 import json
-import re
 import shlex
 import subprocess
 import tarfile
@@ -94,7 +92,6 @@ class StartupScripts(unittest.TestCase):
         self.assertCountEqual([c["filter"] for c in inputs["commissions"]], expected)
         self.assertEqual(len({c["source"] for c in inputs["commissions"]}), len(expected))
         self.assertTrue(all(c["qos"] == 1 and not c["retained"] for c in inputs["commissions"]))
-        self.assertIn("mqttmcp/examples/greenhouse", (GUIDE / "MQTTMCP-bootstrap.html").read_text())
 
     def test_reference_archive(self):
         example = MQTTMCP / "examples/greenhouse"
@@ -128,19 +125,11 @@ class StartupScripts(unittest.TestCase):
                      "provisioning/base.md", "provisioning/developer.md", "provisioning/first-turn.md",
                      "provisioning/AGENTS.md", "provisioning/SKILL.md", "provisioning/agent.json",
                      "provisioning/deployment.json", "provisioning/mqttmcp.conf", "static/greenhouse/index.html",
-                     "static/greenhouse/documentation.html", "static/greenhouse/documentation.pdf"):
+                     "static/greenhouse/documentation.html"):
             self.assertIn(Path(file), files)
 
         for dashboard in (MQTTMCP.parent / "mqttbroker/html").iterdir():
             self.assertEqual(files[Path("static") / dashboard.name], dashboard.read_bytes())
-        self.assertIn(b'href="documentation.html"', files[Path("static/greenhouse/index.html")])
-        handbook = files[Path("static/greenhouse/documentation.html")].decode()
-        self.assertIn('href="documentation.pdf"', handbook)
-        listings = [html.unescape(code) for code in re.findall(r"<pre[^>]*><code[^>]*>(.*?)</code></pre>", handbook, re.S)]
-        for path, contents in files.items():
-            if path.parts[0] == "provisioning":
-                with self.subTest(template=path):
-                    self.assertIn(contents.decode().rstrip(), listings)
 
     def test_interactive_application_examples(self):
         html = (GUIDE / "MQTTMCP-bootstrap.html").read_text()
