@@ -52,7 +52,6 @@
 #include <iot/mqtt/packets/Pubcomp.h>
 #include <iot/mqtt/packets/Publish.h>
 #include <iot/mqtt/packets/Suback.h>
-#include <iot/mqtt/types/String.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 

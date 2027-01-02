@@ -68,7 +68,6 @@
 #include <net/un/stream/legacy/SocketClient.h>
 #include <net/un/stream/tls/SocketClient.h>
 #include <web/http/client/ConfigHTTP.h>
-#include <web/http/client/Response.h>
 #include <web/http/legacy/in/Client.h>
 #include <web/http/legacy/in6/Client.h>
 #include <web/http/legacy/un/Client.h>

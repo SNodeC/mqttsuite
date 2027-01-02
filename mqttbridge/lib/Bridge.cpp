@@ -46,6 +46,7 @@
 #include "lib/SSEDistributor.h"
 
 #include <core/socket/stream/SocketConnection.h>
+#include <iot/mqtt/Mqtt.h>
 #include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/packets/Publish.h>
 

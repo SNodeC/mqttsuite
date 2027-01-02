@@ -17,6 +17,7 @@
 
 #include <core/socket/stream/SocketConnection.h>
 #include <functional>
+#include <ios>
 #include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/packets/Connack.h>
 #include <iot/mqtt/packets/Puback.h>

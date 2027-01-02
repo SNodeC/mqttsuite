@@ -88,7 +88,6 @@
 #endif
 
 #if CONFIG_MQTTSUITE_BRIDGE_TCP_IPV4 && CONFIG_MQTTSUITE_BRIDGE_WS
-#include <web/http/client/Response.h>
 #include <web/http/legacy/in/Client.h>
 #if CONFIG_MQTTSUITE_BRIDGE_TLS_IPV4 && CONFIG_MQTTSUITE_BRIDGE_WSS
 #include <web/http/tls/in/Client.h>

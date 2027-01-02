@@ -23,8 +23,10 @@
 #include <core/socket/SocketAddress.h>
 #include <core/socket/State.h>
 #include <iomanip>
+#include <ios>
 #include <iot/mqtt/packets/Suback.h>
 #include <list>
+#include <optional>
 #include <string>
 
 namespace mqttsuite::log {

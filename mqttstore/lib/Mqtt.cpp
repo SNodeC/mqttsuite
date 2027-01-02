@@ -20,7 +20,6 @@
 #include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/Topic.h>
 #include <iot/mqtt/packets/Publish.h>
-#include <iot/mqtt/packets/Suback.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 

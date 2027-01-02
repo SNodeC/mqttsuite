@@ -79,6 +79,7 @@
 #include "lib/Log.h"
 
 #include <algorithm>
+#include <ios>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <utility>
