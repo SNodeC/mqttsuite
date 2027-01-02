@@ -4,7 +4,7 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-MQTTMCP is an MCP server and an AI agent for MQTT in one program. This guide sets up the agent. An incoming MQTT message starts an inference, the agent assesses the message and decides what to do, and MQTTMCP checks every topic on which it wants to publish. What the agent does with a message is written in plain text files. To give it a different job, you edit the text. There is nothing to program and nothing to recompile. The same program can serve an energy meter, a house or a pump.
+MQTTMCP is an MCP server and an AI agent for MQTT in one program. This guide sets up the agent. A fresh sensor report on a commissioned topic can start a turn in the greenhouse conversation. The agent assesses the reading and can ask MQTTMCP to publish a request. MQTTMCP checks the destination before sending it. What the agent does with a message is written in plain text files. To give it a different job, you edit the text. There is nothing to program and nothing to recompile. The same program can serve an energy meter, a house or a pump.
 
 In this guide the job is a greenhouse, the complete demonstrator for MQTTMCP. Mara grows young tomato plants in two beds. In the morning the sun reaches the east bed while the building next door shades the west. Sensors report the temperature, the humidity, the sunlight on each bed and the soil moisture of a test pot. From these readings the agent decides when to request water, shade, fresh air, light or heat.
 
@@ -37,7 +37,7 @@ Before starting the live application, open the five Markdown files in `provision
 | File | What to look for |
 | --- | --- |
 | `base.md` | The grower needs an explanation. An accepted request cannot prove that water reached a plant. |
-| `developer.md` | Only a fresh external observation can justify publishing. A typed question gets a conversational answer. |
+| `developer.md` | Instructs the agent to publish only in response to fresh external observations and to answer typed questions in the conversation. |
 | `AGENTS.md` | The two beds share the air. Only the test pot has a soil probe and a dripper. |
 | `SKILL.md` | The `mqtt-reading` skill checks values, combines them with earlier readings and chooses which commands to request. |
 | `first-turn.md` | The opening prompt starts with eight unknown readings. It asks for `Ready` and no publication. |
@@ -63,7 +63,7 @@ jq -r '.mqttmcp.mcp["allow-publish"][]' \
     provisioning/deployment.json
 ```
 
-The nine commissions cover one combined report and eight individual sensors. Each has a distinct source number, a topic filter and a requested quality of service (QoS) of 1. A retained message cannot start this exercise.
+The nine commissions cover one combined report and eight individual sensors. Each has a distinct source number, a topic filter and a requested quality of service (QoS) of 1. A retained message that the broker delivers when the agent subscribes cannot start this exercise. A live message can, even if the publisher also asked the broker to retain it.
 
 The second list limits publication to the agent’s assessment and actuator commands. MQTTMCP checks each request. Giving the model a new rule cannot widen that grant.
 
@@ -96,19 +96,15 @@ The listeners use loopback. Check address reuse in `dashboard.conf` and `provisi
 
 Setup saves the instructions and the conversation ID in a private directory called the case. Its location matters because the programs use a socket in that directory to communicate. Choose a short, permanent, private directory on a Linux desktop for the extracted application, or use `mqttmcp/examples/greenhouse` in the checkout. Open a terminal there in your normal desktop environment. Use Bash and Python 3.11 or later.
 
-You need MQTTBroker with HTTP and WebSocket support, MQTTMCP built with `MQTTMCP_AGENT=ON`, AISuite’s bridge, the Codex command-line program, CodexUI and the SNode.C MCP client. MQTTCLI will let you check delivery independently. The combined launcher starts the services together. Before signing in, check which programs the shell finds, whether MQTTMCP includes agent support and what the launcher would start.
+The combined launcher uses MQTTBroker with HTTP and WebSocket support, an agent-enabled MQTTMCP build (`MQTTMCP_AGENT=ON`), AISuite’s `codex-bridge`, Codex CLI, CodexUI and `snodec-mcp-client`. MQTTCLI gives you an independent view of broker traffic. The archive requires MQTTStore with SQL projection support, the MariaDB server (`mariadbd`), the client (`mariadb`) and the initializer (`mariadb-install-db` or `mysql_install_db`).
+
+From the greenhouse application directory, run the launcher’s prerequisite check before signing in. It checks the installed programs and required features, then previews the startup commands.
 
 ```bash
-for command in mqttbroker mqttcli mqttmcp codex-bridge codex codex-ui \
-    snodec-mcp-client bash jq openssl python3 curl ss \
-    flock setsid pgrep pkill timeout; do
-    command -v "$command"
-done
-mqttmcp --config-file /dev/null mcp --help
 ./start.sh --dry-run
 ```
 
-Check that every program appears in the output and look for `--agent-config` and `--agent-token-file` in the help text. The private socket pathname ending in `provisioning/case/run/bridge.sock` must fit in 107 bytes. If any listener is already in use, identify its owner before continuing. You can now run the checks in chapter 3 and compare the individual previews with the combined one.
+If the check reports a missing program or feature, install it and repeat the dry run. On success, check the addresses in the preview. The private socket pathname ending in `provisioning/case/run/bridge.sock` must fit in 107 bytes. If any listener is already in use, identify its owner before continuing. You can now run the checks in chapter 3 and compare the individual previews with the combined one.
 
 ### Keep the greenhouse running
 
@@ -116,7 +112,7 @@ MQTTBroker serves the console and carries the messages. MQTTMCP runs the MCP ser
 
 ![MQTTMCP starts the bridge. The bridge starts the app-server, and CodexUI joins the same conversation.](figures/local-deployment.svg)
 
-The launcher supervises the whole demonstration. Closing CodexUI ends that run. To come and go without stopping the agent, use the separate launchers at the end of this chapter instead.
+The launcher starts a private MariaDB instance and the broker, then waits for MQTTStore and the independent MQTTCLI subscriber to receive QoS 1 grants for `greenhouse/#` before connecting MQTTMCP. Closing CodexUI ends the supervised run. The database keeps its history for the next start.
 
 ### Prepare one conversation and start the broker
 
@@ -136,11 +132,11 @@ If setup stops partway through, inspect the private case before retrying. A crea
 
 ### Start the agent and join the conversation
 
-Wait for the launcher to report readiness. Select **MQTT Greenhouse** in CodexUI. The thread ID identifies the conversation and should match the value in `provisioning/case/thread-id`. To verify that MQTTMCP can deliver readings to that thread, open a second terminal in the application directory and run `./check.sh`. Confirm that MQTTMCP has control, that the provider is available and that the subscriptions are bound to the saved thread. All nine subscriptions should be active.
+Wait for the launcher to print the controller link. The same terminal prints an `Archive SQL` command for read-only access to this run’s database. Select **MQTT Greenhouse** in CodexUI. The thread ID identifies the conversation and should match the value in `provisioning/case/thread-id`. To verify that MQTTMCP can deliver readings to that thread, open a second terminal in the application directory and run `./check.sh`. Confirm that MQTTMCP has control, that the provider is available and that the subscriptions are bound to the saved thread. All nine subscriptions should be active.
 
 ![The monitor observes the same conversation to which the agent submits readings.](figures/observation.svg)
 
-If you chose independent terminals, prepare a fresh case once with `./setup.sh`. Start the broker with `./01-mqttbroker.sh`, then run `./02-mqttmcp.sh` in another terminal. Use `./check.sh` to verify the subscriptions before opening the monitor with `./03-codex-ui.sh`. Compare the thread IDs as above. Do not mix the two launch methods.
+The separate launchers below let you close and reopen CodexUI while the agent keeps running. They start the broker, gateway and monitor only. Use `./start.sh` for the demonstration with MariaDB, MQTTStore and the supervised MQTTCLI subscriber. For the separate launchers, prepare a fresh case once with `./setup.sh`. Start the broker with `./01-mqttbroker.sh`, then run `./02-mqttmcp.sh` in another terminal. Use `./check.sh` to verify the subscriptions before opening the monitor with `./03-codex-ui.sh`. Compare the thread IDs as above. Do not mix the two launch methods.
 
 ## 5. Send a morning, follow the shadow, check the replies
 
@@ -165,7 +161,7 @@ Press **Publish all sensors** once. The subscriber should receive one JSON objec
 
 #### Follow the request to the dripper
 
-The animation shows the requested amount. Only feedback could establish actual delivery. Once the turn finishes, change **Soil moisture** to 38% and press **Send** on that row. Look for the number `38` on `greenhouse/sensor/soil_moisture`. The agent should now request zero water. Do not repeat a dose to diagnose a missing reply.
+The animation shows the requested amount. Only feedback could establish actual delivery. Once the turn finishes, change **Soil moisture** to 38% and press **Send** on that row. Look for the number `38` on `greenhouse/sensor/soil_moisture`. The agent should now request zero water. Do not repeat a dose to diagnose a missing reply. In a supervised run you can also check the history from a second terminal. Run the command printed beside `Archive SQL` to open a read-only connection. The [handbook’s SQL examples](../examples/greenhouse/docs/greenhouse.md#what-mariadb-stores-and-how-to-check-it) show how to read the original messages and the individual device tables.
 
 After the tour you can use the [two-terminal exercise](../examples/greenhouse/docs/greenhouse.md#19-mix-virtual-and-physical-devices) to try the same exchange without a physical board. One MQTT client takes the place of the probe and sends 38%. The soil slider follows it while the other seven stay in place. Use **Send** for each reading you supply. Publishing all eight would report soil moisture again. A second client receives the water command alongside the browser.
 

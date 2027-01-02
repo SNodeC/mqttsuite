@@ -32,7 +32,7 @@ mqttcli \
             --topic workshop/machine/mode
 ```
 
-Once `r: 1` confirms the requested delivery level, run the [mode publisher](quickstart.md#3-a-target-has-a-lifetime) in terminal 3. First replace the final topic level with `state` and send a measured value. The display should stay quiet. Now restore `mode` and `running`. Seeing only the second message verifies the filter. If neither arrives, the display may have lost its connection.
+Once `r: 1` confirms the requested delivery level, run the [mode publisher](quickstart.md#3-the-last-mode-is-remembered) in terminal 3. First replace the final topic level with `state` and send a measured value. The display should stay quiet. Now restore `mode` and `running`. Seeing only the second message verifies the filter. If neither arrives, the display may have lost its connection.
 
 ## 2. Negotiate delivery
 

@@ -101,7 +101,7 @@ cp -p "$state_dir/lab-session.json" "$state_dir/lab-session.backup"
 
 Require `true` and jq exit status zero. On failure stop and inspect ownership, path, retain flag and shutdown log. Keep the backup separate. Startup consumes the working file once opened, even if parsing fails. A crash may leave no recent snapshot.
 
-Repeat only the `mqttbroker` command ending in `lab-session.json`. Another `mktemp` would select a new directory. In terminal 3 subscribe as in [the retained mode exercise](quickstart.md#3-a-target-has-a-lifetime). Receiving `running` before any new publication verifies restoration. Stop the subscriber.
+Repeat only the `mqttbroker` command ending in `lab-session.json`. Another `mktemp` would select a new directory. In terminal 3 subscribe as in [the retained mode exercise](quickstart.md#3-the-last-mode-is-remembered). Receiving `running` before any new publication verifies restoration. Stop the subscriber.
 
 Next start the [archive reader](user-guide.md#3-decide-what-survives-a-disconnect) in terminal 3. After `r: 1` press Ctrl+C. While it is offline send the ordinary level 1 temperature `34.8` from terminal 2. Wait for `PUBACK received`. Shut down the broker normally and check all three structures before copying the file.
 

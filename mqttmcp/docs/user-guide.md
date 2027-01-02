@@ -4,7 +4,7 @@
 
 Copyright © 2026 Volker Christian · [me@vchrist.at](mailto:me@vchrist.at)
 
-MQTTMCP is an MCP server and an AI agent for MQTT in one program. As a server it gives AI applications tools to read messages, wait for the next one, manage subscriptions and publish. As an agent it works on its own: an incoming MQTT message starts an inference, the model assesses the message and decides what to do, and MQTTMCP publishes the result. The operator decides beforehand which topics may be used in each direction, and MQTTMCP checks this on every request.
+MQTTMCP is an MCP server and an AI agent for MQTT in one program. As a server it gives AI applications tools to read messages, wait for the next one, manage subscriptions and publish. As an agent it works on its own: an incoming MQTT message can start an inference, the model assesses the message and decides what to do, and it asks MQTTMCP to publish if an action is needed. You can also have messages only displayed, or added to the conversation without an inference. The operator decides beforehand which topics may be used in each direction, and MQTTMCP checks this on every request.
 
 The first step can therefore come from either side. A person asks a question, and the application gets the answer from MQTT. Or a device publishes a reading, and the agent starts to work without anyone asking. It keeps its conversation, so a person can open it later and see how a decision was reached. The agent runs through Codex, with OpenAI, another provider or a local model. It stays inactive until you configure it, and the tools work without it.
 
@@ -313,7 +313,7 @@ See [the complete provisioning files](../examples/greenhouse/docs/greenhouse.md#
 
 For normal use, `./start.sh` prepares an isolated conversation on the first launch. Choose ChatGPT browser login, device sign-in, a Platform API key or an eligible Codex workspace token. The [sign-in instructions](../examples/greenhouse/docs/greenhouse.md#3-choose-how-to-sign-in) walk through credential creation. Reuse the private profile on later starts. The launcher compares the saved instructions and agent binding with the templates. It stops on a mismatch. A restart cannot replace an opening prompt in the conversation’s history.
 
-To own the processes separately, use `./setup.sh` for a fresh case, then start `./01-mqttbroker.sh` and `./02-mqttmcp.sh` in separate terminals. Wait for the nine active commissions in `./check.sh`. Start `./03-codex-ui.sh` and compare the selected thread with the saved ID. Follow [Send a sunny morning](quickstart.md#send-a-sunny-morning).
+For the supervised run with the MariaDB archive and independent MQTTCLI subscriber, use `./start.sh`. To run just the broker, gateway and monitor in separate terminals, use `./setup.sh` for a fresh case, then start `./01-mqttbroker.sh` and `./02-mqttmcp.sh` in separate terminals. Wait for the nine active commissions in `./check.sh`. Start `./03-codex-ui.sh` and compare the selected thread with the saved ID. Follow [Send a sunny morning](quickstart.md#send-a-sunny-morning).
 
 The next chapters reconstruct these roles using native commands. Use a fresh private application directory and choose one launch method per installation.
 
@@ -2226,7 +2226,17 @@ The grower can now ask what happened this afternoon. A week later the question w
 
 An MQTT retained publication can supply a new subscriber with the last retained value for a topic. The examples here use non-retained messages. MQTTMCP keeps a bounded inbox and, for configured topics, one latest value in process memory. A conversation preserves the exchange for later discussion within the available context. None of these gives the grower a complete series of measurements.
 
-[MQTTStore](../../mqttstore/docs/reference/README.md) can subscribe independently and write the original messages to MariaDB. For the Quickstart greenhouse, record measurements, assessments, both shade topics, the vent position request and the water dose request. Retain the original topic and payload alongside the reception time. Project numeric fields such as temperature and irradiance into typed columns when you need to compare days.
+In the supervised greenhouse, [MQTTStore](../../mqttstore/docs/reference/README.md) subscribes to `greenhouse/#` before the agent connects. It writes the publications it receives to `mqtt_messages` in the private MariaDB database. Combined readings also populate `measurement_reports`. Eight `sensor_*` tables hold the individual readings from combined or single-sensor publications, eight `request_*` tables hold actuator requests, and `assessments` holds the agent’s published explanations.
+
+To find out what the agent requested for the test pot, leave `./start.sh` running and run the printed `Archive SQL` command in a second terminal. This read-only query shows the latest requests in millilitres, including explicit zeros.
+
+```sql
+SELECT received_at, value AS requested_ml
+FROM request_water_pot
+ORDER BY id DESC LIMIT 5;
+```
+
+A row establishes that the archive received a request. To establish how much water reached the pot you would need a measurement at the dripper. The [greenhouse handbook](../examples/greenhouse/docs/greenhouse.md#what-mariadb-stores-and-how-to-check-it) also shows how to inspect the raw messages, compare the two lamp histories and read the complete assessment.
 
 Store the sample time separately from the insertion time. Nearby timestamps alone cannot tie a decision to a particular measurement. Check for gaps and duplicates before reporting totals.
 
