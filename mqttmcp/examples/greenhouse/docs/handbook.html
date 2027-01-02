@@ -50,6 +50,7 @@ pre { background: var(--wash); padding: .9rem 1rem; border-left: 3px solid var(-
 }
 @page { size: A4; margin: 17mm 17mm 19mm; @bottom-left { content: 'MQTTMCP    /    AI-Driven MQTT Greenhouse'; font: 9pt sans-serif; color: #08684e } @bottom-right { content: counter(page); font: 9pt sans-serif; color: #08684e } }
 @media print {
+  video { display: none }
   header { display: none }
   main, nav, article { display: block; position: static; width: 100%; max-width: none; height: auto; margin: 0; padding: 0; overflow: visible }
   body { font: 10.5pt/1.46 Arial, sans-serif }
@@ -72,7 +73,7 @@ pre { background: var(--wash); padding: .9rem 1rem; border-left: 3px solid var(-
 </style>
 </head>
 <body>
-<header><div><strong>FIELD GUIDE</strong><a href="documentation.pdf">PDF</a><a href="index.html">Console</a></div></header>
+<header><div><strong>FIELD GUIDE</strong><a href="documentation.pdf">Earlier PDF</a><a href="index.html">Console</a></div></header>
 <main>
 <nav aria-label="Contents">$table-of-contents$</nav>
 <article>$body$</article>

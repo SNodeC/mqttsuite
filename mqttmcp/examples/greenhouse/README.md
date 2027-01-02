@@ -12,7 +12,9 @@
 
 **Mix virtual and physical devices.** Replace one browser input with an ESP32 probe, add a controller alongside the display or let hardware take over both roles. MQTTMCP and the agent keep using the same topics, units and payloads.
 
-[Download the application](AI-Driven-MQTT-Greenhouse.tar.gz) · [Read the handbook](docs/greenhouse.md) · [Offline web edition](static/greenhouse/documentation.html) · [PDF](static/greenhouse/documentation.pdf)
+The [16:10 greenhouse film](http://127.0.0.1:18080/clients/greenhouse/documentation.html#watch-the-film) follows one daylight reading through the broker, the agent’s conversation and the lamp requests that come back. An independent MQTTCLI client sees the requests arrive, and MQTTStore lets the operator look up the published explanation afterwards. To watch at that address, [build the film](film/README.md) once on the same machine, then start the live example. The launcher also keeps a separate SQL table for each of the eight sensors and eight actuators. [Read the archive walkthrough](docs/greenhouse.md#inspect-the-live-archive).
+
+[Packaged application (earlier edition)](AI-Driven-MQTT-Greenhouse.tar.gz) · [Read the handbook](docs/greenhouse.md) · [Offline web edition](static/greenhouse/documentation.html) · [PDF (earlier edition)](static/greenhouse/documentation.pdf)
 
 ![Six grow lights over two tomato beds on a dark day.](docs/figures/dark-day.png)
 
@@ -32,7 +34,7 @@ The supplied broker listens on this computer only. [Try the hybrid setup with tw
 
 ## Try it
 
-Extract the archive into a private, permanent Linux directory. Keep an existing installation separate.
+For the film’s live archive and the per-device SQL tables, run the launcher from this checkout, or package it with `./package.sh` first. The previously packaged download predates the archive. Extract a freshly built package into a private, permanent Linux directory.
 
 ```bash
 umask 077
@@ -42,19 +44,20 @@ cd AI-Driven-MQTT-Greenhouse
 
 Open `static/greenhouse/index.html` directly. Select **Morning** and **Publish all sensors** for an offline example. Choose **Documentation** for the full guide.
 
-For live operation install MQTTBroker with WebSockets, agent-enabled MQTTMCP, AISuite’s codex-bridge, Codex CLI, CodexUI and snodec-mcp-client. Check the [desktop prerequisites](docs/greenhouse.md#2-start-the-live-demonstration). In this directory run the following commands.
+For live operation install MQTTBroker with WebSockets, MQTTCLI, MQTTStore, the MariaDB server and client tools, agent-enabled MQTTMCP, AISuite’s codex-bridge, Codex CLI, CodexUI and snodec-mcp-client. Check the [desktop prerequisites](docs/greenhouse.md#2-start-the-live-demonstration). In this directory run the following commands.
 
 ```bash
 ./start.sh --dry-run
 ./start.sh
 ```
 
-Follow the first-run login instructions. Creating a conversation and processing live readings can incur model charges. The launch terminal reports readiness once the broker, agent and subscriptions are available.
+Follow the first-run login instructions. Creating a conversation and processing live readings can incur model charges. The launcher waits for the archive and independent reader to receive their broker grants before starting the gateway. Once CodexUI joins, it prints the paths for watching MQTTCLI and opening a read-only SQL session.
 
 - Open the [3D console](http://127.0.0.1:18080/clients/greenhouse/index.html#3d) or [2D console](http://127.0.0.1:18080/clients/greenhouse/index.html#2d). The [original dashboard](http://127.0.0.1:18080/clients/index.html) remains available.
 - Select **MQTT Greenhouse** in CodexUI. Confirm that the thread ID matches `provisioning/case/thread-id`. Keep MQTTMCP in control.
 - Select **Dark day** and publish all sensors. Both groups of lamps should reach full power. Change daylight to **Night** and press **Send** on that row. Both groups should switch off. Editing controls alone never sends a reading.
-- Wait for the assessment. Stop the combined run with Ctrl+C. Start again with `./start.sh` to resume the same case.
+- Open the [live archive](docs/greenhouse.md#inspect-the-live-archive) and compare `sensor_daylight` with `request_light_east` and `request_light_west`. A row containing zero records an actual publication.
+- Wait for the assessment. Stop the combined run with Ctrl+C. Start again with `./start.sh` to resume the same case and database.
 
 ## Provision the greenhouse agent with text
 

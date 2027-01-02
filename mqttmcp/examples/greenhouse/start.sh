@@ -16,6 +16,8 @@ fi
 case $method in
     --help|-h) usage; exit 0 ;;
     --dry-run)
+        echo 'Private MariaDB (Unix socket only); MQTTCLI and MQTTStore subscribe to greenhouse/# at QoS 1 before MQTTMCP.'
+        echo 'Archive: runtime/archive/data; projections: sensor readings, actuator requests and assessments.'
         for script in setup 01-mqttbroker 02-mqttmcp check 03-codex-ui; do
             "./$script.sh" --dry-run
         done
@@ -24,7 +26,9 @@ case $method in
     *) usage >&2; exit 2 ;;
 esac
 
-for program in ss flock setsid pgrep pkill curl timeout jq python3 codex; do
+export PATH="$PATH:/usr/sbin:/sbin"
+[[ $(id -u) != 0 ]] || { echo 'Run the private desktop installation as an ordinary user.' >&2; exit 1; }
+for program in ss flock setsid pgrep pkill curl timeout jq python3 codex openssl mqttcli mqttstore mariadb mariadb-install-db mariadbd; do
     command -v "$program" >/dev/null || { echo "Missing $program" >&2; exit 1; }
 done
 
@@ -129,10 +133,12 @@ PYTHON
 
 stop() {
     trap '' INT TERM HUP
-    local sid attempt
+    local sid attempt limit
 
     # Each foreground role owns a separate session, including any nested process groups.
-    for sid in ${monitor:-} ${gateway:-} ${broker:-}; do
+    for sid in ${monitor:-} ${gateway:-} ${store:-} ${observer:-} ${broker:-} ${database:-}; do
+        limit=50
+        if [[ $sid == "${database:-}" ]]; then limit=600; fi
         # Let MQTTMCP close the bridge and its app-server before escalating to the session.
         if [[ $sid == "${gateway:-}" ]]; then
             pkill -TERM -s "$sid" -x mqttmcp || kill -TERM -- "-$sid" 2>/dev/null || true
@@ -140,7 +146,7 @@ stop() {
             kill -TERM -- "-$sid" 2>/dev/null || true
         fi
         attempt=0
-        while pgrep -s "$sid" -r R,S,D,T,I >/dev/null && (( attempt < 50 )); do
+        while pgrep -s "$sid" -r R,S,D,T,I >/dev/null && (( attempt < limit )); do
             if (( attempt == 30 )); then
                 pkill -TERM -s "$sid" || true
             fi
@@ -148,7 +154,7 @@ stop() {
             (( ++attempt ))
         done
 
-        if (( attempt == 50 )); then
+        if (( attempt == limit )); then
             echo "Forcing shutdown of remaining processes in session $sid." >&2
             pkill -KILL -s "$sid" || true
         fi
@@ -156,13 +162,14 @@ stop() {
     done
 }
 
-unset broker gateway monitor
+unset broker gateway monitor store observer database
 trap stop EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 
 dashboard=http://127.0.0.1:$http/clients/index.html
 url=http://127.0.0.1:$http/clients/greenhouse/index.html
+archive_database
 SECONDS=0
 setsid ./01-mqttbroker.sh 9<&- &
 broker=$!
@@ -172,6 +179,8 @@ until curl -q --noproxy '*' -fs --max-time 2 "$dashboard" | cmp -s static/index.
     kill -0 "$broker" && (( SECONDS < 15 )) || { echo "Broker startup failed." >&2; exit 1; }
     sleep 0.2
 done
+
+archive_subscribers
 
 SECONDS=0
 setsid ./02-mqttmcp.sh 9<&- &
@@ -190,7 +199,7 @@ ready() {
 }
 
 until ready; do
-    if ! kill -0 "$broker" || ! kill -0 "$gateway" || (( SECONDS >= 90 )); then
+    if ! roles_alive "$broker" "$database" "$store" "$observer" "$gateway" || (( SECONDS >= 90 )); then
         echo "Agent startup failed. Inspect the logs above and the saved profile." >&2
         exit 1
     fi
@@ -201,12 +210,14 @@ SECONDS=0
 setsid ./03-codex-ui.sh 9<&- &
 monitor=$!
 until ss -xHn state established | grep -F "$case_dir/run/bridge.sock " >/dev/null; do
-    if ! kill -0 "$monitor" || ! kill -0 "$gateway" || ! kill -0 "$broker" || (( SECONDS >= 20 )); then
+    if ! roles_alive "$monitor" "$gateway" "$broker" "$database" "$store" "$observer" || (( SECONDS >= 20 )); then
         echo "CodexUI did not join the private bridge. Check the desktop and monitor logs above." >&2
         exit 1
     fi
     sleep .2
 done
 
+roles_alive "$monitor" "$gateway" "$broker" "$database" "$store" "$observer"
+printf 'Independent MQTTCLI: tail -f %q\nArchive SQL: mariadb --defaults-file=%q\n' "$archive/subscriber.log" "$archive/reader.cnf"
 printf '\nAI-Driven MQTT Greenhouse ready. Select MQTT Greenhouse in CodexUI.\nBroker  %s\n3D  %s#3d\n2D  %s#2d\nDocumentation  %s/documentation.html\nClose CodexUI or press Ctrl+C to stop.\n' "$dashboard" "$url" "$url" "${url%/*}"
 wait -n
