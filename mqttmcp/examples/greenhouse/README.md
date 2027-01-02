@@ -109,6 +109,10 @@ npm ci --prefix "$WORK" --ignore-scripts
 
 Rebuild the handbook as described below after changes to its content. Then run `./package.sh`. It includes the generated pages, the original broker dashboard, the numbered launchers, selected Bootstrap files and the provisioning templates. The dashboard links in the checkout become regular files in the archive. Keep the console’s dependency and license notices embedded.
 
+## Rebuild the film
+
+The [film build instructions](film/README.md) explain how to use the external production inputs. The build writes the finished film and intermediate files to `/tmp/greenhouse-film/`.
+
 ## Rebuild the handbook
 
 Edit [the manuscript](docs/greenhouse.md), [illustrations](docs/figures/) and [page template](docs/handbook.html). The listings in section 16 come from the eight shipped files in [provisioning/](provisioning/). Edit the original templates and refresh the listings with the [shared example checker](../../docs/README.md#keep-the-deployment-examples-current). Review the generated Markdown before printing. From the application directory, use Python 3 with `jsonschema`, Pandoc 3.14 and the existing [Bootstrap diagram](../../docs/bootstrap/diagrams/09.1.png).
