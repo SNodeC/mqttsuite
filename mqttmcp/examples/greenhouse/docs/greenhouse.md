@@ -1,6 +1,12 @@
 # AI-Driven MQTT Greenhouse
 
-**The live Greenhouse Console is an MQTT client.** The browser publishes measurements and follows sensor topics over WebSocket. MQTTBroker delivers them to MQTTMCP. When the agent replies, the console receives the assessment and animates the commands on eight actuator topics. A physical sensor or controller can use the same topics and payloads.
+The greenhouse has two beds of young tomato plants and a separate test pot. A neighbouring building can leave one bed in shadow while the other is in full sun. Each bed therefore has its own sunlight meter, roof shade and three dimmable grow lights. The beds share the indoor air, an infrared heater and a hinged roof vent. A third shade covers the glass of the vent and moves with it. The pot has its own soil probe and dripper.
+
+Eight readings describe the conditions inside and outside: air temperature on each side of the glass, indoor humidity, soil moisture in the pot, sunlight at each bed, cloud cover and daylight. Daylight tells the agent whether the sun is above the horizon. Both light meters can read zero under complete cloud cover at midday or after sunset. In the first case the greenhouse rules call for full lighting on both beds. In the second they switch both groups off.
+
+**The live Greenhouse Console is an MQTT client.** Moving a slider prepares a reading. **Send** publishes that one value, and **Publish all sensors** sends all eight together. The browser connects to MQTTBroker over WebSocket and also follows readings sent by other devices. MQTTMCP passes an incoming observation to the agent’s saved conversation. The agent can publish requested settings and an assessment through MQTTMCP and the broker. The 2D and 3D views show the same requests, from the roof opening to a dose of water for the pot. Confirming movement or water delivery on real equipment requires feedback from that equipment.
+
+CodexUI lets the operator join that conversation. An independent MQTTCLI subscriber shows what the broker delivers as it happens. MQTTStore receives its own copy and writes the greenhouse history to MariaDB, so you can later look up the reading, the lamp requests and the published explanation even if you missed them on screen. [See what MariaDB stores and check your own run](#what-mariadb-stores-and-how-to-check-it).
 
 | Setup | Who sends readings? | Who receives commands? |
 | --- | --- | --- |
@@ -36,7 +42,7 @@ Install MQTTBroker with HTTP and WebSocket support, MQTTCLI, MQTTStore, `mariadb
 
 The same launcher uses programs installed from source or from matching system packages. Before sign-in it looks for executables under `/usr` on OpenWrt and first under `/usr/local` on other Linux systems. It also searches the standard system directories, your existing `PATH` and `$HOME/.local/bin`. It checks for the MariaDB client, server and initializer (`mariadb-install-db` or `mysql_install_db`), MQTTStore’s SQL projection option and MQTTMCP’s agent options. If your packaged version lacks a required feature, install a matching release or build the current source with agent support. The combined example also needs a desktop for CodexUI.
 
-On first use the launcher creates a private directory under `$HOME/tmp` for MariaDB and links it from `runtime/archive`. Keep that directory for as long as you want the history. Existing installations reuse their archive. If your site cleans `$HOME/tmp` automatically, point `runtime/archive` at a persistent, MariaDB-writable directory owned by your account with mode 0700 before first use.
+On first use the launcher creates a private directory under `$HOME/tmp` for MariaDB and links it from `runtime/archive`. Keep that directory for as long as you want the history. Existing installations reuse their archive. If your site cleans `$HOME/tmp` automatically, point `runtime/archive` at a persistent, MariaDB-writable directory owned by your account with mode 0700 before first use. Once the controller is ready, you can [inspect the stored readings and requests](#what-mariadb-stores-and-how-to-check-it).
 
 In the application folder, inspect the commands first.
 
@@ -57,6 +63,45 @@ Sign in on first use. Setup creates a private profile and conversation, sends th
 | [Greenhouse Console](http://127.0.0.1:18080/clients/greenhouse/index.html) | **Connected** and two views of the same greenhouse |
 | [MQTTBroker dashboard](http://127.0.0.1:18080/clients/index.html) | The gateway, browser, independent MQTTCLI reader and MQTTStore as broker clients |
 | [Documentation](http://127.0.0.1:18080/clients/greenhouse/documentation.html) | This handbook. Use your browser’s Print command to print it or save a PDF. |
+
+### What MariaDB stores and how to check it
+
+MQTTStore subscribes to `greenhouse/#` before the agent connects. The private `greenhouse` database preserves the messages MQTTStore receives across restarts. Its 19 tables let you read the same history by MQTT topic or by device.
+
+| Tables | What you will find |
+| --- | --- |
+| `mqtt_messages` | One row per archived publication, with the original payload bytes, topic, database insertion time, QoS and MQTT flags. Text and JSON payloads also have readable columns. |
+| `measurement_reports` | One row per projected combined report. Each supplied sensor has its own column. An omitted reading stays SQL `NULL`. |
+| Eight `sensor_*` tables | A time series for each sensor. A daylight reading enters `sensor_daylight` whether it arrives on its own topic or inside a combined report. |
+| Eight `request_*` tables | What the agent or another MQTT publisher requested on each actuator topic: shade closure, vent opening, lamp or heater power, or a water dose. An explicit zero has its own row. |
+| `assessments` | The full text published on `greenhouse/assessment`. A reply that stays inside CodexUI has no MQTT publication to archive. |
+
+Leave `./start.sh` running. In a second terminal, open the same example directory and run the following command. It connects a read-only account to this greenhouse’s private database socket.
+
+```bash
+mariadb --defaults-file="$PWD/runtime/archive/reader.cnf"
+```
+
+At the MariaDB prompt, list the tables and read the twelve most recent publications, newest first. These queries work with history from an earlier run too.
+
+```sql
+SHOW TABLES;
+SELECT id, received_at, topic, payload_text AS message
+FROM mqtt_messages ORDER BY id DESC LIMIT 12;
+```
+
+On a fresh installation the tables exist before there are any readings. To see the first records, select **Dark day** in the connected console and click **Publish all sensors** once. After the assessment arrives, run the `SELECT` again. Look for the report on `greenhouse/measurements`, the east and west lamp requests, and the published assessment. Now change only **Daylight** to **Night** and press **Send** on that row. Look for `greenhouse/sensor/daylight` carrying `0`; the lighting rule calls for a new request of `0` on each lamp topic.
+
+To check the same change by device, read the daylight history, the two lamp histories and the full latest assessment. A lamp value of `0` means a request for zero percent power reached the archive. The timestamp is when MariaDB stored the row; measuring the light at the plants would require a sensor.
+
+```sql
+SELECT received_at, value AS daylight FROM sensor_daylight ORDER BY id DESC LIMIT 2;
+SELECT received_at, value AS east_percent FROM request_light_east ORDER BY id DESC LIMIT 2;
+SELECT received_at, value AS west_percent FROM request_light_west ORDER BY id DESC LIMIT 2;
+SELECT received_at, value AS explanation FROM assessments ORDER BY id DESC LIMIT 1;
+```
+
+Type `exit` to leave the read-only session. Section 15 [lists all sixteen sensor and actuator tables with their units](#query-one-sensor-or-actuator) and [shows how to compare the archive with the independent MQTTCLI subscriber](#inspect-the-live-archive).
 
 ## 3. Choose how to sign in
 

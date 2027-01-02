@@ -56,7 +56,7 @@ Follow the first-run sign-in instructions. Creating a conversation and processin
 - Open the [3D console](http://127.0.0.1:18080/clients/greenhouse/index.html#3d) or [2D console](http://127.0.0.1:18080/clients/greenhouse/index.html#2d). The [original dashboard](http://127.0.0.1:18080/clients/index.html) remains available.
 - Select **MQTT Greenhouse** in CodexUI. Confirm that the thread ID matches `provisioning/case/thread-id`. Keep MQTTMCP in control.
 - Select **Dark day** and publish all sensors. Both groups of lamps should reach full power. Change daylight to **Night** and press **Send** on that row. Both groups should switch off. Editing controls alone never sends a reading.
-- Open the [live archive](docs/greenhouse.md#inspect-the-live-archive) and compare `sensor_daylight` with `request_light_east` and `request_light_west`. A row containing zero records an actual publication.
+- [Check what MariaDB stored](docs/greenhouse.md#what-mariadb-stores-and-how-to-check-it). From a second terminal in this directory, open the read-only archive with `mariadb --defaults-file="$PWD/runtime/archive/reader.cnf"`. The handbook shows how to find the sunset reading, compare both lamp requests and read the agent’s published explanation.
 - Wait for the assessment. Stop the combined run with Ctrl+C. Start again with `./start.sh` to resume the same case and database.
 
 ## Provision the greenhouse agent with text
