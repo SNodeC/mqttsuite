@@ -38,7 +38,9 @@ The AI-Driven MQTT Greenhouse is the complete demonstrator for MQTTMCP. Mara gro
 
 [Five text files](#configuration) provision the agent for a new conversation. Mara has a test pot with a soil probe and a dripper. The rule in [SKILL.md](examples/greenhouse/provisioning/SKILL.md) tells the agent when to request 50 mL for that pot. The same MQTTMCP executable serves other applications.
 
-Each bed has a roof shade. A fresh sensor report starts an exchange with the agent, called a turn, even while Mara is away. The agent can request a setting for each shade, and MQTTMCP checks each publication against the permitted topics. Later Mara can ask why it chose those settings. The agent answers from the same conversation and sends no command. Another AI application can read the latest measurements if you connect it to MQTTMCP as an ordinary Model Context Protocol (MCP) client and permit the topics.
+Each bed has a roof shade. A fresh sensor report can start an exchange with the agent, called a turn, even while Mara is away. If the agent requests a setting for either shade, MQTTMCP checks the destination before publishing. Later Mara can ask about that decision in the same conversation. The greenhouse instructions tell the agent to answer her there without sending a command.
+
+An ordinary Model Context Protocol (MCP) client can also subscribe to permitted sensor topics. To read the latest publication on a particular topic, configure both a subscription that covers it and a latest-value resource for that exact topic. The [ordinary-tools example](#read-a-measurement-with-ordinary-tools) shows both settings for a combined report.
 
 Codex manages the conversation, turns and tools. AISuite’s `codex-bridge` starts the Codex app-server and connects the agent and its monitor, CodexUI, to that conversation.
 
@@ -137,7 +139,7 @@ command -v mqttmcp
 mqttmcp mcp --help
 ```
 
-Look for `--agent-config` in the help text. If it is missing, compare the path printed by the first command with your installation directory. Installing AISuite alongside a tools-only build does not enable the agent. The [desktop checklist](docs/quickstart.md#prepare-the-desktop) also checks for `codex-bridge`, Codex CLI, CodexUI and the programs used to verify delivery.
+Look for `--agent-config` in the help text. If it is missing, compare the path printed by the first command with your installation directory. Installing AISuite alongside a tools-only build does not enable the agent. The [desktop checklist](docs/quickstart.md#prepare-the-desktop) covers the agent and its monitor, the independent MQTTCLI subscriber, and the MQTTStore and MariaDB programs that keep the greenhouse history.
 
 ## Quickstart
 
