@@ -59,7 +59,7 @@ if(iwyu_path)
             -Xiwyu
             "--mapping_file=${CMAKE_CURRENT_LIST_DIR}/iwyu.imp"
             -Xiwyu
-            --check_also='${PROJECT_SOURCE_DIR}/*'
+            "--check_also=${PROJECT_SOURCE_DIR}/*.h"
         )
     endif(CHECK_INCLUDES)
 else()

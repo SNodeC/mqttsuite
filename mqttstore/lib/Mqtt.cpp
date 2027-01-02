@@ -16,18 +16,17 @@
 #include "lib/StoragePlan.h"
 #include "lib/Topic.h"
 
+#include <core/socket/stream/SocketConnection.h>
+#include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/Topic.h>
 #include <iot/mqtt/packets/Publish.h>
-#include <iot/mqtt/packets/Suback.h>
 
 #ifndef DOXYGEN_SHOULD_SKIP_THIS
 
 #include "lib/Log.h"
 
-#include <cstring>
 #include <stdexcept>
 #include <utility>
-#include <utils/system/signal.h>
 
 #endif
 
@@ -61,23 +60,13 @@ namespace mqtt::mqttstore::lib {
         , username(username)
         , password(password)
         , subTopics(subTopics) {
-        mqttsuite::log::storeLog().debug() << "MQTTStore client id: " << clientId;
-        mqttsuite::log::storeLog().debug() << "  Keep Alive: " << keepAlive;
-        mqttsuite::log::storeLog().debug() << "  Clean Session: " << cleanSession;
-        mqttsuite::log::storeLog().debug() << "  Will Topic: " << willTopic;
-        mqttsuite::log::storeLog().debug() << "  Will QoS: " << static_cast<std::uint16_t>(willQoS);
-        mqttsuite::log::storeLog().debug() << "  Will Retain: " << willRetain;
-        mqttsuite::log::storeLog().debug() << "  Username configured: " << (!username.empty());
     }
 
     void Mqtt::onConnected() {
-        mqttsuite::log::storeLog().debug() << "MQTTStore: initiating MQTT session";
         sendConnect(cleanSession, willTopic, willMessage, willQoS, willRetain, username, password);
     }
 
     bool Mqtt::onSignal(int signum) {
-        mqttsuite::log::storeLog().debug() << "MQTTStore: exit due to '" << strsignal(signum) << "' (SIG"
-                                           << utils::system::sigabbrev_np(signum) << " = " << signum << ")";
         sendDisconnect();
 
         return Super::onSignal(signum);
@@ -87,25 +76,20 @@ namespace mqtt::mqttstore::lib {
         try {
             std::list<iot::mqtt::Topic> topics;
             for (const auto& value : subTopics) {
-                const auto& topic = topics.emplace_back(mqtt::lib::splitTopic(value, qoSDefault));
-                mqttsuite::log::storeLog().info()
-                    << "MQTTStore subscribe: QoS " << static_cast<int>(topic.getQoS()) << " | " << topic.getName();
+                topics.emplace_back(mqtt::lib::splitTopic(value, qoSDefault));
             }
 
             if (sendSubscribe(topics).status != Submission::Status::Pending) {
                 throw std::invalid_argument("SUBSCRIBE rejected locally, check the filters and session");
             }
         } catch (const std::invalid_argument& error) {
-            mqttsuite::log::storeLog().info() << connectionName << " MQTTStore subscription failed: " << error.what();
+            snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::store).error()
+                << "SUBSCRIBE failed: " << error.what();
             sendDisconnect();
         }
     }
 
     void Mqtt::onPublish(const iot::mqtt::packets::Publish& publish) {
-        mqttsuite::log::storeLog().debug() << connectionName << " MQTTStore received publish: topic='" << publish.getTopic()
-                                           << "' qos=" << static_cast<std::uint16_t>(publish.getQoS())
-                                           << " retain=" << (publish.getRetain() != 0) << " dup=" << (publish.getDup() != 0);
-
         storage.store({.connectionName = connectionName,
                        .topic = publish.getTopic(),
                        .payload = publish.getMessage(),
@@ -116,11 +100,8 @@ namespace mqtt::mqttstore::lib {
     }
 
     void Mqtt::onSuback(const iot::mqtt::packets::Suback& suback) {
-        mqttsuite::log::storeLog().debug() << "MQTTStore Suback";
-
-        for (auto returnCode : suback.getReturnCodes()) {
-            mqttsuite::log::storeLog().info() << "  r: " << static_cast<int>(returnCode);
-        }
+        mqttsuite::log::reportSuback(
+            snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::store), suback, subTopics);
     }
 
 } // namespace mqtt::mqttstore::lib

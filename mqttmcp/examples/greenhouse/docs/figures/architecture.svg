@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="996" viewBox="0 0 1200 996" role="img" aria-labelledby="name description">
 <title id="name">AI-Driven MQTT Greenhouse</title>
-<desc id="description">Bidirectional MQTT, stdio turns through codex-bridge, the HTTP tool return and five inference choices.</desc>
+<desc id="description">Independent MQTTCLI and MQTTStore subscribers, a private MariaDB archive, bidirectional MQTT, stdio turns through codex-bridge, the HTTP tool return and five inference choices.</desc>
 <rect width="1200" height="996" rx="24" fill="#f3f8f6"/>
 <style>text{font-family:Arimo,Arial,sans-serif}</style>
 <rect x="405" y="18" width="390" height="84" rx="14" fill="#076c61"/>
@@ -9,6 +9,23 @@
 <rect x="405" y="159" width="390" height="84" rx="14" fill="#076c61"/>
 <text x="600" y="197" text-anchor="middle" fill="white" font-weight="700" font-size="25">MQTTBroker</text>
 <text x="600" y="225" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Measurements and requests</text>
+<g fill="#e1efe6" stroke="#076c61" stroke-width="2">
+  <rect x="45" y="159" width="270" height="84" rx="14"/>
+  <rect x="886" y="159" width="275" height="84" rx="14"/>
+  <rect x="886" y="265" width="275" height="62" rx="14"/>
+</g>
+<g fill="#163e34" text-anchor="middle">
+  <text x="180" y="194" font-size="24" font-weight="700">MQTTCLI</text>
+  <text x="180" y="222" font-size="19">Independent subscriber</text>
+  <text x="1023" y="194" font-size="24" font-weight="700">MQTTStore</text>
+  <text x="1023" y="222" font-size="19">Archive subscriber</text>
+  <text x="1023" y="290" font-size="22" font-weight="700">MariaDB</text>
+  <text x="1023" y="314" font-size="17">Raw and per-device tables</text>
+</g>
+<g stroke="#076c61" stroke-width="3.5">
+  <path d="M405 201H317 M795 201H883 M1023 243V262"/>
+</g>
+<g fill="#076c61"><path d="M315 201l13 -6v12z M885 201l-13 -6v12z M1023 265l-6 -12h12z"/></g>
 <rect x="405" y="300" width="390" height="84" rx="14" fill="#1b5b95"/>
 <text x="600" y="338" text-anchor="middle" fill="white" font-weight="700" font-size="25">MQTTMCP</text>
 <text x="600" y="366" text-anchor="middle" fill="#ffffff" font-weight="400" font-size="20">Commission and tool grants</text>

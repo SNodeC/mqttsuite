@@ -37,7 +37,6 @@
 #include <net/un/stream/legacy/SocketClient.h>
 #include <net/un/stream/tls/SocketClient.h>
 #include <web/http/client/ConfigHTTP.h>
-#include <web/http/http_utils.h>
 #include <web/http/legacy/in/Client.h>
 #include <web/http/legacy/in6/Client.h>
 #include <web/http/legacy/un/Client.h>
@@ -51,42 +50,12 @@
 
 #include <cstdlib>
 #include <exception>
-#include <iostream>
 
 #endif
 
 static void
 reportState(const std::string& instanceName, const core::socket::SocketAddress& socketAddress, const core::socket::State& state) {
-    switch (state) {
-        case core::socket::State::OK:
-            mqttsuite::log::storeLog().debug() << instanceName << ": connected to '" << socketAddress.toString() << "'";
-            break;
-        case core::socket::State::DISABLED:
-            mqttsuite::log::storeLog().debug() << instanceName << ": disabled";
-            break;
-        case core::socket::State::ERROR:
-            mqttsuite::log::storeLog().debug() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
-            break;
-        case core::socket::State::FATAL:
-            mqttsuite::log::storeLog().debug() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
-            break;
-    }
-}
-
-static void logResponse(const std::shared_ptr<web::http::client::Request>& req, const std::shared_ptr<web::http::client::Response>& res) {
-    mqttsuite::log::storeLog().debug()
-        << req->getConnectionName() << " HTTP response for: " << req->method << " " << req->url << " HTTP/" << req->httpMajor << "."
-        << req->httpMinor << "\n"
-        << httputils::toString(req->method,
-                               req->url,
-                               "HTTP/" + std::to_string(req->httpMajor) + "." + std::to_string(req->httpMinor),
-                               req->getQueries(),
-                               req->getHeaders(),
-                               req->getTrailer(),
-                               req->getCookies(),
-                               {})
-        << "\n"
-        << httputils::toString(res->httpVersion, res->statusCode, res->reason, res->headers, res->cookies, res->body);
+    mqttsuite::log::reportState(mqttsuite::log::store, instanceName, socketAddress, state);
 }
 
 template <template <typename SocketContextFactoryT, typename... ArgsT> typename SocketClient>
@@ -117,7 +86,7 @@ static HttpClient startClient(const std::string& name, const std::function<void(
     const HttpClient httpClient(
         name,
         [](const std::shared_ptr<web::http::client::MasterRequest>& req) {
-            const std::string connectionName = req->getSocketContext()->getSocketConnection()->getConnectionName();
+            const auto log = snode::log::forConnection(*req->getSocketContext()->getSocketConnection(), mqttsuite::log::store);
             const std::string target = req->getSocketContext()
                                            ->getSocketConnection()
                                            ->getConfigInstance()
@@ -130,24 +99,22 @@ static HttpClient startClient(const std::string& name, const std::function<void(
             req->upgrade(
                 target,
                 "websocket",
-                [connectionName](bool success) {
-                    mqttsuite::log::storeLog().debug()
-                        << connectionName << ": HTTP Upgrade (http -> websocket||mqtt) start " << (success ? "success" : "failed");
+                [log](bool success) {
+                    if (!success) {
+                        log.error() << "WebSocket upgrade request failed";
+                    }
                 },
-                [connectionName](const std::shared_ptr<web::http::client::Request>& req,
-                                 const std::shared_ptr<web::http::client::Response>& res,
-                                 bool success) {
-                    logResponse(req, res);
-                    mqttsuite::log::storeLog().debug() << connectionName << ": HTTP Upgrade " << (success ? "success" : "failed");
+                [log](const std::shared_ptr<web::http::client::Request>&,
+                      const std::shared_ptr<web::http::client::Response>& response,
+                      bool success) {
+                    (success ? log.debug() : log.error())
+                        << "WebSocket upgrade " << (success ? "accepted" : "refused") << "  HTTP status: " << response->statusCode;
                 },
-                [connectionName](const std::shared_ptr<web::http::client::Request>& req, const std::string& message) {
-                    mqttsuite::log::storeLog().debug() << connectionName << ": Response parse error: " << message;
-                    mqttsuite::log::storeLog().debug()
-                        << "  Request was: " << req->method << " " << req->url << " HTTP/" << req->httpMajor << "." << req->httpMinor;
+                [log](const std::shared_ptr<web::http::client::Request>&, const std::string&) {
+                    log.error() << "WebSocket upgrade failed: invalid HTTP response";
                 });
         },
-        []([[maybe_unused]] const std::shared_ptr<web::http::client::Request>& req) {
-            mqttsuite::log::storeLog().debug() << "Session ended";
+        [](const std::shared_ptr<web::http::client::Request>&) {
         });
 
     configurator(httpClient.getConfig());
@@ -278,10 +245,10 @@ int main(int argc, char* argv[]) {
     try {
         return run(argc, argv);
     } catch (const std::exception& exception) {
-        std::cerr << "mqttstore: fatal startup error: " << exception.what() << std::endl;
+        mqttsuite::log::storeLog().error() << "Startup failed: " << exception.what();
         return EXIT_FAILURE;
     } catch (...) {
-        std::cerr << "mqttstore: fatal startup error: unknown exception" << std::endl;
+        mqttsuite::log::storeLog().error() << "Startup failed: unknown exception";
         return EXIT_FAILURE;
     }
 }

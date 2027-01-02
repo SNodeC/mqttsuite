@@ -186,20 +186,7 @@ static bool closeBridges() {
 
 static void
 reportState(const std::string& instanceName, const core::socket::SocketAddress& socketAddress, const core::socket::State& state) {
-    switch (state) {
-        case core::socket::State::OK:
-            mqttsuite::log::bridgeLog().debug() << instanceName << ": connected to '" << socketAddress.toString() << "'";
-            break;
-        case core::socket::State::DISABLED:
-            mqttsuite::log::bridgeLog().debug() << instanceName << ": disabled";
-            break;
-        case core::socket::State::ERROR:
-            mqttsuite::log::bridgeLog().debug() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
-            break;
-        case core::socket::State::FATAL:
-            mqttsuite::log::bridgeLog().debug() << instanceName << ": " << socketAddress.toString() << ": " << state.what();
-            break;
-    }
+    mqttsuite::log::reportState(mqttsuite::log::bridge, instanceName, socketAddress, state);
 }
 
 template <template <typename SocketContextFactoryT, typename... ArgsT> typename SocketClient>
@@ -234,25 +221,29 @@ static HttpClient startClient( //
     HttpClient httpClient(
         instanceName,
         [](const std::shared_ptr<web::http::client::MasterRequest>& req) {
-            const std::string connectionName = req->getSocketContext()->getSocketConnection()->getConnectionName();
+            const auto log = snode::log::forConnection(*req->getSocketContext()->getSocketConnection(), mqttsuite::log::bridge);
 
             req->set("Sec-WebSocket-Protocol", "mqtt");
 
             req->upgrade(
                 "/ws",
                 "websocket",
-                [connectionName](bool success) {
-                    mqttsuite::log::bridgeLog().debug() << connectionName << ": HTTP Upgrade (http -> websocket||"
-                                                        << "mqtt" << ") start " << (success ? "success" : "failed");
+                [log](bool success) {
+                    if (!success) {
+                        log.error() << "WebSocket upgrade request failed";
+                    }
                 },
-                [](const std::shared_ptr<web::http::client::Request>&, const std::shared_ptr<web::http::client::Response>&, bool) {
+                [log](const std::shared_ptr<web::http::client::Request>&,
+                      const std::shared_ptr<web::http::client::Response>& response,
+                      bool success) {
+                    (success ? log.debug() : log.error())
+                        << "WebSocket upgrade " << (success ? "accepted" : "refused") << "  HTTP status: " << response->statusCode;
                 },
-                [connectionName]([[maybe_unused]] const std::shared_ptr<web::http::client::Request>& req, const std::string& message) {
-                    mqttsuite::log::bridgeLog().debug() << connectionName << ": Request parse error: " << message;
+                [log](const std::shared_ptr<web::http::client::Request>&, const std::string&) {
+                    log.error() << "WebSocket upgrade failed: invalid HTTP response";
                 });
         },
-        []([[maybe_unused]] const std::shared_ptr<web::http::client::Request>& req) {
-            mqttsuite::log::bridgeLog().debug() << "Session ended";
+        [](const std::shared_ptr<web::http::client::Request>&) {
         });
 
     configurator(httpClient.getConfig());
@@ -275,8 +266,6 @@ static void startBridges() {
     mqtt::bridge::lib::SSEDistributor::instance().bridgesStarting();
 
     for (const auto& [bridgeName, bridge] : mqtt::bridge::lib::BridgeStore::instance().getBridgeMap()) {
-        mqttsuite::log::bridgeLog().info() << "Starting bridge: " << bridgeName;
-
         if (!bridge.getDisabled()) {
             mqtt::bridge::lib::SSEDistributor::instance().bridgeStarting(bridgeName);
 
@@ -284,7 +273,6 @@ static void startBridges() {
                 if (!broker.getDisabled()) {
                     mqtt::bridge::lib::SSEDistributor::instance().brokerConnecting(bridgeName, fullInstanceName);
 
-                    mqttsuite::log::bridgeLog().debug() << "  Creating broker instance: " << fullInstanceName;
                     const std::string& transport = broker.getTransport();
                     const std::string& protocol = broker.getProtocol();
                     const std::string& encryption = broker.getEncryption();
@@ -450,7 +438,7 @@ static void startBridges() {
                             }
                         }
                     } else {
-                        mqttsuite::log::bridgeLog().debug() << "    Transport '" << transport << "' not supported.";
+                        mqttsuite::log::bridgeLog().error() << fullInstanceName << " Transport '" << transport << "' not supported.";
                     }
                 } else {
                     mqtt::bridge::lib::SSEDistributor::instance().brokerDisabled(bridgeName, fullInstanceName);

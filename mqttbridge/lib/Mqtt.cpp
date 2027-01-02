@@ -43,6 +43,8 @@
 
 #include "lib/BridgeStore.h"
 
+#include <core/socket/stream/SocketConnection.h>
+#include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/packets/Connack.h>
 #include <iot/mqtt/packets/Publish.h>
 
@@ -51,9 +53,7 @@
 #include "lib/Log.h"
 
 #include <algorithm>
-#include <cstring>
 #include <list>
-#include <utils/system/signal.h>
 
 #endif
 
@@ -72,7 +72,10 @@ namespace mqtt::bridge::lib {
     }
 
     void Mqtt::onConnected() {
-        mqttsuite::log::bridgeLog().debug() << "MQTT: Initiating Session";
+        snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::bridge).debug()
+            << "Opening bridge session  Client: " << broker.getClientId() << "  Transport: " << broker.getTransport()
+            << "  Protocol: " << broker.getProtocol() << "  Encryption: " << broker.getEncryption()
+            << "  Filters: " << broker.getTopics().size();
 
         sendConnect(broker.getCleanSession(),
                     broker.getWillTopic(),
@@ -86,14 +89,9 @@ namespace mqtt::bridge::lib {
 
     void Mqtt::onDisconnected() {
         mqtt::bridge::lib::BridgeStore::instance().mqttDisconnected(broker, this);
-
-        mqttsuite::log::bridgeLog().debug() << "MQTT: Disconnected";
     }
 
     bool Mqtt::onSignal(int signum) {
-        mqttsuite::log::bridgeLog().debug() << "MQTT: On Exit due to '" << strsignal(signum) << "' (SIG"
-                                            << utils::system::sigabbrev_np(signum) << " = " << signum << ")";
-
         sendDisconnect();
 
         return Super::onSignal(signum);
@@ -103,8 +101,9 @@ namespace mqtt::bridge::lib {
         if (connack.getReturnCode() == 0) {
             mqtt::bridge::lib::BridgeStore::instance().mqttConnected(broker, this);
 
-            if (!broker.getTopics().empty()) {
-                sendSubscribe(broker.getTopics());
+            if (!broker.getTopics().empty() && sendSubscribe(broker.getTopics()).status != Submission::Status::Pending) {
+                snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::bridge).error()
+                    << "Bridge SUBSCRIBE rejected locally";
             }
         }
     }

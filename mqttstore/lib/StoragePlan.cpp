@@ -20,7 +20,6 @@
 #include <iterator>
 #include <nlohmann/json-schema.hpp>
 #include <nlohmann/json.hpp>
-#include <sstream>
 #include <stdexcept>
 #include <vector>
 
@@ -32,25 +31,12 @@ namespace mqtt::mqttstore::lib {
 
     namespace {
 
-        [[nodiscard]] std::string jsonSummary(const nlohmann::json& json) {
-            std::string summary = json.dump();
-            constexpr std::size_t maxSummaryLength = 160;
-            if (summary.size() > maxSummaryLength) {
-                summary.resize(maxSummaryLength);
-                summary += "...";
-            }
-
-            return summary;
-        }
-
         class ProjectionValidationErrorHandler : public nlohmann::json_schema::basic_error_handler {
         public:
             void error(const nlohmann::json::json_pointer& pointer, const nlohmann::json& instance, const std::string& message) override {
                 nlohmann::json_schema::basic_error_handler::error(pointer, instance, message);
 
-                std::ostringstream error;
-                error << "  - " << pointer.to_string() << ": " << message << " (value: " << jsonSummary(instance) << ")";
-                errors.push_back(error.str());
+                errors.push_back("  - " + pointer.to_string() + ": " + message);
             }
 
             [[nodiscard]] std::string message() const {
@@ -100,7 +86,7 @@ namespace mqtt::mqttstore::lib {
         try {
             planJson = nlohmann::json::parse(std::string(std::istreambuf_iterator<char>(planFile), std::istreambuf_iterator<char>()));
         } catch (const nlohmann::json::parse_error& exception) {
-            throw std::runtime_error("Cannot parse mqttstore projection file '" + fileName + "': " + exception.what());
+            throw std::runtime_error("Cannot parse mqttstore projection file '" + fileName + "' at byte " + std::to_string(exception.byte));
         }
 
         try {

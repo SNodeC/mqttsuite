@@ -12,7 +12,9 @@
 
 **Mix virtual and physical devices.** Replace one browser input with an ESP32 probe, add a controller alongside the display or let hardware take over both roles. MQTTMCP and the agent keep using the same topics, units and payloads.
 
-[Download the application](AI-Driven-MQTT-Greenhouse.tar.gz) · [Read the handbook](docs/greenhouse.md) · [Offline web edition](static/greenhouse/documentation.html) · [PDF](static/greenhouse/documentation.pdf)
+The English film *MQTTMCP Greenhouse* (16:10) follows one daylight reading through the broker, the agent’s conversation and the lamp requests that come back. In your own run, an independent MQTTCLI client shows what arrived. MQTTStore keeps the published explanation and a separate SQL history for each sensor and actuator. [Inspect the live archive](docs/greenhouse.md#inspect-the-live-archive).
+
+[Download the standalone greenhouse example](AI-Driven-MQTT-Greenhouse.tar.gz) · [Read the handbook](docs/greenhouse.md) · [Offline web edition](static/greenhouse/documentation.html)
 
 ![Six grow lights over two tomato beds on a dark day.](docs/figures/dark-day.png)
 
@@ -32,7 +34,7 @@ The supplied broker listens on this computer only. [Try the hybrid setup with tw
 
 ## Try it
 
-Extract the archive into a private, permanent Linux directory. Keep an existing installation separate.
+Use this example with MQTTSuite [installed from source](../../../docs/guides/build-from-source.md) or from [matching precompiled packages](../../../docs/guides/packages.md). In a GitHub source download or checkout, open `mqttmcp/examples/greenhouse`. If you downloaded the standalone example, extract it into a private, permanent Linux directory.
 
 ```bash
 umask 077
@@ -42,19 +44,20 @@ cd AI-Driven-MQTT-Greenhouse
 
 Open `static/greenhouse/index.html` directly. Select **Morning** and **Publish all sensors** for an offline example. Choose **Documentation** for the full guide.
 
-For live operation install MQTTBroker with WebSockets, agent-enabled MQTTMCP, AISuite’s codex-bridge, Codex CLI, CodexUI and snodec-mcp-client. Check the [desktop prerequisites](docs/greenhouse.md#2-start-the-live-demonstration). In this directory run the following commands.
+For live operation install MQTTBroker with WebSockets, MQTTCLI, MQTTStore, the MariaDB server and client tools, agent-enabled MQTTMCP, AISuite’s codex-bridge, Codex CLI, CodexUI and snodec-mcp-client. Check the [desktop prerequisites](docs/greenhouse.md#2-start-the-live-demonstration). In this directory run the following commands.
 
 ```bash
 ./start.sh --dry-run
 ./start.sh
 ```
 
-Follow the first-run login instructions. Creating a conversation and processing live readings can incur model charges. The launch terminal reports readiness once the broker, agent and subscriptions are available.
+Follow the first-run sign-in instructions. Creating a conversation and processing live readings can incur model charges. When the terminal says **AI-Driven MQTT Greenhouse ready**, open the last link, **Greenhouse controller (3D)**, in a browser on the same computer. Wait for **Connected** before sending a reading. Keep the terminal open while you use the controller. Press Ctrl+C there to stop the demo. If startup stops early, the terminal shows which prerequisite or service to check.
 
 - Open the [3D console](http://127.0.0.1:18080/clients/greenhouse/index.html#3d) or [2D console](http://127.0.0.1:18080/clients/greenhouse/index.html#2d). The [original dashboard](http://127.0.0.1:18080/clients/index.html) remains available.
 - Select **MQTT Greenhouse** in CodexUI. Confirm that the thread ID matches `provisioning/case/thread-id`. Keep MQTTMCP in control.
 - Select **Dark day** and publish all sensors. Both groups of lamps should reach full power. Change daylight to **Night** and press **Send** on that row. Both groups should switch off. Editing controls alone never sends a reading.
-- Wait for the assessment. Stop the combined run with Ctrl+C. Start again with `./start.sh` to resume the same case.
+- [Check what MariaDB stored](docs/greenhouse.md#what-mariadb-stores-and-how-to-check-it). From a second terminal in this directory, open the read-only archive with `mariadb --defaults-file="$PWD/runtime/archive/reader.cnf"`. The handbook shows how to find the sunset reading, compare both lamp requests and read the agent’s published explanation.
+- Wait for the assessment. Stop the combined run with Ctrl+C. Start again with `./start.sh` to resume the same case and database.
 
 ## Provision the greenhouse agent with text
 
@@ -108,6 +111,10 @@ npm ci --prefix "$WORK" --ignore-scripts
 ```
 
 Rebuild the handbook as described below after changes to its content. Then run `./package.sh`. It includes the generated pages, the original broker dashboard, the numbered launchers, selected Bootstrap files and the provisioning templates. The dashboard links in the checkout become regular files in the archive. Keep the console’s dependency and license notices embedded.
+
+## Rebuild the film
+
+The [film production guide](film/README.md) lists the original recordings, narration and tools needed to reproduce the edit.
 
 ## Rebuild the handbook
 

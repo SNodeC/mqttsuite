@@ -72,7 +72,7 @@ td, th { padding: .34rem .45rem }
 </style>
 </head>
 <body>
-<header><div><strong>FIELD GUIDE</strong><a href="documentation.pdf">PDF</a><a href="index.html">Console</a></div></header>
+<header><div><strong>FIELD GUIDE</strong><a href="index.html">Console</a></div></header>
 <main>
 <nav aria-label="Contents"><ul>
 <li><a href="#ai-driven-mqtt-greenhouse" id="toc-ai-driven-mqtt-greenhouse">AI-Driven MQTT Greenhouse</a>
@@ -115,12 +115,36 @@ devices</a></li>
 </ul></nav>
 <article><section id="ai-driven-mqtt-greenhouse" class="level1">
 <h1>AI-Driven MQTT Greenhouse</h1>
-<p><strong>The live Greenhouse Console is an MQTT client.</strong> The
-browser publishes measurements and follows sensor topics over WebSocket.
-MQTTBroker delivers them to MQTTMCP. When the agent replies, the console
-receives the assessment and animates the commands on eight actuator
-topics. A physical sensor or controller can use the same topics and
-payloads.</p>
+<p>The greenhouse has two beds of young tomato plants and a separate
+test pot. A neighbouring building can leave one bed in shadow while the
+other is in full sun. Each bed therefore has its own sunlight meter,
+roof shade and three dimmable grow lights. The beds share the indoor
+air, an infrared heater and a hinged roof vent. A third shade covers the
+glass of the vent and moves with it. The pot has its own soil probe and
+dripper.</p>
+<p>Eight readings describe the conditions inside and outside: air
+temperature on each side of the glass, indoor humidity, soil moisture in
+the pot, sunlight at each bed, cloud cover and daylight. Daylight tells
+the agent whether the sun is above the horizon. Both light meters can
+read zero under complete cloud cover at midday or after sunset. In the
+first case the greenhouse rules call for full lighting on both beds. In
+the second they switch both groups off.</p>
+<p><strong>The live Greenhouse Console is an MQTT client.</strong>
+Moving a slider prepares a reading. <strong>Send</strong> publishes that
+one value, and <strong>Publish all sensors</strong> sends all eight
+together. The browser connects to MQTTBroker over WebSocket and also
+follows readings sent by other devices. MQTTMCP passes an incoming
+observation to the agent’s saved conversation. The agent can publish
+requested settings and an assessment through MQTTMCP and the broker. The
+2D and 3D views show the same requests, from the roof opening to a dose
+of water for the pot. Confirming movement or water delivery on real
+equipment requires feedback from that equipment.</p>
+<p>CodexUI lets the operator join that conversation. An independent
+MQTTCLI subscriber shows what the broker delivers as it happens.
+MQTTStore receives its own copy and writes the greenhouse history to
+MariaDB, so you can later look up the reading, the lamp requests and the
+published explanation even if you missed them on screen. <a href="#what-mariadb-stores-and-how-to-check-it">See what MariaDB stores
+and check your own run</a>.</p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -162,6 +186,14 @@ conversation, instructions and tools. OpenAI is the default inference
 provider. A compatible endpoint can also serve a different model,
 including a local Qwen model. Claude uses AISuite’s Responses adapter.
 Model choice and sensor wiring are independent.</p>
+<section id="the-greenhouse-film" class="level3">
+<h3>The greenhouse film</h3>
+<p>The English film <em>MQTTMCP Greenhouse</em> (16:10) follows the
+change from an overcast afternoon to sunset. The operator asks why the
+lamps went out, then looks up the published decision in MariaDB. At
+10:54 the film follows two sensor readings and both lamp requests
+through their SQL tables. You can <a href="#inspect-the-live-archive">run the same queries</a> against your
+own greenhouse.</p>
 <p>Try the controls offline or follow section 19 to replace a slider
 with a second MQTT client. The live demo uses a local broker and sends
 observations to the chosen provider. Model turns may incur charges. Keep
@@ -171,6 +203,7 @@ equipment disconnected during the exercises.</p>
 <figcaption aria-hidden="true">Dark day in the 3D view. Each bed has
 three lamps and a separate shade.</figcaption>
 </figure>
+</section>
 <section id="try-it-without-signing-in" class="level2">
 <h2>1. Try it without signing in</h2>
 <p>Open <code>static/greenhouse/index.html</code> from the application
@@ -192,26 +225,51 @@ request belong to different stages of the exercise.</figcaption>
 </section>
 <section id="start-the-live-demonstration" class="level2">
 <h2>2. Start the live demonstration</h2>
-<p>Use a private Linux desktop directory. Extract the application there
-once, or work from <code>mqttmcp/examples/greenhouse</code> in the
+<p>On a Linux desktop, extract the standalone greenhouse example into a
+private directory or use <code>mqttmcp/examples/greenhouse</code> in the
 checkout. Choose a short, permanent location. The path ending in
 <code>provisioning/case/run/bridge.sock</code> must fit in 107 bytes. A
 saved profile records its absolute paths.</p>
-<p>Install MQTTBroker with HTTP and WebSocket support, MQTTMCP built
-with <code>MQTTMCP_AGENT=ON</code>, AISuite’s <code>codex-bridge</code>,
-Codex CLI, CodexUI and <code>snodec-mcp-client</code>. Use matching
-installed libraries. Use Bash, Python 3.11 or later, jq, OpenSSL, curl,
-GNU coreutils, ss, flock, setsid, pgrep and pkill. Running the
-distributed pages needs a modern browser. All graphics and scripts are
-local.</p>
+<p>Install MQTTBroker with HTTP and WebSocket support, MQTTCLI,
+MQTTStore, <code>mariadbd</code>, the MariaDB initializer and client,
+MQTTMCP built with <code>MQTTMCP_AGENT=ON</code>, AISuite’s
+<code>codex-bridge</code>, Codex CLI, CodexUI and
+<code>snodec-mcp-client</code>. Use matching installed libraries. Use
+Bash, Python 3.11 or later, jq, OpenSSL, curl, GNU coreutils, ss, flock,
+setsid, pgrep and pkill. Running the distributed pages needs a modern
+browser. All graphics and scripts are local.</p>
+<p>The same launcher uses programs installed from source or from
+matching system packages. Before sign-in it looks for executables under
+<code>/usr</code> on OpenWrt and first under <code>/usr/local</code> on
+other Linux systems. It also searches the standard system directories,
+your existing <code>PATH</code> and <code>$HOME/.local/bin</code>. It
+checks for the MariaDB client, server and initializer
+(<code>mariadb-install-db</code> or <code>mysql_install_db</code>),
+MQTTStore’s SQL projection option and MQTTMCP’s agent options. If your
+packaged version lacks a required feature, install a matching release or
+build the current source with agent support. The combined example also
+needs a desktop for CodexUI.</p>
+<p>On first use the launcher creates a private directory under
+<code>$HOME/tmp</code> for MariaDB and links it from
+<code>runtime/archive</code>. Keep that directory for as long as you
+want the history. Existing installations reuse their archive. If your
+site cleans <code>$HOME/tmp</code> automatically, point
+<code>runtime/archive</code> at a persistent, MariaDB-writable directory
+owned by your account with mode 0700 before first use. Once the
+controller is ready, you can <a href="#what-mariadb-stores-and-how-to-check-it">inspect the stored
+readings and requests</a>.</p>
 <p>In the application folder, inspect the commands first.</p>
 <pre class="bash"><code>./start.sh --dry-run</code></pre>
 <p>Now start the demonstration.</p>
 <pre class="bash"><code>./start.sh</code></pre>
 <p>Sign in on first use. Setup creates a private profile and
 conversation, sends the opening instructions and registers the MQTT
-tools. Wait for readiness and CodexUI before publishing. Restarts reuse
-the conversation.</p>
+tools. Once the gateway, subscriptions and CodexUI are ready, the
+terminal prints <strong>Greenhouse controller (3D)</strong> as its last
+link. Open it on this computer and wait for <strong>Connected</strong>.
+Keep the terminal open until you are finished, then press Ctrl+C.
+Restarts reuse the conversation and the private archive under
+<code>runtime/archive/data/</code>.</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -232,14 +290,98 @@ Console</a></td>
 <tr>
 <td><a href="http://127.0.0.1:18080/clients/index.html">MQTTBroker
 dashboard</a></td>
-<td>The gateway and browser as broker clients</td>
+<td>The gateway, browser, independent MQTTCLI reader and MQTTStore as
+broker clients</td>
 </tr>
 <tr>
 <td><a href="http://127.0.0.1:18080/clients/greenhouse/documentation.html">Documentation</a></td>
-<td>This combined handbook and its PDF</td>
+<td>This handbook. Use your browser’s Print command to print it or save
+a PDF.</td>
 </tr>
 </tbody>
 </table>
+<section id="what-mariadb-stores-and-how-to-check-it" class="level3">
+<h3>What MariaDB stores and how to check it</h3>
+<p>MQTTStore subscribes to <code>greenhouse/#</code> before the agent
+connects. The private <code>greenhouse</code> database preserves the
+messages MQTTStore receives across restarts. Its 19 tables let you read
+the same history by MQTT topic or by device.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tables</th>
+<th>What you will find</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mqtt_messages</code></td>
+<td>One row per archived publication, with the original payload bytes,
+topic, database insertion time, QoS and MQTT flags. Text and JSON
+payloads also have readable columns.</td>
+</tr>
+<tr>
+<td><code>measurement_reports</code></td>
+<td>One row per projected combined report. Each supplied sensor has its
+own column. An omitted reading stays SQL <code>NULL</code>.</td>
+</tr>
+<tr>
+<td>Eight <code>sensor_*</code> tables</td>
+<td>A time series for each sensor. A daylight reading enters
+<code>sensor_daylight</code> whether it arrives on its own topic or
+inside a combined report.</td>
+</tr>
+<tr>
+<td>Eight <code>request_*</code> tables</td>
+<td>What the agent or another MQTT publisher requested on each actuator
+topic: shade closure, vent opening, lamp or heater power, or a water
+dose. An explicit zero has its own row.</td>
+</tr>
+<tr>
+<td><code>assessments</code></td>
+<td>The full text published on <code>greenhouse/assessment</code>. A
+reply that stays inside CodexUI has no MQTT publication to archive.</td>
+</tr>
+</tbody>
+</table>
+<p>Leave <code>./start.sh</code> running. In a second terminal, open the
+same example directory and run the following command. It connects a
+read-only account to this greenhouse’s private database socket.</p>
+<pre class="bash"><code>mariadb --defaults-file=&quot;$PWD/runtime/archive/reader.cnf&quot;</code></pre>
+<p>At the MariaDB prompt, list the tables and read the twelve most
+recent publications, newest first. These queries work with history from
+an earlier run too.</p>
+<pre class="sql"><code>SHOW TABLES;
+SELECT id, received_at, topic, payload_text AS message
+FROM mqtt_messages ORDER BY id DESC LIMIT 12;</code></pre>
+<p>On a fresh installation the tables exist before there are any
+readings. To see the first records, select <strong>Dark day</strong> in
+the connected console and click <strong>Publish all sensors</strong>
+once. After the assessment arrives, run the <code>SELECT</code> again.
+Look for the report on <code>greenhouse/measurements</code>, the east
+and west lamp requests, and the published assessment. Now change only
+<strong>Daylight</strong> to <strong>Night</strong> and press
+<strong>Send</strong> on that row. Look for
+<code>greenhouse/sensor/daylight</code> carrying <code>0</code>; the
+lighting rule calls for a new request of <code>0</code> on each lamp
+topic.</p>
+<p>To check the same change by device, read the daylight history, the
+two lamp histories and the full latest assessment. A lamp value of
+<code>0</code> means a request for zero percent power reached the
+archive. The timestamp is when MariaDB stored the row; measuring the
+light at the plants would require a sensor.</p>
+<pre class="sql"><code>SELECT received_at, value AS daylight FROM sensor_daylight ORDER BY id DESC LIMIT 2;
+SELECT received_at, value AS east_percent FROM request_light_east ORDER BY id DESC LIMIT 2;
+SELECT received_at, value AS west_percent FROM request_light_west ORDER BY id DESC LIMIT 2;
+SELECT received_at, value AS explanation FROM assessments ORDER BY id DESC LIMIT 1;</code></pre>
+<p>Type <code>exit</code> to leave the read-only session. Section 15 <a href="#query-one-sensor-or-actuator">lists all sixteen sensor and
+actuator tables with their units</a> and <a href="#inspect-the-live-archive">shows how to compare the archive with
+the independent MQTTCLI subscriber</a>.</p>
+</section>
 </section>
 <section id="choose-how-to-sign-in" class="level2">
 <h2>3. Choose how to sign in</h2>
@@ -453,8 +595,9 @@ irradiance alone never establishes night.</p>
 <section id="follow-one-measurement-through-the-system" class="level2">
 <h2>7. Follow one measurement through the system</h2>
 <figure>
-<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9Ijk5NiIgdmlld0JveD0iMCAwIDEyMDAgOTk2IiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0ibmFtZSBkZXNjcmlwdGlvbiI+Cjx0aXRsZSBpZD0ibmFtZSI+QUktRHJpdmVuIE1RVFQgR3JlZW5ob3VzZTwvdGl0bGU+CjxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+QmlkaXJlY3Rpb25hbCBNUVRULCBzdGRpbyB0dXJucyB0aHJvdWdoIGNvZGV4LWJyaWRnZSwgdGhlIEhUVFAgdG9vbCByZXR1cm4gYW5kIGZpdmUgaW5mZXJlbmNlIGNob2ljZXMuPC9kZXNjPgo8cmVjdCB3aWR0aD0iMTIwMCIgaGVpZ2h0PSI5OTYiIHJ4PSIyNCIgZmlsbD0iI2YzZjhmNiIvPgo8c3R5bGU+dGV4dHtmb250LWZhbWlseTpBcmltbyxBcmlhbCxzYW5zLXNlcmlmfTwvc3R5bGU+CjxyZWN0IHg9IjQwNSIgeT0iMTgiIHdpZHRoPSIzOTAiIGhlaWdodD0iODQiIHJ4PSIxNCIgZmlsbD0iIzA3NmM2MSIvPgo8dGV4dCB4PSI2MDAiIHk9IjU2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyNSI+U2Vuc29ycyBhbmQgYWN0dWF0b3JzPC90ZXh0Pgo8dGV4dCB4PSI2MDAiIHk9Ijg0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmZmZmIiBmb250LXdlaWdodD0iNDAwIiBmb250LXNpemU9IjIwIj5Db25zb2xlIG9yIGRldmljZXM8L3RleHQ+CjxyZWN0IHg9IjQwNSIgeT0iMTU5IiB3aWR0aD0iMzkwIiBoZWlnaHQ9Ijg0IiByeD0iMTQiIGZpbGw9IiMwNzZjNjEiLz4KPHRleHQgeD0iNjAwIiB5PSIxOTciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjI1Ij5NUVRUQnJva2VyPC90ZXh0Pgo8dGV4dCB4PSI2MDAiIHk9IjIyNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZmZmZiIgZm9udC13ZWlnaHQ9IjQwMCIgZm9udC1zaXplPSIyMCI+TWVhc3VyZW1lbnRzIGFuZCByZXF1ZXN0czwvdGV4dD4KPHJlY3QgeD0iNDA1IiB5PSIzMDAiIHdpZHRoPSIzOTAiIGhlaWdodD0iODQiIHJ4PSIxNCIgZmlsbD0iIzFiNWI5NSIvPgo8dGV4dCB4PSI2MDAiIHk9IjMzOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjUiPk1RVFRNQ1A8L3RleHQ+Cjx0ZXh0IHg9IjYwMCIgeT0iMzY2IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmZmZmIiBmb250LXdlaWdodD0iNDAwIiBmb250LXNpemU9IjIwIj5Db21taXNzaW9uIGFuZCB0b29sIGdyYW50czwvdGV4dD4KPHJlY3QgeD0iNDA1IiB5PSI0NDEiIHdpZHRoPSIzOTAiIGhlaWdodD0iODQiIHJ4PSIxNCIgZmlsbD0iIzA3NmM2MSIvPgo8dGV4dCB4PSI2MDAiIHk9IjQ3OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjUiPmNvZGV4LWJyaWRnZTwvdGV4dD4KPHRleHQgeD0iNjAwIiB5PSI1MDciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjAiPkFJU3VpdGU8L3RleHQ+CjxyZWN0IHg9IjQwNSIgeT0iNTgyIiB3aWR0aD0iMzkwIiBoZWlnaHQ9Ijg0IiByeD0iMTQiIGZpbGw9IiNhNTRlMTIiLz4KPHRleHQgeD0iNjAwIiB5PSI2MjAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjI1Ij5Db2RleCBhcHAtc2VydmVyPC90ZXh0Pgo8dGV4dCB4PSI2MDAiIHk9IjY0OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZmZmZiIgZm9udC13ZWlnaHQ9IjQwMCIgZm9udC1zaXplPSIyMCI+QWdlbnQgaGFybmVzczwvdGV4dD4KPHBvbHlsaW5lIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzA3NmM2MSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHBvaW50cz0iNjAwLDEwMiA2MDAsMTU5Ii8+CjxwYXRoIGZpbGw9IiMwNzZjNjEiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MDAgMTU5KSByb3RhdGUoOTApIi8+CjxwYXRoIGZpbGw9IiMwNzZjNjEiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MDAgMTAyKSByb3RhdGUoLTkwKSIvPgo8dGV4dCB4PSI1NjAuMCIgeT0iMTM3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTYzMjRhIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjIxIj5NUVRUPC90ZXh0Pgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDc2YzYxIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMuNSIgcG9pbnRzPSI2MDAsMjQzIDYwMCwzMDAiLz4KPHBhdGggZmlsbD0iIzA3NmM2MSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYwMCAzMDApIHJvdGF0ZSg5MCkiLz4KPHBhdGggZmlsbD0iIzA3NmM2MSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYwMCAyNDMpIHJvdGF0ZSgtOTApIi8+Cjx0ZXh0IHg9IjU2MC4wIiB5PSIyNzgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxNjMyNGEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjEiPk1RVFQ8L3RleHQ+Cjxwb2x5bGluZSBmaWxsPSJub25lIiBzdHJva2U9IiMwNzZjNjEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMy41IiBwb2ludHM9IjYwMCwzODQgNjAwLDQ0MSIvPgo8cGF0aCBmaWxsPSIjMDc2YzYxIiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDQ0MSkgcm90YXRlKDkwKSIvPgo8cGF0aCBmaWxsPSIjMDc2YzYxIiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDM4NCkgcm90YXRlKC05MCkiLz4KPHRleHQgeD0iNTU0LjUiIHk9IjQxOSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzE2MzI0YSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyMSI+c3RkaW88L3RleHQ+Cjxwb2x5bGluZSBmaWxsPSJub25lIiBzdHJva2U9IiMwNzZjNjEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMy41IiBwb2ludHM9IjYwMCw1MjUgNjAwLDU4MiIvPgo8cGF0aCBmaWxsPSIjMDc2YzYxIiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDU4Mikgcm90YXRlKDkwKSIvPgo8cGF0aCBmaWxsPSIjMDc2YzYxIiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDUyNSkgcm90YXRlKC05MCkiLz4KPHRleHQgeD0iNDYxLjAiIHk9IjU2MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzE2MzI0YSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyMSI+c3RkaW8gwrcgaW5mZXJlbmNlIHBhdGg8L3RleHQ+CjxyZWN0IHg9IjQ1IiB5PSI0NDEiIHdpZHRoPSIyNjAiIGhlaWdodD0iODQiIHJ4PSIxNCIgZmlsbD0iIzFiNWI5NSIvPgo8dGV4dCB4PSIxNzUiIHk9IjQ3OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjUiPkNvZGV4VUk8L3RleHQ+Cjx0ZXh0IHg9IjE3NSIgeT0iNTA3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmZmZmIiBmb250LXdlaWdodD0iNDAwIiBmb250LXNpemU9IjIwIj5Nb25pdG9yIGFuZCBpbnRlcmFjdDwvdGV4dD4KPHBvbHlsaW5lIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFiNWI5NSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHBvaW50cz0iMzA1LDQ4MyA0MDUsNDgzIi8+CjxwYXRoIGZpbGw9IiMxYjViOTUiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg0MDUgNDgzKSByb3RhdGUoMCkiLz4KPHBhdGggZmlsbD0iIzFiNWI5NSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDMwNSA0ODMpIHJvdGF0ZSgxODApIi8+Cjx0ZXh0IHg9IjM1NSIgeT0iNDYxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWI1Yjk1IiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjIxIj5Vbml4PC90ZXh0Pgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWI1Yjk1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMuNSIgcG9pbnRzPSI3OTUsNjI0IDk1Nyw2MjQgOTU3LDM0MiA3OTUsMzQyIi8+CjxwYXRoIGZpbGw9IiMxYjViOTUiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3OTUgMzQyKSByb3RhdGUoMTgwKSIvPgo8dGV4dCB4PSIxMDY4IiB5PSI0NjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYjViOTUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjIiPk1DUCB0b29sczwvdGV4dD4KPHRleHQgeD0iMTA2OCIgeT0iNDk1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMWI1Yjk1IiBmb250LXdlaWdodD0iNDAwIiBmb250LXNpemU9IjIyIj5vdmVyIEhUVFA8L3RleHQ+Cjx0ZXh0IHg9IjQwNCIgeT0iNzAzIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjYTU0ZTEyIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjIzIj5Db25maWd1cmVkIGluZmVyZW5jZSBwcm92aWRlcjwvdGV4dD4KPHBvbHlsaW5lIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFiNWI5NSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHBvaW50cz0iNjAwLDY2NiA2MDAsNzI0IDEzMCw3MjQgMTMwLDc2NiIvPgo8cGF0aCBmaWxsPSIjMWI1Yjk1IiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTMwIDc2Nikgcm90YXRlKDkwKSIvPgo8cmVjdCB4PSIyMSIgeT0iNzY2IiB3aWR0aD0iMjE4IiBoZWlnaHQ9IjkwIiByeD0iMTQiIGZpbGw9IiMxYjViOTUiLz4KPHRleHQgeD0iMTMwIiB5PSI4MDciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjI1Ij5PcGVuQUk8L3RleHQ+Cjx0ZXh0IHg9IjEzMCIgeT0iODM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmZmZmIiBmb250LXdlaWdodD0iNDAwIiBmb250LXNpemU9IjIwIj5EZWZhdWx0PC90ZXh0Pgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWI1Yjk1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMuNSIgcG9pbnRzPSI2MDAsNjY2IDYwMCw3MjQgMzY1LDcyNCAzNjUsNzY2Ii8+CjxwYXRoIGZpbGw9IiMxYjViOTUiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNjUgNzY2KSByb3RhdGUoOTApIi8+CjxyZWN0IHg9IjI1NiIgeT0iNzY2IiB3aWR0aD0iMjE4IiBoZWlnaHQ9IjkwIiByeD0iMTQiIGZpbGw9IiMxYjViOTUiLz4KPHRleHQgeD0iMzY1IiB5PSI4MDciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjI1Ij5DbG91ZCBzZXJ2aWNlczwvdGV4dD4KPHRleHQgeD0iMzY1IiB5PSI4MzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjAiPkF6dXJlIMK3IEFXUyDCtyBHQ1A8L3RleHQ+Cjxwb2x5bGluZSBmaWxsPSJub25lIiBzdHJva2U9IiMwNzZjNjEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMy41IiBwb2ludHM9IjYwMCw2NjYgNjAwLDcyNCA2MDAsNzI0IDYwMCw3NjYiLz4KPHBhdGggZmlsbD0iIzA3NmM2MSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYwMCA3NjYpIHJvdGF0ZSg5MCkiLz4KPHJlY3QgeD0iNDkxIiB5PSI3NjYiIHdpZHRoPSIyMTgiIGhlaWdodD0iOTAiIHJ4PSIxNCIgZmlsbD0iIzA3NmM2MSIvPgo8dGV4dCB4PSI2MDAiIHk9IjgwNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjUiPk9sbGFtYTwvdGV4dD4KPHRleHQgeD0iNjAwIiB5PSI4MzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjAiPlF3ZW4gwrcgR1BULU9TUzwvdGV4dD4KPHBvbHlsaW5lIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzA3NmM2MSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHBvaW50cz0iNjAwLDY2NiA2MDAsNzI0IDgzNSw3MjQgODM1LDc2NiIvPgo8cGF0aCBmaWxsPSIjMDc2YzYxIiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODM1IDc2Nikgcm90YXRlKDkwKSIvPgo8cmVjdCB4PSI3MjYiIHk9Ijc2NiIgd2lkdGg9IjIxOCIgaGVpZ2h0PSI5MCIgcng9IjE0IiBmaWxsPSIjMDc2YzYxIi8+Cjx0ZXh0IHg9IjgzNSIgeT0iODA3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyNSI+TE0gU3R1ZGlvPC90ZXh0Pgo8dGV4dCB4PSI4MzUiIHk9IjgzNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZmZmZiIgZm9udC13ZWlnaHQ9IjQwMCIgZm9udC1zaXplPSIyMCI+TG9jYWwgbW9kZWxzPC90ZXh0Pgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNmM0NWE5IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMuNSIgcG9pbnRzPSI2MDAsNjY2IDYwMCw3MjQgMTA3MCw3MjQgMTA3MCw3NjYiLz4KPHBhdGggZmlsbD0iIzZjNDVhOSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEwNzAgNzY2KSByb3RhdGUoOTApIi8+CjxyZWN0IHg9Ijk2MSIgeT0iNzY2IiB3aWR0aD0iMjE4IiBoZWlnaHQ9IjkwIiByeD0iMTQiIGZpbGw9IiM2YzQ1YTkiLz4KPHRleHQgeD0iMTA3MCIgeT0iODA3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyNSI+QUlTdWl0ZTwvdGV4dD4KPHRleHQgeD0iMTA3MCIgeT0iODM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmZmZmIiBmb250LXdlaWdodD0iNDAwIiBmb250LXNpemU9IjIwIj5SZXNwb25zZXMgYWRhcHRlcjwvdGV4dD4KPHBvbHlsaW5lIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzZjNDVhOSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHBvaW50cz0iMTA3MCw4NTYgMTA3MCw4OTQiLz4KPHBhdGggZmlsbD0iIzZjNDVhOSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEwNzAgODk0KSByb3RhdGUoOTApIi8+CjxyZWN0IHg9Ijk2MSIgeT0iODk0IiB3aWR0aD0iMjE4IiBoZWlnaHQ9IjgyIiByeD0iMTQiIGZpbGw9IiM2YzQ1YTkiLz4KPHRleHQgeD0iMTA3MCIgeT0iOTMxIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyNSI+Q2xhdWRlPC90ZXh0Pgo8dGV4dCB4PSIxMDcwIiB5PSI5NTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjAiPkFudGhyb3BpYyBNZXNzYWdlczwvdGV4dD4KPHRleHQgeD0iNDcwIiB5PSI5MTgiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxNjMyNGEiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjMiPkNvZGV4IG1hbmFnZXMgdGhlIHR1cm4uIFRoZSBtb2RlbCBlbmRwb2ludCBwZXJmb3JtcyBpbmZlcmVuY2UuPC90ZXh0Pgo8L3N2Zz4K" alt="MQTT traffic flows both ways. MQTTMCP owns the bridge. CodexUI observes the conversation. The app-server calls the selected provider and the MCP tools." />
-<figcaption aria-hidden="true">MQTT traffic flows both ways. MQTTMCP
+<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9Ijk5NiIgdmlld0JveD0iMCAwIDEyMDAgOTk2IiByb2xlPSJpbWciIGFyaWEtbGFiZWxsZWRieT0ibmFtZSBkZXNjcmlwdGlvbiI+Cjx0aXRsZSBpZD0ibmFtZSI+QUktRHJpdmVuIE1RVFQgR3JlZW5ob3VzZTwvdGl0bGU+CjxkZXNjIGlkPSJkZXNjcmlwdGlvbiI+SW5kZXBlbmRlbnQgTVFUVENMSSBhbmQgTVFUVFN0b3JlIHN1YnNjcmliZXJzLCBhIHByaXZhdGUgTWFyaWFEQiBhcmNoaXZlLCBiaWRpcmVjdGlvbmFsIE1RVFQsIHN0ZGlvIHR1cm5zIHRocm91Z2ggY29kZXgtYnJpZGdlLCB0aGUgSFRUUCB0b29sIHJldHVybiBhbmQgZml2ZSBpbmZlcmVuY2UgY2hvaWNlcy48L2Rlc2M+CjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9Ijk5NiIgcng9IjI0IiBmaWxsPSIjZjNmOGY2Ii8+CjxzdHlsZT50ZXh0e2ZvbnQtZmFtaWx5OkFyaW1vLEFyaWFsLHNhbnMtc2VyaWZ9PC9zdHlsZT4KPHJlY3QgeD0iNDA1IiB5PSIxOCIgd2lkdGg9IjM5MCIgaGVpZ2h0PSI4NCIgcng9IjE0IiBmaWxsPSIjMDc2YzYxIi8+Cjx0ZXh0IHg9IjYwMCIgeT0iNTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjI1Ij5TZW5zb3JzIGFuZCBhY3R1YXRvcnM8L3RleHQ+Cjx0ZXh0IHg9IjYwMCIgeT0iODQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjAiPkNvbnNvbGUgb3IgZGV2aWNlczwvdGV4dD4KPHJlY3QgeD0iNDA1IiB5PSIxNTkiIHdpZHRoPSIzOTAiIGhlaWdodD0iODQiIHJ4PSIxNCIgZmlsbD0iIzA3NmM2MSIvPgo8dGV4dCB4PSI2MDAiIHk9IjE5NyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjUiPk1RVFRCcm9rZXI8L3RleHQ+Cjx0ZXh0IHg9IjYwMCIgeT0iMjI1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmZmZmIiBmb250LXdlaWdodD0iNDAwIiBmb250LXNpemU9IjIwIj5NZWFzdXJlbWVudHMgYW5kIHJlcXVlc3RzPC90ZXh0Pgo8ZyBmaWxsPSIjZTFlZmU2IiBzdHJva2U9IiMwNzZjNjEiIHN0cm9rZS13aWR0aD0iMiI+CiAgPHJlY3QgeD0iNDUiIHk9IjE1OSIgd2lkdGg9IjI3MCIgaGVpZ2h0PSI4NCIgcng9IjE0Ii8+CiAgPHJlY3QgeD0iODg2IiB5PSIxNTkiIHdpZHRoPSIyNzUiIGhlaWdodD0iODQiIHJ4PSIxNCIvPgogIDxyZWN0IHg9Ijg4NiIgeT0iMjY1IiB3aWR0aD0iMjc1IiBoZWlnaHQ9IjYyIiByeD0iMTQiLz4KPC9nPgo8ZyBmaWxsPSIjMTYzZTM0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj4KICA8dGV4dCB4PSIxODAiIHk9IjE5NCIgZm9udC1zaXplPSIyNCIgZm9udC13ZWlnaHQ9IjcwMCI+TVFUVENMSTwvdGV4dD4KICA8dGV4dCB4PSIxODAiIHk9IjIyMiIgZm9udC1zaXplPSIxOSI+SW5kZXBlbmRlbnQgc3Vic2NyaWJlcjwvdGV4dD4KICA8dGV4dCB4PSIxMDIzIiB5PSIxOTQiIGZvbnQtc2l6ZT0iMjQiIGZvbnQtd2VpZ2h0PSI3MDAiPk1RVFRTdG9yZTwvdGV4dD4KICA8dGV4dCB4PSIxMDIzIiB5PSIyMjIiIGZvbnQtc2l6ZT0iMTkiPkFyY2hpdmUgc3Vic2NyaWJlcjwvdGV4dD4KICA8dGV4dCB4PSIxMDIzIiB5PSIyOTAiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZ2h0PSI3MDAiPk1hcmlhREI8L3RleHQ+CiAgPHRleHQgeD0iMTAyMyIgeT0iMzE0IiBmb250LXNpemU9IjE3Ij5SYXcgYW5kIHBlci1kZXZpY2UgdGFibGVzPC90ZXh0Pgo8L2c+CjxnIHN0cm9rZT0iIzA3NmM2MSIgc3Ryb2tlLXdpZHRoPSIzLjUiPgogIDxwYXRoIGQ9Ik00MDUgMjAxSDMxNyBNNzk1IDIwMUg4ODMgTTEwMjMgMjQzVjI2MiIvPgo8L2c+CjxnIGZpbGw9IiMwNzZjNjEiPjxwYXRoIGQ9Ik0zMTUgMjAxbDEzIC02djEyeiBNODg1IDIwMWwtMTMgLTZ2MTJ6IE0xMDIzIDI2NWwtNiAtMTJoMTJ6Ii8+PC9nPgo8cmVjdCB4PSI0MDUiIHk9IjMwMCIgd2lkdGg9IjM5MCIgaGVpZ2h0PSI4NCIgcng9IjE0IiBmaWxsPSIjMWI1Yjk1Ii8+Cjx0ZXh0IHg9IjYwMCIgeT0iMzM4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyNSI+TVFUVE1DUDwvdGV4dD4KPHRleHQgeD0iNjAwIiB5PSIzNjYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjAiPkNvbW1pc3Npb24gYW5kIHRvb2wgZ3JhbnRzPC90ZXh0Pgo8cmVjdCB4PSI0MDUiIHk9IjQ0MSIgd2lkdGg9IjM5MCIgaGVpZ2h0PSI4NCIgcng9IjE0IiBmaWxsPSIjMDc2YzYxIi8+Cjx0ZXh0IHg9IjYwMCIgeT0iNDc5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyNSI+Y29kZXgtYnJpZGdlPC90ZXh0Pgo8dGV4dCB4PSI2MDAiIHk9IjUwNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZmZmZiIgZm9udC13ZWlnaHQ9IjQwMCIgZm9udC1zaXplPSIyMCI+QUlTdWl0ZTwvdGV4dD4KPHJlY3QgeD0iNDA1IiB5PSI1ODIiIHdpZHRoPSIzOTAiIGhlaWdodD0iODQiIHJ4PSIxNCIgZmlsbD0iI2E1NGUxMiIvPgo8dGV4dCB4PSI2MDAiIHk9IjYyMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjUiPkNvZGV4IGFwcC1zZXJ2ZXI8L3RleHQ+Cjx0ZXh0IHg9IjYwMCIgeT0iNjQ4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmZmZmIiBmb250LXdlaWdodD0iNDAwIiBmb250LXNpemU9IjIwIj5BZ2VudCBoYXJuZXNzPC90ZXh0Pgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDc2YzYxIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMuNSIgcG9pbnRzPSI2MDAsMTAyIDYwMCwxNTkiLz4KPHBhdGggZmlsbD0iIzA3NmM2MSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYwMCAxNTkpIHJvdGF0ZSg5MCkiLz4KPHBhdGggZmlsbD0iIzA3NmM2MSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYwMCAxMDIpIHJvdGF0ZSgtOTApIi8+Cjx0ZXh0IHg9IjU2MC4wIiB5PSIxMzciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxNjMyNGEiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjEiPk1RVFQ8L3RleHQ+Cjxwb2x5bGluZSBmaWxsPSJub25lIiBzdHJva2U9IiMwNzZjNjEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMy41IiBwb2ludHM9IjYwMCwyNDMgNjAwLDMwMCIvPgo8cGF0aCBmaWxsPSIjMDc2YzYxIiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDMwMCkgcm90YXRlKDkwKSIvPgo8cGF0aCBmaWxsPSIjMDc2YzYxIiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDI0Mykgcm90YXRlKC05MCkiLz4KPHRleHQgeD0iNTYwLjAiIHk9IjI3OCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzE2MzI0YSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyMSI+TVFUVDwvdGV4dD4KPHBvbHlsaW5lIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzA3NmM2MSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHBvaW50cz0iNjAwLDM4NCA2MDAsNDQxIi8+CjxwYXRoIGZpbGw9IiMwNzZjNjEiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MDAgNDQxKSByb3RhdGUoOTApIi8+CjxwYXRoIGZpbGw9IiMwNzZjNjEiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MDAgMzg0KSByb3RhdGUoLTkwKSIvPgo8dGV4dCB4PSI1NTQuNSIgeT0iNDE5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTYzMjRhIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjIxIj5zdGRpbzwvdGV4dD4KPHBvbHlsaW5lIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzA3NmM2MSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHBvaW50cz0iNjAwLDUyNSA2MDAsNTgyIi8+CjxwYXRoIGZpbGw9IiMwNzZjNjEiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MDAgNTgyKSByb3RhdGUoOTApIi8+CjxwYXRoIGZpbGw9IiMwNzZjNjEiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg2MDAgNTI1KSByb3RhdGUoLTkwKSIvPgo8dGV4dCB4PSI0NjEuMCIgeT0iNTYwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjMTYzMjRhIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjIxIj5zdGRpbyDCtyBpbmZlcmVuY2UgcGF0aDwvdGV4dD4KPHJlY3QgeD0iNDUiIHk9IjQ0MSIgd2lkdGg9IjI2MCIgaGVpZ2h0PSI4NCIgcng9IjE0IiBmaWxsPSIjMWI1Yjk1Ii8+Cjx0ZXh0IHg9IjE3NSIgeT0iNDc5IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyNSI+Q29kZXhVSTwvdGV4dD4KPHRleHQgeD0iMTc1IiB5PSI1MDciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjAiPk1vbml0b3IgYW5kIGludGVyYWN0PC90ZXh0Pgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWI1Yjk1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMuNSIgcG9pbnRzPSIzMDUsNDgzIDQwNSw0ODMiLz4KPHBhdGggZmlsbD0iIzFiNWI5NSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwNSA0ODMpIHJvdGF0ZSgwKSIvPgo8cGF0aCBmaWxsPSIjMWI1Yjk1IiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzA1IDQ4Mykgcm90YXRlKDE4MCkiLz4KPHRleHQgeD0iMzU1IiB5PSI0NjEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYjViOTUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjEiPlVuaXg8L3RleHQ+Cjxwb2x5bGluZSBmaWxsPSJub25lIiBzdHJva2U9IiMxYjViOTUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMy41IiBwb2ludHM9Ijc5NSw2MjQgOTU3LDYyNCA5NTcsMzQyIDc5NSwzNDIiLz4KPHBhdGggZmlsbD0iIzFiNWI5NSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc5NSAzNDIpIHJvdGF0ZSgxODApIi8+Cjx0ZXh0IHg9IjEwNjgiIHk9IjQ2NiIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzFiNWI5NSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyMiI+TUNQIHRvb2xzPC90ZXh0Pgo8dGV4dCB4PSIxMDY4IiB5PSI0OTUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiMxYjViOTUiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjIiPm92ZXIgSFRUUDwvdGV4dD4KPHRleHQgeD0iNDA0IiB5PSI3MDMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNhNTRlMTIiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjMiPkNvbmZpZ3VyZWQgaW5mZXJlbmNlIHByb3ZpZGVyPC90ZXh0Pgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWI1Yjk1IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMuNSIgcG9pbnRzPSI2MDAsNjY2IDYwMCw3MjQgMTMwLDcyNCAxMzAsNzY2Ii8+CjxwYXRoIGZpbGw9IiMxYjViOTUiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMzAgNzY2KSByb3RhdGUoOTApIi8+CjxyZWN0IHg9IjIxIiB5PSI3NjYiIHdpZHRoPSIyMTgiIGhlaWdodD0iOTAiIHJ4PSIxNCIgZmlsbD0iIzFiNWI5NSIvPgo8dGV4dCB4PSIxMzAiIHk9IjgwNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjUiPk9wZW5BSTwvdGV4dD4KPHRleHQgeD0iMTMwIiB5PSI4MzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjAiPkRlZmF1bHQ8L3RleHQ+Cjxwb2x5bGluZSBmaWxsPSJub25lIiBzdHJva2U9IiMxYjViOTUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMy41IiBwb2ludHM9IjYwMCw2NjYgNjAwLDcyNCAzNjUsNzI0IDM2NSw3NjYiLz4KPHBhdGggZmlsbD0iIzFiNWI5NSIgZD0iTTAgMEwtMTQgLTdWN1oiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM2NSA3NjYpIHJvdGF0ZSg5MCkiLz4KPHJlY3QgeD0iMjU2IiB5PSI3NjYiIHdpZHRoPSIyMTgiIGhlaWdodD0iOTAiIHJ4PSIxNCIgZmlsbD0iIzFiNWI5NSIvPgo8dGV4dCB4PSIzNjUiIHk9IjgwNyIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0id2hpdGUiIGZvbnQtd2VpZ2h0PSI3MDAiIGZvbnQtc2l6ZT0iMjUiPkNsb3VkIHNlcnZpY2VzPC90ZXh0Pgo8dGV4dCB4PSIzNjUiIHk9IjgzNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZmZmZiIgZm9udC13ZWlnaHQ9IjQwMCIgZm9udC1zaXplPSIyMCI+QXp1cmUgwrcgQVdTIMK3IEdDUDwvdGV4dD4KPHBvbHlsaW5lIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzA3NmM2MSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLXdpZHRoPSIzLjUiIHBvaW50cz0iNjAwLDY2NiA2MDAsNzI0IDYwMCw3MjQgNjAwLDc2NiIvPgo8cGF0aCBmaWxsPSIjMDc2YzYxIiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNjAwIDc2Nikgcm90YXRlKDkwKSIvPgo8cmVjdCB4PSI0OTEiIHk9Ijc2NiIgd2lkdGg9IjIxOCIgaGVpZ2h0PSI5MCIgcng9IjE0IiBmaWxsPSIjMDc2YzYxIi8+Cjx0ZXh0IHg9IjYwMCIgeT0iODA3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSJ3aGl0ZSIgZm9udC13ZWlnaHQ9IjcwMCIgZm9udC1zaXplPSIyNSI+T2xsYW1hPC90ZXh0Pgo8dGV4dCB4PSI2MDAiIHk9IjgzNSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZmZmZiIgZm9udC13ZWlnaHQ9IjQwMCIgZm9udC1zaXplPSIyMCI+UXdlbiDCtyBHUFQtT1NTPC90ZXh0Pgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDc2YzYxIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMuNSIgcG9pbnRzPSI2MDAsNjY2IDYwMCw3MjQgODM1LDcyNCA4MzUsNzY2Ii8+CjxwYXRoIGZpbGw9IiMwNzZjNjEiIGQ9Ik0wIDBMLTE0IC03VjdaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4MzUgNzY2KSByb3RhdGUoOTApIi8+CjxyZWN0IHg9IjcyNiIgeT0iNzY2IiB3aWR0aD0iMjE4IiBoZWlnaHQ9IjkwIiByeD0iMTQiIGZpbGw9IiMwNzZjNjEiLz4KPHRleHQgeD0iODM1IiB5PSI4MDciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjI1Ij5MTSBTdHVkaW88L3RleHQ+Cjx0ZXh0IHg9IjgzNSIgeT0iODM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmZmZmIiBmb250LXdlaWdodD0iNDAwIiBmb250LXNpemU9IjIwIj5Mb2NhbCBtb2RlbHM8L3RleHQ+Cjxwb2x5bGluZSBmaWxsPSJub25lIiBzdHJva2U9IiM2YzQ1YTkiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS13aWR0aD0iMy41IiBwb2ludHM9IjYwMCw2NjYgNjAwLDcyNCAxMDcwLDcyNCAxMDcwLDc2NiIvPgo8cGF0aCBmaWxsPSIjNmM0NWE5IiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTA3MCA3NjYpIHJvdGF0ZSg5MCkiLz4KPHJlY3QgeD0iOTYxIiB5PSI3NjYiIHdpZHRoPSIyMTgiIGhlaWdodD0iOTAiIHJ4PSIxNCIgZmlsbD0iIzZjNDVhOSIvPgo8dGV4dCB4PSIxMDcwIiB5PSI4MDciIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjI1Ij5BSVN1aXRlPC90ZXh0Pgo8dGV4dCB4PSIxMDcwIiB5PSI4MzUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtd2VpZ2h0PSI0MDAiIGZvbnQtc2l6ZT0iMjAiPlJlc3BvbnNlcyBhZGFwdGVyPC90ZXh0Pgo8cG9seWxpbmUgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNmM0NWE5IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2Utd2lkdGg9IjMuNSIgcG9pbnRzPSIxMDcwLDg1NiAxMDcwLDg5NCIvPgo8cGF0aCBmaWxsPSIjNmM0NWE5IiBkPSJNMCAwTC0xNCAtN1Y3WiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTA3MCA4OTQpIHJvdGF0ZSg5MCkiLz4KPHJlY3QgeD0iOTYxIiB5PSI4OTQiIHdpZHRoPSIyMTgiIGhlaWdodD0iODIiIHJ4PSIxNCIgZmlsbD0iIzZjNDVhOSIvPgo8dGV4dCB4PSIxMDcwIiB5PSI5MzEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LXdlaWdodD0iNzAwIiBmb250LXNpemU9IjI1Ij5DbGF1ZGU8L3RleHQ+Cjx0ZXh0IHg9IjEwNzAiIHk9Ijk1OSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iI2ZmZmZmZiIgZm9udC13ZWlnaHQ9IjQwMCIgZm9udC1zaXplPSIyMCI+QW50aHJvcGljIE1lc3NhZ2VzPC90ZXh0Pgo8dGV4dCB4PSI0NzAiIHk9IjkxOCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzE2MzI0YSIgZm9udC13ZWlnaHQ9IjQwMCIgZm9udC1zaXplPSIyMyI+Q29kZXggbWFuYWdlcyB0aGUgdHVybi4gVGhlIG1vZGVsIGVuZHBvaW50IHBlcmZvcm1zIGluZmVyZW5jZS48L3RleHQ+Cjwvc3ZnPgo=" alt="The broker delivers independent copies to MQTTCLI, MQTTStore and MQTTMCP. MQTTStore writes to MariaDB. MQTTMCP owns the bridge. CodexUI observes the conversation. The app-server calls the selected provider and the MCP tools." />
+<figcaption aria-hidden="true">The broker delivers independent copies to
+MQTTCLI, MQTTStore and MQTTMCP. MQTTStore writes to MariaDB. MQTTMCP
 owns the bridge. CodexUI observes the conversation. The app-server calls
 the selected provider and the MCP tools.</figcaption>
 </figure>
@@ -769,12 +912,18 @@ establish readiness.</p>
 </section>
 <section id="inspect-the-deployment" class="level2">
 <h2>15. Inspect the deployment</h2>
-<p>The combined launcher starts the broker, checks the served pages,
-starts MQTTMCP and waits for the commissioned subscriptions before
-starting CodexUI. Startup finishes when the monitor connects to the
-private bridge. To study each stage separately, first prepare a new case
-with <code>./setup.sh</code>. For an existing commissioned case skip
-setup. Use three terminals in the application folder in this order.</p>
+<p>The combined launcher starts a private, persistent MariaDB instance
+on a Unix socket with TCP disabled. It starts the broker and checks its
+pages, then connects MQTTCLI and MQTTStore as two independent clients.
+Both must receive QoS 1 for <code>greenhouse/#</code>, and the archive
+tables must be ready before the launcher starts MQTTMCP. CodexUI joins
+after the gateway commissions its inputs. The agent has no database
+credentials or SQL tool.</p>
+<p>To study only the broker, gateway and monitor separately, first
+prepare a new case with <code>./setup.sh</code>. For an existing
+commissioned case skip setup. These three manual launchers omit the
+archive and independent subscriber. Use <code>./start.sh</code> for the
+filmed arrangement.</p>
 <pre class="bash"><code># Terminal 1
 ./01-mqttbroker.sh
 # Terminal 2
@@ -790,6 +939,152 @@ greenhouse use the same local HTTP listener. The gateway uses
 <code>provisioning/mqttmcp.conf</code>. The broker’s MQTT and HTTP
 listeners and the gateway’s HTTP listener enable address reuse. An
 active listener still owns its port.</p>
+<section id="inspect-the-live-archive" class="level3">
+<h3>Inspect the live archive</h3>
+<p>Use the combined launcher. In a second terminal in the same example
+directory, run <code>tail -f runtime/archive/subscriber.log</code> to
+watch the independent MQTTCLI client. In the console select <strong>Dark
+day</strong>, then <strong>Publish all sensors</strong> once. After the
+turn finishes, send only the sunset reading from a third terminal. This
+uses the supplied broker port and updates the console as well as the
+agent.</p>
+<pre class="bash"><code>mqttcli --config-file /dev/null in-mqtt --disabled=false remote --host 127.0.0.1 --port 18883 socket --retry=false session --client-id greenhouse-sunset-sender --qos 1 pub --topic greenhouse/sensor/daylight --message 0</code></pre>
+<p>Wait for the sunset assessment and both lamp requests. In CodexUI,
+select the same conversation and take control if prompted. Ask “Both
+meters read zero before, too. Why are the lamps off now?” and then
+“Please publish the current lamp settings again, unchanged.” Wait for
+each reply. In the recording the agent answered in the conversation
+without calling the publish tool. For your run, inspect its tool
+history, the subscriber and the archive before drawing that conclusion.
+Return control to MQTTMCP before submitting <strong>Afternoon</strong>
+or <strong>Freezing winter</strong>.</p>
+<p>Open a read-only SQL session from the example directory. Its private
+client file selects this installation’s socket and database. The example
+initializes its own database as your ordinary OS user. The system
+MariaDB service can remain in its usual state.</p>
+<pre class="bash"><code>mariadb --defaults-file=&quot;$PWD/runtime/archive/reader.cnf&quot;</code></pre>
+<p>Run the query shown in the film. On a resumed installation it
+includes earlier matching messages. The <code>stored</code> column gives
+database insertion time. Both subscribers receive their own copies from
+the broker.</p>
+<pre class="sql"><code>SELECT TIME_FORMAT(received_at, &#39;%H:%i:%s&#39;) AS stored,
+       SUBSTRING(topic, 12) AS topic,
+       IF(topic = &#39;greenhouse/measurements&#39;,
+          CONCAT(&#39;daylight &#39;, JSON_VALUE(payload_json, &#39;$.daylight&#39;),
+                 &#39;, solar east &#39;, JSON_VALUE(payload_json, &#39;$.solar_east&#39;),
+                 &#39;, solar west &#39;, JSON_VALUE(payload_json, &#39;$.solar_west&#39;)),
+          LEFT(payload_text, 60)) AS message
+FROM mqtt_messages
+WHERE topic IN (&#39;greenhouse/measurements&#39;, &#39;greenhouse/sensor/daylight&#39;,
+                &#39;greenhouse/light/east/set&#39;, &#39;greenhouse/light/west/set&#39;,
+                &#39;greenhouse/assessment&#39;)
+ORDER BY id;</code></pre>
+<p>To read the original assessment in full, select its ID from the
+relevant sunset interval, then use that ID at the prompt.</p>
+<pre class="sql"><code>SELECT id, received_at, LEFT(payload_text, 100) AS preview
+FROM mqtt_messages WHERE topic = &#39;greenhouse/assessment&#39; ORDER BY id DESC LIMIT 10;
+SET @assessment_id = 0; -- Replace 0 with the ID you identified above.
+SELECT payload_text FROM mqtt_messages WHERE id = @assessment_id AND topic = &#39;greenhouse/assessment&#39;;</code></pre>
+</section>
+<section id="query-one-sensor-or-actuator" class="level3">
+<h3>Query one sensor or actuator</h3>
+<p>The film follows daylight, west sunlight and the two lamp requests
+through four of these tables. During a live run the example keeps the
+raw publications in <code>mqtt_messages</code> and writes each sensor
+reading and actuator request into its own table. Each row carries the
+archive timestamp and a <code>value</code>. A flow meter, position
+sensor or other independent measurement can tell you whether the
+equipment carried out a request.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Sensor</th>
+<th>SQL table</th>
+<th>Actuator request</th>
+<th>SQL table</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Indoor temperature (°C)</td>
+<td><code>sensor_temperature</code></td>
+<td>East shade (% closed)</td>
+<td><code>request_shade_east</code></td>
+</tr>
+<tr>
+<td>Outside temperature (°C)</td>
+<td><code>sensor_temperature_outside</code></td>
+<td>West shade (% closed)</td>
+<td><code>request_shade_west</code></td>
+</tr>
+<tr>
+<td>Humidity (%)</td>
+<td><code>sensor_humidity</code></td>
+<td>Vent shade (% closed)</td>
+<td><code>request_shade_vent</code></td>
+</tr>
+<tr>
+<td>Soil moisture (%)</td>
+<td><code>sensor_soil_moisture</code></td>
+<td>Roof vent (% open)</td>
+<td><code>request_vent_roof</code></td>
+</tr>
+<tr>
+<td>East sunlight (W/m²)</td>
+<td><code>sensor_solar_east</code></td>
+<td>East lamps (% power)</td>
+<td><code>request_light_east</code></td>
+</tr>
+<tr>
+<td>West sunlight (W/m²)</td>
+<td><code>sensor_solar_west</code></td>
+<td>West lamps (% power)</td>
+<td><code>request_light_west</code></td>
+</tr>
+<tr>
+<td>Cloud cover (%)</td>
+<td><code>sensor_cloud_cover</code></td>
+<td>Infrared heater (% power)</td>
+<td><code>request_heating_infrared</code></td>
+</tr>
+<tr>
+<td>Daylight (0 or 1)</td>
+<td><code>sensor_daylight</code></td>
+<td>Water dose (mL)</td>
+<td><code>request_water_pot</code></td>
+</tr>
+</tbody>
+</table>
+<p>MQTTStore’s JSON projection writes combined reports to
+<code>measurement_reports</code>. A database trigger copies each
+supplied value into its sensor table and preserves the report ID. A
+single-sensor publication reaches the same table with its raw message
+ID. A second trigger on the raw archive routes numeric scalar inputs,
+numeric actuator requests and text assessments. An omitted field
+produces no sensor row. A zero payload produces a row containing zero.
+The archive owns these records independently of the agent’s input
+validation and its remembered values.</p>
+<pre class="sql"><code>SELECT received_at, value, report_id, raw_id FROM sensor_daylight ORDER BY id DESC LIMIT 6;
+SELECT received_at, value FROM request_light_west ORDER BY id DESC LIMIT 6;
+SELECT received_at, value FROM request_water_pot ORDER BY id DESC LIMIT 6;
+SELECT raw_id, value FROM assessments ORDER BY id DESC LIMIT 1;</code></pre>
+<p>The watering comparison in the film used two isolated installations.
+To repeat it, prepare two fresh example directories with no
+<code>runtime/</code> or <code>provisioning/case/</code>. Keep the
+original watering skill in the first. Change only the 30% threshold to
+25% in the second before setup. Run the installations in succession so
+the default ports can be reused. In each, send the same complete report
+with soil moisture at 27% as its first observation. Compare
+<code>request_water_pot</code> and <code>assessments</code> in each
+database. The filmed pair received 50 mL and an explicit 0 mL; consult
+the actual records for your pair.</p>
+</section>
 </section>
 <section id="provision-the-greenhouse-agent-with-text" class="level2">
 <h2>16. Provision the greenhouse agent with text</h2>
@@ -1278,7 +1573,10 @@ opening turn. Keep <code>provisioning/case/</code>,
 <p>Wait for the current turn to finish. Press Ctrl+C in the startup
 terminal or close the supervised CodexUI window. Wait for the shell
 prompt. Restart with <code>./start.sh</code> and compare the
-conversation ID. The previous thread can remember observations.
+conversation ID. MQTTStore, MQTTCLI, the broker and the installation’s
+MariaDB process stop with the supervisor. The SQL rows persist in
+<code>runtime/archive/data/</code>. The subscriber log starts fresh on
+the next launch. The previous thread can remember observations.
 Reconnecting keeps the tab’s current slider values. A fresh tab only
 sees new publications. Wait for device readings before publishing.</p>
 <p>If a turn was interrupted, first inspect the conversation and broker

@@ -15,7 +15,9 @@
 #include "MqttMcp.h"
 #include "lib/Log.h"
 
+#include <core/socket/stream/SocketConnection.h>
 #include <functional>
+#include <ios>
 #include <iot/mqtt/MqttContext.h>
 #include <iot/mqtt/packets/Connack.h>
 #include <iot/mqtt/packets/Puback.h>
@@ -48,12 +50,14 @@ namespace mqtt::mqttmcp::lib {
     }
 
     void Mqtt::onConnack(const iot::mqtt::packets::Connack& connack) {
-        mqttsuite::log::mcpLog().info() << connectionName << " MQTT session accepted, present=" << connack.getSessionPresent();
+        snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::mcp).info()
+            << "MQTT session accepted  Session present: " << std::boolalpha << connack.getSessionPresent();
         mqttMcp.connected(*this, connack.getSessionPresent());
     }
 
     void Mqtt::onConnackRejected(const iot::mqtt::packets::Connack& connack) {
-        mqttsuite::log::mcpLog().error() << connectionName << " MQTT session rejected, code=" << static_cast<int>(connack.getReturnCode());
+        snode::log::forConnection(*mqttContext->getSocketConnection(), mqttsuite::log::mcp).error()
+            << "MQTT session rejected  Code: " << static_cast<int>(connack.getReturnCode());
         mqttMcp.rejected(connack.getReturnCode());
         mqttContext->close();
     }

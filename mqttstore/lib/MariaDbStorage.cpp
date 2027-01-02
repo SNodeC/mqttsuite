@@ -74,10 +74,10 @@ namespace mqtt::mqttstore::lib {
                   if (state.connected) {
                       mqttsuite::log::storeLog().info() << connectionName << " MariaDB: connected";
                   } else if (state.error != 0) {
-                      mqttsuite::log::storeLog().info()
+                      mqttsuite::log::storeLog().error()
                           << connectionName << " MariaDB: " << state.errorMessage << " [" << state.error << "]";
                   } else {
-                      mqttsuite::log::storeLog().info() << connectionName << " MariaDB: lost connection";
+                      mqttsuite::log::storeLog().warn() << connectionName << " MariaDB: lost connection";
                   }
               })
         , rawTable(std::move(rawTable))
@@ -236,7 +236,7 @@ namespace mqtt::mqttstore::lib {
     }
 
     void MariaDbStorage::execLogFailure(const std::string& connectionName, const std::string& operation, unsigned int errorNumber) {
-        mqttsuite::log::storeLog().info() << connectionName << " MariaDB " << operation << " failed: " << errorNumber;
+        mqttsuite::log::storeLog().error() << connectionName << " MariaDB " << operation << " failed: " << errorNumber;
     }
 
     void MariaDbStorage::createRawTable() {
@@ -287,7 +287,7 @@ namespace mqtt::mqttstore::lib {
                         execLogFailure(connectionName, "projection '" + projectionName + "' insert", errorNumber);
                     });
             } catch (const std::exception& error) {
-                mqttsuite::log::storeLog().info()
+                mqttsuite::log::storeLog().warn()
                     << connectionName << " MariaDB projection '" << projection->name << "' skipped: " << error.what();
             }
         }

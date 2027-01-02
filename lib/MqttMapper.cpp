@@ -79,6 +79,7 @@
 #include "lib/Log.h"
 
 #include <algorithm>
+#include <ios>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 #include <utility>
@@ -240,7 +241,8 @@ namespace mqtt::lib {
 
                         getTemplateMappings(subscription["json"], json, publish, mappedPublishes);
                     } catch (const nlohmann::json::parse_error& e) {
-                        mqttsuite::log::mappingLog().debug() << "Invalid JSON input at byte " << e.byte;
+                        mqttsuite::log::mappingLog().debug()
+                            << "Invalid JSON input at byte " << e.byte << "  Topic: " << nlohmann::json(publish.getTopic());
                     }
                 }
             }
@@ -354,17 +356,18 @@ namespace mqtt::lib {
                     const uint8_t qoS = templateMapping["qos"];
                     const double delay = templateMapping["delay"];
 
-                    mqttsuite::log::mappingLog().debug() << "  Send mapping:" << (delay > 0 ? " delayed" : "");
-
                     getMappedMessage(renderedTopic, renderedMessage, qoS, retain, delay, mappedPublishes);
                 } else {
-                    mqttsuite::log::mappingLog().debug() << "  Send mapping: suppressed";
+                    mqttsuite::log::mappingLog().debug()
+                        << "Mapping suppressed  Input: " << json["topic"] << "  Output: " << nlohmann::json(renderedTopic);
                 }
             } catch (const inja::InjaError& e) {
-                mqttsuite::log::mappingLog().debug() << "    INJA (line:column):" << e.location.line << ":" << e.location.column;
+                mqttsuite::log::mappingLog().warn() << "Cannot render payload  Input: " << json["topic"]
+                                                    << "  Template position: " << e.location.line << ":" << e.location.column;
             }
         } catch (const inja::InjaError& e) {
-            mqttsuite::log::mappingLog().debug() << "    INJA (line:column):" << e.location.line << ":" << e.location.column;
+            mqttsuite::log::mappingLog().warn() << "Cannot render topic  Input: " << json["topic"]
+                                                << "  Template position: " << e.location.line << ":" << e.location.column;
         }
     }
 
@@ -386,7 +389,7 @@ namespace mqtt::lib {
                 }
             }
         } catch (const nlohmann::json::exception&) {
-            mqttsuite::log::mappingLog().debug() << "Invalid template data";
+            mqttsuite::log::mappingLog().warn() << "Invalid template data  Topic: " << nlohmann::json(publish.getTopic());
         }
     }
 
@@ -404,7 +407,15 @@ namespace mqtt::lib {
 
     void MqttMapper::getMappedMessage(
         const std::string& topic, const std::string& message, uint8_t qoS, bool retain, double delay, MappedPublishes& mappedPublishes) {
-        mqttsuite::log::mappingLog().debug() << "  Send mapping:" << (delay > 0 ? " delayed" : "");
+        const auto log = mqttsuite::log::mappingLog();
+        if (log.enabled(snode::log::Level::Debug)) {
+            auto record = log.debug();
+            record << "Mapping prepared  Topic: " << nlohmann::json(topic) << "  QoS: " << static_cast<unsigned>(qoS)
+                   << "  Retain: " << std::boolalpha << retain;
+            if (delay >= 0.0) {
+                record << "  Delay: " << delay << " s";
+            }
+        }
 
         if (delay < 0.0) {
             std::get<0>(mappedPublishes).emplace_back(0, topic, message, qoS, false, retain);
@@ -427,7 +438,7 @@ namespace mqtt::lib {
                                  staticMapping["delay"],
                                  mappedPublishes);
             } else {
-                mqttsuite::log::mappingLog().debug() << "    no matching mapped message found";
+                mqttsuite::log::mappingLog().trace() << "No matching value  Topic: " << nlohmann::json(publish.getTopic());
             }
         } else {
             const nlohmann::json::const_iterator matchedMessageMappingIterator =
@@ -443,7 +454,7 @@ namespace mqtt::lib {
                                  staticMapping["delay"],
                                  mappedPublishes);
             } else {
-                mqttsuite::log::mappingLog().debug() << "    no matching mapped message found";
+                mqttsuite::log::mappingLog().trace() << "No matching value  Topic: " << nlohmann::json(publish.getTopic());
             }
         }
     }
