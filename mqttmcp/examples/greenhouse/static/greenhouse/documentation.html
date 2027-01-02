@@ -50,7 +50,6 @@ td, th { padding: .38rem .25rem }
 }
 @page { size: A4; margin: 17mm 17mm 19mm; @bottom-left { content: 'MQTTMCP / AI-Driven MQTT Greenhouse'; font: 9pt sans-serif; color: #08684e } @bottom-right { content: counter(page); font: 9pt sans-serif; color: #08684e } }
 @media print {
-video { display: none }
 header { display: none }
 main, nav, article { display: block; position: static; width: 100%; max-width: none; height: auto; margin: 0; padding: 0; overflow: visible }
 body { font: 10.5pt/1.46 Arial, sans-serif }
@@ -73,7 +72,7 @@ td, th { padding: .34rem .45rem }
 </style>
 </head>
 <body>
-<header><div><strong>FIELD GUIDE</strong><a href="documentation.pdf">Earlier PDF</a><a href="index.html">Console</a></div></header>
+<header><div><strong>FIELD GUIDE</strong><a href="index.html">Console</a></div></header>
 <main>
 <nav aria-label="Contents"><ul>
 <li><a href="#ai-driven-mqtt-greenhouse" id="toc-ai-driven-mqtt-greenhouse">AI-Driven MQTT Greenhouse</a>
@@ -163,21 +162,14 @@ conversation, instructions and tools. OpenAI is the default inference
 provider. A compatible endpoint can also serve a different model,
 including a local Qwen model. Claude uses AISuite’s Responses adapter.
 Model choice and sensor wiring are independent.</p>
-<section id="watch-the-film" class="level3">
-<h3>Watch the film</h3>
-<p>The English film <em>MQTTMCP Greenhouse</em> (16:10) shows the
-dark-day and sunset decisions, the two operator questions and the SQL
-lookup. From this example directory in the source checkout, run
-<code>./film/build.sh</code> once. Start the live example with
-<code>./start.sh</code> and open this handbook from the console. The
-broker serves the finished film alongside the handbook. You can also
-open <code>/tmp/greenhouse-film/MQTTMCP-Greenhouse.mp4</code> directly
-in a video player. At 10:54 the film reads the daylight, west sunlight
-and two lamp histories from the saved messages. Section 15 shows how to
-query the per-device tables during your own run.</p>
-<video controls preload="none" aria-label="MQTTMCP Greenhouse demonstration" style="width:100%;height:auto" data-external="1">
-<source src="MQTTMCP-Greenhouse.mp4" type="video/mp4" data-external="1">
-</video>
+<section id="the-greenhouse-film" class="level3">
+<h3>The greenhouse film</h3>
+<p>The English film <em>MQTTMCP Greenhouse</em> (16:10) follows the
+change from an overcast afternoon to sunset. The operator asks why the
+lamps went out, then looks up the published decision in MariaDB. At
+10:54 the film follows two sensor readings and both lamp requests
+through their SQL tables. You can <a href="#inspect-the-live-archive">run the same queries</a> against your
+own greenhouse.</p>
 <p>Try the controls offline or follow section 19 to replace a slider
 with a second MQTT client. The live demo uses a local broker and sends
 observations to the chosen provider. Model turns may incur charges. Keep
@@ -209,29 +201,48 @@ request belong to different stages of the exercise.</figcaption>
 </section>
 <section id="start-the-live-demonstration" class="level2">
 <h2>2. Start the live demonstration</h2>
-<p>Use a private Linux desktop directory. Use
-<code>mqttmcp/examples/greenhouse</code> in the checkout or extract a
-package built from this launcher. The previously packaged download
-predates the SQL archive. Choose a short, permanent location. The path
-ending in <code>provisioning/case/run/bridge.sock</code> must fit in 107
-bytes. A saved profile records its absolute paths.</p>
+<p>On a Linux desktop, extract the standalone greenhouse example into a
+private directory or use <code>mqttmcp/examples/greenhouse</code> in the
+checkout. Choose a short, permanent location. The path ending in
+<code>provisioning/case/run/bridge.sock</code> must fit in 107 bytes. A
+saved profile records its absolute paths.</p>
 <p>Install MQTTBroker with HTTP and WebSocket support, MQTTCLI,
-MQTTStore, <code>mariadbd</code>, <code>mariadb-install-db</code>, the
-<code>mariadb</code> client, MQTTMCP built with
-<code>MQTTMCP_AGENT=ON</code>, AISuite’s <code>codex-bridge</code>,
-Codex CLI, CodexUI and <code>snodec-mcp-client</code>. Use matching
-installed libraries. Use Bash, Python 3.11 or later, jq, OpenSSL, curl,
-GNU coreutils, ss, flock, setsid, pgrep and pkill. Running the
-distributed pages needs a modern browser. All graphics and scripts are
-local.</p>
+MQTTStore, <code>mariadbd</code>, the MariaDB initializer and client,
+MQTTMCP built with <code>MQTTMCP_AGENT=ON</code>, AISuite’s
+<code>codex-bridge</code>, Codex CLI, CodexUI and
+<code>snodec-mcp-client</code>. Use matching installed libraries. Use
+Bash, Python 3.11 or later, jq, OpenSSL, curl, GNU coreutils, ss, flock,
+setsid, pgrep and pkill. Running the distributed pages needs a modern
+browser. All graphics and scripts are local.</p>
+<p>The same launcher uses programs installed from source or from
+matching system packages. Before sign-in it looks for executables under
+<code>/usr</code> on OpenWrt and first under <code>/usr/local</code> on
+other Linux systems. It also searches the standard system directories,
+your existing <code>PATH</code> and <code>$HOME/.local/bin</code>. It
+checks for the MariaDB client, server and initializer
+(<code>mariadb-install-db</code> or <code>mysql_install_db</code>),
+MQTTStore’s SQL projection option and MQTTMCP’s agent options. If your
+packaged version lacks a required feature, install a matching release or
+build the current source with agent support. The combined example also
+needs a desktop for CodexUI.</p>
+<p>On first use the launcher creates a private directory under
+<code>$HOME/tmp</code> for MariaDB and links it from
+<code>runtime/archive</code>. Keep that directory for as long as you
+want the history. Existing installations reuse their archive. If your
+site cleans <code>$HOME/tmp</code> automatically, point
+<code>runtime/archive</code> at a persistent, MariaDB-writable directory
+owned by your account with mode 0700 before first use.</p>
 <p>In the application folder, inspect the commands first.</p>
 <pre class="bash"><code>./start.sh --dry-run</code></pre>
 <p>Now start the demonstration.</p>
 <pre class="bash"><code>./start.sh</code></pre>
 <p>Sign in on first use. Setup creates a private profile and
 conversation, sends the opening instructions and registers the MQTT
-tools. Wait for readiness and CodexUI before publishing. Restarts reuse
-the conversation and the private archive under
+tools. Once the gateway, subscriptions and CodexUI are ready, the
+terminal prints <strong>Greenhouse controller (3D)</strong> as its last
+link. Open it on this computer and wait for <strong>Connected</strong>.
+Keep the terminal open until you are finished, then press Ctrl+C.
+Restarts reuse the conversation and the private archive under
 <code>runtime/archive/data/</code>.</p>
 <table>
 <colgroup>
@@ -258,8 +269,8 @@ broker clients</td>
 </tr>
 <tr>
 <td><a href="http://127.0.0.1:18080/clients/greenhouse/documentation.html">Documentation</a></td>
-<td>This handbook. Use the browser’s Print command for the current text;
-the linked PDF is an earlier edition.</td>
+<td>This handbook. Use your browser’s Print command to print it or save
+a PDF.</td>
 </tr>
 </tbody>
 </table>

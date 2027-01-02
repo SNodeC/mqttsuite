@@ -12,9 +12,9 @@
 
 **Mix virtual and physical devices.** Replace one browser input with an ESP32 probe, add a controller alongside the display or let hardware take over both roles. MQTTMCP and the agent keep using the same topics, units and payloads.
 
-The [16:10 greenhouse film](http://127.0.0.1:18080/clients/greenhouse/documentation.html#watch-the-film) follows one daylight reading through the broker, the agent’s conversation and the lamp requests that come back. An independent MQTTCLI client sees the requests arrive, and MQTTStore lets the operator look up the published explanation afterwards. To watch at that address, [build the film](film/README.md) once on the same machine, then start the live example. The launcher also keeps a separate SQL table for each of the eight sensors and eight actuators. [Read the archive walkthrough](docs/greenhouse.md#inspect-the-live-archive).
+The English film *MQTTMCP Greenhouse* (16:10) follows one daylight reading through the broker, the agent’s conversation and the lamp requests that come back. In your own run, an independent MQTTCLI client shows what arrived. MQTTStore keeps the published explanation and a separate SQL history for each sensor and actuator. [Inspect the live archive](docs/greenhouse.md#inspect-the-live-archive).
 
-[Packaged application (earlier edition)](AI-Driven-MQTT-Greenhouse.tar.gz) · [Read the handbook](docs/greenhouse.md) · [Offline web edition](static/greenhouse/documentation.html) · [PDF (earlier edition)](static/greenhouse/documentation.pdf)
+[Download the standalone greenhouse example](AI-Driven-MQTT-Greenhouse.tar.gz) · [Read the handbook](docs/greenhouse.md) · [Offline web edition](static/greenhouse/documentation.html)
 
 ![Six grow lights over two tomato beds on a dark day.](docs/figures/dark-day.png)
 
@@ -34,7 +34,7 @@ The supplied broker listens on this computer only. [Try the hybrid setup with tw
 
 ## Try it
 
-For the film’s live archive and the per-device SQL tables, run the launcher from this checkout, or package it with `./package.sh` first. The previously packaged download predates the archive. Extract a freshly built package into a private, permanent Linux directory.
+Use this example with MQTTSuite [installed from source](../../../docs/guides/build-from-source.md) or from [matching precompiled packages](../../../docs/guides/packages.md). In a GitHub source download or checkout, open `mqttmcp/examples/greenhouse`. If you downloaded the standalone example, extract it into a private, permanent Linux directory.
 
 ```bash
 umask 077
@@ -51,7 +51,7 @@ For live operation install MQTTBroker with WebSockets, MQTTCLI, MQTTStore, the M
 ./start.sh
 ```
 
-Follow the first-run login instructions. Creating a conversation and processing live readings can incur model charges. The launcher waits for the archive and independent reader to receive their broker grants before starting the gateway. Once CodexUI joins, it prints the paths for watching MQTTCLI and opening a read-only SQL session.
+Follow the first-run sign-in instructions. Creating a conversation and processing live readings can incur model charges. When the terminal says **AI-Driven MQTT Greenhouse ready**, open the last link, **Greenhouse controller (3D)**, in a browser on the same computer. Wait for **Connected** before sending a reading. Keep the terminal open while you use the controller. Press Ctrl+C there to stop the demo. If startup stops early, the terminal shows which prerequisite or service to check.
 
 - Open the [3D console](http://127.0.0.1:18080/clients/greenhouse/index.html#3d) or [2D console](http://127.0.0.1:18080/clients/greenhouse/index.html#2d). The [original dashboard](http://127.0.0.1:18080/clients/index.html) remains available.
 - Select **MQTT Greenhouse** in CodexUI. Confirm that the thread ID matches `provisioning/case/thread-id`. Keep MQTTMCP in control.
@@ -114,7 +114,7 @@ Rebuild the handbook as described below after changes to its content. Then run `
 
 ## Rebuild the film
 
-The [film build instructions](film/README.md) explain how to use the external production inputs. The build writes the finished film and intermediate files to `/tmp/greenhouse-film/`.
+The [film production guide](film/README.md) lists the original recordings, narration and tools needed to reproduce the edit.
 
 ## Rebuild the handbook
 

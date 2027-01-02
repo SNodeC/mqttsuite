@@ -12,11 +12,9 @@
 
 **Codex is the agent harness.** It manages the conversation, instructions and tools. OpenAI is the default inference provider. A compatible endpoint can also serve a different model, including a local Qwen model. Claude uses AISuite’s Responses adapter. Model choice and sensor wiring are independent.
 
-### Watch the film
+### The greenhouse film
 
-The English film *MQTTMCP Greenhouse* (16:10) shows the dark-day and sunset decisions, the two operator questions and the SQL lookup. From this example directory in the source checkout, run `./film/build.sh` once. Start the live example with `./start.sh` and open this handbook from the console. The broker serves the finished film alongside the handbook. You can also open `/tmp/greenhouse-film/MQTTMCP-Greenhouse.mp4` directly in a video player. At 10:54 the film reads the daylight, west sunlight and two lamp histories from the saved messages. Section 15 shows how to query the per-device tables during your own run.
-
-<video controls preload="none" aria-label="MQTTMCP Greenhouse demonstration" style="width:100%;height:auto" data-external="1"><source src="MQTTMCP-Greenhouse.mp4" type="video/mp4" data-external="1"></video>
+The English film *MQTTMCP Greenhouse* (16:10) follows the change from an overcast afternoon to sunset. The operator asks why the lamps went out, then looks up the published decision in MariaDB. At 10:54 the film follows two sensor readings and both lamp requests through their SQL tables. You can [run the same queries](#inspect-the-live-archive) against your own greenhouse.
 
 Try the controls offline or follow section 19 to replace a slider with a second MQTT client. The live demo uses a local broker and sends observations to the chosen provider. Model turns may incur charges. Keep equipment disconnected during the exercises.
 
@@ -32,9 +30,13 @@ The preview plays recorded examples for matching readings. If the combination is
 
 ## 2. Start the live demonstration
 
-Use a private Linux desktop directory. Use `mqttmcp/examples/greenhouse` in the checkout or extract a package built from this launcher. The previously packaged download predates the SQL archive. Choose a short, permanent location. The path ending in `provisioning/case/run/bridge.sock` must fit in 107 bytes. A saved profile records its absolute paths.
+On a Linux desktop, extract the standalone greenhouse example into a private directory or use `mqttmcp/examples/greenhouse` in the checkout. Choose a short, permanent location. The path ending in `provisioning/case/run/bridge.sock` must fit in 107 bytes. A saved profile records its absolute paths.
 
-Install MQTTBroker with HTTP and WebSocket support, MQTTCLI, MQTTStore, `mariadbd`, `mariadb-install-db`, the `mariadb` client, MQTTMCP built with `MQTTMCP_AGENT=ON`, AISuite’s `codex-bridge`, Codex CLI, CodexUI and `snodec-mcp-client`. Use matching installed libraries. Use Bash, Python 3.11 or later, jq, OpenSSL, curl, GNU coreutils, ss, flock, setsid, pgrep and pkill. Running the distributed pages needs a modern browser. All graphics and scripts are local.
+Install MQTTBroker with HTTP and WebSocket support, MQTTCLI, MQTTStore, `mariadbd`, the MariaDB initializer and client, MQTTMCP built with `MQTTMCP_AGENT=ON`, AISuite’s `codex-bridge`, Codex CLI, CodexUI and `snodec-mcp-client`. Use matching installed libraries. Use Bash, Python 3.11 or later, jq, OpenSSL, curl, GNU coreutils, ss, flock, setsid, pgrep and pkill. Running the distributed pages needs a modern browser. All graphics and scripts are local.
+
+The same launcher uses programs installed from source or from matching system packages. Before sign-in it looks for executables under `/usr` on OpenWrt and first under `/usr/local` on other Linux systems. It also searches the standard system directories, your existing `PATH` and `$HOME/.local/bin`. It checks for the MariaDB client, server and initializer (`mariadb-install-db` or `mysql_install_db`), MQTTStore’s SQL projection option and MQTTMCP’s agent options. If your packaged version lacks a required feature, install a matching release or build the current source with agent support. The combined example also needs a desktop for CodexUI.
+
+On first use the launcher creates a private directory under `$HOME/tmp` for MariaDB and links it from `runtime/archive`. Keep that directory for as long as you want the history. Existing installations reuse their archive. If your site cleans `$HOME/tmp` automatically, point `runtime/archive` at a persistent, MariaDB-writable directory owned by your account with mode 0700 before first use.
 
 In the application folder, inspect the commands first.
 
@@ -48,13 +50,13 @@ Now start the demonstration.
 ./start.sh
 ```
 
-Sign in on first use. Setup creates a private profile and conversation, sends the opening instructions and registers the MQTT tools. Wait for readiness and CodexUI before publishing. Restarts reuse the conversation and the private archive under `runtime/archive/data/`.
+Sign in on first use. Setup creates a private profile and conversation, sends the opening instructions and registers the MQTT tools. Once the gateway, subscriptions and CodexUI are ready, the terminal prints **Greenhouse controller (3D)** as its last link. Open it on this computer and wait for **Connected**. Keep the terminal open until you are finished, then press Ctrl+C. Restarts reuse the conversation and the private archive under `runtime/archive/data/`.
 
 | Open in the browser | What to look for |
 | --- | --- |
 | [Greenhouse Console](http://127.0.0.1:18080/clients/greenhouse/index.html) | **Connected** and two views of the same greenhouse |
 | [MQTTBroker dashboard](http://127.0.0.1:18080/clients/index.html) | The gateway, browser, independent MQTTCLI reader and MQTTStore as broker clients |
-| [Documentation](http://127.0.0.1:18080/clients/greenhouse/documentation.html) | This handbook. Use the browser’s Print command for the current text; the linked PDF is an earlier edition. |
+| [Documentation](http://127.0.0.1:18080/clients/greenhouse/documentation.html) | This handbook. Use your browser’s Print command to print it or save a PDF. |
 
 ## 3. Choose how to sign in
 

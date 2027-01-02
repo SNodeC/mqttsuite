@@ -8,10 +8,30 @@ if [[ ! -x $bootstrap ]]; then
     bootstrap="$PWD/../../bootstrap/bootstrap.sh"
 fi
 
-export PATH="/usr/local/bin:/usr/bin:/bin:$PATH"
+export PATH="/usr/bin:/usr/sbin:/bin:/sbin${PATH:+:$PATH}:$HOME/.local/bin"
+if [[ ! -f /etc/openwrt_release ]]; then
+    PATH="/usr/local/bin:/usr/local/sbin:$PATH"
+fi
 unset LD_LIBRARY_PATH LD_PRELOAD
 unset CODEX_HOME CODEX_THREAD_ID CODEX_SESSION_ID MCP_BEARER_TOKEN
 unset OPENAI_API_KEY CODEX_API_KEY CODEX_ACCESS_TOKEN
+
+check_programs() {
+    local program executable help missing=()
+    for program in bash env mqttbroker mqttmcp codex-bridge codex-ui snodec-mcp-client codex jq openssl python3 \
+            cat cp dirname mkdir realpath "$@"; do
+        executable=$(type -P -- "$program") || executable=
+        [[ -f $executable && -x $executable ]] || missing+=("$program")
+    done
+    if (( ${#missing[@]} )); then
+        printf 'Missing programs: %s\nSee section 2 of static/greenhouse/documentation.html, then run ./start.sh again.\n' "${missing[*]}" >&2
+        return 1
+    fi
+    python3 -c 'import tomllib' 2>/dev/null || { echo 'Install Python 3.11 or later, then run ./start.sh again.' >&2; return 1; }
+    help=$(mqttmcp --config-file /dev/null mcp --help 2>&1 || :)
+    [[ $help == *--agent-config* && $help == *--agent-token-file* ]] ||
+        { echo 'Install an agent-enabled MQTTMCP build (MQTTMCP_AGENT=ON), then run ./start.sh again.' >&2; return 1; }
+}
 
 private_home() {
     export HOME="$PWD/runtime/$1"
@@ -30,15 +50,28 @@ roles_alive() {
 # The combined launcher owns this socket-only database and both MQTT subscribers.
 archive_database() {
     archive="$PWD/runtime/archive"
+    if [[ ! -e $archive && ! -L $archive ]]; then
+        local target
+        mkdir -p -- "$PWD/runtime" "$HOME/tmp"
+        target=$(mktemp -d -- "$HOME/tmp/greenhouse-archive.XXXXXXXX")
+        ln -sT -- "$target" "$archive" || { rmdir -- "$target"; return 1; }
+    fi
+    [[ -d $archive ]] || { echo "The saved archive at $archive is unavailable. Restore its directory before restarting." >&2; return 1; }
+    archive=$(realpath -e -- "$archive")
     local data="$archive/data" stage peer writer_password reader_password
     local server_socket="$archive/db.sock"
-    [[ ! -L $archive && ! -L $data ]] || { echo "Archive paths must belong to this installation." >&2; return 1; }
-    mkdir -p "$archive"
+    [[ -O $archive && $(stat -c %a -- "$archive") == 700 && ! -L $data ]] ||
+        { echo "Use a private archive directory owned by your account with mode 0700 and a local data directory." >&2; return 1; }
     if [[ ! -f $data/.greenhouse-archive ]]; then
         [[ ! -e $data ]] || { echo "Unrecognized archive at $data; inspect it before restarting." >&2; return 1; }
         stage=$(mktemp -d "$archive/initialize.XXXXXXXX")
-        mariadb-install-db --no-defaults --datadir="$stage" --skip-test-db \
-            --auth-root-authentication-method=socket --auth-root-socket-user="$(id -un)" >"$archive/initialize.log" 2>&1
+        "$db_install" --no-defaults --datadir="$stage" --skip-test-db \
+            --auth-root-authentication-method=socket --auth-root-socket-user="$(id -un)" >"$archive/initialize.log" 2>&1 || {
+                grep -m1 -E 'Errcode:|\[ERROR\]' "$archive/initialize.log" >&2 || true
+                echo "MariaDB initialization failed. See $archive/initialize.log" >&2
+                rmdir -- "$stage" 2>/dev/null || true
+                return 1
+            }
         touch "$stage/.greenhouse-archive"
         mv -T -- "$stage" "$data"
     fi
